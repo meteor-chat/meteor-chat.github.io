@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import fs from "fs";
-import path from "path";
+import fs from "node:fs";
+import path from "node:path";
+import process from "node:process";
 import {
     initFilters,
     applyFilter,
@@ -24,6 +25,7 @@ describe("Math Hub Catalog UI and Filter Unit Tests", () => {
     it("verifies math catalog DOM structure and route parity", () => {
         const rootPage = fs.readFileSync(path.resolve(process.cwd(), "math.html"), "utf8");
         const subPage = fs.readFileSync(path.resolve(process.cwd(), "math/index.html"), "utf8");
+        expect(rootPage.length).toBeGreaterThan(0);
         expect(subPage.length).toBeGreaterThan(0);
 
         const searchInput = container.querySelector("#math-search-input");
@@ -34,13 +36,13 @@ describe("Math Hub Catalog UI and Filter Unit Tests", () => {
         expect(searchInput).not.toBeNull();
         expect(filterContainer).not.toBeNull();
         expect(emptyState).not.toBeNull();
-        expect(formulaCards.length).toBe(40);
+        expect(formulaCards.length).toBe(41);
     });
 
     it("initializes dynamic category counts and default counter", () => {
         initFilters();
         const allBtnCount = container.querySelector('.math-filter-btn[data-filter=""] .math-filter-count');
-        expect(allBtnCount.textContent).toBe("40");
+        expect(allBtnCount.textContent).toBe("41");
 
         const aiBtnCount = container.querySelector('.math-filter-btn[data-filter="Kecerdasan Artifisial"] .math-filter-count');
         expect(aiBtnCount.textContent).toBe("12");
@@ -48,8 +50,11 @@ describe("Math Hub Catalog UI and Filter Unit Tests", () => {
         const pmBtnCount = container.querySelector('.math-filter-btn[data-filter="Manajemen Proyek"] .math-filter-count');
         expect(pmBtnCount.textContent).toBe("12");
 
+        const chemBtnCount = container.querySelector('.math-filter-btn[data-filter="Kimia"] .math-filter-count');
+        expect(chemBtnCount.textContent).toBe("1");
+
         const counterEl = container.querySelector("#math-search-counter");
-        expect(counterEl.textContent).toBe("Menampilkan 40 rumus");
+        expect(counterEl.textContent).toBe("Menampilkan 41 rumus");
     });
 
     it("filters cards correctly by category and updates title and counter", () => {
@@ -65,7 +70,7 @@ describe("Math Hub Catalog UI and Filter Unit Tests", () => {
         expect(visibleCards.length).toBe(12);
 
         const counterEl = container.querySelector("#math-search-counter");
-        expect(counterEl.textContent).toBe("Menampilkan 12 dari 40 rumus");
+        expect(counterEl.textContent).toBe("Menampilkan 12 dari 41 rumus");
 
         const aiBtn = container.querySelector('.math-filter-btn[data-filter="Kecerdasan Artifisial"]');
         expect(aiBtn.classList.contains("active")).toBe(true);
@@ -77,7 +82,7 @@ describe("Math Hub Catalog UI and Filter Unit Tests", () => {
         const allVisible = Array.from(container.querySelectorAll(".math-grid .math-card[data-formula]")).filter(
             (c) => !c.classList.contains("math-hidden")
         );
-        expect(allVisible.length).toBe(40);
+        expect(allVisible.length).toBe(41);
     });
 
     it("searches formula cards by title, id, and aria label", () => {
@@ -138,7 +143,7 @@ describe("Math Hub Catalog UI and Filter Unit Tests", () => {
         const visibleCards = Array.from(container.querySelectorAll(".math-grid .math-card[data-formula]")).filter(
             (c) => !c.classList.contains("math-hidden")
         );
-        expect(visibleCards.length).toBe(40);
+        expect(visibleCards.length).toBe(41);
 
         const emptyState = container.querySelector("#math-empty-state");
         expect(emptyState.classList.contains("hidden")).toBe(true);
@@ -149,13 +154,19 @@ describe("Math Hub Catalog UI and Filter Unit Tests", () => {
         const searchInput = container.querySelector("#math-search-input");
         const focusSpy = vi.spyOn(searchInput, "focus");
 
-        window.dispatchEvent(new KeyboardEvent("keydown", { key: "/" }));
+        window.dispatchEvent(new window.KeyboardEvent("keydown", { key: "/" }));
         expect(focusSpy).toHaveBeenCalled();
 
         setSearchQuery("test");
         expect(searchInput.value).toBe("test");
 
-        searchInput.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+        searchInput.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape" }));
+        expect(getSearchQuery()).toBe("");
+
+        applyFilter("Kimia");
+        setSearchQuery("Slater");
+        resetAllFilters();
+        expect(getActiveFilter()).toBeNull();
         expect(getSearchQuery()).toBe("");
     });
 });

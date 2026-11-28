@@ -80,7 +80,7 @@ describe("Formula 40: Logistic Regression", () => {
     });
 
     it("registers Formula 40 routes and builds /math/ai/12", () => {
-        expect(FORM_COUNT).toBe(40);
+        expect(FORM_COUNT).toBe(41);
         expect(FORMULA_NAMES[40]).toBe("Logistic Regression");
         expect(FORMULAS[40]).toBe("p = \\sigma(w_0 + w_1 x)");
         expect(hasForm(40)).toBe(true);
@@ -93,7 +93,7 @@ describe("Formula 40: Logistic Regression", () => {
         const katexLib = loadKatex(pathToFileURL(path.resolve(process.cwd(), "vendor/katex/katex.min.js")));
         const rawHtml = fs.readFileSync(path.resolve(process.cwd(), "math.html"), "utf-8");
         const start40 = rawHtml.indexOf("<div id=\"math-calc-form-40\"");
-        const end40 = rawHtml.indexOf("</main>", start40);
+        const end40 = rawHtml.indexOf("<div id=\"math-calc-form-41\"", start40);
         const form40Html = rawHtml.slice(start40, end40);
         const texCache = new Map();
 

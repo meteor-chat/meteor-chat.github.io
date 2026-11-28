@@ -162,10 +162,12 @@ const IDS = {
     m39Rows: "math39-tabulate-body",
     m39Steps: "math39-steps-container",
     m40Rows: "math40-tabulate-body",
-    m40Steps: "math40-steps-container"
+    m40Steps: "math40-steps-container",
+    m41Grid: "math41-periodic-stage",
+    m41Steps: "math41-steps-container"
 };
 
-export const FORM_COUNT = 40;
+export const FORM_COUNT = 41;
 
 export function bindMathRefs() {
     refs.mathMenu = document.getElementById("math-menu-view");

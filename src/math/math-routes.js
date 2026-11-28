@@ -7,7 +7,8 @@ export const CATEGORY_SLUGS = {
     "Matriks Vektor": "vm",
     "Bangun Ruang": "g",
     "Manajemen Proyek": "pm",
-    "Fisika": "phy"
+    "Fisika": "phy",
+    "Kimia": "chem"
 };
 
 export const SLUG_TO_CATEGORY = {
@@ -20,7 +21,8 @@ export const SLUG_TO_CATEGORY = {
     vm: "Matriks Vektor",
     g: "Bangun Ruang",
     pm: "Manajemen Proyek",
-    phy: "Fisika"
+    phy: "Fisika",
+    chem: "Kimia"
 };
 
 export const FORMULA_CATEGORIES = [
@@ -64,7 +66,8 @@ export const FORMULA_CATEGORIES = [
     "Manajemen Proyek",
     "Kecerdasan Artifisial",
     "Kecerdasan Artifisial",
-    "Kecerdasan Artifisial"
+    "Kecerdasan Artifisial",
+    "Kimia"
 ];
 
 export const FORMULA_URLS = [
@@ -108,7 +111,8 @@ export const FORMULA_URLS = [
     "/math/pm/12",
     "/math/ai/10",
     "/math/ai/11",
-    "/math/ai/12"
+    "/math/ai/12",
+    "/math/chem/1"
 ];
 
 const URL_TO_ID = {
@@ -181,7 +185,10 @@ const URL_TO_ID = {
     "/math/39": 39,
     "/math/ai/12": 40,
     "/math/ai/40": 40,
-    "/math/40": 40
+    "/math/40": 40,
+    "/math/chem/1": 41,
+    "/math/chem/41": 41,
+    "/math/41": 41
 };
 
 export function getFormulaUrl(id) {

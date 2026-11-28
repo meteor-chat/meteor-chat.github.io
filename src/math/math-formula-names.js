@@ -39,5 +39,6 @@ export const FORMULA_NAMES = [
     "Net Present Value (NPV)",
     "Simulated Annealing",
     "Linear Regression",
-    "Logistic Regression"
+    "Logistic Regression",
+    "Tren Periodik Unsur"
 ];

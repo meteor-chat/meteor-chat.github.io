@@ -39,5 +39,6 @@ export const FORMULAS = [
     "NPV = \\sum_{t=1}^{T} \\frac{C_t}{(1 + r)^t} - C_0",
     "P = \\exp\\left(-\\frac{\\Delta E}{T}\\right)",
     "\\hat{y} = w_0 + w_1 x",
-    "p = \\sigma(w_0 + w_1 x)"
+    "p = \\sigma(w_0 + w_1 x)",
+    "Z_{\\text{eff}} = Z - S, \\;\\; \\Delta\\chi = |\\chi_A - \\chi_B|"
 ];
