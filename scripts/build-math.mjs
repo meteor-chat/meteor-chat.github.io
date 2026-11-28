@@ -16,6 +16,9 @@ const css = toInlineKatexCss(
     "./vendor/katex/fonts/"
 );
 const mathCss = readFileSync(new URL("styles/math.css", root), "utf8");
+const menuStart = mathCss.indexOf(".math-aurora-bg");
+const menuEnd = mathCss.indexOf(".lr-page");
+const menuCss = menuStart >= 0 && menuEnd > menuStart ? mathCss.slice(menuStart, menuEnd).trim() : mathCss;
 
 const source = readFileSync(page, "utf8");
 if (!KATEX_STYLE.test(source)) {
@@ -24,7 +27,7 @@ if (!KATEX_STYLE.test(source)) {
 
 let withCss = source.replace(KATEX_STYLE, (_match, open, close) => open + css + close);
 if (MATH_THEME_STYLE.test(withCss)) {
-    withCss = withCss.replace(MATH_THEME_STYLE, (_match, open, close) => open + mathCss + close);
+    withCss = withCss.replace(MATH_THEME_STYLE, (_match, open, close) => open + menuCss + close);
 }
 const { output, count } = renderCards(withCss, FORMULAS, katex, FORMULA_NAMES);
 writeFileSync(page, output);

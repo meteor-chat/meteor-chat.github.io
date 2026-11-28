@@ -39,6 +39,10 @@ let currentCtx = null;
 let animId = null;
 let isVisible = false;
 let angleY = 0;
+let lastFrameTs = 0;
+
+const rotVerts = VERTICES.map(() => ({ px: 0, py: 0, z: 0 }));
+const sortedFaces = FACES.map((face) => ({ face, z: 0 }));
 
 function renderFrame() {
     if (!currentCtx || !currentCanvas) return;
@@ -52,33 +56,33 @@ function renderFrame() {
     const cosY = Math.cos(angleY);
     const sinY = Math.sin(angleY);
 
-    const rotVerts = VERTICES.map(([x, y, z]) => {
-        const x1 = x * cosY + z * sinY;
-        const y1 = y;
-        const z1 = -x * sinY + z * cosY;
+    for (let i = 0; i < VERTICES.length; i += 1) {
+        const v = VERTICES[i];
+        const x1 = v[0] * cosY + v[2] * sinY;
+        const y1 = v[1];
+        const z1 = -v[0] * sinY + v[2] * cosY;
 
-        const x2 = x1;
         const y2 = y1 * COS_P - z1 * SIN_P;
         const z2 = y1 * SIN_P + z1 * COS_P;
 
-        const x3 = x2 * COS_R - y2 * SIN_R;
-        const y3 = x2 * SIN_R + y2 * COS_R;
-        const z3 = z2;
+        const x3 = x1 * COS_R - y2 * SIN_R;
+        const y3 = x1 * SIN_R + y2 * COS_R;
 
-        const k = DIST / (DIST - z3);
-        return {
-            px: cx + x3 * SCALE * k,
-            py: cy + y3 * SCALE * k,
-            z: z3
-        };
-    });
+        const k = DIST / (DIST - z2);
+        rotVerts[i].px = cx + x3 * SCALE * k;
+        rotVerts[i].py = cy + y3 * SCALE * k;
+        rotVerts[i].z = z2;
+    }
 
-    const sortedFaces = FACES.map((f) => {
-        const avgZ = (rotVerts[f[0]].z + rotVerts[f[1]].z + rotVerts[f[2]].z + rotVerts[f[3]].z) / 4;
-        return { face: f, z: avgZ };
-    }).sort((a, b) => a.z - b.z);
+    for (let i = 0; i < FACES.length; i += 1) {
+        const f = FACES[i];
+        sortedFaces[i].face = f;
+        sortedFaces[i].z = (rotVerts[f[0]].z + rotVerts[f[1]].z + rotVerts[f[2]].z + rotVerts[f[3]].z) * 0.25;
+    }
+    sortedFaces.sort((a, b) => a.z - b.z);
 
-    sortedFaces.forEach((sf) => {
+    for (let i = 0; i < sortedFaces.length; i += 1) {
+        const sf = sortedFaces[i];
         const f = sf.face;
         currentCtx.beginPath();
         currentCtx.moveTo(rotVerts[f[0]].px, rotVerts[f[0]].py);
@@ -88,29 +92,34 @@ function renderFrame() {
         currentCtx.closePath();
         currentCtx.fillStyle = sf.z > 0 ? "rgba(56, 189, 248, 0.22)" : "rgba(30, 64, 175, 0.12)";
         currentCtx.fill();
-    });
+    }
 
     currentCtx.strokeStyle = "#38bdf8";
     currentCtx.lineWidth = 3;
     currentCtx.lineCap = "round";
     currentCtx.lineJoin = "round";
 
-    EDGES.forEach(([i, j]) => {
-        currentCtx.beginPath();
-        currentCtx.moveTo(rotVerts[i].px, rotVerts[i].py);
-        currentCtx.lineTo(rotVerts[j].px, rotVerts[j].py);
-        currentCtx.stroke();
-    });
+    currentCtx.beginPath();
+    for (let k = 0; k < EDGES.length; k += 1) {
+        const e = EDGES[k];
+        currentCtx.moveTo(rotVerts[e[0]].px, rotVerts[e[0]].py);
+        currentCtx.lineTo(rotVerts[e[1]].px, rotVerts[e[1]].py);
+    }
+    currentCtx.stroke();
 }
 
-function loop() {
-    if (!isVisible) {
+function loop(ts) {
+    if (!isVisible || document.hidden) {
         animId = null;
         return;
     }
-    angleY += SPEED;
-    if (angleY > Math.PI * 2) angleY -= Math.PI * 2;
-    renderFrame();
+    const now = typeof ts === "number" ? ts : performance.now();
+    if (!lastFrameTs || now - lastFrameTs >= 40) {
+        lastFrameTs = now;
+        angleY += SPEED * 2;
+        if (angleY > Math.PI * 2) angleY -= Math.PI * 2;
+        renderFrame();
+    }
     animId = requestAnimationFrame(loop);
 }
 
@@ -118,24 +127,26 @@ export function initCubeThumbnail() {
     const canvas = document.getElementById("cube-card-thumb");
     if (!canvas) return;
     currentCanvas = canvas;
-    currentCtx = canvas.getContext("2d");
+    currentCtx = canvas.getContext("2d", { willReadFrequently: true });
     if (!currentCtx) return;
 
-    isVisible = true;
-    renderFrame();
-    if (!animId) animId = requestAnimationFrame(loop);
-
     const card = canvas.closest(".math-card") || canvas;
+    const reducedMotion = typeof window.matchMedia === "function"
+        && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     if (typeof window !== "undefined" && "IntersectionObserver" in window) {
         const observer = new IntersectionObserver((entries) => {
             entries.forEach((entry) => {
                 const nowVisible = entry.isIntersecting && !card.classList.contains("math-hidden");
-                if (nowVisible !== isVisible) {
-                    isVisible = nowVisible;
-                    if (isVisible && !animId) {
+                if (nowVisible && !isVisible) {
+                    isVisible = true;
+                    renderFrame();
+                    if (!reducedMotion && !animId) {
+                        lastFrameTs = 0;
                         animId = requestAnimationFrame(loop);
                     }
+                } else if (!nowVisible && isVisible) {
+                    isVisible = false;
                 }
             });
         }, { threshold: 0.05 });
@@ -145,14 +156,12 @@ export function initCubeThumbnail() {
             const isHidden = card.classList.contains("math-hidden") || card.style.display === "none";
             if (isHidden && isVisible) {
                 isVisible = false;
-            } else if (!isHidden && !isVisible) {
-                isVisible = true;
-                if (!animId) animId = requestAnimationFrame(loop);
             }
         });
         mutObserver.observe(card, { attributes: true, attributeFilter: ["class", "style"] });
     } else {
         isVisible = true;
-        animId = requestAnimationFrame(loop);
+        renderFrame();
+        if (!reducedMotion) animId = requestAnimationFrame(loop);
     }
 }

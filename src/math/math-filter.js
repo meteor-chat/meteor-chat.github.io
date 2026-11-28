@@ -56,8 +56,9 @@ function updateCardVisibility() {
         const cat = card.dataset.category || "";
         const formulaId = card.dataset.formula || "";
         const titleEl = card.querySelector(".math-card-title");
-        const title = (titleEl ? titleEl.textContent : "") || card.getAttribute("aria-label") || "";
-        const aria = (card.getAttribute("aria-label") || "").toLowerCase();
+        const keywords = card.dataset.keywords || card.getAttribute("aria-label") || "";
+        const title = (titleEl ? titleEl.textContent : "") || keywords;
+        const aria = keywords.toLowerCase();
 
         const catMatches = !activeFilter || cat === activeFilter;
         let searchMatches = true;
@@ -71,25 +72,32 @@ function updateCardVisibility() {
         }
 
         const isVisible = catMatches && searchMatches;
-        card.classList.toggle("math-hidden", !isVisible);
+        if (card.classList.contains("math-hidden") !== !isVisible) {
+            card.classList.toggle("math-hidden", !isVisible);
+        }
         if (isVisible) visibleCount++;
     });
 
     const comingSoonCard = document.querySelector(".math-grid .math-card.disabled");
     if (comingSoonCard) {
-        comingSoonCard.classList.toggle("math-hidden", Boolean(activeFilter || query.length > 0));
-    }
-
-    if (counterEl) {
-        if (!activeFilter && query.length === 0) {
-            counterEl.textContent = `Menampilkan ${cards.length} rumus`;
-        } else {
-            counterEl.textContent = `Menampilkan ${visibleCount} dari ${cards.length} rumus`;
+        const hideSoon = Boolean(activeFilter || query.length > 0);
+        if (comingSoonCard.classList.contains("math-hidden") !== hideSoon) {
+            comingSoonCard.classList.toggle("math-hidden", hideSoon);
         }
     }
 
+    if (counterEl) {
+        const nextCounter = !activeFilter && query.length === 0
+            ? `Menampilkan ${cards.length} rumus`
+            : `Menampilkan ${visibleCount} dari ${cards.length} rumus`;
+        if (counterEl.textContent !== nextCounter) counterEl.textContent = nextCounter;
+    }
+
     if (emptyStateEl) {
-        emptyStateEl.classList.toggle("hidden", visibleCount > 0);
+        const hideEmpty = visibleCount > 0;
+        if (emptyStateEl.classList.contains("hidden") !== hideEmpty) {
+            emptyStateEl.classList.toggle("hidden", hideEmpty);
+        }
     }
 }
 
@@ -161,12 +169,10 @@ export function initFilters() {
         const cat = b.dataset.filter;
         const countSpan = b.querySelector(".math-filter-count");
         if (countSpan) {
-            if (!cat) {
-                countSpan.textContent = String(cards.length);
-            } else {
-                const count = cards.filter((c) => c.dataset.category === cat).length;
-                countSpan.textContent = String(count);
-            }
+            const nextVal = !cat
+                ? String(cards.length)
+                : String(cards.filter((c) => c.dataset.category === cat).length);
+            if (countSpan.textContent !== nextVal) countSpan.textContent = nextVal;
         }
     });
 

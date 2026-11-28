@@ -1,9 +1,8 @@
 import { initFilters, applyFilter } from "./math-filter.js";
 import { parseFormulaUrl, parseCategoryUrl } from "./math-routes.js";
-import { initCubeThumbnail } from "./geometry/cube-thumb.js?v=2";
-import { initMathAurora } from "./math-aurora.js";
 
 const KATEX_HREF = new URL("../../vendor/katex/katex.min.js", import.meta.url).href;
+const CALC_CSS_HREF = new URL("../../styles/math.css", import.meta.url).href;
 const CONTROLLER_GRAPH = [
     "./math-controller.js",
     "./math-routes.js",
@@ -53,13 +52,16 @@ function prefetchWhenIdle() {
     const run = () => {
         CONTROLLER_GRAPH.forEach((path) => addHint("modulepreload", new URL(path, import.meta.url).href));
         addHint("prefetch", KATEX_HREF, "script");
+        addHint("prefetch", CALC_CSS_HREF, "style");
     };
     const schedule = () => {
-        if ("requestIdleCallback" in window) {
-            window.requestIdleCallback(run, { timeout: 3000 });
-        } else {
-            setTimeout(run, 1500);
-        }
+        setTimeout(() => {
+            if ("requestIdleCallback" in window) {
+                window.requestIdleCallback(run, { timeout: 2000 });
+            } else {
+                run();
+            }
+        }, 5000);
     };
     if (document.readyState === "complete") {
         schedule();
@@ -124,13 +126,34 @@ function handleRoute() {
     }
 }
 
+function initVisualEffects() {
+    if (parseFormulaUrl(window.location.pathname)) return;
+    const start = () => {
+        const auroraCanvas = document.getElementById("math-aurora-bg");
+        if (auroraCanvas && !auroraCanvas.classList.contains("hidden")) {
+            import("./math-aurora.js")
+                .then(({ initMathAurora }) => initMathAurora(auroraCanvas, { prefer2d: true }))
+                .catch(() => {});
+        }
+        if (document.getElementById("cube-card-thumb")) {
+            import("./geometry/cube-thumb.js?v=2")
+                .then(({ initCubeThumbnail }) => initCubeThumbnail())
+                .catch(() => {});
+        }
+    };
+    if (typeof requestAnimationFrame === "function") {
+        requestAnimationFrame(() => setTimeout(start, 0));
+    } else {
+        setTimeout(start, 0);
+    }
+}
+
 initFilters();
-initCubeThumbnail();
-initMathAurora(document.getElementById("math-aurora-bg"));
 const grid = document.querySelector(".math-grid");
 if (grid) bindGrid(grid);
 prefetchWhenIdle();
 handleRoute();
+initVisualEffects();
 window.addEventListener("popstate", (e) => {
     const formulaId = e.state?.formulaId;
     loadController()

@@ -8,6 +8,8 @@ import { getPmGuideHtml } from "../src/math/calculators/math-calc-pm-guide.js";
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = join(__dirname, "..");
 const mathHtml = readFileSync(join(root, "math.html"), "utf8");
+const fullMathCss = readFileSync(join(root, "styles", "math.css"), "utf8").replace(/\r?\n+/g, " ").trim();
+const MATH_THEME_STYLE = /(<style id="math-theme-css">)[\s\S]*?(<\/style>)/;
 
 mkdirSync(join(root, "math"), { recursive: true });
 writeFileSync(join(root, "math", "index.html"), mathHtml);
@@ -63,9 +65,18 @@ for (let id = 1; id < FORMULA_NAMES.length; id++) {
 
     const name = FORMULA_NAMES[id] || "Math";
     let html = mathHtml.replace(/<title>[\s\S]*?<\/title>/, `<title>${name} - Meteor</title>`);
+    if (MATH_THEME_STYLE.test(html)) {
+        html = html.replace(MATH_THEME_STYLE, (_match, open, close) => open + fullMathCss + close);
+    }
+    if (id === 23 || id === 24) {
+        html = html.replace('<link rel="prefetch" href="./styles/cube.css" as="style">', '<link rel="stylesheet" href="./styles/cube.css">');
+    }
     html = html.replace('<canvas id="math-aurora-bg" class="math-aurora-bg" aria-hidden="true"></canvas>', '<canvas id="math-aurora-bg" class="math-aurora-bg hidden" aria-hidden="true"></canvas>');
     html = html.replace('<div id="math-menu-view">', '<div id="math-menu-view" class="hidden">');
+    html = html.replace('<div id="math-calc-view" class="hidden"><template id="math-calc-templates">', '<div id="math-calc-view">');
     html = html.replace('<div id="math-calc-view" class="hidden">', '<div id="math-calc-view">');
+    html = html.replace('</template></div>\r\n</main>', '</div>\r\n</main>');
+    html = html.replace('</template></div>\n</main>', '</div>\n</main>');
 
     const formRegex = new RegExp(`(<div\\s+id="math-calc-form-${id}"[^>]*class="[^"]*)\\bhidden\\b([^"]*")`);
     html = html.replace(formRegex, (_m, before, after) => `${before}${after}`.replace(/\s{2,}/g, " "));

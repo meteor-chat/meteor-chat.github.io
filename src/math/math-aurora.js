@@ -90,6 +90,18 @@ function createAuroraProgram(gl) {
     return program;
 }
 
+function isSoftwareRenderer(gl) {
+    try {
+        const ext = typeof gl.getExtension === "function" ? gl.getExtension("WEBGL_debug_renderer_info") : null;
+        const unmasked = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : "";
+        const renderer = gl.RENDERER ? gl.getParameter(gl.RENDERER) : "";
+        const info = `${unmasked || ""} ${renderer || ""}`;
+        return /swiftshader|llvmpipe|software|basic render|mesa offscreen|warp/i.test(info);
+    } catch {
+        return false;
+    }
+}
+
 function createWebGLBackend(canvas) {
     const opts = {
         alpha: false,
@@ -102,7 +114,7 @@ function createWebGLBackend(canvas) {
     const gl = canvas.getContext("webgl2", opts)
         || canvas.getContext("webgl", opts)
         || canvas.getContext("experimental-webgl", opts);
-    if (!gl) return null;
+    if (!gl || isSoftwareRenderer(gl)) return null;
 
     let program = null;
     let buffer = null;
@@ -190,8 +202,12 @@ function createWebGLBackend(canvas) {
 }
 
 function createCanvas2DBackend(canvas) {
-    const ctx = canvas.getContext("2d", { alpha: false });
+    const ctx = canvas.getContext("2d", { alpha: false, willReadFrequently: true });
     if (!ctx) return null;
+
+    const makeRadial = typeof ctx.createRadialGradient === "function"
+        ? (x0, y0, r0, x1, y1, r1) => ctx.createRadialGradient(x0, y0, r0, x1, y1, r1)
+        : (x0, y0, r0, x1, y1, r1) => ctx.createLinearGradient(x0 - r1, y0 - r1, x1 + r1, y1 + r1);
 
     return {
         mode: "2d",
@@ -200,9 +216,9 @@ function createCanvas2DBackend(canvas) {
         },
         render(state, width, height) {
             const sky = ctx.createLinearGradient(0, 0, 0, height);
-            sky.addColorStop(0, "#01030a");
-            sky.addColorStop(0.55, "#030b24");
-            sky.addColorStop(1, "#061c4e");
+            sky.addColorStop(0, "#01030c");
+            sky.addColorStop(0.55, "#030b26");
+            sky.addColorStop(1, "#071d52");
             ctx.globalCompositeOperation = "source-over";
             ctx.fillStyle = sky;
             ctx.fillRect(0, 0, width, height);
@@ -211,46 +227,62 @@ function createCanvas2DBackend(canvas) {
             const aspect = width / Math.max(height, 1);
             const xScale = 1 + (aspect - 1) * 0.58;
 
+            const baseGlow = makeRadial(
+                width * 0.48,
+                height * 0.92,
+                0,
+                width * 0.48,
+                height * 0.92,
+                Math.max(width, height) * 0.65
+            );
+            baseGlow.addColorStop(0, "rgba(24, 118, 232, 0.28)");
+            baseGlow.addColorStop(0.5, "rgba(12, 62, 168, 0.12)");
+            baseGlow.addColorStop(1, "rgba(4, 18, 60, 0)");
+            ctx.fillStyle = baseGlow;
+            ctx.fillRect(0, 0, width, height);
+
             for (let i = 0; i < FALLBACK_CURTAINS.length; i += 1) {
                 const c = FALLBACK_CURTAINS[i];
-                const swayA = Math.sin(state.wave[0] + c.phase) * 0.055;
-                const swayB = Math.cos(state.wave[1] - c.phase * 1.3) * 0.035;
+                const swayA = Math.sin(state.wave[0] + c.phase) * 0.045;
+                const swayB = Math.cos(state.wave[1] - c.phase * 1.3) * 0.03;
                 const cx = (0.5 + (c.x + swayA) / xScale) * width;
-                const topX = cx + (c.lean + swayB) * width * 0.55;
-                const bandW = (c.w / xScale) * width;
-                const pulse = 0.72 + 0.28 * Math.sin(state.wave[3] + c.phase);
+                const cy = height * (0.46 + 0.04 * Math.sin(state.wave[2] + c.phase));
+                const bandR = Math.max(width * (c.w * 1.45 / xScale), 90);
+                const pulse = 0.76 + 0.24 * Math.sin(state.wave[3] + c.phase);
                 const alpha = c.alpha * pulse;
+                const tilt = (c.lean + swayB) * 0.55;
+                const stretchY = (height * 0.62) / Math.max(bandR, 1);
 
-                const grad = ctx.createLinearGradient(cx - bandW * 0.5, height * 0.88, topX + bandW * 0.5, height * 0.04);
-                grad.addColorStop(0, "rgba(8, 42, 128, 0)");
-                grad.addColorStop(0.28, `rgba(18, 118, 224, ${(alpha * 0.85).toFixed(3)})`);
-                grad.addColorStop(0.56, c.core
-                    ? `rgba(74, 212, 255, ${(alpha * 1.05).toFixed(3)})`
-                    : `rgba(26, 150, 240, ${(alpha * 0.72).toFixed(3)})`);
-                grad.addColorStop(1, "rgba(6, 28, 92, 0)");
+                if (typeof ctx.save === "function") ctx.save();
+                if (typeof ctx.translate === "function") ctx.translate(cx, cy);
+                if (typeof ctx.rotate === "function") ctx.rotate(tilt);
+                if (typeof ctx.scale === "function") ctx.scale(1, stretchY);
+
+                const grad = makeRadial(0, 0, 0, 0, 0, bandR);
+                if (c.core) {
+                    grad.addColorStop(0, `rgba(92, 225, 255, ${(alpha * 0.62).toFixed(3)})`);
+                    grad.addColorStop(0.32, `rgba(32, 152, 248, ${(alpha * 0.44).toFixed(3)})`);
+                    grad.addColorStop(0.68, `rgba(14, 78, 196, ${(alpha * 0.16).toFixed(3)})`);
+                } else {
+                    grad.addColorStop(0, `rgba(38, 162, 246, ${(alpha * 0.48).toFixed(3)})`);
+                    grad.addColorStop(0.38, `rgba(18, 102, 218, ${(alpha * 0.28).toFixed(3)})`);
+                    grad.addColorStop(0.72, `rgba(10, 48, 148, ${(alpha * 0.10).toFixed(3)})`);
+                }
+                grad.addColorStop(1, "rgba(4, 18, 60, 0)");
 
                 ctx.fillStyle = grad;
                 ctx.beginPath();
-                ctx.moveTo(cx - bandW * 0.35, height * 0.92);
-                ctx.bezierCurveTo(
-                    cx - bandW * 0.6,
-                    height * 0.62,
-                    topX - bandW * 0.45,
-                    height * 0.32,
-                    topX - bandW * 0.25,
-                    height * 0.02
-                );
-                ctx.lineTo(topX + bandW * 0.85, height * 0.02);
-                ctx.bezierCurveTo(
-                    topX + bandW * 0.95,
-                    height * 0.36,
-                    cx + bandW * 0.8,
-                    height * 0.66,
-                    cx + bandW * 0.55,
-                    height * 0.92
-                );
+                if (typeof ctx.arc === "function") {
+                    ctx.arc(0, 0, bandR, 0, TAU);
+                } else {
+                    ctx.moveTo(-bandR, -bandR);
+                    ctx.lineTo(bandR, -bandR);
+                    ctx.lineTo(bandR, bandR);
+                    ctx.lineTo(-bandR, bandR);
+                }
                 ctx.closePath();
                 ctx.fill();
+                if (typeof ctx.restore === "function") ctx.restore();
             }
             ctx.globalCompositeOperation = "source-over";
         },
@@ -261,15 +293,20 @@ function createCanvas2DBackend(canvas) {
 export function initMathAurora(canvas, options = {}) {
     if (!canvas || typeof canvas.getContext !== "function") return null;
 
-    const backend = createWebGLBackend(canvas) || createCanvas2DBackend(canvas);
+    const backend = (options.prefer2d ? null : createWebGLBackend(canvas)) || createCanvas2DBackend(canvas);
     if (!backend) return null;
 
     const menuView = options.menuView !== undefined
         ? options.menuView
         : document.getElementById("math-menu-view");
+    const reducedMotion = typeof window.matchMedia === "function"
+        && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const state = createAuroraState();
     let rafId = 0;
     let lastTs = 0;
+    let lastRenderTs = 0;
+    let renderedFrames = 0;
+    let slowFrames = 0;
     let contextLost = false;
     let destroyed = false;
     let active = true;
@@ -277,7 +314,8 @@ export function initMathAurora(canvas, options = {}) {
     function syncSize() {
         const cssW = window.innerWidth || canvas.clientWidth || 1280;
         const cssH = window.innerHeight || canvas.clientHeight || 720;
-        const { width, height } = computeAuroraCanvasSize(cssW, cssH, window.devicePixelRatio || 1);
+        const maxDim = cssW <= 768 ? 360 : 640;
+        const { width, height } = computeAuroraCanvasSize(cssW, cssH, window.devicePixelRatio || 1, maxDim);
         if (canvas.width !== width || canvas.height !== height) {
             canvas.width = width;
             canvas.height = height;
@@ -294,17 +332,34 @@ export function initMathAurora(canvas, options = {}) {
             rafId = 0;
         }
         lastTs = 0;
+        lastRenderTs = 0;
+        renderedFrames = 0;
+        slowFrames = 0;
     }
 
     function renderFrame(ts) {
         rafId = 0;
         if (!shouldAnimate()) return;
         const now = typeof ts === "number" ? ts : performance.now();
+        if (renderedFrames > 0 && lastRenderTs > 0 && now - lastRenderTs < 32) {
+            rafId = requestAnimationFrame(renderFrame);
+            return;
+        }
         if (lastTs > 0) {
             stepAuroraState(state, (now - lastTs) * 0.001);
         }
         lastTs = now;
+        lastRenderTs = now;
+        renderedFrames += 1;
+        const t0 = performance.now();
         backend.render(state, canvas.width, canvas.height);
+        const frameCost = performance.now() - t0;
+        if (frameCost > 40) {
+            slowFrames += 1;
+            if (slowFrames >= 2) return;
+        } else {
+            slowFrames = 0;
+        }
         rafId = requestAnimationFrame(renderFrame);
     }
 
@@ -312,7 +367,11 @@ export function initMathAurora(canvas, options = {}) {
         if (rafId || !shouldAnimate()) return;
         syncSize();
         backend.render(state, canvas.width, canvas.height);
+        if (reducedMotion) return;
         lastTs = performance.now();
+        lastRenderTs = 0;
+        renderedFrames = 0;
+        slowFrames = 0;
         rafId = requestAnimationFrame(renderFrame);
     }
 

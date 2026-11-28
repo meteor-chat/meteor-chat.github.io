@@ -28,7 +28,7 @@ float hash12(vec2 p) {
 float pnoise(vec2 p, vec2 per) {
     vec2 i = floor(p);
     vec2 f = fract(p);
-    vec2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+    vec2 u = f * f * (3.0 - 2.0 * f);
     vec2 i0 = mod(i, per);
     vec2 i1 = mod(i + 1.0, per);
     float a = hash12(vec2(i0.x, i0.y));
@@ -41,24 +41,14 @@ float pnoise(vec2 p, vec2 per) {
 float fbmOrganic(vec2 p) {
     vec2 per = vec2(PERIOD);
     mat2 rot = mat2(2.0, 1.0, -1.0, 2.0);
-    float v = 0.0;
-    float amp = 0.52;
-    v += amp * pnoise(p, per);
+    float v = 0.64 * pnoise(p, per);
     p = rot * p + vec2(3.1, 5.7);
-    amp *= 0.5;
-    v += amp * pnoise(p, per);
-    p = rot * p + vec2(7.3, 2.9);
-    amp *= 0.5;
-    v += amp * pnoise(p, per);
-    return v;
+    return v + 0.36 * pnoise(p, per);
 }
 
 float fbmRays(vec2 p) {
-    float v = 0.0;
-    v += 0.48 * pnoise(p, vec2(PERIOD));
-    v += 0.32 * pnoise(p * 2.0 + vec2(4.3, 1.7), vec2(PERIOD * 2.0));
-    v += 0.20 * pnoise(p * 4.0 + vec2(9.1, 6.2), vec2(PERIOD * 4.0));
-    return v;
+    float v = 0.62 * pnoise(p, vec2(PERIOD));
+    return v + 0.38 * pnoise(p * 2.0 + vec2(4.3, 1.7), vec2(PERIOD * 2.0));
 }
 
 vec2 evalCurtain(
@@ -96,11 +86,13 @@ vec2 evalCurtain(
     float fan = 1.0 + smoothstep(0.32, 1.0, y) * 1.05;
     float width = d < 0.0 ? sharpW * (0.82 + 0.42 * y) : softW * fan;
     float nd = d / max(width, 0.001);
+    float ad = abs(nd);
     float profile = d < 0.0
         ? exp(-nd * nd * 2.85)
-        : exp(-pow(abs(nd), 1.48) * 1.42);
+        : exp(-ad * sqrt(max(ad, 0.0001)) * 1.42);
 
-    float coreRidge = exp(-pow((d - width * 0.05) / max(sharpW * 0.64, 0.001), 2.0));
+    float coreDist = (d - width * 0.05) / max(sharpW * 0.64, 0.001);
+    float coreRidge = exp(-coreDist * coreDist);
 
     float baseRipple = 0.055 * sin(p.x * 4.2 + w2) + 0.032 * cos(p.x * 7.1 - w3);
     float riseIn = smoothstep(yStart + baseRipple - 0.08, yStart + baseRipple + 0.16, y);
@@ -112,12 +104,10 @@ vec2 evalCurtain(
         rayCoordX + uDriftPhase.y * driftSign,
         y * 0.85 - uDriftPhase.x
     ));
-    float raysFine = fbmRays(vec2(
-        rayCoordX * 2.15 - uDriftPhase.y * driftSign + phaseOffset * 2.3,
-        y * 0.72 - 2.0 * uDriftPhase.x
-    ));
-    float rayMix = raysCoarse * 0.58 + raysFine * 0.42;
-    float streaks = pow(smoothstep(0.14, 0.92, rayMix), 1.25);
+    float rayFineWave = 0.5 + 0.5 * sin(rayCoordX * 1.85 - uDriftPhase.y * driftSign + phaseOffset * 2.3);
+    float rayMix = raysCoarse * 0.76 + rayFineWave * 0.24;
+    float s = smoothstep(0.14, 0.92, rayMix);
+    float streaks = s * (0.75 + 0.25 * s);
     float filaments = mix(0.28, 1.65, streaks);
 
     float upperFeathers = mix(1.0, 0.45 + 0.85 * streaks, smoothstep(0.55, 0.98, y));
@@ -127,6 +117,48 @@ vec2 evalCurtain(
     float veil = profile * vertEnv * filaments * upperFeathers * pulseWave * shimmer;
     float coreMask = smoothstep(yStart + 0.04, yStart + 0.22, y) * smoothstep(yEnd - 0.08, yEnd - 0.56, y);
     float core = coreRidge * coreMask * mix(0.45, 1.35, streaks) * pulseWave;
+    return vec2(veil, core);
+}
+
+vec2 evalSoftCurtain(
+    vec2 p,
+    float baseX,
+    float sharpW,
+    float softW,
+    float yStart,
+    float yEnd,
+    float lean,
+    float ampA,
+    float ampB,
+    float freqA,
+    float freqB,
+    float phaseOffset
+) {
+    float y = p.y;
+    float w1 = uWavePhase.x + phaseOffset;
+    float w2 = uWavePhase.y - phaseOffset * 1.37;
+    float w3 = uWavePhase.z + phaseOffset * 0.73;
+    float w4 = uWavePhase.w + phaseOffset * 1.91;
+
+    float sway = ampA * sin(y * freqA - w1) + ampB * cos(y * freqB + w2);
+    float spine = baseX + lean * (y - 0.48) + sway;
+
+    float d = p.x - spine;
+    float fan = 1.0 + smoothstep(0.32, 1.0, y) * 1.05;
+    float width = d < 0.0 ? sharpW * (0.82 + 0.42 * y) : softW * fan;
+    float nd = d / max(width, 0.001);
+    float profile = exp(-nd * nd * (d < 0.0 ? 2.6 : 1.55));
+    float coreDist = (d - width * 0.05) / max(sharpW * 0.7, 0.001);
+    float coreRidge = exp(-coreDist * coreDist);
+
+    float riseIn = smoothstep(yStart - 0.08, yStart + 0.18, y);
+    float topFade = smoothstep(yEnd, yEnd - 0.48, y);
+    float rayWave = 0.52 + 0.48 * sin((d * 10.0 + p.x * 5.0) - uDriftPhase.y + phaseOffset);
+    float pulseWave = 0.68 + 0.32 * sin(y * 3.0 - w4 + w3 * 0.25);
+
+    float veil = profile * riseIn * topFade * mix(0.45, 1.35, rayWave) * pulseWave;
+    float coreMask = smoothstep(yStart + 0.04, yStart + 0.22, y) * smoothstep(yEnd - 0.08, yEnd - 0.56, y);
+    float core = coreRidge * coreMask * mix(0.5, 1.25, rayWave) * pulseWave;
     return vec2(veil, core);
 }
 
@@ -154,7 +186,7 @@ void main() {
         1.0
     );
 
-    vec2 cPrimaryHalo = evalCurtain(
+    vec2 cPrimaryHalo = evalSoftCurtain(
         p,
         -0.11 + swayGlobal,
         0.055,
@@ -166,8 +198,7 @@ void main() {
         0.022,
         3.6,
         6.2,
-        1.75,
-        -1.0
+        1.75
     );
 
     vec2 cSecondary = evalCurtain(
@@ -186,7 +217,7 @@ void main() {
         -1.0
     );
 
-    vec2 cRightFlank = evalCurtain(
+    vec2 cRightFlank = evalSoftCurtain(
         p,
         0.52 + swayGlobal,
         0.056,
@@ -198,11 +229,10 @@ void main() {
         0.024,
         3.9,
         6.5,
-        4.25,
-        1.0
+        4.25
     );
 
-    vec2 cLeftFlank = evalCurtain(
+    vec2 cLeftFlank = evalSoftCurtain(
         p,
         -0.54 - swayGlobal,
         0.062,
@@ -214,8 +244,7 @@ void main() {
         0.022,
         3.3,
         5.7,
-        5.15,
-        -1.0
+        5.15
     );
 
     float widePresence = smoothstep(0.75, 1.35, aspect);
@@ -232,12 +261,10 @@ void main() {
         + cRightFlank.y * (0.22 + 0.34 * widePresence)
         + cLeftFlank.y * (0.18 + 0.26 * widePresence);
 
-    float mistyBloom = fbmOrganic(vec2(
-        p.x * 1.6 + uDriftPhase.z,
-        p.y * 1.1 - uDriftPhase.w
-    ));
+    float mistyBloom = 0.5 + 0.5 * sin(p.x * 2.1 + uDriftPhase.z + cos(p.y * 2.6 - uDriftPhase.w));
 
-    float lowerGlow = exp(-pow((uv.y - 0.12) / 0.28, 2.0))
+    float lowerDist = (uv.y - 0.12) / 0.28;
+    float lowerGlow = exp(-lowerDist * lowerDist)
         * (0.58 + 0.42 * mistyBloom)
         * (0.70 + 0.30 * sin(p.x * 2.2 + uWavePhase.z));
 
@@ -249,7 +276,7 @@ void main() {
     vec3 brightSky = vec3(0.320, 0.885, 1.000);
 
     float skyGrad = smoothstep(1.0, 0.0, uv.y);
-    vec3 col = mix(deepVoid, midnightIndigo, pow(skyGrad, 1.65) * 0.82);
+    vec3 col = mix(deepVoid, midnightIndigo, skyGrad * skyGrad * 0.82);
 
     col += mix(midnightIndigo, royalCobalt, 0.62) * lowerGlow * 0.54;
 
@@ -265,14 +292,13 @@ void main() {
 
     col += auroraCol;
 
-    float vignette = 1.0 - 0.20 * pow(length((uv - vec2(0.5, 0.48)) * vec2(1.12, 1.18)), 2.2);
+    vec2 vigVec = (uv - vec2(0.5, 0.48)) * vec2(1.12, 1.18);
+    float vignette = 1.0 - 0.20 * dot(vigVec, vigVec);
     col *= clamp(vignette, 0.76, 1.0);
 
     float lum = max(col.r, max(col.g, col.b));
     float mappedLum = lum / (1.0 + lum * 0.42);
     col *= mappedLum / max(lum, 0.0001);
-
-    col = pow(max(col, vec3(0.0)), vec3(0.96));
 
     float dither = (hash12(gl_FragCoord.xy) - 0.5) / 255.0;
     col = clamp(col + vec3(dither), 0.0, 1.0);

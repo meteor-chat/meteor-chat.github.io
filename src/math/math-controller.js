@@ -12,8 +12,38 @@ import { getActiveFilter } from "./math-filter.js";
 let ready = false;
 let openToken = 0;
 
+function ensureStylesheet(id, href) {
+    if (typeof document === "undefined" || !document.head) return;
+    if (document.getElementById(id) || document.querySelector(`link[rel="stylesheet"][href="${href}"]`)) return;
+    const link = document.createElement("link");
+    link.id = id;
+    link.rel = "stylesheet";
+    link.href = href;
+    document.head.appendChild(link);
+}
+
+function ensureCalcStyles(n) {
+    if (typeof document === "undefined") return;
+    const themeStyle = document.getElementById("math-theme-css");
+    if (!themeStyle || !themeStyle.textContent.includes(".lr-page")) {
+        ensureStylesheet("math-calc-theme-css", "./styles/math.css");
+    }
+    if (n === 23 || n === 24) {
+        ensureStylesheet("math-cube-css", "./styles/cube.css");
+    }
+}
+
+function unwrapCalcTemplates() {
+    if (typeof document === "undefined") return;
+    const tpl = document.getElementById("math-calc-templates");
+    if (tpl && tpl.content) {
+        tpl.replaceWith(tpl.content);
+    }
+}
+
 function setup() {
     if (ready) return;
+    unwrapCalcTemplates();
     bindMathRefs();
     bindMathInputs();
     for (let i = 1; i <= FORM_COUNT; i++) {
@@ -48,6 +78,7 @@ export function prefetchForm(n) {
 
 export async function openForm(n, card, options = {}) {
     if (!hasForm(n)) return;
+    ensureCalcStyles(n);
     setup();
     const token = ++openToken;
     if (card) card.setAttribute("aria-busy", "true");
