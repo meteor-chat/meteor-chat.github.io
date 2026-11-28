@@ -28,6 +28,15 @@ describe("Math Hub Catalog UI and Filter Unit Tests", () => {
         expect(rootPage.length).toBeGreaterThan(0);
         expect(subPage.length).toBeGreaterThan(0);
 
+        const headHtml = rootPage.slice(0, rootPage.indexOf("</head>"));
+        const headUrls = Array.from(headHtml.matchAll(/(?:href|src)="([^"]+)"/g), (m) => m[1]);
+        expect(headUrls.length).toBeGreaterThan(5);
+        headUrls.forEach((rawUrl) => {
+            if (/^https?:/.test(rawUrl) || rawUrl === "/") return;
+            const rel = rawUrl.split("?")[0].replace(/^\.\//, "").replace(/^\//, "");
+            expect(fs.existsSync(path.resolve(process.cwd(), rel))).toBe(true);
+        });
+
         const searchInput = container.querySelector("#math-search-input");
         const filterContainer = container.querySelector("#math-filter-container");
         const emptyState = container.querySelector("#math-empty-state");
