@@ -168,12 +168,12 @@ export function createMultiwindowApp(root = document.body) {
         try {
             handleResize();
             manager.pollLivePeers();
-            const sceneOffset = manager.getSceneOffset();
-            const windows = manager.getWindows();
-            let sig = `${sceneOffset.x},${sceneOffset.y}`;
+            const { sceneOffset, windows } = manager.getPredictedScene();
+            let sig = `${Math.round(sceneOffset.x)},${Math.round(sceneOffset.y)}`;
             for (let i = 0; i < windows.length; i += 1) {
                 const ws = windows[i].shape;
-                sig += `|${windows[i].id}:${ws.x},${ws.y},${ws.w},${ws.h}`;
+                const wm = windows[i].motion;
+                sig += `|${windows[i].id}:${Math.round(ws.x)},${Math.round(ws.y)},${ws.w},${ws.h},${wm ? wm.vx : 0},${wm ? wm.vy : 0}`;
             }
             const nowPerf = typeof performance !== "undefined" ? performance.now() : Date.now();
             if (fromSync && sig === lastGeoSig && (nowPerf - lastRenderPerf) < 6) return;
@@ -186,6 +186,55 @@ export function createMultiwindowApp(root = document.body) {
             renderInProgress = false;
         }
     };
+
+    const isPopupWindow = typeof window !== "undefined"
+        && typeof window.moveTo === "function"
+        && (Boolean(window.opener) || (window.toolbar && window.toolbar.visible === false));
+    let dragOrigin = null;
+
+    const onCanvasPointerDown = (e) => {
+        if (!isPopupWindow || e.button !== 0) return;
+        dragOrigin = {
+            mouseX: e.screenX,
+            mouseY: e.screenY,
+            winX: typeof window.screenX === "number" ? window.screenX : (window.screenLeft || 0),
+            winY: typeof window.screenY === "number" ? window.screenY : (window.screenTop || 0),
+            pointerId: e.pointerId
+        };
+        if (typeof canvas.setPointerCapture === "function") {
+            try {
+                canvas.setPointerCapture(e.pointerId);
+            } catch {}
+        }
+        canvas.setAttribute("data-canvas-drag", "active");
+    };
+
+    const onCanvasPointerMove = (e) => {
+        if (!dragOrigin) return;
+        const nextX = Math.round(dragOrigin.winX + (e.screenX - dragOrigin.mouseX));
+        const nextY = Math.round(dragOrigin.winY + (e.screenY - dragOrigin.mouseY));
+        window.moveTo(nextX, nextY);
+        renderFrame(false);
+    };
+
+    const onCanvasPointerEnd = (e) => {
+        if (!dragOrigin) return;
+        if (typeof canvas.releasePointerCapture === "function") {
+            try {
+                canvas.releasePointerCapture(e.pointerId ?? dragOrigin.pointerId);
+            } catch {}
+        }
+        dragOrigin = null;
+        canvas.setAttribute("data-canvas-drag", "ready");
+    };
+
+    if (isPopupWindow) {
+        canvas.setAttribute("data-canvas-drag", "ready");
+        canvas.addEventListener("pointerdown", onCanvasPointerDown);
+        canvas.addEventListener("pointermove", onCanvasPointerMove);
+        canvas.addEventListener("pointerup", onCanvasPointerEnd);
+        canvas.addEventListener("pointercancel", onCanvasPointerEnd);
+    }
 
     manager.setOnImmediateRender(() => renderFrame(true));
 
@@ -204,6 +253,13 @@ export function createMultiwindowApp(root = document.body) {
         state.running = false;
         if (rafId && typeof cancelAnimationFrame !== "undefined") {
             cancelAnimationFrame(rafId);
+        }
+        if (isPopupWindow) {
+            canvas.removeEventListener("pointerdown", onCanvasPointerDown);
+            canvas.removeEventListener("pointermove", onCanvasPointerMove);
+            canvas.removeEventListener("pointerup", onCanvasPointerEnd);
+            canvas.removeEventListener("pointercancel", onCanvasPointerEnd);
+            canvas.removeAttribute("data-canvas-drag");
         }
         if (typeof window !== "undefined") {
             window.removeEventListener("resize", handleResize);

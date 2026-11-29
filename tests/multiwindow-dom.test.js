@@ -81,6 +81,40 @@ describe("Multiple Window DOM, Routing & Compliance", () => {
         }
     });
 
+    it("enables grab cursor and direct moveTo drag on empty canvas for popup windows", () => {
+        const moveToSpy = vi.fn();
+        const origOpener = Object.getOwnPropertyDescriptor(window, "opener");
+        const origMoveTo = window.moveTo;
+        Object.defineProperty(window, "opener", { value: { screenX: 0 }, configurable: true });
+        window.moveTo = moveToSpy;
+
+        try {
+            app = createMultiwindowApp(document.body);
+            const canvas = document.querySelector("[data-multiwindow-canvas]");
+            expect(canvas.getAttribute("data-canvas-drag")).toBe("ready");
+
+            const downEv = Object.assign(new window.Event("pointerdown", { bubbles: true }), {
+                button: 0, screenX: 300, screenY: 200, pointerId: 1
+            });
+            canvas.dispatchEvent(downEv);
+            expect(canvas.getAttribute("data-canvas-drag")).toBe("active");
+
+            const moveEv = Object.assign(new window.Event("pointermove", { bubbles: true }), {
+                screenX: 390, screenY: 260, pointerId: 1
+            });
+            canvas.dispatchEvent(moveEv);
+            expect(moveToSpy).toHaveBeenCalledWith(90, 60);
+
+            const upEv = Object.assign(new window.Event("pointerup", { bubbles: true }), { pointerId: 1 });
+            canvas.dispatchEvent(upEv);
+            expect(canvas.getAttribute("data-canvas-drag")).toBe("ready");
+        } finally {
+            window.moveTo = origMoveTo;
+            if (origOpener) Object.defineProperty(window, "opener", origOpener);
+            else delete window.opener;
+        }
+    });
+
     it("satisfies strict file constraints: <= 300 lines, zero comments, zero em-dashes", () => {
         const files = [
             ...readdirSync("src/lab/multiwindow").map((f) => `src/lab/multiwindow/${f}`),
@@ -89,6 +123,7 @@ describe("Multiple Window DOM, Routing & Compliance", () => {
             "multiwindow/index.html",
             "tests/multiwindow-manager.test.js",
             "tests/multiwindow-math.test.js",
+            "tests/multiwindow-motion.test.js",
             "tests/multiwindow-dom.test.js"
         ];
         const slashLineRe = new RegExp("(^|\\s)/" + "/");

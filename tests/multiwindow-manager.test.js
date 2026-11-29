@@ -240,6 +240,9 @@ describe("Multiple Window Manager - Dual Sync & Screen Tracking", () => {
         expect(pulled.shape.x).toBe(610);
         expect(pulled.shape.y).toBe(240);
 
+        const predicted = mgr1.getPredictedScene(0);
+        expect(predicted.windows.length).toBe(2);
+
         mgr2.destroy();
         mgr1.destroy();
     });

@@ -86,8 +86,15 @@ export function createMultiwindowRenderer(canvas) {
     if (!canvas) return null;
     let gl = null;
     try {
-        gl = canvas.getContext("webgl2", { alpha: false, antialias: true })
-            || canvas.getContext("webgl", { alpha: false, antialias: true });
+        const ctxOpts = {
+            alpha: false,
+            antialias: false,
+            desynchronized: true,
+            powerPreference: "high-performance",
+            preserveDrawingBuffer: false
+        };
+        gl = canvas.getContext("webgl2", ctxOpts)
+            || canvas.getContext("webgl", ctxOpts);
     } catch {
         gl = null;
     }
@@ -253,6 +260,7 @@ export function createMultiwindowRenderer(canvas) {
                 drawInterleaved(ribbonVbo, wireRibbons, 2.0, gl.TRIANGLES, 0.95);
             }
         }
+        if (typeof gl.flush === "function") gl.flush();
     };
 
     const resize = (width, height, dpr = 1) => {

@@ -1,14 +1,9 @@
 import {
-    getWindowShape,
-    calibrateChromeFromEvent,
-    pruneStaleWindows,
-    areWindowListsDifferent,
-    mergeWindowsByNewest,
-    isShapeDifferent,
-    isNewerWindowRecord,
-    createWindowStore
+    getWindowShape, calibrateChromeFromEvent, pruneStaleWindows, areWindowListsDifferent,
+    mergeWindowsByNewest, isShapeDifferent, isNewerWindowRecord, createWindowStore
 } from "./window-coords.js";
 import { createPeerBridge } from "./window-peer-bridge.js";
+import { createMotionTracker, buildPredictedScene, DEFAULT_LEAD_MS } from "./window-motion.js";
 
 export { getWindowShape, calibrateChromeFromEvent, pruneStaleWindows, areWindowListsDifferent };
 
@@ -25,6 +20,8 @@ export function createWindowManager(options = {}) {
     let channel = hasBroadcast ? new globalThis.BroadcastChannel(CHANNEL_NAME) : null;
     const peerBridge = createPeerBridge({ getSelfWindow });
     const store = createWindowStore(STORAGE_KEY, COUNT_KEY, PERSIST_DEBOUNCE_MS);
+    const motionTracker = createMotionTracker(options);
+    const leadMs = options.leadMs ?? DEFAULT_LEAD_MS;
     let windows = [];
     let id = 0;
     let seq = 0;
@@ -61,8 +58,11 @@ export function createWindowManager(options = {}) {
             const cur = windows[idx];
             if (!isNewerWindowRecord(incoming, cur)) return false;
             shapeChanged = isShapeDifferent(cur.shape, incoming.shape);
+            const mvChanged = (incoming.motion?.vx || 0) !== (cur.motion?.vx || 0)
+                || (incoming.motion?.vy || 0) !== (cur.motion?.vy || 0);
             metaChanged = (incoming.metaData?.metaUpdatedAt || 0) > (cur.metaData?.metaUpdatedAt || 0);
             windows[idx] = incoming;
+            shapeChanged = shapeChanged || mvChanged;
         } else {
             shapeChanged = true;
             metaChanged = true;
@@ -89,17 +89,20 @@ export function createWindowManager(options = {}) {
     const update = (easing = true, notifyPeers = true) => {
         const curShape = getWindowShape(chromeCal, getSelfWindow());
         const moved = isShapeDifferent(curShape, shape);
+        const wasMoving = motionTracker.isMoving();
+        const motion = motionTracker.sample(curShape.x, curShape.y, Date.now());
         shape = curShape;
         sceneOffsetTarget.x = -shape.x;
         sceneOffsetTarget.y = -shape.y;
         const rate = easing ? falloff : 1;
         sceneOffset.x += (sceneOffsetTarget.x - sceneOffset.x) * rate;
         sceneOffset.y += (sceneOffsetTarget.y - sceneOffset.y) * rate;
-        if (moved) {
+        if (moved || (wasMoving && !motion.moving)) {
             seq += 1;
             const rec = getSelfRecord();
             if (rec) {
                 rec.shape = shape;
+                rec.motion = { vx: motion.vx, vy: motion.vy, at: motion.at };
                 rec.seq = seq;
                 rec.timestamp = Date.now();
                 schedulePersist();
@@ -108,9 +111,9 @@ export function createWindowManager(options = {}) {
                     peerBridge.pushToPeers(rec, true);
                 }
             }
-            if (onShapeChange) onShapeChange(shape);
+            if (moved && onShapeChange) onShapeChange(shape);
         }
-        return { shape, sceneOffset };
+        return { shape, sceneOffset, motion };
     };
 
     const sampleSelf = () => {
@@ -212,7 +215,9 @@ export function createWindowManager(options = {}) {
         metaData = { ...metaData, ...initialMeta };
         id = store.nextId();
         seq = 1;
+        motionTracker.reset();
         shape = getWindowShape(chromeCal, getSelfWindow());
+        motionTracker.sample(shape.x, shape.y, Date.now());
         sceneOffset = { x: -shape.x, y: -shape.y };
         sceneOffsetTarget = { x: -shape.x, y: -shape.y };
         windows = store.read().filter((w) => w.id !== id);
@@ -243,22 +248,18 @@ export function createWindowManager(options = {}) {
     };
 
     const setMetaData = (nextMeta, silent = false) => {
-        metaData = {
-            ...metaData,
-            ...nextMeta,
-            metaUpdatedAt: silent ? (nextMeta.metaUpdatedAt || metaData.metaUpdatedAt || 0) : Date.now()
-        };
+        const at = silent ? (nextMeta.metaUpdatedAt || metaData.metaUpdatedAt || 0) : Date.now();
+        metaData = { ...metaData, ...nextMeta, metaUpdatedAt: at };
         const rec = getSelfRecord();
-        if (rec) {
-            rec.metaData = metaData;
-            if (!silent) {
-                seq += 1;
-                rec.seq = seq;
-                rec.timestamp = Date.now();
-                persistWindows();
-                broadcast("heartbeat", { window: rec });
-                peerBridge.pushToPeers(rec, true);
-            }
+        if (!rec) return;
+        rec.metaData = metaData;
+        if (!silent) {
+            seq += 1;
+            rec.seq = seq;
+            rec.timestamp = Date.now();
+            persistWindows();
+            broadcast("heartbeat", { window: rec });
+            peerBridge.pushToPeers(rec, true);
         }
     };
 
@@ -278,8 +279,10 @@ export function createWindowManager(options = {}) {
         channel = null;
     };
 
+    const getPredictedScene = (ms = leadMs) => buildPredictedScene(windows, id, shape, motionTracker.getMotion(), Date.now(), ms);
+
     return {
-        init, update, pollLivePeers, clearAll, destroy, setMetaData,
+        init, update, pollLivePeers, clearAll, destroy, setMetaData, getPredictedScene,
         registerPeerWindow: (win) => peerBridge.registerPeerWindow(win),
         setOnImmediateRender: (fn) => { onImmediateRender = fn; },
         getWindows: () => [...windows].sort((a, b) => a.id - b.id),

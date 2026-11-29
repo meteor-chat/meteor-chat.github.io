@@ -44,6 +44,14 @@ canvas[data-multiwindow-canvas] {
     z-index: 1;
 }
 
+canvas[data-canvas-drag="ready"] {
+    cursor: grab;
+}
+
+canvas[data-canvas-drag="active"] {
+    cursor: grabbing;
+}
+
 .multiwindow-header {
     position: absolute;
     top: 14px;
