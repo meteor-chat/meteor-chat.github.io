@@ -131,4 +131,28 @@ describe("Los Santos Vehicle Specs & Traffic AI", () => {
         expect(softClampRadianceValue(180.0, 4.5, 8.0)).toBeLessThan(8.01);
         expect(softClampRadianceValue(180.0, 4.5, 8.0)).toBeGreaterThan(7.5);
     });
+
+    it("uses an unbranded hooded streetwear SkinnedMesh player rig instead of armored Soldier GLTF", () => {
+        const texSrc = readFileSync("src/lab/gta/gta-player-textures.js", "utf8");
+        expect(texSrc).not.toMatch(/fillText|strokeText|ROCKSTAR/i);
+        expect(texSrc).toContain("drawHeatherHoodieTexture");
+        expect(texSrc).toContain("drawDenimPantsTexture");
+        expect(texSrc).toContain("drawBeanieTexture");
+
+        const meshSrc = readFileSync("src/lab/gta/gta-player-mesh.js", "utf8");
+        expect(meshSrc).toContain("new THREE.SkinnedMesh");
+        expect(meshSrc).toContain("buildHoodCowlGeometry");
+        expect(meshSrc).toContain("buildSneakerMesh");
+        for (const bone of ["hips", "spine", "chest", "head", "rArm", "lArm", "rForeArm", "lForeArm", "rThigh", "lThigh", "rShin", "lShin", "rFoot", "lFoot"]) {
+            expect(meshSrc).toContain(`"${bone}"`);
+        }
+
+        const charSrc = readFileSync("src/lab/gta/gta-character.js", "utf8");
+        expect(charSrc).toContain("buildStreetwearCharacterRig");
+        expect(charSrc).toContain("animateStreetwearRig");
+        expect(charSrc).not.toContain("soldierGltf");
+
+        const assetsSrc = readFileSync("src/lab/gta/gta-assets.js", "utf8");
+        expect(assetsSrc).not.toContain("loadGltf(GTA_ASSET_URLS.models.soldier)");
+    });
 });

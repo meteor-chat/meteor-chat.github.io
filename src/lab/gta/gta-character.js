@@ -1,7 +1,7 @@
 import * as THREE from "three";
-import * as SkeletonUtils from "three/addons/utils/SkeletonUtils.js";
 import { computeCameraRelativeMove, dampAngle } from "./gta-camera-math.js";
 import { WORLD_HALF, heightAt } from "./gta-road-graph.js";
+import { buildStreetwearCharacterRig } from "./gta-player-mesh.js";
 
 function canMoveStep(world, pos, dx, dz) {
     const dist = Math.hypot(dx, dz);
@@ -29,91 +29,92 @@ function canMoveStep(world, pos, dx, dz) {
     return true;
 }
 
-function buildSmoothFallbackCharacter() {
-    const group = new THREE.Group();
-    const jacketMat = new THREE.MeshStandardMaterial({ color: 0x1a1f28, roughness: 0.78 });
-    const hoodMat = new THREE.MeshStandardMaterial({ color: 0xb82828, roughness: 0.82 });
-    const jeansMat = new THREE.MeshStandardMaterial({ color: 0x202c3d, roughness: 0.84 });
-    const skinMat = new THREE.MeshStandardMaterial({ color: 0xd6a47f, roughness: 0.72 });
-    const shoeMat = new THREE.MeshStandardMaterial({ color: 0xeef2f6, roughness: 0.55 });
+function animateStreetwearRig(rig, dt, moveMag, sprint, grounded, state) {
+    const b = rig.bones;
+    state.idlePhase = (state.idlePhase || 0) + dt * 1.8;
 
-    const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.21, 0.44, 6, 12), jacketMat);
-    torso.position.y = 1.18;
-    torso.scale.set(1.18, 1, 0.72);
-    torso.castShadow = true;
-    group.add(torso);
+    if (!grounded) {
+        const lerpRate = 1 - Math.exp(-12 * dt);
+        b.hips.position.y += (0.94 - b.hips.position.y) * lerpRate;
+        b.spine.rotation.x += (0.08 - b.spine.rotation.x) * lerpRate;
+        b.rThigh.rotation.x += (-0.42 - b.rThigh.rotation.x) * lerpRate;
+        b.rShin.rotation.x += (0.68 - b.rShin.rotation.x) * lerpRate;
+        b.lThigh.rotation.x += (0.18 - b.lThigh.rotation.x) * lerpRate;
+        b.lShin.rotation.x += (0.35 - b.lShin.rotation.x) * lerpRate;
+        b.rArm.rotation.x += (-0.35 - b.rArm.rotation.x) * lerpRate;
+        b.lArm.rotation.x += (-0.45 - b.lArm.rotation.x) * lerpRate;
+        b.rArm.rotation.z += (-0.28 - b.rArm.rotation.z) * lerpRate;
+        b.lArm.rotation.z += (0.28 - b.lArm.rotation.z) * lerpRate;
+        return;
+    }
 
-    const hood = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 10), hoodMat);
-    hood.position.set(0, 1.44, -0.1);
-    hood.scale.set(1.1, 0.7, 1.0);
-    group.add(hood);
+    if (moveMag > 0.05) {
+        const rate = sprint ? 12.6 : 8.4;
+        state.walkPhase += dt * rate;
+        const p = state.walkPhase;
+        const legAmp = sprint ? 0.68 : 0.42;
+        const armAmp = sprint ? 0.72 : 0.36;
+        const rSwing = Math.sin(p) * legAmp;
+        const lSwing = -rSwing;
 
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.135, 14, 12), skinMat);
-    head.position.y = 1.66;
-    head.castShadow = true;
-    group.add(head);
+        const rKnee = Math.max(0.06, Math.sin(p - 0.55) * (sprint ? 0.92 : 0.52) + (sprint ? 0.35 : 0.14));
+        const lKnee = Math.max(0.06, Math.sin(p + Math.PI - 0.55) * (sprint ? 0.92 : 0.52) + (sprint ? 0.35 : 0.14));
 
-    const leftArm = new THREE.Mesh(new THREE.CapsuleGeometry(0.068, 0.48, 5, 10), jacketMat);
-    leftArm.position.set(-0.3, 1.16, 0);
-    leftArm.castShadow = true;
-    const rightArm = leftArm.clone();
-    rightArm.position.x = 0.3;
-    group.add(leftArm, rightArm);
+        b.rThigh.rotation.x = rSwing;
+        b.lThigh.rotation.x = lSwing;
+        b.rShin.rotation.x = rKnee;
+        b.lShin.rotation.x = lKnee;
+        b.rFoot.rotation.x = Math.sin(p + 0.7) * (sprint ? 0.32 : 0.18);
+        b.lFoot.rotation.x = Math.sin(p + Math.PI + 0.7) * (sprint ? 0.32 : 0.18);
 
-    const leftLeg = new THREE.Mesh(new THREE.CapsuleGeometry(0.088, 0.62, 5, 10), jeansMat);
-    leftLeg.position.set(-0.12, 0.46, 0);
-    leftLeg.castShadow = true;
-    const rightLeg = leftLeg.clone();
-    rightLeg.position.x = 0.12;
-    group.add(leftLeg, rightLeg);
+        b.rArm.rotation.x = -Math.sin(p) * armAmp;
+        b.lArm.rotation.x = Math.sin(p) * armAmp;
+        b.rArm.rotation.z = -0.16;
+        b.lArm.rotation.z = 0.16;
+        b.rForeArm.rotation.x = -(sprint ? 0.92 : 0.32) - Math.max(0, Math.sin(p)) * (sprint ? 0.25 : 0.14);
+        b.lForeArm.rotation.x = -(sprint ? 0.92 : 0.32) - Math.max(0, -Math.sin(p)) * (sprint ? 0.25 : 0.14);
 
-    const shoeL = new THREE.Mesh(new THREE.CapsuleGeometry(0.068, 0.14, 5, 8), shoeMat);
-    shoeL.rotation.x = Math.PI * 0.5;
-    shoeL.position.set(-0.12, 0.07, 0.05);
-    const shoeR = shoeL.clone();
-    shoeR.position.x = 0.12;
-    group.add(shoeL, shoeR);
+        const bounce = Math.abs(Math.cos(p)) * (sprint ? 0.048 : 0.024);
+        b.hips.position.y = 0.9 - (sprint ? 0.025 : 0.01) + bounce;
+        b.hips.rotation.y = Math.cos(p) * (sprint ? 0.07 : 0.04);
+        b.chest.rotation.y = -Math.cos(p) * (sprint ? 0.11 : 0.06);
+        b.spine.rotation.x = sprint ? 0.16 : 0.04;
+        b.head.rotation.x = sprint ? -0.1 : -0.02;
+        b.head.rotation.y = Math.sin(p * 0.5) * 0.02;
+        return;
+    }
 
-    return { group, leftArm, rightArm, leftLeg, rightLeg };
+    const damp = Math.exp(-10 * dt);
+    const breath = Math.sin(state.idlePhase);
+    b.hips.position.y = 0.9 + breath * 0.004;
+    b.hips.rotation.y *= damp;
+    b.spine.rotation.x = b.spine.rotation.x * damp + 0.015 * (1 - damp);
+    b.chest.rotation.x = breath * 0.018;
+    b.chest.rotation.y *= damp;
+    b.head.rotation.x = -0.015 + breath * 0.012;
+    b.head.rotation.y = Math.sin(state.idlePhase * 0.45) * 0.05;
+
+    b.rThigh.rotation.x *= damp;
+    b.lThigh.rotation.x *= damp;
+    b.rShin.rotation.x = b.rShin.rotation.x * damp + 0.04 * (1 - damp);
+    b.lShin.rotation.x = b.lShin.rotation.x * damp + 0.04 * (1 - damp);
+    b.rFoot.rotation.x *= damp;
+    b.lFoot.rotation.x *= damp;
+
+    b.rArm.rotation.x = b.rArm.rotation.x * damp + 0.02 * (1 - damp);
+    b.lArm.rotation.x = b.lArm.rotation.x * damp + 0.02 * (1 - damp);
+    b.rArm.rotation.z = b.rArm.rotation.z * damp + (-0.16 - breath * 0.012) * (1 - damp);
+    b.lArm.rotation.z = b.lArm.rotation.z * damp + (0.16 + breath * 0.012) * (1 - damp);
+    b.rForeArm.rotation.x = b.rForeArm.rotation.x * damp + (-0.18 + breath * 0.02) * (1 - damp);
+    b.lForeArm.rotation.x = b.lForeArm.rotation.x * damp + (-0.18 + breath * 0.02) * (1 - damp);
 }
 
-export function createGtaCharacter(scene, spawn = { x: 0, y: 12.6, z: -304 }, assets = null) {
+export function createGtaCharacter(scene, spawn = { x: 0, y: 12.6, z: -304 }) {
     const root = new THREE.Group();
     root.position.set(spawn.x, spawn.y, spawn.z);
 
-    let mixer = null;
-    let actions = null;
-    let activeClip = "Idle";
-    let fallbackRig = null;
-
-    const soldierGltf = assets && assets.models ? assets.models.soldier : null;
-    if (soldierGltf && soldierGltf.scene) {
-        const model = SkeletonUtils.clone(soldierGltf.scene);
-        model.rotation.y = Math.PI;
-        model.traverse((child) => {
-            if (child.isMesh) {
-                child.castShadow = true;
-                child.receiveShadow = true;
-            }
-        });
-        root.add(model);
-
-        if (soldierGltf.animations && soldierGltf.animations.length > 0) {
-            mixer = new THREE.AnimationMixer(model);
-            actions = {};
-            for (const clip of soldierGltf.animations) {
-                actions[clip.name] = mixer.clipAction(clip);
-            }
-            if (actions.Idle) {
-                actions.Idle.play();
-                activeClip = "Idle";
-            }
-        }
-    } else {
-        fallbackRig = buildSmoothFallbackCharacter();
-        root.add(fallbackRig.group);
-    }
-
+    const rig = buildStreetwearCharacterRig();
+    root.add(rig.group);
     scene.add(root);
 
     const state = {
@@ -122,16 +123,8 @@ export function createGtaCharacter(scene, spawn = { x: 0, y: 12.6, z: -304 }, as
         yaw: 0,
         grounded: true,
         walkPhase: 0,
+        idlePhase: 0,
         visible: true
-    };
-
-    const switchAnim = (nextName) => {
-        if (!actions || activeClip === nextName || !actions[nextName]) return;
-        const prev = actions[activeClip];
-        const next = actions[nextName];
-        next.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).play();
-        if (prev) prev.crossFadeTo(next, 0.22, false);
-        activeClip = nextName;
     };
 
     const setVisible = (v) => {
@@ -205,30 +198,11 @@ export function createGtaCharacter(scene, spawn = { x: 0, y: 12.6, z: -304 }, as
 
         root.position.copy(state.pos);
         root.rotation.y = state.yaw;
-
-        if (mixer) {
-            const targetClip = moveMag < 0.05 ? "Idle" : sprint ? "Run" : "Walk";
-            switchAnim(targetClip);
-            mixer.update(dt);
-        } else if (fallbackRig) {
-            if (moveMag > 0.05 && state.grounded) {
-                state.walkPhase += dt * (sprint ? 12.5 : 8.2);
-                const swing = Math.sin(state.walkPhase) * (sprint ? 0.65 : 0.4);
-                fallbackRig.leftLeg.rotation.x = swing;
-                fallbackRig.rightLeg.rotation.x = -swing;
-                fallbackRig.leftArm.rotation.x = -swing * 0.8;
-                fallbackRig.rightArm.rotation.x = swing * 0.8;
-            } else {
-                fallbackRig.leftLeg.rotation.x *= 0.84;
-                fallbackRig.rightLeg.rotation.x *= 0.84;
-                fallbackRig.leftArm.rotation.x *= 0.84;
-                fallbackRig.rightArm.rotation.x *= 0.84;
-            }
-        }
+        animateStreetwearRig(rig, dt, moveMag, sprint, state.grounded, state);
     };
 
     const dispose = () => {
-        if (mixer) mixer.stopAllAction();
+        rig.dispose();
         scene.remove(root);
     };
 

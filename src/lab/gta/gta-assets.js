@@ -183,16 +183,16 @@ export async function loadGtaAssets(onProgress = null) {
         return { map, normalMap, roughnessMap };
     };
 
-    if (onProgress) onProgress("Streaming Ferrari 458, Character & California HDRI...", 42);
+    if (onProgress) onProgress("Streaming Ferrari 458, Traffic & California HDRI...", 42);
 
-    const [ferrari, soldier, civilian, dayHdri, asphalt, sidewalk] = await Promise.all([
+    const [ferrari, civilian, dayHdri, asphalt, sidewalk] = await Promise.all([
         loadGltf(GTA_ASSET_URLS.models.ferrari),
-        loadGltf(GTA_ASSET_URLS.models.soldier),
         loadGltf(GTA_ASSET_URLS.models.civilian),
         loadHdri(GTA_ASSET_URLS.hdris.day),
         loadPbrSet(GTA_ASSET_URLS.pbr.asphalt, 2, 2),
         loadPbrSet(GTA_ASSET_URLS.pbr.sidewalk, 1, 1)
     ]);
+    const soldier = null;
 
     if (onProgress) onProgress("Loading Los Santos PBR Facades, Sunset & Night HDRIs...", 68);
 
