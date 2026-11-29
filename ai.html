@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<base href="/">
+<meta name="description" content="AI Benchmark & Arena Explorer on Meteor - Artificial Analysis Intelligence Index, Capability Indexes, Pareto Cost-vs-Intelligence, and Multi-Modal Arenas.">
+<title>AI Benchmarks - Meteor</title>
+<link rel="icon" href="./assets/icons/icon-48.png" type="image/png" sizes="48x48">
+<style>
+@font-face {
+    font-family: "Google Sans";
+    font-style: normal;
+    font-weight: 400 600;
+    font-display: swap;
+    src: url("./fonts/google-sans-latin.woff2") format("woff2");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+:root { --bg-main: #000000; --bg-card: #0c0f14; --border: #1e293b; --accent: #38bdf8; --text-main: #ffffff; --text-muted: #94a3b8; --font-stack: 'Google Sans', sans-serif; }
+@media (prefers-reduced-motion) { * { transition: none !important; animation: none !important; } }
+* { box-sizing: border-box; margin: 0; padding: 0; outline: none; }
+body { background: var(--bg-main); color: var(--text-main); font-family: var(--font-stack); min-height: 100dvh; }
+.hidden { display: none !important; }
+.ai-shell { max-width: 1120px; margin: 0 auto; padding: 28px 20px 56px; display: flex; flex-direction: column; gap: 20px; }
+.ai-topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.ai-title-row { display: flex; align-items: center; gap: 14px; }
+.ai-back-link { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%; text-decoration: none; }
+.ai-back-link:hover img { transform: scale(1.08); }
+.ai-back-link img { width: 36px; height: 36px; border-radius: 50%; transition: transform 0.15s ease; }
+.ai-title { font-size: 28px; font-weight: 500; }
+.ai-subtitle { font-size: 13px; color: var(--text-muted); margin-top: 2px; }
+.ai-meta-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ai-pill { font-size: 12px; padding: 5px 11px; border-radius: 999px; background: rgba(56, 189, 248, 0.12); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.28); }
+.ai-pill.is-sample { background: rgba(245, 158, 11, 0.14); color: #fcd34d; border-color: rgba(245, 158, 11, 0.35); }
+.ai-btn { background: var(--bg-card); color: var(--text-main); border: 1px solid var(--border); border-radius: 10px; padding: 8px 14px; font-family: inherit; font-size: 13px; font-weight: 500; cursor: pointer; transition: border-color 0.15s, background-color 0.15s; }
+.ai-btn:hover { border-color: var(--accent); background: #111827; }
+.ai-btn.active { background: #ffffff; color: #000000; border-color: #ffffff; font-weight: 600; }
+.ai-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+.ai-controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; }
+.ai-input, .ai-select { background: #05070b; color: #ffffff; border: 1px solid #263349; border-radius: 8px; padding: 8px 12px; font-family: inherit; font-size: 13px; }
+.ai-input { flex: 1; min-width: 180px; }
+.ai-select:focus, .ai-input:focus { border-color: var(--accent); }
+.ai-panel { background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 16px; overflow-x: auto; }
+table.ai-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.ai-table th { text-align: left; color: var(--text-muted); font-weight: 500; padding: 10px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+table.ai-table td { padding: 11px 10px; border-bottom: 1px solid rgba(30, 41, 59, 0.6); vertical-align: middle; }
+table.ai-table tr:last-child td { border-bottom: none; }
+.num-cell, table.ai-table th.num-head { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.col-rank { width: 38px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.model-name-wrap { display: flex; align-items: center; gap: 10px; min-width: 190px; }
+.creator-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+.model-title { font-weight: 600; color: #f8fafc; }
+.model-sub { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+.score-bar-wrap { display: flex; align-items: center; gap: 8px; min-width: 130px; }
+.score-val { width: 40px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.score-track { flex: 1; height: 6px; background: #1e293b; border-radius: 999px; overflow: hidden; }
+.score-fill { height: 100%; background: linear-gradient(90deg, #38bdf8, #818cf8); border-radius: 999px; }
+.empty-note { color: var(--text-muted); text-align: center; padding: 28px 12px; font-size: 13px; }
+.chart-toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+.chart-canvas-wrap { position: relative; width: 100%; }
+#ai-scatter-canvas { width: 100%; height: 390px; display: block; border-radius: 12px; border: 1px solid #1e293b; }
+.chart-tooltip { margin-top: 10px; font-size: 13px; color: #7dd3fc; min-height: 20px; }
+.media-subtabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+.media-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 14px; }
+.media-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.media-card-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.media-card-title { font-size: 15px; font-weight: 600; }
+.media-metric-badge { font-size: 11px; color: #7dd3fc; background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.25); padding: 2px 8px; border-radius: 6px; }
+.media-list { display: flex; flex-direction: column; gap: 10px; }
+.media-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-top: 8px; border-top: 1px solid rgba(30, 41, 59, 0.55); }
+.media-row-left { display: flex; align-items: center; gap: 8px; }
+.media-rank { font-size: 12px; color: var(--text-muted); width: 24px; }
+.media-model-name { font-size: 13px; font-weight: 500; }
+.media-model-creator { font-size: 11px; color: var(--text-muted); }
+.media-row-right { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; min-width: 110px; }
+.media-score { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.media-score-small { font-size: 11px; color: #cbd5e1; text-align: right; }
+.media-bar-track { width: 100%; height: 5px; background: #1e293b; border-radius: 999px; overflow: hidden; }
+.media-bar-fill { height: 100%; background: #38bdf8; border-radius: 999px; }
+.cost-inputs { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 14px; }
+.cost-field { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--text-muted); }
+.cost-total { font-weight: 600; color: #4ade80; }
+.ai-footer { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; font-size: 12px; color: var(--text-muted); padding-top: 8px; border-top: 1px solid #111827; }
+.ai-footer a { color: #7dd3fc; text-decoration: none; }
+.ai-footer a:hover { text-decoration: underline; }
+.ai-modal { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.78); display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 40; }
+.ai-modal-card { background: #0c0f14; border: 1px solid #334155; border-radius: 16px; padding: 20px; width: 100%; max-width: 560px; display: flex; flex-direction: column; gap: 12px; }
+.ai-modal-card textarea { width: 100%; min-height: 180px; background: #05070b; color: #e2e8f0; border: 1px solid #263349; border-radius: 10px; padding: 10px; font-family: monospace; font-size: 12px; resize: vertical; }
+.ai-error { color: #fca5a5; font-size: 12px; }
+@media (max-width: 640px) {
+    .ai-title { font-size: 22px; }
+    #ai-scatter-canvas { height: 300px; }
+}
+</style>
+</head>
+<body>
+<main class="ai-shell">
+    <header class="ai-topbar">
+        <div class="ai-title-row">
+            <a href="/" class="ai-back-link" aria-label="Kembali ke Beranda"><img src="./assets/svg/back.svg" alt="Kembali" width="36" height="36"></a>
+            <div>
+                <h1 class="ai-title">AI Benchmarks</h1>
+                <p class="ai-subtitle">Eksplorasi indeks kecerdasan, harga token, kecepatan inference, dan arena multi-modal dari Artificial Analysis Free Tier.</p>
+            </div>
+        </div>
+        <button id="ai-open-import" class="ai-btn" type="button">Paste JSON</button>
+    </header>
+
+    <div class="ai-meta-bar">
+        <span id="ai-sync-badge" class="ai-pill">Memuat snapshot...</span>
+        <span id="ai-model-count" class="ai-pill">0 LLM</span>
+        <span id="ai-index-version" class="ai-pill">Intelligence Index</span>
+    </div>
+
+    <nav class="ai-tabs" aria-label="Bagian AI Benchmarks">
+        <button class="ai-btn ai-tab-btn active" data-tab="leaderboard" type="button">LLM Leaderboard</button>
+        <button class="ai-btn ai-tab-btn" data-tab="charts" type="button">Pareto &amp; Speed</button>
+        <button class="ai-btn ai-tab-btn" data-tab="media" type="button">Media Arenas</button>
+        <button class="ai-btn ai-tab-btn" data-tab="cost" type="button">Cost Estimator</button>
+    </nav>
+
+    <section class="ai-controls">
+        <input id="ai-search-input" class="ai-input" type="search" placeholder="Cari model atau pembuat (mis. GLM, Google, DeepSeek)...">
+        <select id="ai-domain-select" class="ai-select" aria-label="Pilih Domain Kapabilitas"></select>
+        <select id="ai-sort-select" class="ai-select" aria-label="Urutkan Berdasarkan">
+            <option value="score">Urutkan: Skor Tertinggi</option>
+            <option value="speed">Urutkan: Tercepat (tok/s)</option>
+            <option value="ttft">Urutkan: TTFT Tercepat</option>
+            <option value="input_price">Urutkan: Harga Input Termurah</option>
+            <option value="output_price">Urutkan: Harga Output Termurah</option>
+            <option value="value">Urutkan: Rasio Nilai (Skor / $)</option>
+        </select>
+    </section>
+
+    <section id="tab-leaderboard" class="ai-panel ai-tab-panel">
+        <table class="ai-table">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Model</th>
+                    <th id="ai-col-score">Intelligence Index</th>
+                    <th class="num-head">Input / 1M</th>
+                    <th class="num-head">Output / 1M</th>
+                    <th class="num-head">Speed (v3)</th>
+                    <th class="num-head">TTFT (v3)</th>
+                </tr>
+            </thead>
+            <tbody id="ai-leaderboard-body"></tbody>
+        </table>
+        <p id="ai-leaderboard-empty" class="empty-note hidden">Tidak ada model yang cocok dengan pencarian.</p>
+    </section>
+
+    <section id="tab-charts" class="ai-panel ai-tab-panel hidden">
+        <div class="chart-toolbar">
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button class="ai-btn ai-chart-mode-btn active" data-mode="pareto" type="button">Harga Input vs Kecerdasan (Pareto)</button>
+                <button class="ai-btn ai-chart-mode-btn" data-mode="speed" type="button">TTFT vs Kecepatan (tok/s)</button>
+            </div>
+            <span class="ai-subtitle">Garis putus-putus menandai batas Pareto optimal.</span>
+        </div>
+        <div class="chart-canvas-wrap">
+            <canvas id="ai-scatter-canvas"></canvas>
+            <div id="ai-chart-tooltip" class="chart-tooltip hidden"></div>
+        </div>
+    </section>
+
+    <section id="tab-media" class="ai-tab-panel hidden">
+        <div class="media-subtabs">
+            <button class="ai-btn ai-media-subtab active" data-group="image" type="button">Image Arena</button>
+            <button class="ai-btn ai-media-subtab" data-group="video" type="button">Video Arena</button>
+            <button class="ai-btn ai-media-subtab" data-group="speech" type="button">Speech &amp; STT</button>
+            <button class="ai-btn ai-media-subtab" data-group="music" type="button">Music Arena</button>
+        </div>
+        <div id="ai-media-grid" class="media-grid"></div>
+    </section>
+
+    <section id="tab-cost" class="ai-panel ai-tab-panel hidden">
+        <div class="cost-inputs">
+            <label class="cost-field">Input Tokens (Juta / bulan)
+                <input id="cost-input-m" class="ai-input" type="number" min="0" step="1" value="10">
+            </label>
+            <label class="cost-field">Cache-Hit Tokens (Juta / bulan)
+                <input id="cost-cache-m" class="ai-input" type="number" min="0" step="1" value="2">
+            </label>
+            <label class="cost-field">Output Tokens (Juta / bulan)
+                <input id="cost-output-m" class="ai-input" type="number" min="0" step="1" value="3">
+            </label>
+        </div>
+        <table class="ai-table">
+            <thead>
+                <tr>
+                    <th>Model</th>
+                    <th class="num-head">Input / 1M</th>
+                    <th class="num-head">Cache / 1M</th>
+                    <th class="num-head">Output / 1M</th>
+                    <th class="num-head">Estimasi Biaya</th>
+                </tr>
+            </thead>
+            <tbody id="ai-cost-body"></tbody>
+        </table>
+    </section>
+
+    <footer class="ai-footer">
+        <span>Data benchmark &amp; harga bersumber dari <a href="https://artificialanalysis.ai/" target="_blank" rel="noopener noreferrer">Artificial Analysis</a> (API v2 Free Tier).</span>
+        <span>Nilai <code>—</code> berarti tidak diukur / tidak tersedia.</span>
+    </footer>
+</main>
+
+<div id="ai-import-modal" class="ai-modal hidden" role="dialog" aria-modal="true" aria-labelledby="ai-import-title">
+    <div class="ai-modal-card">
+        <h2 id="ai-import-title" style="font-size:16px; font-weight:600;">Import / Paste JSON Artificial Analysis</h2>
+        <p class="ai-subtitle">Tempel isi JSON dari <code>/api/v2/language/models/free</code> atau <code>aa-snapshot.json</code> untuk melihat data lokal secara instan di browser.</p>
+        <textarea id="ai-import-text" placeholder='{"tier":"free","data":[...]}'></textarea>
+        <p id="ai-import-error" class="ai-error hidden"></p>
+        <div style="display:flex; justify-content:flex-end; gap:8px;">
+            <button id="ai-close-import" class="ai-btn" type="button">Batal</button>
+            <button id="ai-apply-import" class="ai-btn active" type="button">Terapkan Data</button>
+        </div>
+    </div>
+</div>
+
+<script type="module" src="./src/ai/ai-app.js"></script>
+</body>
+</html>

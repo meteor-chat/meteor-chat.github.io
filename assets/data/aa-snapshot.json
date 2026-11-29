@@ -1,0 +1,200 @@
+{
+  "syncedAt": "2026-11-30T00:00:00.000Z",
+  "isSample": true,
+  "source": "https://artificialanalysis.ai/api/v2",
+  "tier": "free",
+  "intelligenceIndexVersion": 5,
+  "languageModels": [
+    {
+      "id": "sample-glm-5-3",
+      "name": "GLM-5.3 (Max)",
+      "slug": "glm-5-3",
+      "release_date": "2026-08-18",
+      "creator": "Z AI",
+      "creator_color": "#1c7ff8",
+      "evaluations": {
+        "intelligence": 31.7,
+        "finance": 42.1,
+        "strategy": 47.4,
+        "legal": 35.8,
+        "healthcare": 39.3,
+        "engineering": 37.6,
+        "economics": 39.3
+      },
+      "pricing": { "input": 1.4, "output": 4.4, "cache_hit": 0.26 },
+      "performance_v3": { "output_tps": 62.36, "ttft": 3.45, "ttfat": 79.11 },
+      "eval_cost_total": 3495.62
+    },
+    {
+      "id": "sample-claude-sonnet-4-6",
+      "name": "Sample Frontier Reasoning",
+      "slug": "sample-frontier-reasoning",
+      "release_date": "2026-09-01",
+      "creator": "Anthropic",
+      "creator_color": "#cc785c",
+      "evaluations": {
+        "intelligence": 48.4,
+        "finance": 52.0,
+        "strategy": 54.1,
+        "legal": 49.5,
+        "healthcare": 51.2,
+        "engineering": 55.8,
+        "economics": 50.4
+      },
+      "pricing": { "input": 3.0, "output": 15.0, "cache_hit": 0.3 },
+      "performance_v3": { "output_tps": 74.2, "ttft": 1.85, "ttfat": 34.6 },
+      "eval_cost_total": 4820.1
+    },
+    {
+      "id": "sample-gemini-flash",
+      "name": "Sample Fast Multimodal",
+      "slug": "sample-fast-multimodal",
+      "release_date": "2026-08-10",
+      "creator": "Google",
+      "creator_color": "#4285f4",
+      "evaluations": {
+        "intelligence": 34.2,
+        "finance": 38.4,
+        "strategy": 40.1,
+        "legal": 34.0,
+        "healthcare": 37.5,
+        "engineering": 39.8,
+        "economics": 36.2
+      },
+      "pricing": { "input": 0.15, "output": 0.6, "cache_hit": 0.0375 },
+      "performance_v3": { "output_tps": 168.4, "ttft": 0.62, "ttfat": 6.4 },
+      "eval_cost_total": 620.4
+    },
+    {
+      "id": "sample-deepseek-v4-lite",
+      "name": "Sample Open Weights Value",
+      "slug": "sample-open-weights-value",
+      "release_date": "2026-07-22",
+      "creator": "DeepSeek",
+      "creator_color": "#6366f1",
+      "evaluations": {
+        "intelligence": 39.6,
+        "finance": 44.2,
+        "strategy": 43.0,
+        "legal": 37.1,
+        "healthcare": 38.9,
+        "engineering": 46.7,
+        "economics": 41.5
+      },
+      "pricing": { "input": 0.28, "output": 0.88, "cache_hit": 0.07 },
+      "performance_v3": { "output_tps": 94.5, "ttft": 1.24, "ttfat": 18.2 },
+      "eval_cost_total": 890.0
+    },
+    {
+      "id": "sample-llama-4-maverick",
+      "name": "Sample Ultra-Low Cost",
+      "slug": "sample-ultra-low-cost",
+      "release_date": "2026-06-14",
+      "creator": "Meta",
+      "creator_color": "#0668e1",
+      "evaluations": {
+        "intelligence": 26.8,
+        "finance": 29.4,
+        "strategy": 31.2,
+        "legal": 25.9,
+        "healthcare": 28.0,
+        "engineering": 30.5,
+        "economics": 29.1
+      },
+      "pricing": { "input": 0.09, "output": 0.27, "cache_hit": null },
+      "performance_v3": { "output_tps": 212.0, "ttft": 0.48, "ttfat": 2.9 },
+      "eval_cost_total": 240.5
+    }
+  ],
+  "mediaArenas": {
+    "text_to_image": {
+      "label": "Text-to-Image v2.1",
+      "group": "image",
+      "metric": "elo",
+      "items": [
+        { "id": "img-1", "name": "GPT Image 1.5 (high)", "slug": "openai-gpt_image-1-5", "creator": "OpenAI", "elo": 1266, "ci_95": 11 },
+        { "id": "img-2", "name": "Sample Flux Ultra", "slug": "sample-flux-ultra", "creator": "Black Forest Labs", "elo": 1228, "ci_95": 14 }
+      ]
+    },
+    "image_editing": {
+      "label": "Image Editing v2.1",
+      "group": "image",
+      "metric": "elo",
+      "items": [
+        { "id": "edit-1", "name": "Riverflow 2.0", "slug": "sourceful_riverflow-2", "creator": "Sourceful", "elo": 1283, "ci_95": 9 }
+      ]
+    },
+    "text_to_video": {
+      "label": "Text-to-Video Silent v2.1",
+      "group": "video",
+      "metric": "elo",
+      "items": [
+        { "id": "t2v-1", "name": "Dreamina Seedance 2.0 720p", "slug": "seedance-2-0", "creator": "ByteDance Seed", "elo": 1269, "ci_95": 8 }
+      ]
+    },
+    "image_to_video": {
+      "label": "Image-to-Video Silent v2.1",
+      "group": "video",
+      "metric": "elo",
+      "items": [
+        { "id": "i2v-1", "name": "Kling 2.1 Master", "slug": "kling-2-1-master", "creator": "Kuaishou KlingAI", "elo": 1184, "ci_95": 10 }
+      ]
+    },
+    "text_to_video_audio": {
+      "label": "Text-to-Video Audio v2.1",
+      "group": "video",
+      "metric": "elo",
+      "items": [
+        { "id": "t2va-1", "name": "Veo 3 Fast", "slug": "veo-3-fast", "creator": "Google", "elo": 1221, "ci_95": 14 }
+      ]
+    },
+    "image_to_video_audio": {
+      "label": "Image-to-Video Audio v2.1",
+      "group": "video",
+      "metric": "elo",
+      "items": [
+        { "id": "i2va-1", "name": "PixVerse V4.5 Audio", "slug": "pixverse-v4-5-audio", "creator": "PixVerse", "elo": 1163, "ci_95": 17 }
+      ]
+    },
+    "text_to_speech": {
+      "label": "Text-to-Speech Arena",
+      "group": "speech",
+      "metric": "elo",
+      "items": [
+        { "id": "tts-1", "name": "Inworld TTS 1.5 Max", "slug": "tts-1-5-max", "creator": "Inworld", "elo": 1240, "ci_95": 22 }
+      ]
+    },
+    "speech_to_speech": {
+      "label": "Speech-to-Speech",
+      "group": "speech",
+      "metric": "s2s",
+      "items": [
+        { "id": "s2s-1", "name": "GPT 4o audio chatcompletions", "slug": "4o-audio-chatcompletions", "creator": "OpenAI", "bba_score": 0.54, "fdb_score": null, "tau_voice_score": 0.37 }
+      ]
+    },
+    "speech_to_text": {
+      "label": "Speech-to-Text (WER)",
+      "group": "speech",
+      "metric": "wer",
+      "items": [
+        { "id": "stt-1", "name": "GPT-4o Mini Transcribe, OpenAI", "slug": null, "creator": "OpenAI", "aa_wer_index": 0.045 }
+      ]
+    },
+    "music_instrumental": {
+      "label": "Music Instrumental v1.1",
+      "group": "music",
+      "metric": "elo",
+      "items": [
+        { "id": "mi-1", "name": "Suno V4.5", "slug": null, "creator": "Suno", "elo": 1120, "ci_95": 15 }
+      ]
+    },
+    "music_vocal": {
+      "label": "Music With Vocals v1.1",
+      "group": "music",
+      "metric": "elo",
+      "items": [
+        { "id": "mv-1", "name": "Suno V4.5", "slug": null, "creator": "Suno", "elo": 1080, "ci_95": 12 }
+      ]
+    }
+  }
+}

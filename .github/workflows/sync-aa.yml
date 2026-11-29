@@ -1,0 +1,38 @@
+name: Sync Artificial Analysis Snapshot
+
+on:
+  schedule:
+    - cron: "15 0 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Fetch Artificial Analysis Free-tier snapshot
+        env:
+          AA_API_KEY: ${{ secrets.AA_API_KEY }}
+        run: node scripts/sync-aa-snapshot.mjs
+
+      - name: Commit updated snapshot
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git diff --quiet assets/data/aa-snapshot.json; then
+            echo "No snapshot changes detected."
+            exit 0
+          fi
+          git add assets/data/aa-snapshot.json
+          git commit -m "chore(ai): sync Artificial Analysis free-tier snapshot"
+          git push
