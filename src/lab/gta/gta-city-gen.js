@@ -13,13 +13,18 @@ import {
 import { computeSectorIndex } from "./gta-perf-governor.js";
 import {
     OCEAN_LEVEL,
-    ROAD_HALF_WIDTH,
     WORLD_HALF,
-    X_ROADS,
-    Z_ROADS,
     getSignalState,
     heightAt
 } from "./gta-road-graph.js";
+import {
+    appendGeometryToCollider,
+    buildRoadNetworkGeometry,
+    buildSafehouseApronGeometry,
+    buildTerrainMesh,
+    buildWedgeRampGeometry,
+    finalizeCollisionSectors
+} from "./gta-surface-meshes.js";
 import { createWetRoadMaterial } from "./gta-textures.js";
 
 const SECTOR_GRID = 3;
@@ -50,93 +55,7 @@ function mergeStaticParts(parts, mat, castShadow = true, receiveShadow = true, k
     return mesh;
 }
 
-function buildTerrainMesh(pbrSand) {
-    const size = WORLD_HALF * 2;
-    const segs = 96;
-    const geo = new THREE.PlaneGeometry(size, size, segs, segs);
-    geo.rotateX(-Math.PI * 0.5);
-    const pos = geo.attributes.position;
-    const colors = new Float32Array(pos.count * 3);
-    const c = new THREE.Color();
-    for (let i = 0; i < pos.count; i += 1) {
-        const x = pos.getX(i);
-        const z = pos.getZ(i);
-        const y = heightAt(x, z);
-        pos.setY(i, y - 0.06);
-        if (z > 282) c.setHex(0xdcc79c);
-        else if (z < -280) c.setHex(0x4b6539);
-        else c.setHex(0x63686f);
-        colors[i * 3] = c.r;
-        colors[i * 3 + 1] = c.g;
-        colors[i * 3 + 2] = c.b;
-    }
-    geo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
-    geo.computeVertexNormals();
-    const mat = new THREE.MeshStandardMaterial({
-        vertexColors: true,
-        normalMap: pbrSand ? pbrSand.normalMap : null,
-        normalScale: new THREE.Vector2(0.4, 0.4),
-        roughness: 0.92,
-        metalness: 0.02
-    });
-    const mesh = new THREE.Mesh(geo, mat);
-    mesh.receiveShadow = true;
-    return mesh;
-}
-
-function buildRoadRibbonGeometry(x0, z0, x1, z1, width, segs, yLift) {
-    const dx = x1 - x0;
-    const dz = z1 - z0;
-    const len = Math.hypot(dx, dz);
-    const nx = -dz / len;
-    const nz = dx / len;
-    const hw = width * 0.5;
-    const positions = [];
-    const uvs = [];
-    const indices = [];
-
-    for (let i = 0; i <= segs; i += 1) {
-        const t = i / segs;
-        const cx = x0 + dx * t;
-        const cz = z0 + dz * t;
-        const lx = cx - nx * hw;
-        const lz = cz - nz * hw;
-        const rx = cx + nx * hw;
-        const rz = cz + nz * hw;
-        const ly = heightAt(lx, lz) + yLift;
-        const ry = heightAt(rx, rz) + yLift;
-        positions.push(lx, ly, lz, rx, ry, rz);
-        const vCoord = (t * len) / 22;
-        uvs.push(0, vCoord, 1, vCoord);
-        if (i < segs) {
-            const k = i * 2;
-            indices.push(k, k + 1, k + 2, k + 1, k + 3, k + 2);
-        }
-    }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
-    geo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
-    geo.setIndex(indices);
-    geo.computeVertexNormals();
-    return geo;
-}
-
-function addSegmentedRoad(buckets, x0, z0, x1, z1, width, totalSegs, yLift) {
-    const splits = 3;
-    const segPer = Math.max(4, Math.round(totalSegs / splits));
-    for (let s = 0; s < splits; s += 1) {
-        const t0 = s / splits;
-        const t1 = (s + 1) / splits;
-        const sx0 = x0 + (x1 - x0) * t0;
-        const sz0 = z0 + (z1 - z0) * t0;
-        const sx1 = x0 + (x1 - x0) * t1;
-        const sz1 = z0 + (z1 - z0) * t1;
-        const sec = computeSectorIndex((sx0 + sx1) * 0.5, (sz0 + sz1) * 0.5, SECTOR_GRID, WORLD_HALF);
-        buckets[sec].push(buildRoadRibbonGeometry(sx0, sz0, sx1, sz1, width, segPer, yLift));
-    }
-}
-
-function buildSafehouse(group, sh, textures, stuccoMat) {
+function buildSafehouse(group, sh, textures, stuccoMat, colliders = null) {
     const baseY = sh.y;
     const deckMat = new THREE.MeshStandardMaterial({
         color: 0xd9bc98,
@@ -164,6 +83,16 @@ function buildSafehouse(group, sh, textures, stuccoMat) {
     deck.receiveShadow = true;
     deck.castShadow = true;
     group.add(deck);
+
+    const apronGeo = buildSafehouseApronGeometry(sh);
+    const apron = new THREE.Mesh(apronGeo, deckMat);
+    apron.receiveShadow = true;
+    apron.castShadow = true;
+    group.add(apron);
+    if (colliders) {
+        const apronSec = computeSectorIndex(sh.x, sh.z + 12, SECTOR_GRID, WORLD_HALF);
+        appendGeometryToCollider(colliders[apronSec], apronGeo);
+    }
 
     const stuccoParts = [];
     const bw = new THREE.BoxGeometry(34, 6.2, 1.6);
@@ -399,53 +328,26 @@ export function createCityScene(scene, cityData, textures, assets = null) {
     const sidewalkMat = makePbrMat(pbr.sidewalk, 0xc7c3ba, 0.85, 0.04, 0.85);
     const curbMat = new THREE.MeshStandardMaterial({ color: 0xa6a39c, roughness: 0.82, metalness: 0.05 });
 
-    const roadBuckets = Array.from({ length: SECTOR_COUNT }, () => []);
-    const walkBuckets = Array.from({ length: SECTOR_COUNT }, () => []);
-    const curbBuckets = Array.from({ length: SECTOR_COUNT }, () => []);
-
-    for (const rz of Z_ROADS) {
-        addSegmentedRoad(roadBuckets, -278, rz, 278, rz, ROAD_HALF_WIDTH * 2, 24, 0.032);
-        addSegmentedRoad(walkBuckets, -278, rz - 10.6, 278, rz - 10.6, 4.4, 18, 0.068);
-        addSegmentedRoad(walkBuckets, -278, rz + 10.6, 278, rz + 10.6, 4.4, 18, 0.068);
-        addSegmentedRoad(curbBuckets, -278, rz - 8.45, 278, rz - 8.45, 0.34, 15, 0.076);
-        addSegmentedRoad(curbBuckets, -278, rz + 8.45, 278, rz + 8.45, 0.34, 15, 0.076);
-    }
-    for (const rx of X_ROADS) {
-        addSegmentedRoad(roadBuckets, rx, -278, rx, 278, ROAD_HALF_WIDTH * 2, 24, 0.024);
-        addSegmentedRoad(walkBuckets, rx - 10.6, -278, rx - 10.6, 278, 4.4, 18, 0.062);
-        addSegmentedRoad(walkBuckets, rx + 10.6, -278, rx + 10.6, 278, 4.4, 18, 0.062);
-    }
-    const driveSec = computeSectorIndex(0, -285, SECTOR_GRID, WORLD_HALF);
-    roadBuckets[driveSec].push(buildRoadRibbonGeometry(0, -300, 0, -270, 16, 12, 0.045));
+    const {
+        roadBuckets,
+        interBuckets,
+        walkBuckets,
+        curbBuckets,
+        colliders
+    } = buildRoadNetworkGeometry();
 
     for (let s = 0; s < SECTOR_COUNT; s += 1) {
         const rm = mergeStaticParts(roadBuckets[s], roadMat, false, true, true);
         if (rm) root.add(rm);
+        const im = mergeStaticParts(interBuckets[s], interMat, false, true, true);
+        if (im) root.add(im);
         const wm = mergeStaticParts(walkBuckets[s], sidewalkMat, false, true, true);
         if (wm) root.add(wm);
         const cm = mergeStaticParts(curbBuckets[s], curbMat, false, false, false);
         if (cm) root.add(cm);
     }
 
-    const interGeo = new THREE.PlaneGeometry(ROAD_HALF_WIDTH * 2.08, ROAD_HALF_WIDTH * 2.08);
-    interGeo.rotateX(-Math.PI * 0.5);
-    const interInst = new THREE.InstancedMesh(interGeo, interMat, X_ROADS.length * Z_ROADS.length);
-    interInst.receiveShadow = true;
     const dummy = new THREE.Object3D();
-    let idx = 0;
-    for (const rz of Z_ROADS) {
-        for (const rx of X_ROADS) {
-            dummy.position.set(rx, heightAt(rx, rz) + 0.046, rz);
-            dummy.rotation.set(0, 0, 0);
-            dummy.scale.set(1, 1, 1);
-            dummy.updateMatrix();
-            interInst.setMatrixAt(idx, dummy.matrix);
-            idx += 1;
-        }
-    }
-    interInst.instanceMatrix.needsUpdate = true;
-    interInst.computeBoundingSphere();
-    root.add(interInst);
 
     const concreteTileMat = makePbrMat(pbr.concreteTile, 0xc8ced6, 0.64, 0.12, 0.85);
     const stuccoMat = makePbrMat(pbr.stucco, 0xddd6ca, 0.78, 0.04, 0.8);
@@ -527,7 +429,7 @@ export function createCityScene(scene, cityData, textures, assets = null) {
 
     buildMazeBankTower(root, cityData.mazeTower, facadeGlassMat, concreteTileMat);
     const craneJib = buildConstructionSite(root, cityData.constructionSite, concreteWallMat);
-    buildSafehouse(root, cityData.safehouse, textures, stuccoMat);
+    buildSafehouse(root, cityData.safehouse, textures, stuccoMat, colliders);
     buildVinewoodSign(root);
     const blimp = buildBlimp(root);
 
@@ -824,19 +726,16 @@ void main() {
 
     const rampMat = makePbrMat(pbr.concreteWall, 0xcbd2da, 0.72, 0.14, 0.8);
     const rampParts = [];
-    const rampEuler = new THREE.Euler();
-    const rampMat4 = new THREE.Matrix4();
-    const rampQuat = new THREE.Quaternion();
     for (const r of cityData.ramps) {
-        const g = new THREE.BoxGeometry(r.w, 0.36, r.l);
-        rampEuler.set(-Math.atan2(r.h, r.l), r.yaw, 0, "YXZ");
-        rampQuat.setFromEuler(rampEuler);
-        rampMat4.compose(new THREE.Vector3(r.x, r.y + r.h * 0.5, r.z), rampQuat, new THREE.Vector3(1, 1, 1));
-        g.applyMatrix4(rampMat4);
+        const g = buildWedgeRampGeometry(r);
+        const sec = computeSectorIndex(r.x, r.z, SECTOR_GRID, WORLD_HALF);
+        appendGeometryToCollider(colliders[sec], g);
         rampParts.push(g);
     }
     const rampMesh = mergeStaticParts(rampParts, rampMat, true, true, true);
     if (rampMesh) root.add(rampMesh);
+
+    const collisionSectors = finalizeCollisionSectors(colliders);
 
     const animatedRoots = new Set([craneJib, blimp, ...streetPointLights]);
     root.traverse((obj) => {
@@ -964,5 +863,5 @@ void main() {
         scene.remove(root);
     };
 
-    return { root, updateEnvironment, dispose };
+    return { root, collisionSectors, updateEnvironment, dispose };
 }

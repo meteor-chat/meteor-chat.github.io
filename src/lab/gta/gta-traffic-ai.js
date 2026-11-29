@@ -5,7 +5,8 @@ import {
     X_ROADS,
     Z_ROADS,
     getSignalState,
-    heightAt
+    roadSlopePitchAt,
+    roadSurfaceYAt
 } from "./gta-road-graph.js";
 
 import { VEHICLE_PRESETS } from "./gta-vehicle-specs.js";
@@ -25,7 +26,16 @@ function lanePos(from, to, t) {
     const rightZ = ux;
     const x = from.x + dx * t + rightX * LANE_OFFSET;
     const z = from.z + dz * t + rightZ * LANE_OFFSET;
-    return { x, z, y: heightAt(x, z), yaw: Math.atan2(ux, uz), ux, uz };
+    const yaw = Math.atan2(ux, uz);
+    return {
+        x,
+        z,
+        y: roadSurfaceYAt(x, z),
+        yaw,
+        pitch: roadSlopePitchAt(x, z, yaw, 1.8),
+        ux,
+        uz
+    };
 }
 
 export function createTrafficSystem(graph, seed = 2026) {
@@ -57,6 +67,7 @@ export function createTrafficSystem(graph, seed = 2026) {
             baseSpeed: 10 + rng() * 6,
             pos: { x: p.x, y: p.y, z: p.z },
             yaw: p.yaw,
+            pitch: p.pitch || 0,
             knockVx: 0,
             knockVz: 0,
             knockTimer: 0,
@@ -80,7 +91,7 @@ export function createTrafficSystem(graph, seed = 2026) {
         peds.push({
             id: `ped-${i}`,
             x,
-            y: heightAt(x, z),
+            y: roadSurfaceYAt(x, z),
             z,
             alongX,
             dir: rng() < 0.5 ? 1 : -1,
@@ -107,7 +118,8 @@ export function createTrafficSystem(graph, seed = 2026) {
                 hx: spec.halfExtents[0] * 0.96,
                 hy: spec.halfExtents[1] + 0.14,
                 hz: spec.halfExtents[2] * 0.96,
-                yaw: c.yaw
+                yaw: c.yaw,
+                pitch: c.pitch || 0
             });
             c.bodyHalfY = spec.halfExtents[1] + 0.16;
         }
@@ -118,7 +130,7 @@ export function createTrafficSystem(graph, seed = 2026) {
         for (let i = 0; i < cars.length; i += 1) {
             const c = cars[i];
             if (!c.body) continue;
-            physWorld.moveKinematic(c.body, c.pos.x, c.pos.y + (c.bodyHalfY || 0.72), c.pos.z, c.yaw, dt);
+            physWorld.moveKinematic(c.body, c.pos.x, c.pos.y + (c.bodyHalfY || 0.72), c.pos.z, c.yaw, dt, c.pitch || 0);
         }
     };
 
@@ -127,7 +139,8 @@ export function createTrafficSystem(graph, seed = 2026) {
         if (!c) return;
         c.pos.x = x;
         c.pos.z = z;
-        c.pos.y = heightAt(x, z);
+        c.pos.y = roadSurfaceYAt(x, z);
+        c.pitch = roadSlopePitchAt(x, z, c.yaw, 1.8);
         if (physWorld && c.body) {
             physWorld.teleportBody(c.body, c.pos.x, c.pos.y + (c.bodyHalfY || 0.72), c.pos.z, c.yaw);
         }
@@ -152,10 +165,11 @@ export function createTrafficSystem(graph, seed = 2026) {
                 c.knockTimer -= stepDt;
                 c.pos.x += c.knockVx * stepDt;
                 c.pos.z += c.knockVz * stepDt;
-                c.pos.y = heightAt(c.pos.x, c.pos.z);
+                c.pos.y = roadSurfaceYAt(c.pos.x, c.pos.z);
                 c.knockVx *= Math.exp(-3.4 * stepDt);
                 c.knockVz *= Math.exp(-3.4 * stepDt);
                 c.yaw += stepDt * 1.4;
+                c.pitch = roadSlopePitchAt(c.pos.x, c.pos.z, c.yaw, 1.8);
                 continue;
             }
 
@@ -220,6 +234,7 @@ export function createTrafficSystem(graph, seed = 2026) {
             c.pos.y = p.y;
             c.pos.z = p.z;
             c.yaw = p.yaw;
+            c.pitch = p.pitch;
         }
 
         for (let i = 0; i < peds.length; i += 1) {
@@ -240,7 +255,7 @@ export function createTrafficSystem(graph, seed = 2026) {
                 if (p.z > 255) p.dir = -1;
                 if (p.z < -255) p.dir = 1;
             }
-            p.y = heightAt(p.x, p.z);
+            p.y = roadSurfaceYAt(p.x, p.z);
             p.phase += stepDt * spd * 4.2;
         }
     };

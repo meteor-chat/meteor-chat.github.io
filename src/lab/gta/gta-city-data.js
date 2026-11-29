@@ -5,7 +5,8 @@ import {
     X_ROADS,
     Z_ROADS,
     buildRoadGraph,
-    heightAt
+    heightAt,
+    roadSurfaceYAt
 } from "./gta-road-graph.js";
 
 function blockDistrict(cx, cz) {
@@ -153,7 +154,7 @@ export function buildCityData(seed = 2026) {
             if (X_ROADS.some((rx) => Math.abs(x - rx) < 16)) continue;
             for (const side of [-1, 1]) {
                 const pz = rz + side * 11.2;
-                const py = heightAt(x, pz);
+                const py = roadSurfaceYAt(x, pz);
                 if (Math.abs(x) < 14 && pz < -274) continue;
                 if (((Math.abs(x) + zi * 13) % 52) < 26) {
                     palms.push({
@@ -176,7 +177,7 @@ export function buildCityData(seed = 2026) {
         for (let z = -252; z <= 252; z += 34) {
             if (Z_ROADS.some((rz) => Math.abs(z - rz) < 16)) continue;
             const px = rx + 11.2;
-            const py = heightAt(px, z);
+            const py = roadSurfaceYAt(px, z);
             if (rng() < 0.55) {
                 palms.push({
                     x: px,
@@ -197,7 +198,7 @@ export function buildCityData(seed = 2026) {
         const bz = 294 + (rng() - 0.5) * 14;
         palms.push({
             x,
-            y: heightAt(x, bz),
+            y: roadSurfaceYAt(x, bz),
             z: bz,
             height: 11 + rng() * 6,
             lean: 0.16 + rng() * 0.1,
@@ -209,7 +210,7 @@ export function buildCityData(seed = 2026) {
         for (let ix = 1; ix < X_ROADS.length - 1; ix += 1) {
             const x = X_ROADS[ix] + 10.4;
             const z = Z_ROADS[iz] + 10.4;
-            trafficLights.push({ ix, iz, x, y: heightAt(x, z), z });
+            trafficLights.push({ ix, iz, x, y: roadSurfaceYAt(x, z), z });
         }
     }
 
@@ -220,7 +221,7 @@ export function buildCityData(seed = 2026) {
         { x: 45, z: -90, yaw: Math.PI * 0.5, w: 5.8, h: 2.5, l: 11 }
     ];
     for (const r of rampSpecs) {
-        const y = heightAt(r.x, r.z);
+        const y = roadSurfaceYAt(r.x, r.z);
         ramps.push({ ...r, y });
     }
 
@@ -230,7 +231,7 @@ export function buildCityData(seed = 2026) {
         if (X_ROADS.some((x) => Math.abs(rx - x) < 15)) continue;
         const side = i % 2 === 0 ? 1 : -1;
         const pz = rz + side * 9.5;
-        const py = heightAt(rx, pz);
+        const py = roadSurfaceYAt(rx, pz);
         dynamicProps.push({
             x: rx,
             y: py + 0.55,
@@ -246,7 +247,7 @@ export function buildCityData(seed = 2026) {
     ];
     const broadleafTrees = broadleafCoords.map(([tx, tz], i) => ({
         x: tx,
-        y: heightAt(tx, tz),
+        y: roadSurfaceYAt(tx, tz),
         z: tz,
         scale: 1.05 + (i % 3) * 0.18,
         yaw: i * 1.4
@@ -279,10 +280,10 @@ export function buildCityData(seed = 2026) {
         x: SAFEHOUSE_ORIGIN.x,
         y: heightAt(SAFEHOUSE_ORIGIN.x, SAFEHOUSE_ORIGIN.z),
         z: SAFEHOUSE_ORIGIN.z,
-        spawnPlayer: { x: 0, y: heightAt(0, -304) + 0.15, z: -304 },
+        spawnPlayer: { x: 0, y: SAFEHOUSE_ORIGIN.y + 0.07, z: -304 },
         parkedCars: [
-            { preset: "elegy", x: 1.6, z: -290, yaw: 0 },
-            { preset: "gauntlet", x: -4.8, z: -288, yaw: -0.08 },
+            { preset: "elegy", x: 1.6, z: -287.5, yaw: 0 },
+            { preset: "gauntlet", x: -4.8, z: -286.2, yaw: -0.08 },
             { preset: "cavalcade", x: 18, z: -264, yaw: Math.PI * 0.5 }
         ]
     };

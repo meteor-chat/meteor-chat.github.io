@@ -4,6 +4,7 @@ import {
     GPS_DESTINATIONS,
     OCEAN_LEVEL,
     SAFEHOUSE_ORIGIN,
+    SURFACE_LIFT,
     X_ROADS,
     Z_ROADS,
     buildRoadGraph,
@@ -11,9 +12,19 @@ import {
     getSignalState,
     heightAt,
     lookupLocation,
+    roadSlopePitchAt,
+    roadSurfaceYAt,
     surfaceAt,
     waterLevelAt
 } from "../src/lab/gta/gta-road-graph.js";
+import {
+    buildIntersectionPatchData,
+    buildRoadNetworkData,
+    buildRoadRibbonData,
+    buildSafehouseApronData,
+    buildWedgeRampData,
+    finalizeCollisionSectors
+} from "../src/lab/gta/gta-surface-math.js";
 
 describe("Los Santos Road Graph, Terrain & City Generation", () => {
     it("computes smooth terrain rising to Vinewood Safehouse & ridge and sloping into Vespucci Ocean", () => {
@@ -102,5 +113,70 @@ describe("Los Santos Road Graph, Terrain & City Generation", () => {
         expect(styles.has("commercial")).toBe(true);
         expect(styles.has("apartment")).toBe(true);
         expect(styles.has("diner")).toBe(true);
+    });
+
+    it("conforms sloped intersections, roads, ramps, apron, and collision sectors without flat overhangs", () => {
+        expect(roadSurfaceYAt(0, -304)).toBeCloseTo(SAFEHOUSE_ORIGIN.y + 0.05, 3);
+        expect(roadSurfaceYAt(0, -180)).toBeCloseTo(heightAt(0, -180) + SURFACE_LIFT.intersection, 4);
+        expect(roadSurfaceYAt(45, 10.6)).toBeCloseTo(heightAt(45, 10.6) + SURFACE_LIFT.sidewalkZ, 4);
+        expect(roadSlopePitchAt(0, -210, Math.PI, 1.8)).toBeLessThan(-0.02);
+        expect(roadSlopePitchAt(0, -210, 0, 1.8)).toBeGreaterThan(0.02);
+
+        const slopedInter = buildIntersectionPatchData(0, -180, 17.472, 6, SURFACE_LIFT.intersection);
+        const ipos = slopedInter.positions;
+        let minY = Infinity;
+        let maxY = -Infinity;
+        for (let i = 0; i < ipos.length; i += 3) {
+            const x = ipos[i];
+            const y = ipos[i + 1];
+            const z = ipos[i + 2];
+            expect(y).toBeCloseTo(heightAt(x, z) + SURFACE_LIFT.intersection, 4);
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+        }
+        expect(maxY - minY).toBeGreaterThan(0.9);
+
+        const ribbon = buildRoadRibbonData(0, -261.6, 0, -188.4, 16.8, 24, SURFACE_LIFT.roadX, 2, 0);
+        const rpos = ribbon.positions;
+        for (let i = 0; i < rpos.length; i += 3) {
+            expect(rpos[i + 1]).toBeCloseTo(heightAt(rpos[i], rpos[i + 2]) + SURFACE_LIFT.roadX, 4);
+        }
+
+        const wedge = buildWedgeRampData({ x: 0, z: 45, yaw: 0, w: 6.2, h: 2.8, l: 12, y: 0 });
+        const wpos = wedge.positions;
+        let wMaxY = -Infinity;
+        let wMinY = Infinity;
+        for (let i = 0; i < wpos.length; i += 3) {
+            const wy = wpos[i + 1];
+            if (wy > wMaxY) wMaxY = wy;
+            if (wy < wMinY) wMinY = wy;
+        }
+        expect(wMaxY).toBeCloseTo(2.8, 4);
+        expect(wMinY).toBeLessThan(0);
+
+        const apron = buildSafehouseApronData({ x: 0, y: SAFEHOUSE_ORIGIN.y, z: SAFEHOUSE_ORIGIN.z });
+        expect(apron.positions.length / 3).toBeGreaterThanOrEqual(18);
+
+        const built = buildRoadNetworkData();
+        for (const wb of built.walkBuckets) {
+            for (const g of wb) {
+                const gp = g.positions;
+                for (let i = 0; i < gp.length; i += 3) {
+                    const insideOriginIntersection = Math.abs(gp[i]) < 8.2 && Math.abs(gp[i + 2]) < 8.2;
+                    expect(insideOriginIntersection).toBe(false);
+                }
+            }
+        }
+        const sectors = finalizeCollisionSectors(built.colliders);
+        expect(sectors.length).toBe(9);
+        for (const s of sectors) {
+            const nv = s.positions.length / 3;
+            expect(nv).toBeGreaterThan(10);
+            expect(s.indices.length % 3).toBe(0);
+            for (let i = 0; i < s.indices.length; i += 1) {
+                expect(s.indices[i]).toBeGreaterThanOrEqual(0);
+                expect(s.indices[i]).toBeLessThan(nv);
+            }
+        }
     });
 });

@@ -154,5 +154,10 @@ describe("Los Santos Vehicle Specs & Traffic AI", () => {
 
         const assetsSrc = readFileSync("src/lab/gta/gta-assets.js", "utf8");
         expect(assetsSrc).not.toContain("loadGltf(GTA_ASSET_URLS.models.soldier)");
+
+        const physSrc = readFileSync("src/lab/gta/gta-physics-world.js", "utf8");
+        expect(physSrc).toContain("new Jolt.MeshShapeSettings(verts, tris, mats)");
+        expect(physSrc).toContain("CharacterVirtual");
+        expect(physSrc).toContain("ExtendedUpdate");
     });
 });

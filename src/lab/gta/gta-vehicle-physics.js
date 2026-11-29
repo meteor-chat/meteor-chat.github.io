@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { roadSurfaceYAt } from "./gta-road-graph.js";
 import {
     SURFACES,
     VEHICLE_PRESETS,
@@ -106,7 +107,10 @@ export class JoltCar {
         this._imp = new this.Jolt.Vec3(0, 0, 0);
 
         const [hx, , hz] = o.halfExtents;
-        const y0 = (o.heightAt ? o.heightAt(o.spawn.x, o.spawn.z) : 0) + this.#rideY();
+        const spawnSurfaceY = world.sampleGroundY
+            ? world.sampleGroundY(o.spawn.x, o.spawn.z, 60).y
+            : (o.heightAt ? o.heightAt(o.spawn.x, o.spawn.z) : roadSurfaceYAt(o.spawn.x, o.spawn.z));
+        const y0 = spawnSurfaceY + this.#rideY();
         this.body = world.createDynamicShape(this.#chassisShape(hx, hz), {
             position: { x: o.spawn.x, y: y0, z: o.spawn.z },
             rotation: yawQuat(o.yaw),
@@ -259,7 +263,10 @@ export class JoltCar {
         this._right.set(1, 0, 0).applyQuaternion(this._quat);
 
         if (heightAt && cy < heightAt(cx, cz) - o.fallThrough) {
-            this.place({ x: cx, y: heightAt(cx, cz) + o.restHeight + 0.4, z: cz }, this._quat);
+            const safeY = this.world.sampleGroundY
+                ? this.world.sampleGroundY(cx, cz, heightAt(cx, cz) + 8, 24, this.body).y
+                : roadSurfaceYAt(cx, cz);
+            this.place({ x: cx, y: safeY + o.restHeight + 0.4, z: cz }, this._quat);
             return;
         }
 
@@ -308,9 +315,16 @@ export class JoltCar {
             wc.surface = surfName;
             if (wc.grounded) {
                 anyContact = true;
-                wc.x = mx;
-                wc.z = mz;
-                wc.y = heightAt ? heightAt(mx, mz) : cy + mount.y - this._susp[i] - o.wheelRadius;
+                if (typeof jw.GetContactPosition === "function") {
+                    const cp = jw.GetContactPosition();
+                    wc.x = cp.GetX();
+                    wc.y = cp.GetY();
+                    wc.z = cp.GetZ();
+                } else {
+                    wc.x = mx;
+                    wc.z = mz;
+                    wc.y = roadSurfaceYAt(mx, mz);
+                }
             }
             const slide = handbrake && w.handbrake;
             const grip = computeTireGrip(surfName, wet, slide, o.wetLong, o.wetLat, o.handbrakeLat);
@@ -458,7 +472,10 @@ export class JoltCar {
 
     place(position, quaternion) {
         const { Jolt, bi, o } = this;
-        const y = position.y ?? ((o.heightAt ? o.heightAt(position.x, position.z) : 0) + this.#rideY());
+        const sampled = this.world.sampleGroundY
+            ? this.world.sampleGroundY(position.x, position.z, 60, 120, this.body).y
+            : (o.heightAt ? o.heightAt(position.x, position.z) : roadSurfaceYAt(position.x, position.z));
+        const y = position.y ?? (sampled + this.#rideY());
         const p = new Jolt.RVec3(position.x, y, position.z);
         const q = new Jolt.Quat(quaternion.x, quaternion.y, quaternion.z, quaternion.w);
         bi.SetPositionAndRotation(this.bodyId, p, q, Jolt.EActivation_Activate);

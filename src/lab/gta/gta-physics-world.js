@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { WORLD_HALF } from "./gta-road-graph.js";
+import { SURFACE_LIFT, WORLD_HALF, roadSurfaceYAt } from "./gta-road-graph.js";
 
 export const LAYER_NON_MOVING = 0;
 export const LAYER_MOVING = 1;
@@ -121,19 +121,31 @@ export function createJoltWorld(Jolt, options = {}) {
         return addBody(bcs, false);
     };
 
-    const createKinematicBox = ({ x, y, z, hx, hy, hz, yaw = 0, friction = 0.55 }) => {
+    const kQuat = new THREE.Quaternion();
+    const kEuler = new THREE.Euler(0, 0, 0, "YXZ");
+    const setYawPitchRot = (yaw, pitch = 0) => {
+        if (!pitch) {
+            sRot.Set(0, Math.sin(yaw * 0.5), 0, Math.cos(yaw * 0.5));
+            return;
+        }
+        kEuler.set(pitch, yaw, 0, "YXZ");
+        kQuat.setFromEuler(kEuler);
+        sRot.Set(kQuat.x, kQuat.y, kQuat.z, kQuat.w);
+    };
+
+    const createKinematicBox = ({ x, y, z, hx, hy, hz, yaw = 0, pitch = 0, friction = 0.55 }) => {
         sPos.Set(x, y, z);
-        sRot.Set(0, Math.sin(yaw * 0.5), 0, Math.cos(yaw * 0.5));
+        setYawPitchRot(yaw, pitch);
         const bcs = new Jolt.BodyCreationSettings(boxShape(hx, hy, hz), sPos, sRot, Jolt.EMotionType_Kinematic, LAYER_MOVING);
         bcs.mFriction = friction;
         bcs.mRestitution = 0.15;
         return addBody(bcs, true);
     };
 
-    const moveKinematic = (body, x, y, z, yaw, dt) => {
+    const moveKinematic = (body, x, y, z, yaw, dt, pitch = 0) => {
         if (!body || !trackedBodies.has(body)) return;
         sPos.Set(x, y, z);
-        sRot.Set(0, Math.sin(yaw * 0.5), 0, Math.cos(yaw * 0.5));
+        setYawPitchRot(yaw, pitch);
         bodyInterface.MoveKinematic(body.GetID(), sPos, sRot, Math.max(0.004, dt));
     };
 
@@ -157,6 +169,7 @@ export function createJoltWorld(Jolt, options = {}) {
         }
         const res = cs.Create();
         const shape = res.HasError() ? null : res.Get();
+        if (shape) shape.AddRef();
         Jolt.destroy(cs);
         Jolt.destroy(p);
         Jolt.destroy(q);
@@ -165,7 +178,9 @@ export function createJoltWorld(Jolt, options = {}) {
         sRot.Set(0, 0, 0, 1);
         const bcs = new Jolt.BodyCreationSettings(shape, sPos, sRot, Jolt.EMotionType_Static, LAYER_NON_MOVING);
         bcs.mFriction = friction;
-        return addBody(bcs, false);
+        const body = addBody(bcs, false);
+        shape.Release();
+        return body;
     };
 
     const createHeightfieldChunk = ({ x, z, size, cells, heights, friction = o.groundFriction }) => {
@@ -177,12 +192,68 @@ export function createJoltWorld(Jolt, options = {}) {
         hf.mSampleCount = n;
         hf.mHeightSamples.resize(n * n);
         new Float32Array(Jolt.HEAPF32.buffer, Jolt.getPointer(hf.mHeightSamples.data()), n * n).set(heights);
+        const res = hf.Create();
+        const shape = res && res.HasError && res.HasError() ? null : res.Get();
+        if (shape) shape.AddRef();
+        Jolt.destroy(hf);
+        if (!shape) return null;
         sPos.Set(0, 0, 0);
         sRot.Set(0, 0, 0, 1);
-        const bcs = new Jolt.BodyCreationSettings(hf.Create().Get(), sPos, sRot, Jolt.EMotionType_Static, LAYER_NON_MOVING);
+        const bcs = new Jolt.BodyCreationSettings(shape, sPos, sRot, Jolt.EMotionType_Static, LAYER_NON_MOVING);
         bcs.mFriction = friction;
         const body = addBody(bcs, false);
-        Jolt.destroy(hf);
+        shape.Release();
+        return body;
+    };
+
+    const createStaticMesh = ({ positions, indices, friction = o.staticFriction, activeEdgeCos = 0.996 }) => {
+        if (!positions || !indices || positions.length < 9 || indices.length < 3 || indices.length % 3 !== 0) {
+            return null;
+        }
+        const nv = positions.length / 3;
+        for (let i = 0; i < positions.length; i += 1) {
+            if (!Number.isFinite(positions[i])) return null;
+        }
+        for (let i = 0; i < indices.length; i += 1) {
+            if (!(indices[i] >= 0 && indices[i] < nv)) return null;
+        }
+        const verts = new Jolt.VertexList();
+        for (let i = 0; i < positions.length; i += 3) {
+            const v = new Jolt.Float3(positions[i], positions[i + 1], positions[i + 2]);
+            verts.push_back(v);
+            Jolt.destroy(v);
+        }
+
+        const tris = new Jolt.IndexedTriangleList();
+        for (let i = 0; i < indices.length; i += 3) {
+            const t = new Jolt.IndexedTriangle(indices[i], indices[i + 1], indices[i + 2], 0);
+            tris.push_back(t);
+            Jolt.destroy(t);
+        }
+
+        const mats = new Jolt.PhysicsMaterialList();
+        const ms = new Jolt.MeshShapeSettings(verts, tris, mats);
+        if ("mActiveEdgeCosThresholdAngle" in ms) ms.mActiveEdgeCosThresholdAngle = activeEdgeCos;
+        if (Jolt.MeshShapeSettings_EBuildQuality_FavorRuntimePerformance !== undefined && "mBuildQuality" in ms) {
+            ms.mBuildQuality = Jolt.MeshShapeSettings_EBuildQuality_FavorRuntimePerformance;
+        }
+        if (typeof ms.Sanitize === "function") ms.Sanitize();
+        const res = ms.Create();
+        const ok = !(res && res.HasError && res.HasError());
+        const shape = ok ? res.Get() : null;
+        if (shape) shape.AddRef();
+        Jolt.destroy(ms);
+        Jolt.destroy(mats);
+        Jolt.destroy(tris);
+        Jolt.destroy(verts);
+        if (!shape) return null;
+
+        sPos.Set(0, 0, 0);
+        sRot.Set(0, 0, 0, 1);
+        const bcs = new Jolt.BodyCreationSettings(shape, sPos, sRot, Jolt.EMotionType_Static, LAYER_NON_MOVING);
+        bcs.mFriction = friction;
+        const body = addBody(bcs, false);
+        shape.Release();
         return body;
     };
 
@@ -242,20 +313,188 @@ export function createJoltWorld(Jolt, options = {}) {
         };
     };
 
-    const populateCityColliders = (cityData, heightAtFn) => {
-        const cells = 128;
-        const n = cells + 1;
-        const size = WORLD_HALF * 2;
-        const heights = new Float32Array(n * n);
-        const stepM = size / cells;
-        for (let j = 0; j < n; j += 1) {
-            const wz = -WORLD_HALF + j * stepM;
-            for (let i = 0; i < n; i += 1) {
-                const wx = -WORLD_HALF + i * stepM;
-                heights[j * n + i] = heightAtFn(wx, wz);
+    const sampleGroundY = (x, z, refY = 60, maxDrop = 120, ignoreBody = null) => {
+        const fallback = roadSurfaceYAt(x, z);
+        const startY = Number.isFinite(refY) ? refY : fallback + 4;
+        const hit = castRay({ x, y: startY, z }, { x: 0, y: -1, z: 0 }, maxDrop, { ignoreBody });
+        if (hit && Number.isFinite(hit.point.y)) {
+            return { y: hit.point.y, hit: true };
+        }
+        return { y: fallback, hit: false };
+    };
+
+    const charControllers = new Set();
+    const createCharacterController = (opts = {}) => {
+        if (typeof Jolt.CharacterVirtual !== "function" || typeof jolt.GetTempAllocator !== "function") {
+            return null;
+        }
+        const radius = opts.radius ?? 0.28;
+        const cylHalf = opts.cylHalfHeight ?? 0.56;
+        const spawn = opts.spawn || { x: 0, y: 12.6, z: -304 };
+        const stepUp = opts.stepUp ?? 0.28;
+        const maxSlopeRad = ((opts.maxSlopeDeg ?? 50) * Math.PI) / 180;
+
+        const off = new Jolt.Vec3(0, cylHalf + radius, 0);
+        const idRot = new Jolt.Quat(0, 0, 0, 1);
+        const capSet = new Jolt.CapsuleShapeSettings(cylHalf, radius);
+        const transSet = new Jolt.RotatedTranslatedShapeSettings(off, idRot, capSet);
+        const shapeRes = transSet.Create();
+        const charShape = shapeRes && shapeRes.Get ? shapeRes.Get() : null;
+        if (charShape) charShape.AddRef();
+        Jolt.destroy(transSet);
+        Jolt.destroy(off);
+        if (!charShape) {
+            Jolt.destroy(idRot);
+            return null;
+        }
+
+        const cvSet = new Jolt.CharacterVirtualSettings();
+        cvSet.mMass = opts.mass ?? 75;
+        cvSet.mMaxStrength = opts.maxStrength ?? 120;
+        cvSet.mShape = charShape;
+        const upVec = new Jolt.Vec3(0, 1, 0);
+        cvSet.mUp = upVec;
+        let supPlane = null;
+        if (typeof Jolt.Plane === "function") {
+            supPlane = new Jolt.Plane(upVec, -radius);
+            cvSet.mSupportingVolume = supPlane;
+        }
+        cvSet.mMaxSlopeAngle = maxSlopeRad;
+        if ("mEnhancedInternalEdgeRemoval" in cvSet) cvSet.mEnhancedInternalEdgeRemoval = true;
+        if ("mCharacterPadding" in cvSet) cvSet.mCharacterPadding = 0.02;
+        if ("mPredictiveContactDistance" in cvSet) cvSet.mPredictiveContactDistance = 0.1;
+        if (Jolt.EBackFaceMode_CollideWithBackFaces !== undefined && "mBackFaceMode" in cvSet) {
+            cvSet.mBackFaceMode = Jolt.EBackFaceMode_CollideWithBackFaces;
+        }
+
+        const initPos = new Jolt.RVec3(spawn.x, spawn.y, spawn.z);
+        const cv = Jolt.CharacterVirtual.length >= 5
+            ? new Jolt.CharacterVirtual(cvSet, initPos, idRot, 0, physicsSystem)
+            : new Jolt.CharacterVirtual(cvSet, initPos, idRot, physicsSystem);
+        Jolt.destroy(initPos);
+        Jolt.destroy(idRot);
+        if (supPlane) Jolt.destroy(supPlane);
+        Jolt.destroy(upVec);
+        Jolt.destroy(cvSet);
+
+        const extSettings = new Jolt.ExtendedUpdateSettings();
+        extSettings.mWalkStairsStepUp.Set(0, stepUp, 0);
+        if ("mWalkStairsMinStepForward" in extSettings) extSettings.mWalkStairsMinStepForward = 0.02;
+        if ("mWalkStairsStepForwardTest" in extSettings) extSettings.mWalkStairsStepForwardTest = 0.15;
+
+        const bpFilter = new Jolt.DefaultBroadPhaseLayerFilter(jolt.GetObjectVsBroadPhaseLayerFilter(), LAYER_MOVING);
+        const objFilter = new Jolt.DefaultObjectLayerFilter(jolt.GetObjectLayerPairFilter(), LAYER_MOVING);
+        const bodyFilter = new Jolt.BodyFilter();
+        const shapeFilter = new Jolt.ShapeFilter();
+        const velVec = new Jolt.Vec3(0, 0, 0);
+        const gravVec = new Jolt.Vec3(0, -19.6, 0);
+        const posTmp = new Jolt.RVec3(spawn.x, spawn.y, spawn.z);
+        const onGroundState = Jolt.EGroundState_OnGround ?? 0;
+        let disposed = false;
+
+        const stepChar = (dt, wishVx, wishVz, jumpPressed) => {
+            if (disposed) return null;
+            const stepDt = Math.min(1 / 30, Math.max(0.001, dt));
+            cv.UpdateGroundVelocity();
+            const gState = cv.GetGroundState();
+            const wasGrounded = gState === onGroundState;
+            const curVel = cv.GetLinearVelocity();
+            let vy = curVel.GetY();
+
+            let jumped = false;
+            if (wasGrounded) {
+                if (jumpPressed) {
+                    vy = 7.0;
+                    jumped = true;
+                } else {
+                    vy = wishVx === 0 && wishVz === 0 ? -0.04 : -0.25;
+                }
+            } else {
+                vy = Math.max(-42, vy - 19.6 * stepDt);
+            }
+
+            if (wasGrounded && !jumped) {
+                extSettings.mStickToFloorStepDown.Set(0, -0.45, 0);
+            } else {
+                extSettings.mStickToFloorStepDown.Set(0, 0, 0);
+            }
+
+            velVec.Set(wishVx, vy, wishVz);
+            cv.SetLinearVelocity(velVec);
+            cv.ExtendedUpdate(stepDt, gravVec, extSettings, bpFilter, objFilter, bodyFilter, shapeFilter, jolt.GetTempAllocator());
+
+            const p = cv.GetPosition();
+            const v = cv.GetLinearVelocity();
+            const gn = cv.GetGroundNormal();
+            const grounded = cv.GetGroundState() === onGroundState;
+            return {
+                x: p.GetX(),
+                y: p.GetY(),
+                z: p.GetZ(),
+                vy: v.GetY(),
+                grounded,
+                normal: { x: gn.GetX(), y: gn.GetY(), z: gn.GetZ() }
+            };
+        };
+
+        const teleport = (x, y, z) => {
+            if (disposed) return;
+            posTmp.Set(x, y, z);
+            cv.SetPosition(posTmp);
+            velVec.Set(0, 0, 0);
+            cv.SetLinearVelocity(velVec);
+        };
+
+        const getPos = () => {
+            const p = cv.GetPosition();
+            return { x: p.GetX(), y: p.GetY(), z: p.GetZ() };
+        };
+
+        const disposeCtrl = () => {
+            if (disposed) return;
+            disposed = true;
+            charControllers.delete(ctrl);
+            Jolt.destroy(cv);
+            Jolt.destroy(extSettings);
+            Jolt.destroy(bpFilter);
+            Jolt.destroy(objFilter);
+            Jolt.destroy(bodyFilter);
+            Jolt.destroy(shapeFilter);
+            Jolt.destroy(velVec);
+            Jolt.destroy(gravVec);
+            Jolt.destroy(posTmp);
+            charShape.Release();
+        };
+
+        const ctrl = { step: stepChar, teleport, getPos, dispose: disposeCtrl };
+        charControllers.add(ctrl);
+        return ctrl;
+    };
+
+    const populateCityColliders = (cityData, heightAtFn, collisionSectors = []) => {
+        const chunkSize = (WORLD_HALF * 2) / 3;
+        for (let cz = 0; cz < 3; cz += 1) {
+            const z0 = -WORLD_HALF + cz * chunkSize;
+            const cells = cz === 1 ? 64 : 128;
+            const n = cells + 1;
+            const stepM = chunkSize / cells;
+            for (let cx = 0; cx < 3; cx += 1) {
+                const x0 = -WORLD_HALF + cx * chunkSize;
+                const heights = new Float32Array(n * n);
+                for (let j = 0; j < n; j += 1) {
+                    const wz = z0 + j * stepM;
+                    for (let i = 0; i < n; i += 1) {
+                        const wx = x0 + i * stepM;
+                        heights[j * n + i] = heightAtFn(wx, wz) + SURFACE_LIFT.terrainOffset;
+                    }
+                }
+                createHeightfieldChunk({ x: x0, z: z0, size: chunkSize, cells, heights });
             }
         }
-        createHeightfieldChunk({ x: -WORLD_HALF, z: -WORLD_HALF, size, cells, heights });
+
+        for (const sec of collisionSectors) {
+            createStaticMesh({ positions: sec.positions, indices: sec.indices, friction: 0.92 });
+        }
 
         const compound = createStaticCompound(cityData.staticBoxes, 0, 0);
         if (!compound) {
@@ -266,21 +505,23 @@ export function createJoltWorld(Jolt, options = {}) {
         createStaticBox({ x: sh.x, y: sh.y - 0.55, z: sh.z, hx: 17, hy: 0.6, hz: 11 });
         createStaticBox({ x: 0, y: 0.2, z: 322, hx: 7, hy: 0.7, hz: 36 });
 
-        const qTmp = new THREE.Quaternion();
-        const eTmp = new THREE.Euler();
-        for (const r of cityData.ramps) {
-            eTmp.set(-Math.atan2(r.h, r.l), r.yaw, 0, "YXZ");
-            qTmp.setFromEuler(eTmp);
-            createStaticBox({
-                x: r.x,
-                y: r.y + r.h * 0.5,
-                z: r.z,
-                hx: r.w * 0.5,
-                hy: 0.24,
-                hz: r.l * 0.5,
-                rotation: { x: qTmp.x, y: qTmp.y, z: qTmp.z, w: qTmp.w },
-                friction: 1.0
-            });
+        if (!collisionSectors || collisionSectors.length === 0) {
+            const qTmp = new THREE.Quaternion();
+            const eTmp = new THREE.Euler();
+            for (const r of cityData.ramps) {
+                eTmp.set(-Math.atan2(r.h, r.l), r.yaw, 0, "YXZ");
+                qTmp.setFromEuler(eTmp);
+                createStaticBox({
+                    x: r.x,
+                    y: r.y + r.h * 0.5,
+                    z: r.z,
+                    hx: r.w * 0.5,
+                    hy: 0.24,
+                    hz: r.l * 0.5,
+                    rotation: { x: qTmp.x, y: qTmp.y, z: qTmp.z, w: qTmp.w },
+                    friction: 1.0
+                });
+            }
         }
 
         const propBodies = [];
@@ -301,6 +542,7 @@ export function createJoltWorld(Jolt, options = {}) {
     };
 
     const dispose = () => {
+        for (const ctrl of Array.from(charControllers)) ctrl.dispose();
         for (const body of Array.from(trackedBodies)) removeBody(body);
         for (const shape of boxShapes.values()) shape.Release();
         boxShapes.clear();
@@ -339,7 +581,10 @@ export function createJoltWorld(Jolt, options = {}) {
         moveKinematic,
         teleportBody,
         createStaticCompound,
+        createStaticMesh,
         createHeightfieldChunk,
+        createCharacterController,
+        sampleGroundY,
         populateCityColliders,
         removeBody,
         castRay,

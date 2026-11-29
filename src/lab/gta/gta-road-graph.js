@@ -5,6 +5,16 @@ export const SIDEWALK_HALF_WIDTH = 12.6;
 export const LANE_OFFSET = 4.0;
 export const WORLD_HALF = 384;
 export const OCEAN_LEVEL = -1.6;
+export const SURFACE_LIFT = Object.freeze({
+    roadZ: 0.032,
+    roadX: 0.024,
+    intersection: 0.046,
+    sidewalkZ: 0.068,
+    sidewalkX: 0.062,
+    curb: 0.076,
+    driveway: 0.045,
+    terrainOffset: -0.06
+});
 
 export const X_STREET_NAMES = Object.freeze([
     "Pacific Blvd",
@@ -115,6 +125,40 @@ export function surfaceAt(x, z) {
 export function waterLevelAt(x, z) {
     if (z > 316 && heightAt(x, z) < OCEAN_LEVEL + 0.15) return OCEAN_LEVEL;
     return null;
+}
+
+export function roadSurfaceYAt(x, z) {
+    const baseY = heightAt(x, z);
+    if (Math.abs(x) <= 17 && z <= -293 && z >= -315) {
+        return Math.max(baseY, SAFEHOUSE_ORIGIN.y + 0.05);
+    }
+    if (Math.abs(x) <= 7 && z >= 286 && z <= 358) {
+        return Math.max(baseY + SURFACE_LIFT.terrainOffset, 0.9);
+    }
+    if (Math.abs(x) <= 8 && z <= -270 && z >= -300) {
+        return baseY + SURFACE_LIFT.driveway;
+    }
+    const r = nearestRoadDist(x, z);
+    if (x >= -278 && x <= 278 && z >= -278 && z <= 278) {
+        const interHalf = ROAD_HALF_WIDTH * 1.04;
+        if (r.minDx <= interHalf && r.minDz <= interHalf) {
+            return baseY + SURFACE_LIFT.intersection;
+        }
+        if (r.minDz <= ROAD_HALF_WIDTH) return baseY + SURFACE_LIFT.roadZ;
+        if (r.minDx <= ROAD_HALF_WIDTH) return baseY + SURFACE_LIFT.roadX;
+        if (Math.abs(r.minDz - 8.45) <= 0.17) return baseY + SURFACE_LIFT.curb;
+        if (r.minDz <= SIDEWALK_HALF_WIDTH) return baseY + SURFACE_LIFT.sidewalkZ;
+        if (r.minDx <= SIDEWALK_HALF_WIDTH) return baseY + SURFACE_LIFT.sidewalkX;
+    }
+    return baseY + SURFACE_LIFT.terrainOffset;
+}
+
+export function roadSlopePitchAt(x, z, yaw, probeDist = 1.4) {
+    const sx = Math.sin(yaw);
+    const cz = Math.cos(yaw);
+    const yFwd = roadSurfaceYAt(x + sx * probeDist, z + cz * probeDist);
+    const yBack = roadSurfaceYAt(x - sx * probeDist, z - cz * probeDist);
+    return -Math.atan2(yFwd - yBack, probeDist * 2);
 }
 
 export function lookupLocation(x, z) {

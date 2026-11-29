@@ -110,7 +110,8 @@ export async function createGtaApp(root) {
             const pose = active.physics.pose;
             const sideX = pose.position.x - Math.cos(pose.yaw) * 2.35;
             const sideZ = pose.position.z + Math.sin(pose.yaw) * 2.35;
-            character.place(sideX, heightAt(sideX, sideZ) + 0.1, sideZ, pose.yaw);
+            const groundY = world.sampleGroundY ? world.sampleGroundY(sideX, sideZ, pose.position.y + 2.0).y : heightAt(sideX, sideZ);
+            character.place(sideX, groundY + 0.06, sideZ, pose.yaw);
             character.setVisible(true);
             state.activeCarIndex = -1;
             audio.playDoor();
@@ -230,14 +231,14 @@ export async function createGtaApp(root) {
     textures = createGtaTextures();
     cityScene = createCityScene(rendererCtx.scene, cityData, textures, assets);
     world = createJoltWorld(Jolt);
-    propBodies = world.populateCityColliders(cityData, heightAt);
+    propBodies = world.populateCityColliders(cityData, heightAt, cityScene.collisionSectors);
 
     hud.setLoader("Spawning Supercar Fleet, Rigged Character & Instanced Traffic...", 88);
     for (const pc of cityData.safehouse.parkedCars) {
         spawnCarAt(pc.preset, pc.x, pc.z, pc.yaw);
     }
 
-    character = createGtaCharacter(rendererCtx.scene, cityData.safehouse.spawnPlayer, assets);
+    character = createGtaCharacter(rendererCtx.scene, cityData.safehouse.spawnPlayer, world);
     cameraCtl = createGtaCamera(rendererCtx.camera);
     cameraCtl.snap(character.state.pos, 0);
     particles = createGtaParticles(rendererCtx.scene);
@@ -331,7 +332,8 @@ export async function createGtaApp(root) {
 
     const tick = (now) => {
         if (state.destroyed || state.paused) return;
-        const rawDt = Math.max(0.001, (now - lastTime) * 0.001);
+        try {
+            const rawDt = Math.max(0.001, (now - lastTime) * 0.001);
         const dt = Math.min(0.05, rawDt);
         lastTime = now;
         state.timeSec += dt;
@@ -369,28 +371,30 @@ export async function createGtaApp(root) {
         };
         const idleInput = { throttle: 0, brake: 0, steer: 0, handbrake: false, nitro: false };
 
+        const viewYaw = cameraCtl.getViewYaw();
+        const charInput = !isDriving
+            ? {
+                forward: keys.has("KeyW") || keys.has("ArrowUp"),
+                backward: keys.has("KeyS") || keys.has("ArrowDown"),
+                left: keys.has("KeyA") || keys.has("ArrowLeft"),
+                right: keys.has("KeyD") || keys.has("ArrowRight"),
+                sprint: keys.has("ShiftLeft") || keys.has("ShiftRight"),
+                jump: keys.has("Space")
+            }
+            : null;
+
         const alpha = world.step(dt, (h) => {
             if (traffic) traffic.syncPhysics(h);
+            if (!isDriving && character) {
+                character.stepPhysics(h, charInput, viewYaw, world);
+            }
             for (let i = 0; i < cars.length; i += 1) {
                 cars[i].physics.update(h, i === state.activeCarIndex ? carInput : idleInput, env);
             }
         });
 
-        const viewYaw = cameraCtl.getViewYaw();
-        if (!isDriving) {
-            character.update(
-                dt,
-                {
-                    forward: keys.has("KeyW") || keys.has("ArrowUp"),
-                    backward: keys.has("KeyS") || keys.has("ArrowDown"),
-                    left: keys.has("KeyA") || keys.has("ArrowLeft"),
-                    right: keys.has("KeyD") || keys.has("ArrowRight"),
-                    sprint: keys.has("ShiftLeft") || keys.has("ShiftRight"),
-                    jump: keys.has("Space")
-                },
-                viewYaw,
-                world
-            );
+        if (!isDriving && character) {
+            character.applyRender(alpha, dt);
         }
 
         const activePose = activeCar ? activeCar.physics.pose : null;
@@ -515,7 +519,11 @@ export async function createGtaApp(root) {
             civCars: traffic.cars
         });
 
-        rafId = requestAnimationFrame(tick);
+            rafId = requestAnimationFrame(tick);
+        } catch (err) {
+            state.destroyed = true;
+            console.error("Los Santos tick failed:", err && err.stack ? err.stack : err);
+        }
     };
 
     rafId = requestAnimationFrame(tick);

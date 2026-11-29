@@ -408,6 +408,12 @@ export function createTrafficRenderer(scene, traffic, propBodies, assets = null,
     syncPropPool(bins, binsInst, true);
     syncPropPool(cones, conesInst, true);
 
+    const slopeEuler = new THREE.Euler(0, 0, 0, "YXZ");
+    const slopeQuat = new THREE.Quaternion();
+    const spinQuat = new THREE.Quaternion();
+    const spinAxis = new THREE.Vector3(1, 0, 0);
+    const wheelLocal = new THREE.Vector3();
+
     const writeCarGroup = (list, pools, dt, wheelBaseIdx, shadowBaseIdx) => {
         const poolList = [pools.hull, pools.glass, pools.trim, pools.chrome, pools.headlights, pools.taillights, pools.plate].filter(Boolean);
         let wi = wheelBaseIdx;
@@ -416,10 +422,14 @@ export function createTrafficRenderer(scene, traffic, propBodies, assets = null,
             const item = list[i];
             const c = item.car;
             const spec = item.spec;
+            const pitch = c.pitch || 0;
             item.spin += (c.speed * dt) / Math.max(0.2, spec.wheelRadius);
 
+            slopeEuler.set(pitch, c.yaw, 0, "YXZ");
+            slopeQuat.setFromEuler(slopeEuler);
+
             dummy.position.set(c.pos.x, c.pos.y + 0.02, c.pos.z);
-            dummy.rotation.set(0, c.yaw, 0);
+            dummy.quaternion.copy(slopeQuat);
             dummy.scale.set(1, 1, 1);
             dummy.updateMatrix();
             for (let p = 0; p < poolList.length; p += 1) {
@@ -427,26 +437,25 @@ export function createTrafficRenderer(scene, traffic, propBodies, assets = null,
             }
 
             dummy.position.set(c.pos.x, c.pos.y + 0.05, c.pos.z);
+            dummy.quaternion.copy(slopeQuat);
             dummy.updateMatrix();
             allShadows.setMatrixAt(si, dummy.matrix);
             si += 1;
 
-            const sinY = Math.sin(c.yaw);
-            const cosY = Math.cos(c.yaw);
             const ht = spec.halfTrack;
             const hw = spec.halfWheelbase;
-            const wy = c.pos.y + spec.wheelRadius;
+            const wy = spec.wheelRadius;
             const offsets = [
                 [-ht, hw],
                 [ht, hw],
                 [-ht, -hw],
                 [ht, -hw]
             ];
+            spinQuat.setFromAxisAngle(spinAxis, item.spin);
             for (let w = 0; w < 4; w += 1) {
-                const lx = offsets[w][0];
-                const lz = offsets[w][1];
-                wheelDummy.position.set(c.pos.x + lx * cosY + lz * sinY, wy, c.pos.z - lx * sinY + lz * cosY);
-                wheelDummy.rotation.set(item.spin, c.yaw, 0, "YXZ");
+                wheelLocal.set(offsets[w][0], wy, offsets[w][1]).applyQuaternion(slopeQuat);
+                wheelDummy.position.set(c.pos.x + wheelLocal.x, c.pos.y + wheelLocal.y, c.pos.z + wheelLocal.z);
+                wheelDummy.quaternion.copy(slopeQuat).multiply(spinQuat);
                 wheelDummy.scale.set(1, spec.wheelRadius / 0.37, spec.wheelRadius / 0.37);
                 wheelDummy.updateMatrix();
                 allTires.setMatrixAt(wi, wheelDummy.matrix);
@@ -516,7 +525,7 @@ export function createTrafficRenderer(scene, traffic, propBodies, assets = null,
                     const p = traffic.peds[slot.pedIdx];
                     const yaw = p.alongX ? (p.dir > 0 ? Math.PI * 0.5 : -Math.PI * 0.5) : p.dir > 0 ? 0 : Math.PI;
                     slot.root.visible = true;
-                    slot.root.position.set(p.x, p.y + 0.04, p.z);
+                    slot.root.position.set(p.x, p.y, p.z);
                     slot.root.rotation.set(0, yaw, 0);
                     if (slot.action) slot.action.timeScale = Math.max(0.65, p.speed / 1.45);
                     slot.mixer.update(dt);

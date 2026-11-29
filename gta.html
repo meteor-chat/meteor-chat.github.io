@@ -176,7 +176,7 @@ if (isUnsupportedDevice(window)) {
     import("./src/lab/gta/gta-controller.js")
         .then((mod) => mod.createGtaApp(root))
         .catch((err) => {
-            console.error("Los Santos boot failed:", err);
+            console.error("Los Santos boot failed:", err && err.stack ? err.stack : err);
             const loader = root.querySelector("[data-gta-loader]");
             if (loader) loader.hidden = true;
             const fallback = root.querySelector("[data-gta-fallback]");

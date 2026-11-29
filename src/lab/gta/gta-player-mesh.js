@@ -268,7 +268,7 @@ function buildSneakerMesh(upperMat, soleMat) {
     const soleGeo = new THREE.CapsuleGeometry(0.056, 0.145, 4, 10);
     soleGeo.rotateX(Math.PI * 0.5);
     soleGeo.scale(1.06, 0.44, 1.0);
-    soleGeo.translate(0, -0.072, 0.048);
+    soleGeo.translate(0, -0.062, 0.048);
     const sole = new THREE.Mesh(soleGeo, soleMat);
     sole.castShadow = true;
     sole.receiveShadow = true;
@@ -276,7 +276,7 @@ function buildSneakerMesh(upperMat, soleMat) {
 
     const toeCapGeo = new THREE.SphereGeometry(0.058, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.55);
     toeCapGeo.scale(1.0, 0.65, 1.15);
-    toeCapGeo.translate(0, -0.06, 0.115);
+    toeCapGeo.translate(0, -0.05, 0.115);
     const toeCap = new THREE.Mesh(toeCapGeo, soleMat);
     toeCap.castShadow = true;
     shoe.add(toeCap);
@@ -284,14 +284,14 @@ function buildSneakerMesh(upperMat, soleMat) {
     const bodyGeo = new THREE.CapsuleGeometry(0.053, 0.125, 5, 10);
     bodyGeo.rotateX(Math.PI * 0.5);
     bodyGeo.scale(1.0, 0.72, 1.0);
-    bodyGeo.translate(0, -0.042, 0.036);
+    bodyGeo.translate(0, -0.032, 0.036);
     const body = new THREE.Mesh(bodyGeo, upperMat);
     body.castShadow = true;
     shoe.add(body);
 
     const collarGeo = new THREE.CylinderGeometry(0.052, 0.056, 0.075, 10);
     collarGeo.scale(1.0, 1, 1.16);
-    collarGeo.translate(0, -0.015, -0.012);
+    collarGeo.translate(0, -0.008, -0.012);
     const collar = new THREE.Mesh(collarGeo, upperMat);
     collar.castShadow = true;
     shoe.add(collar);
