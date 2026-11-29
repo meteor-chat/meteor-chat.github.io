@@ -104,6 +104,9 @@ export function createMultiwindowRenderer(canvas) {
     let wormholeVbo = null;
     let ribbonVbo = null;
     const geoBuffers = new Map();
+    const vboCaps = new Map();
+    const ribbonScratch = { buf: null };
+    const wormholeScratch = { buf: null };
 
     if (gl) {
         program = createProgram(gl, VS_SRC, FS_SRC);
@@ -143,7 +146,13 @@ export function createMultiwindowRenderer(canvas) {
     const drawInterleaved = (vbo, data, mode, primitive, alpha) => {
         if (!data || data.length === 0) return;
         gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
-        gl.bufferData(gl.ARRAY_BUFFER, data, gl.DYNAMIC_DRAW);
+        const cap = vboCaps.get(vbo) || 0;
+        if (data.byteLength > cap) {
+            gl.bufferData(gl.ARRAY_BUFFER, data, gl.DYNAMIC_DRAW);
+            vboCaps.set(vbo, data.byteLength);
+        } else {
+            gl.bufferSubData(gl.ARRAY_BUFFER, 0, data);
+        }
         gl.enableVertexAttribArray(aPosLoc);
         gl.vertexAttribPointer(aPosLoc, 3, gl.FLOAT, false, 28, 0);
         gl.enableVertexAttribArray(aColorLoc);
@@ -222,13 +231,13 @@ export function createMultiwindowRenderer(canvas) {
         const showParticles = state.showParticles !== false;
 
         if (showBeams && windows.length > 1) {
-            const ribbons = generateBridgeRibbons(windows, sceneOffset, time, state.theme, geoType === "wormhole");
+            const ribbons = generateBridgeRibbons(windows, sceneOffset, time, state.theme, geoType === "wormhole", ribbonScratch);
             drawInterleaved(ribbonVbo, ribbons, 2.0, gl.TRIANGLES, 0.92);
         }
 
         if (geoType === "wormhole") {
             if (showParticles) {
-                const wormholeData = generateWormholeSceneData(windows, sceneOffset, time, state.theme, true);
+                const wormholeData = generateWormholeSceneData(windows, sceneOffset, time, state.theme, true, wormholeScratch);
                 drawInterleaved(wormholeVbo, wormholeData, 0.0, gl.POINTS, 0.88);
             }
         } else {
@@ -260,6 +269,9 @@ export function createMultiwindowRenderer(canvas) {
             if (record.buffer) gl.deleteBuffer(record.buffer);
         }
         geoBuffers.clear();
+        vboCaps.clear();
+        ribbonScratch.buf = null;
+        wormholeScratch.buf = null;
         if (wormholeVbo) gl.deleteBuffer(wormholeVbo);
         if (ribbonVbo) gl.deleteBuffer(ribbonVbo);
         if (program) gl.deleteProgram(program);

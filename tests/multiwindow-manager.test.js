@@ -6,6 +6,7 @@ import {
     pruneStaleWindows,
     areWindowListsDifferent
 } from "../src/lab/multiwindow/window-manager.js";
+import { isNewerWindowRecord } from "../src/lab/multiwindow/window-coords.js";
 
 describe("Multiple Window Manager - Dual Sync & Screen Tracking", () => {
     let originalBroadcastChannel = null;
@@ -209,5 +210,54 @@ describe("Multiple Window Manager - Dual Sync & Screen Tracking", () => {
         const shape = getWindowShape(cal);
         expect(shape.x).toBe(108);
         expect(shape.y).toBe(142);
+    });
+
+    it("pushes movement synchronously via direct opener peer bridge and samples live peers", () => {
+        const win1 = { screenX: 0, screenY: 0, innerWidth: 1000, innerHeight: 800, opener: null };
+        const win2 = { screenX: 200, screenY: 300, innerWidth: 500, innerHeight: 500, opener: win1 };
+
+        const immediateRender1 = vi.fn();
+        const mgr1 = createWindowManager({ getWindow: () => win1, onImmediateRender: immediateRender1 });
+        mgr1.init();
+
+        const mgr2 = createWindowManager({ getWindow: () => win2 });
+        mgr2.init();
+        mgr1.registerPeerWindow(win2);
+
+        win2.screenX = 420;
+        win2.screenY = 180;
+        mgr2.update(false, true);
+
+        const peerView = mgr1.getWindows().find((w) => w.id === mgr2.getThisWindowId());
+        expect(peerView.shape.x).toBe(420);
+        expect(peerView.shape.y).toBe(180);
+        expect(immediateRender1).toHaveBeenCalled();
+
+        win2.screenX = 610;
+        win2.screenY = 240;
+        mgr1.pollLivePeers();
+        const pulled = mgr1.getWindows().find((w) => w.id === mgr2.getThisWindowId());
+        expect(pulled.shape.x).toBe(610);
+        expect(pulled.shape.y).toBe(240);
+
+        mgr2.destroy();
+        mgr1.destroy();
+    });
+
+    it("resolves same-millisecond updates with seq tie-breaker without blocking localStorage on move", () => {
+        expect(isNewerWindowRecord({ timestamp: 5000, seq: 3 }, { timestamp: 5000, seq: 2 })).toBe(true);
+        expect(isNewerWindowRecord({ timestamp: 5000, seq: 1 }, { timestamp: 5000, seq: 2 })).toBe(false);
+
+        const setItemSpy = vi.spyOn(localStorage, "setItem");
+        const mgr = createWindowManager();
+        mgr.init();
+        setItemSpy.mockClear();
+
+        window.screenX = 360;
+        window.screenY = 440;
+        mgr.update(false, true);
+        expect(setItemSpy).not.toHaveBeenCalled();
+
+        mgr.destroy();
     });
 });

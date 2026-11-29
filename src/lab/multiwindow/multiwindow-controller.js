@@ -108,7 +108,8 @@ export function createMultiwindowApp(root = document.body) {
             const h = Math.min(540, cur.h);
             const features = `width=${w},height=${h},left=${nextX},top=${nextY},resizable=yes,scrollbars=no`;
             const href = window.location.pathname.includes("multiwindow") ? window.location.href : "/multiwindow";
-            window.open(href, "_blank", features);
+            const childWin = window.open(href, "_blank", features);
+            if (childWin) manager.registerPeerWindow(childWin);
         });
     }
 
@@ -157,15 +158,40 @@ export function createMultiwindowApp(root = document.body) {
     }
 
     let rafId = 0;
+    let renderInProgress = false;
+    let lastRenderPerf = 0;
+    let lastGeoSig = "";
+
+    const renderFrame = (fromSync = false) => {
+        if (!state.running || renderInProgress) return;
+        renderInProgress = true;
+        try {
+            handleResize();
+            manager.pollLivePeers();
+            const sceneOffset = manager.getSceneOffset();
+            const windows = manager.getWindows();
+            let sig = `${sceneOffset.x},${sceneOffset.y}`;
+            for (let i = 0; i < windows.length; i += 1) {
+                const ws = windows[i].shape;
+                sig += `|${windows[i].id}:${ws.x},${ws.y},${ws.w},${ws.h}`;
+            }
+            const nowPerf = typeof performance !== "undefined" ? performance.now() : Date.now();
+            if (fromSync && sig === lastGeoSig && (nowPerf - lastRenderPerf) < 6) return;
+            lastGeoSig = sig;
+            lastRenderPerf = nowPerf;
+            const time = getProceduralTime();
+            renderer.render(windows, sceneOffset, state, time);
+            syncHud(windows, manager.getShape());
+        } finally {
+            renderInProgress = false;
+        }
+    };
+
+    manager.setOnImmediateRender(() => renderFrame(true));
+
     const tick = () => {
         if (!state.running) return;
-        handleResize();
-        const time = getProceduralTime();
-        const { sceneOffset } = manager.update(false);
-        const windows = manager.getWindows();
-
-        renderer.render(windows, sceneOffset, state, time);
-        syncHud(windows, manager.getShape());
+        renderFrame(false);
 
         if (typeof requestAnimationFrame !== "undefined") {
             rafId = requestAnimationFrame(tick);

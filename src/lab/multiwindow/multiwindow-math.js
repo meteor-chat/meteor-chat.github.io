@@ -1,7 +1,13 @@
+let cachedMidnightMs = 0;
+
 export function getProceduralTime() {
-    const now = new Date();
-    const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-    return (now.getTime() - midnight) / 1000.0;
+    const nowMs = Date.now();
+    const elapsed = nowMs - cachedMidnightMs;
+    if (cachedMidnightMs === 0 || elapsed < 0 || elapsed >= 86400000) {
+        const now = new Date(nowMs);
+        cachedMidnightMs = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    }
+    return (nowMs - cachedMidnightMs) / 1000.0;
 }
 
 export function createOrthoMatrix(w, h, near = -2000, far = 2000) {
@@ -164,84 +170,92 @@ export function getGeometryVertices(type, size = 110) {
     }
 }
 
-export function appendOrbParticles(out, cx, cy, radius, count, time, colOuter, colCore) {
+function setPt(out, p, x, y, z, r, g, b, sz) {
+    out[p] = x;
+    out[p + 1] = y;
+    out[p + 2] = z;
+    out[p + 3] = r;
+    out[p + 4] = g;
+    out[p + 5] = b;
+    out[p + 6] = sz;
+    return p + 7;
+}
+
+export function appendOrbParticles(out, cx, cy, radius, count, time, colOuter, colCore, ptr = out.length) {
     const phiGold = Math.PI * (3 - Math.sqrt(5));
     const outerCount = Math.floor(count * 0.7);
+    const outerDenom = Math.max(1, outerCount - 1);
+    let p = ptr;
     for (let i = 0; i < outerCount; i += 1) {
-        const y = 1 - (i / (outerCount - 1)) * 2;
+        const y = 1 - (i / outerDenom) * 2;
         const radiusAtY = Math.sqrt(Math.max(0, 1 - y * y));
         const theta = phiGold * i + time * 0.4;
         const volFrac = 0.55 + 0.45 * Math.sqrt(((i * 1.3247) % 1));
-        const noise = 1 + 0.15 * Math.sin(3 * theta + time * 1.5) * Math.cos(4 * y - time);
-        const r = radius * volFrac * noise;
-        const sz = 5.0 + 3.0 * Math.sin(i * 1.7 + time * 2);
-        out.push(cx + Math.cos(theta) * radiusAtY * r, cy + y * r, Math.sin(theta) * radiusAtY * r, colOuter[0], colOuter[1], colOuter[2], sz);
+        const r = radius * volFrac * (1 + 0.15 * Math.sin(3 * theta + time * 1.5) * Math.cos(4 * y - time));
+        p = setPt(out, p, cx + Math.cos(theta) * radiusAtY * r, cy + y * r, Math.sin(theta) * radiusAtY * r, colOuter[0], colOuter[1], colOuter[2], 5.0 + 3.0 * Math.sin(i * 1.7 + time * 2));
     }
     const coreCount = count - outerCount;
+    const coreDenom = Math.max(1, coreCount - 1);
     const coreR = radius * 0.44;
     for (let i = 0; i < coreCount; i += 1) {
-        const y = 1 - (i / (coreCount - 1)) * 2;
+        const y = 1 - (i / coreDenom) * 2;
         const radiusAtY = Math.sqrt(Math.max(0, 1 - y * y));
         const theta = phiGold * i - time * 0.7;
         const volFrac = 0.3 + 0.7 * Math.sqrt(((i * 1.4142) % 1));
-        const noise = 1 + 0.12 * Math.sin(5 * theta - time * 2);
-        const r = coreR * volFrac * noise;
-        const sz = 5.5 + 3.0 * Math.cos(i * 2.3 + time * 3);
-        out.push(cx + Math.cos(theta) * radiusAtY * r, cy + y * r, Math.sin(theta) * radiusAtY * r, colCore[0], colCore[1], colCore[2], sz);
+        const r = coreR * volFrac * (1 + 0.12 * Math.sin(5 * theta - time * 2));
+        p = setPt(out, p, cx + Math.cos(theta) * radiusAtY * r, cy + y * r, Math.sin(theta) * radiusAtY * r, colCore[0], colCore[1], colCore[2], 5.5 + 3.0 * Math.cos(i * 2.3 + time * 3));
     }
+    return p;
 }
 
-export function appendBridgeParticles(out, ax, ay, bx, by, count, time, colA, colB, radius = 140) {
+export function appendBridgeParticles(out, ax, ay, bx, by, count, time, colA, colB, radius = 140, ptr = out.length) {
     const dx = bx - ax;
     const dy = by - ay;
     const len = Math.hypot(dx, dy);
-    if (len < 10) return;
+    if (len < 10) return ptr;
     const nx = -dy / len;
     const ny = dx / len;
     const streamCount = 24;
+    const laneDenom = Math.max(1, Math.ceil(count / streamCount));
+    let p = ptr;
     for (let i = 0; i < count; i += 1) {
         const s = i % streamCount;
         const dir = s % 2 === 0 ? 1 : -1;
-        const speed = dir * 0.095;
-        const lanePos = Math.floor(i / streamCount) / Math.max(1, Math.ceil(count / streamCount));
-        const uRaw = (lanePos + s * 0.041 + time * speed) % 1.0;
+        const lanePos = Math.floor(i / streamCount) / laneDenom;
+        const uRaw = (lanePos + s * 0.041 + time * dir * 0.095) % 1.0;
         const u = uRaw < 0 ? uRaw + 1.0 : uRaw;
-        const pxBase = ax + dx * u;
-        const pyBase = ay + dy * u;
         const dCenter = (u - 0.5) * 2.0;
-        const neck = 0.24 + 0.76 * (dCenter * dCenter);
         const phase = (s * Math.PI * 2) / streamCount;
         const radialTier = 0.24 + 0.76 * Math.sqrt(((s * 0.6180339887) % 1));
-        const twistTurns = 0.24 + (s % 3) * 0.14;
-        const breathe = 1.0 + 0.035 * Math.sin(u * Math.PI * 2.0 - time * 1.1 * dir + phase);
-        const r = radius * 0.94 * neck * radialTier * breathe;
-        const angle = phase + u * Math.PI * 2.0 * twistTurns * dir + time * 0.34 * dir;
-        const rx = Math.cos(angle) * nx * r;
-        const ry = Math.cos(angle) * ny * r;
-        const rz = Math.sin(angle) * r;
-        const blendRatio = u;
-        const cr = colA[0] * (1.0 - blendRatio) + colB[0] * blendRatio;
-        const cg = colA[1] * (1.0 - blendRatio) + colB[1] * blendRatio;
-        const cb = colA[2] * (1.0 - blendRatio) + colB[2] * blendRatio;
+        const r = radius * 0.94 * (0.24 + 0.76 * dCenter * dCenter) * radialTier * (1.0 + 0.035 * Math.sin(u * Math.PI * 2.0 - time * 1.1 * dir + phase));
+        const angle = phase + u * Math.PI * 2.0 * (0.24 + (s % 3) * 0.14) * dir + time * 0.34 * dir;
+        const off = Math.cos(angle) * r;
         const sz = (3.2 + (1.0 - radialTier) * 2.0) + 1.6 * Math.sin(u * Math.PI);
-        out.push(pxBase + rx, pyBase + ry, rz, cr, cg, cb, sz);
+        const invU = 1.0 - u;
+        p = setPt(out, p, ax + dx * u + nx * off, ay + dy * u + ny * off, Math.sin(angle) * r, colA[0] * invU + colB[0] * u, colA[1] * invU + colB[1] * u, colA[2] * invU + colB[2] * u, sz);
     }
+    return p;
 }
 
-export function generateWormholeSceneData(windows, sceneOffset, time, theme = "staal", includeBridge = true) {
-    const out = [];
+export function generateWormholeSceneData(windows, sceneOffset, time, theme = "staal", includeBridge = true, scratch = null) {
     if (!Array.isArray(windows) || windows.length === 0) return new Float32Array(0);
-    const sorted = [...windows].sort((a, b) => a.id - b.id);
-    for (let i = 0; i < sorted.length; i += 1) {
+    const sorted = windows.length > 1 ? [...windows].sort((a, b) => a.id - b.id) : windows;
+    const n = sorted.length;
+    const pairCount = includeBridge && n > 1 ? (n * (n - 1)) / 2 : 0;
+    const needed = (n * 1400 + pairCount * 2200) * 7;
+    const buf = scratch && scratch.buf && scratch.buf.length >= needed ? scratch.buf : new Float32Array(needed);
+    if (scratch) scratch.buf = buf;
+    let ptr = 0;
+    for (let i = 0; i < n; i += 1) {
         const win = sorted[i];
         const cx = (typeof win.shape.cx === "number" ? win.shape.cx : win.shape.x + win.shape.w * 0.5) + sceneOffset.x;
         const cy = (typeof win.shape.cy === "number" ? win.shape.cy : win.shape.y + win.shape.h * 0.5) + sceneOffset.y;
         const cols = getWindowColors(i, theme);
-        appendOrbParticles(out, cx, cy, 140, 1400, time + i * 2, cols.outer, cols.core);
+        ptr = appendOrbParticles(buf, cx, cy, 140, 1400, time + i * 2, cols.outer, cols.core, ptr);
     }
-    if (includeBridge && sorted.length > 1) {
-        for (let i = 0; i < sorted.length; i += 1) {
-            for (let j = i + 1; j < sorted.length; j += 1) {
+    if (includeBridge && n > 1) {
+        for (let i = 0; i < n; i += 1) {
+            for (let j = i + 1; j < n; j += 1) {
                 const wa = sorted[i].shape;
                 const wb = sorted[j].shape;
                 const ax = (typeof wa.cx === "number" ? wa.cx : wa.x + wa.w * 0.5) + sceneOffset.x;
@@ -250,11 +264,11 @@ export function generateWormholeSceneData(windows, sceneOffset, time, theme = "s
                 const by = (typeof wb.cy === "number" ? wb.cy : wb.y + wb.h * 0.5) + sceneOffset.y;
                 const colA = getWindowColors(i, theme).outer;
                 const colB = getWindowColors(j, theme).outer;
-                appendBridgeParticles(out, ax, ay, bx, by, 2200, time, colA, colB, 140);
+                ptr = appendBridgeParticles(buf, ax, ay, bx, by, 2200, time, colA, colB, 140, ptr);
             }
         }
     }
-    return new Float32Array(out);
+    return ptr === buf.length ? buf : buf.subarray(0, ptr);
 }
 
 export function createParticleSwarm(count = 64) {

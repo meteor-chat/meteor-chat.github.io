@@ -1,15 +1,15 @@
 export const STALE_TIMEOUT_MS = 2800;
 
-export function getWindowShape(calibration = null) {
-    if (typeof window === "undefined") {
+export function getWindowShape(calibration = null, win = typeof window !== "undefined" ? window : null) {
+    if (!win) {
         return { x: 0, y: 0, w: 800, h: 600, cx: 400, cy: 300 };
     }
-    const rawX = typeof window.screenX === "number" ? window.screenX : (window.screenLeft || 0);
-    const rawY = typeof window.screenY === "number" ? window.screenY : (window.screenTop || 0);
-    const innerW = window.innerWidth || 800;
-    const innerH = window.innerHeight || 600;
-    const outerW = typeof window.outerWidth === "number" ? window.outerWidth : innerW;
-    const outerH = typeof window.outerHeight === "number" ? window.outerHeight : innerH;
+    const rawX = typeof win.screenX === "number" ? win.screenX : (win.screenLeft || 0);
+    const rawY = typeof win.screenY === "number" ? win.screenY : (win.screenTop || 0);
+    const innerW = win.innerWidth || 800;
+    const innerH = win.innerHeight || 600;
+    const outerW = typeof win.outerWidth === "number" ? win.outerWidth : innerW;
+    const outerH = typeof win.outerHeight === "number" ? win.outerHeight : innerH;
     const dw = Math.max(0, outerW - innerW);
     const dh = Math.max(0, outerH - innerH);
     const borderX = dw * 0.5;
@@ -76,9 +76,85 @@ export function mergeWindowsByNewest(current, incoming, selfId) {
         if (!w || typeof w.id !== "number") continue;
         if (w.id === selfId && map.has(selfId)) continue;
         const prev = map.get(w.id);
-        if (!prev || (w.timestamp || 0) >= (prev.timestamp || 0)) {
+        if (isNewerWindowRecord(w, prev)) {
             map.set(w.id, w);
         }
     }
     return pruneStaleWindows(Array.from(map.values()));
+}
+
+export function isShapeDifferent(a, b) {
+    if (!a || !b) return true;
+    return a.x !== b.x || a.y !== b.y || a.w !== b.w || a.h !== b.h
+        || a.cx !== b.cx || a.cy !== b.cy;
+}
+
+export function isNewerWindowRecord(incoming, current) {
+    if (!current) return true;
+    const inTs = incoming.timestamp || 0;
+    const curTs = current.timestamp || 0;
+    if (inTs > curTs) return true;
+    if (inTs < curTs) return false;
+    const inSeq = incoming.seq || 0;
+    const curSeq = current.seq || 0;
+    return inSeq >= curSeq;
+}
+
+export function createWindowStore(storageKey, countKey, debounceMs = 160) {
+    const hasStorage = typeof localStorage !== "undefined";
+    let timer = 0;
+
+    const clearTimer = () => {
+        if (timer && typeof clearTimeout !== "undefined") {
+            clearTimeout(timer);
+            timer = 0;
+        }
+    };
+
+    const read = () => {
+        if (!hasStorage) return [];
+        try {
+            const raw = localStorage.getItem(storageKey);
+            return pruneStaleWindows(raw ? JSON.parse(raw) : []);
+        } catch {
+            return [];
+        }
+    };
+
+    const write = (list) => {
+        clearTimer();
+        if (!hasStorage) return;
+        try {
+            localStorage.setItem(storageKey, JSON.stringify(list));
+        } catch {}
+    };
+
+    const scheduleWrite = (getList) => {
+        if (!hasStorage || typeof setTimeout === "undefined") return;
+        clearTimer();
+        timer = setTimeout(() => {
+            timer = 0;
+            write(getList());
+        }, debounceMs);
+    };
+
+    const nextId = () => {
+        if (!hasStorage) return 1;
+        try {
+            const next = (Number(localStorage.getItem(countKey)) || 0) + 1;
+            localStorage.setItem(countKey, String(next));
+            return next;
+        } catch {
+            return Date.now() % 100000;
+        }
+    };
+
+    const reset = () => {
+        clearTimer();
+        if (!hasStorage) return;
+        localStorage.removeItem(storageKey);
+        localStorage.removeItem(countKey);
+    };
+
+    return { read, write, scheduleWrite, nextId, reset, clearTimer };
 }
