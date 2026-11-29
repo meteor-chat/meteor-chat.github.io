@@ -2,7 +2,7 @@ import { refs } from "../core/dom-refs.js";
 import { loadScript, loadStylesheet } from "../core/lazy-assets.js";
 
 export const KATEX_SRC = new URL("../../vendor/katex/katex.min.js", import.meta.url).href;
-export const CALC_CSS = new URL("../../styles/math.css?v=42", import.meta.url).href;
+export const CALC_CSS = new URL("../../styles/math.css?v=43", import.meta.url).href;
 const MATHJS_SRC = "https://cdnjs.cloudflare.com/ajax/libs/mathjs/11.11.0/math.min.js";
 
 const FORMS = {
@@ -46,13 +46,14 @@ const FORMS = {
     38: { file: "math-calc-38", calc: "calculateMath38", open: "initMath38" },
     39: { file: "math-calc-39", calc: "calculateMath39", open: "initMath39" },
     40: { file: "math-calc-40", calc: "calculateMath40", open: "initMath40" },
-    41: { file: "math-calc-41", calc: "calculateMath41", open: "initMath41" }
+    41: { file: "math-calc-41", calc: "calculateMath41", open: "initMath41" },
+    42: { file: "math-calc-42", calc: "calculateMath42", open: "initMath42" }
 };
 
 const pending = new Map();
 
 function importModule(file) {
-    return import(`./calculators/${file}.js?v=42`);
+    return import(`./calculators/${file}.js?v=43`);
 }
 
 function buildForm(spec, module) {

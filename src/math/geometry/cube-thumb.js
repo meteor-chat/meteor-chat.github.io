@@ -131,8 +131,6 @@ export function initCubeThumbnail() {
     if (!currentCtx) return;
 
     const card = canvas.closest(".math-card") || canvas;
-    const reducedMotion = typeof window.matchMedia === "function"
-        && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     if (typeof window !== "undefined" && "IntersectionObserver" in window) {
         const observer = new IntersectionObserver((entries) => {
@@ -141,7 +139,7 @@ export function initCubeThumbnail() {
                 if (nowVisible && !isVisible) {
                     isVisible = true;
                     renderFrame();
-                    if (!reducedMotion && !animId) {
+                    if (!animId) {
                         lastFrameTs = 0;
                         animId = requestAnimationFrame(loop);
                     }
@@ -162,6 +160,6 @@ export function initCubeThumbnail() {
     } else {
         isVisible = true;
         renderFrame();
-        if (!reducedMotion) animId = requestAnimationFrame(loop);
+        animId = requestAnimationFrame(loop);
     }
 }

@@ -40,5 +40,6 @@ export const FORMULA_NAMES = [
     "Simulated Annealing",
     "Linear Regression",
     "Logistic Regression",
-    "Tren Periodik Unsur"
+    "Tren Periodik Unsur",
+    "Deret Fibonacci"
 ];

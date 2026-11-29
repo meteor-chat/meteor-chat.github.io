@@ -45,16 +45,19 @@ describe("Math Hub Catalog UI and Filter Unit Tests", () => {
         expect(searchInput).not.toBeNull();
         expect(filterContainer).not.toBeNull();
         expect(emptyState).not.toBeNull();
-        expect(formulaCards.length).toBe(41);
+        expect(formulaCards.length).toBe(42);
     });
 
     it("initializes dynamic category counts and default counter", () => {
         initFilters();
         const allBtnCount = container.querySelector('.math-filter-btn[data-filter=""] .math-filter-count');
-        expect(allBtnCount.textContent).toBe("41");
+        expect(allBtnCount.textContent).toBe("42");
 
         const aiBtnCount = container.querySelector('.math-filter-btn[data-filter="Kecerdasan Artifisial"] .math-filter-count');
         expect(aiBtnCount.textContent).toBe("12");
+
+        const bmBtnCount = container.querySelector('.math-filter-btn[data-filter="Matematika Dasar"] .math-filter-count');
+        expect(bmBtnCount.textContent).toBe("4");
 
         const pmBtnCount = container.querySelector('.math-filter-btn[data-filter="Manajemen Proyek"] .math-filter-count');
         expect(pmBtnCount.textContent).toBe("12");
@@ -63,7 +66,7 @@ describe("Math Hub Catalog UI and Filter Unit Tests", () => {
         expect(chemBtnCount.textContent).toBe("1");
 
         const counterEl = container.querySelector("#math-search-counter");
-        expect(counterEl.textContent).toBe("Menampilkan 41 rumus");
+        expect(counterEl.textContent).toBe("Menampilkan 42 rumus");
     });
 
     it("filters cards correctly by category and updates title and counter", () => {
@@ -79,7 +82,7 @@ describe("Math Hub Catalog UI and Filter Unit Tests", () => {
         expect(visibleCards.length).toBe(12);
 
         const counterEl = container.querySelector("#math-search-counter");
-        expect(counterEl.textContent).toBe("Menampilkan 12 dari 41 rumus");
+        expect(counterEl.textContent).toBe("Menampilkan 12 dari 42 rumus");
 
         const aiBtn = container.querySelector('.math-filter-btn[data-filter="Kecerdasan Artifisial"]');
         expect(aiBtn.classList.contains("active")).toBe(true);
@@ -91,7 +94,7 @@ describe("Math Hub Catalog UI and Filter Unit Tests", () => {
         const allVisible = Array.from(container.querySelectorAll(".math-grid .math-card[data-formula]")).filter(
             (c) => !c.classList.contains("math-hidden")
         );
-        expect(allVisible.length).toBe(41);
+        expect(allVisible.length).toBe(42);
     });
 
     it("searches formula cards by title, id, and aria label", () => {
@@ -152,7 +155,7 @@ describe("Math Hub Catalog UI and Filter Unit Tests", () => {
         const visibleCards = Array.from(container.querySelectorAll(".math-grid .math-card[data-formula]")).filter(
             (c) => !c.classList.contains("math-hidden")
         );
-        expect(visibleCards.length).toBe(41);
+        expect(visibleCards.length).toBe(42);
 
         const emptyState = container.querySelector("#math-empty-state");
         expect(emptyState.classList.contains("hidden")).toBe(true);

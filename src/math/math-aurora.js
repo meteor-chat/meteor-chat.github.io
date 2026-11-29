@@ -102,43 +102,121 @@ function isSoftwareRenderer(gl) {
     }
 }
 
+function getWebGLContext(target, opts) {
+    return target.getContext("webgl2", opts)
+        || target.getContext("webgl", opts)
+        || target.getContext("experimental-webgl", opts);
+}
+
+function replaceUnlockedCanvas(canvas) {
+    if (!canvas || !canvas.parentNode || typeof canvas.cloneNode !== "function") return canvas;
+    const clone = canvas.cloneNode(false);
+    canvas.parentNode.replaceChild(clone, canvas);
+    return clone;
+}
+
 function createWebGLBackend(canvas) {
     const opts = {
-        alpha: false,
+        alpha: true,
         depth: false,
         stencil: false,
         antialias: false,
         preserveDrawingBuffer: false,
         powerPreference: "low-power"
     };
-    const gl = canvas.getContext("webgl2", opts)
-        || canvas.getContext("webgl", opts)
-        || canvas.getContext("experimental-webgl", opts);
-    if (!gl || isSoftwareRenderer(gl)) return null;
+    const isStubbedCanvas = Boolean(Object.getOwnPropertyDescriptor(canvas, "getContext"));
+    const gl = getWebGLContext(canvas, opts);
+    if (!gl) return { backend: null, canvas };
+    if (isSoftwareRenderer(gl)) {
+        if (!isStubbedCanvas && typeof gl.getExtension === "function") {
+            const loseExt = gl.getExtension("WEBGL_lose_context");
+            if (loseExt && typeof loseExt.loseContext === "function") loseExt.loseContext();
+        }
+        const nextCanvas = isStubbedCanvas ? canvas : replaceUnlockedCanvas(canvas);
+        return { backend: null, canvas: nextCanvas };
+    }
+
+    const parallelExt = typeof gl.getExtension === "function"
+        ? gl.getExtension("KHR_parallel_shader_compile")
+        : null;
 
     let program = null;
     let buffer = null;
+    let vsPending = null;
+    let fsPending = null;
+    let compilingScheduled = false;
+    let ready = false;
+    let failed = false;
+    let destroyed = false;
     let posLoc = -1;
     let uResolution = null;
     let uWavePhase = null;
     let uDriftPhase = null;
 
-    function setup() {
-        program = createAuroraProgram(gl);
-        if (!program) return false;
-        buffer = gl.createBuffer();
-        gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-        gl.bufferData(gl.ARRAY_BUFFER, FULLSCREEN_TRIANGLE, gl.STATIC_DRAW);
+    function resolveLocations() {
         posLoc = gl.getAttribLocation(program, "aPosition");
         uResolution = gl.getUniformLocation(program, "uResolution");
         uWavePhase = gl.getUniformLocation(program, "uWavePhase");
         uDriftPhase = gl.getUniformLocation(program, "uDriftPhase");
+    }
+
+    function clearPendingShaders() {
+        if (vsPending) {
+            gl.deleteShader(vsPending);
+            vsPending = null;
+        }
+        if (fsPending) {
+            gl.deleteShader(fsPending);
+            fsPending = null;
+        }
+    }
+
+    function startAsyncCompile() {
+        if (destroyed || program || failed) return;
+        const vs = gl.createShader(gl.VERTEX_SHADER);
+        const fs = gl.createShader(gl.FRAGMENT_SHADER);
+        program = gl.createProgram();
+        if (!vs || !fs || !program) {
+            if (vs) gl.deleteShader(vs);
+            if (fs) gl.deleteShader(fs);
+            if (program) gl.deleteProgram(program);
+            program = null;
+            failed = true;
+            return;
+        }
+        gl.shaderSource(vs, AURORA_VS);
+        gl.compileShader(vs);
+        gl.shaderSource(fs, AURORA_FS);
+        gl.compileShader(fs);
+        gl.attachShader(program, vs);
+        gl.attachShader(program, fs);
+        gl.linkProgram(program);
+        vsPending = vs;
+        fsPending = fs;
+    }
+
+    function setup() {
+        ready = false;
+        failed = false;
+        compilingScheduled = false;
+        if (!parallelExt) {
+            program = createAuroraProgram(gl);
+            if (!program) return false;
+            resolveLocations();
+            ready = true;
+        }
+        buffer = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+        gl.bufferData(gl.ARRAY_BUFFER, FULLSCREEN_TRIANGLE, gl.STATIC_DRAW);
         gl.disable(gl.DEPTH_TEST);
         gl.disable(gl.BLEND);
         return true;
     }
 
     function teardown() {
+        destroyed = true;
+        compilingScheduled = false;
+        clearPendingShaders();
         if (buffer) {
             gl.deleteBuffer(buffer);
             buffer = null;
@@ -147,56 +225,90 @@ function createWebGLBackend(canvas) {
             gl.deleteProgram(program);
             program = null;
         }
+        ready = false;
         posLoc = -1;
         uResolution = null;
         uWavePhase = null;
         uDriftPhase = null;
     }
 
+    function checkReady() {
+        if (ready) return true;
+        if (failed || !parallelExt) return false;
+        if (!program) {
+            if (!compilingScheduled) {
+                compilingScheduled = true;
+                startAsyncCompile();
+            }
+            return false;
+        }
+        if (!gl.getProgramParameter(program, parallelExt.COMPLETION_STATUS_KHR)) {
+            return false;
+        }
+        clearPendingShaders();
+        if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+            failed = true;
+            teardown();
+            return false;
+        }
+        resolveLocations();
+        ready = true;
+        return true;
+    }
+
     if (!setup()) {
         teardown();
-        return null;
+        return { backend: null, canvas };
     }
 
     return {
-        mode: "webgl",
-        restore() {
-            teardown();
-            return setup();
-        },
-        render(state, width, height) {
-            if (!program || !buffer) return;
-            if (typeof gl.isContextLost === "function" && gl.isContextLost()) return;
-            gl.viewport(0, 0, width, height);
-            gl.useProgram(program);
-            gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-            if (posLoc >= 0) {
-                gl.enableVertexAttribArray(posLoc);
-                gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
+        canvas,
+        backend: {
+            mode: "webgl",
+            isReady: () => ready,
+            hasFailed: () => failed,
+            restore() {
+                destroyed = false;
+                teardown();
+                destroyed = false;
+                return setup();
+            },
+            render(state, width, height) {
+                if (!buffer) return false;
+                if (typeof gl.isContextLost === "function" && gl.isContextLost()) return false;
+                if (!checkReady() || !program) return false;
+                gl.viewport(0, 0, width, height);
+                gl.useProgram(program);
+                gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+                if (posLoc >= 0) {
+                    gl.enableVertexAttribArray(posLoc);
+                    gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
+                }
+                if (uResolution) gl.uniform2f(uResolution, width, height);
+                if (uWavePhase) {
+                    gl.uniform4f(
+                        uWavePhase,
+                        state.wave[0],
+                        state.wave[1],
+                        state.wave[2],
+                        state.wave[3]
+                    );
+                }
+                if (uDriftPhase) {
+                    gl.uniform4f(
+                        uDriftPhase,
+                        state.drift[0],
+                        state.drift[1],
+                        state.drift[2],
+                        state.drift[3]
+                    );
+                }
+                gl.drawArrays(gl.TRIANGLES, 0, 3);
+                return true;
+            },
+            destroy() {
+                teardown();
             }
-            if (uResolution) gl.uniform2f(uResolution, width, height);
-            if (uWavePhase) {
-                gl.uniform4f(
-                    uWavePhase,
-                    state.wave[0],
-                    state.wave[1],
-                    state.wave[2],
-                    state.wave[3]
-                );
-            }
-            if (uDriftPhase) {
-                gl.uniform4f(
-                    uDriftPhase,
-                    state.drift[0],
-                    state.drift[1],
-                    state.drift[2],
-                    state.drift[3]
-                );
-            }
-            gl.drawArrays(gl.TRIANGLES, 0, 3);
-        },
-        destroy() {
-            teardown();
         }
     };
 }
@@ -204,10 +316,6 @@ function createWebGLBackend(canvas) {
 function createCanvas2DBackend(canvas) {
     const ctx = canvas.getContext("2d", { alpha: false, willReadFrequently: true });
     if (!ctx) return null;
-
-    const makeRadial = typeof ctx.createRadialGradient === "function"
-        ? (x0, y0, r0, x1, y1, r1) => ctx.createRadialGradient(x0, y0, r0, x1, y1, r1)
-        : (x0, y0, r0, x1, y1, r1) => ctx.createLinearGradient(x0 - r1, y0 - r1, x1 + r1, y1 + r1);
 
     return {
         mode: "2d",
@@ -227,60 +335,41 @@ function createCanvas2DBackend(canvas) {
             const aspect = width / Math.max(height, 1);
             const xScale = 1 + (aspect - 1) * 0.58;
 
-            const baseGlow = makeRadial(
-                width * 0.48,
-                height * 0.92,
-                0,
-                width * 0.48,
-                height * 0.92,
-                Math.max(width, height) * 0.65
-            );
-            baseGlow.addColorStop(0, "rgba(24, 118, 232, 0.28)");
-            baseGlow.addColorStop(0.5, "rgba(12, 62, 168, 0.12)");
-            baseGlow.addColorStop(1, "rgba(4, 18, 60, 0)");
-            ctx.fillStyle = baseGlow;
-            ctx.fillRect(0, 0, width, height);
-
             for (let i = 0; i < FALLBACK_CURTAINS.length; i += 1) {
                 const c = FALLBACK_CURTAINS[i];
                 const swayA = Math.sin(state.wave[0] + c.phase) * 0.045;
                 const swayB = Math.cos(state.wave[1] - c.phase * 1.3) * 0.03;
                 const cx = (0.5 + (c.x + swayA) / xScale) * width;
-                const cy = height * (0.46 + 0.04 * Math.sin(state.wave[2] + c.phase));
-                const bandR = Math.max(width * (c.w * 1.45 / xScale), 90);
+                const bandW = Math.max(width * (c.w * 1.65 / xScale), 96);
                 const pulse = 0.76 + 0.24 * Math.sin(state.wave[3] + c.phase);
                 const alpha = c.alpha * pulse;
-                const tilt = (c.lean + swayB) * 0.55;
-                const stretchY = (height * 0.62) / Math.max(bandR, 1);
+                const tilt = (c.lean + swayB) * 0.52;
+                const spanH = height * 1.45;
 
                 if (typeof ctx.save === "function") ctx.save();
-                if (typeof ctx.translate === "function") ctx.translate(cx, cy);
+                if (typeof ctx.translate === "function") ctx.translate(cx, height * 0.5);
                 if (typeof ctx.rotate === "function") ctx.rotate(tilt);
-                if (typeof ctx.scale === "function") ctx.scale(1, stretchY);
 
-                const grad = makeRadial(0, 0, 0, 0, 0, bandR);
-                if (c.core) {
-                    grad.addColorStop(0, `rgba(92, 225, 255, ${(alpha * 0.62).toFixed(3)})`);
-                    grad.addColorStop(0.32, `rgba(32, 152, 248, ${(alpha * 0.44).toFixed(3)})`);
-                    grad.addColorStop(0.68, `rgba(14, 78, 196, ${(alpha * 0.16).toFixed(3)})`);
-                } else {
-                    grad.addColorStop(0, `rgba(38, 162, 246, ${(alpha * 0.48).toFixed(3)})`);
-                    grad.addColorStop(0.38, `rgba(18, 102, 218, ${(alpha * 0.28).toFixed(3)})`);
-                    grad.addColorStop(0.72, `rgba(10, 48, 148, ${(alpha * 0.10).toFixed(3)})`);
-                }
+                const grad = ctx.createLinearGradient(-bandW * 0.5, 0, bandW * 0.5, 0);
+                grad.addColorStop(0, "rgba(4, 18, 60, 0)");
+                grad.addColorStop(0.28, `rgba(18, 102, 218, ${(alpha * 0.28).toFixed(3)})`);
+                grad.addColorStop(0.5, c.core
+                    ? `rgba(88, 222, 255, ${(alpha * 0.62).toFixed(3)})`
+                    : `rgba(38, 162, 246, ${(alpha * 0.45).toFixed(3)})`);
+                grad.addColorStop(0.72, `rgba(14, 78, 196, ${(alpha * 0.22).toFixed(3)})`);
                 grad.addColorStop(1, "rgba(4, 18, 60, 0)");
 
                 ctx.fillStyle = grad;
                 ctx.beginPath();
-                if (typeof ctx.arc === "function") {
-                    ctx.arc(0, 0, bandR, 0, TAU);
+                if (typeof ctx.rect === "function") {
+                    ctx.rect(-bandW * 0.5, -spanH * 0.5, bandW, spanH);
                 } else {
-                    ctx.moveTo(-bandR, -bandR);
-                    ctx.lineTo(bandR, -bandR);
-                    ctx.lineTo(bandR, bandR);
-                    ctx.lineTo(-bandR, bandR);
+                    ctx.moveTo(-bandW * 0.5, -spanH * 0.5);
+                    ctx.lineTo(bandW * 0.5, -spanH * 0.5);
+                    ctx.lineTo(bandW * 0.5, spanH * 0.5);
+                    ctx.lineTo(-bandW * 0.5, spanH * 0.5);
+                    ctx.closePath();
                 }
-                ctx.closePath();
                 ctx.fill();
                 if (typeof ctx.restore === "function") ctx.restore();
             }
@@ -290,17 +379,24 @@ function createCanvas2DBackend(canvas) {
     };
 }
 
-export function initMathAurora(canvas, options = {}) {
-    if (!canvas || typeof canvas.getContext !== "function") return null;
+export function initMathAurora(inputCanvas, options = {}) {
+    if (!inputCanvas || typeof inputCanvas.getContext !== "function") return null;
 
-    const backend = (options.prefer2d ? null : createWebGLBackend(canvas)) || createCanvas2DBackend(canvas);
+    let canvas = inputCanvas;
+    let backend = null;
+    if (!options.prefer2d) {
+        const res = createWebGLBackend(canvas);
+        canvas = res.canvas;
+        backend = res.backend;
+    }
+    if (!backend) {
+        backend = createCanvas2DBackend(canvas);
+    }
     if (!backend) return null;
 
     const menuView = options.menuView !== undefined
         ? options.menuView
         : document.getElementById("math-menu-view");
-    const reducedMotion = typeof window.matchMedia === "function"
-        && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const state = createAuroraState();
     let rafId = 0;
     let lastTs = 0;
@@ -314,7 +410,9 @@ export function initMathAurora(canvas, options = {}) {
     function syncSize() {
         const cssW = window.innerWidth || canvas.clientWidth || 1280;
         const cssH = window.innerHeight || canvas.clientHeight || 720;
-        const maxDim = cssW <= 768 ? 360 : 640;
+        const maxDim = backend.mode === "2d"
+            ? (cssW <= 768 ? 220 : 360)
+            : (cssW <= 768 ? 360 : 640);
         const { width, height } = computeAuroraCanvasSize(cssW, cssH, window.devicePixelRatio || 1, maxDim);
         if (canvas.width !== width || canvas.height !== height) {
             canvas.width = width;
@@ -341,24 +439,31 @@ export function initMathAurora(canvas, options = {}) {
         rafId = 0;
         if (!shouldAnimate()) return;
         const now = typeof ts === "number" ? ts : performance.now();
-        if (renderedFrames > 0 && lastRenderTs > 0 && now - lastRenderTs < 32) {
+        const minInterval = backend.mode === "2d" ? 110 : 32;
+        if (renderedFrames > 0 && lastRenderTs > 0 && now - lastRenderTs < minInterval) {
             rafId = requestAnimationFrame(renderFrame);
             return;
         }
+        const rafGap = lastRenderTs > 0 ? now - lastRenderTs : 0;
         if (lastTs > 0) {
             stepAuroraState(state, (now - lastTs) * 0.001);
         }
         lastTs = now;
         lastRenderTs = now;
-        renderedFrames += 1;
         const t0 = performance.now();
-        backend.render(state, canvas.width, canvas.height);
-        const frameCost = performance.now() - t0;
-        if (frameCost > 40) {
-            slowFrames += 1;
-            if (slowFrames >= 2) return;
-        } else {
-            slowFrames = 0;
+        const drew = backend.render(state, canvas.width, canvas.height);
+        if (drew !== false) {
+            renderedFrames += 1;
+            const frameCost = performance.now() - t0;
+            const isOverloaded = frameCost > 40 || (backend.mode === "2d" && renderedFrames > 2 && rafGap > 320);
+            if (isOverloaded) {
+                slowFrames += 1;
+                if (slowFrames >= 2) return;
+            } else {
+                slowFrames = 0;
+            }
+        } else if (typeof backend.hasFailed === "function" && backend.hasFailed()) {
+            return;
         }
         rafId = requestAnimationFrame(renderFrame);
     }
@@ -366,10 +471,10 @@ export function initMathAurora(canvas, options = {}) {
     function startLoop() {
         if (rafId || !shouldAnimate()) return;
         syncSize();
-        backend.render(state, canvas.width, canvas.height);
-        if (reducedMotion) return;
-        lastTs = performance.now();
-        lastRenderTs = 0;
+        const t0 = performance.now();
+        const drew = backend.render(state, canvas.width, canvas.height);
+        lastTs = t0;
+        lastRenderTs = drew !== false ? 0 : t0;
         renderedFrames = 0;
         slowFrames = 0;
         rafId = requestAnimationFrame(renderFrame);

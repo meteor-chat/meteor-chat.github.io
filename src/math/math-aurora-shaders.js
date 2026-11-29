@@ -151,14 +151,25 @@ vec2 evalSoftCurtain(
     float coreDist = (d - width * 0.05) / max(sharpW * 0.7, 0.001);
     float coreRidge = exp(-coreDist * coreDist);
 
-    float riseIn = smoothstep(yStart - 0.08, yStart + 0.18, y);
-    float topFade = smoothstep(yEnd, yEnd - 0.48, y);
-    float rayWave = 0.52 + 0.48 * sin((d * 10.0 + p.x * 5.0) - uDriftPhase.y + phaseOffset);
-    float pulseWave = 0.68 + 0.32 * sin(y * 3.0 - w4 + w3 * 0.25);
+    float baseRipple = 0.055 * sin(p.x * 4.2 + w2) + 0.032 * cos(p.x * 7.1 - w3);
+    float riseIn = smoothstep(yStart + baseRipple - 0.08, yStart + baseRipple + 0.16, y);
+    float topFade = smoothstep(yEnd + 0.05 * sin(w3 + baseX * 3.0), yEnd - 0.48, y);
 
-    float veil = profile * riseIn * topFade * mix(0.45, 1.35, rayWave) * pulseWave;
+    float rayCoordX = d * 11.5 + p.x * 6.5;
+    float f1 = sin(rayCoordX * 1.15 - uDriftPhase.y + phaseOffset);
+    float f2 = cos(rayCoordX * 2.45 + uDriftPhase.y * 0.7 - phaseOffset * 1.6);
+    float f3 = sin(rayCoordX * 4.30 - uDriftPhase.y * 1.3 + y * 1.4);
+    float rayMix = 0.50 + 0.24 * f1 + 0.16 * f2 + 0.10 * f3;
+    float s = smoothstep(0.14, 0.92, rayMix);
+    float streaks = s * (0.75 + 0.25 * s);
+    float filaments = mix(0.28, 1.65, streaks);
+    float upperFeathers = mix(1.0, 0.45 + 0.85 * streaks, smoothstep(0.55, 0.98, y));
+    float pulseWave = 0.66 + 0.34 * sin(y * 3.2 - w4 + w3 * 0.25);
+    float shimmer = 0.78 + 0.22 * sin(p.x * 6.0 + y * 2.4 - w2);
+
+    float veil = profile * riseIn * topFade * filaments * upperFeathers * pulseWave * shimmer;
     float coreMask = smoothstep(yStart + 0.04, yStart + 0.22, y) * smoothstep(yEnd - 0.08, yEnd - 0.56, y);
-    float core = coreRidge * coreMask * mix(0.5, 1.25, rayWave) * pulseWave;
+    float core = coreRidge * coreMask * mix(0.45, 1.35, streaks) * pulseWave;
     return vec2(veil, core);
 }
 

@@ -132,7 +132,7 @@ function initVisualEffects() {
         const auroraCanvas = document.getElementById("math-aurora-bg");
         if (auroraCanvas && !auroraCanvas.classList.contains("hidden")) {
             import("./math-aurora.js")
-                .then(({ initMathAurora }) => initMathAurora(auroraCanvas, { prefer2d: true }))
+                .then(({ initMathAurora }) => initMathAurora(auroraCanvas))
                 .catch(() => {});
         }
         if (document.getElementById("cube-card-thumb")) {
@@ -141,10 +141,17 @@ function initVisualEffects() {
                 .catch(() => {});
         }
     };
-    if (typeof requestAnimationFrame === "function") {
-        requestAnimationFrame(() => setTimeout(start, 0));
+    const run = () => {
+        if (typeof requestAnimationFrame === "function") {
+            requestAnimationFrame(() => setTimeout(start, 0));
+        } else {
+            setTimeout(start, 0);
+        }
+    };
+    if (document.readyState === "complete") {
+        run();
     } else {
-        setTimeout(start, 0);
+        window.addEventListener("load", run, { once: true });
     }
 }
 

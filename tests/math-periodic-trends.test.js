@@ -108,7 +108,7 @@ describe("Formula 41: Tren Periodik Unsur (Kimia)", () => {
     });
 
     it("registers Kimia category, Formula 41 routes, and static HTML builds", () => {
-        expect(FORM_COUNT).toBe(41);
+        expect(FORM_COUNT).toBe(42);
         expect(FORMULA_NAMES[41]).toBe("Tren Periodik Unsur");
         expect(FORMULAS[41]).toContain("Z_{\\text{eff}}");
         expect(hasForm(41)).toBe(true);
@@ -124,7 +124,7 @@ describe("Formula 41: Tren Periodik Unsur (Kimia)", () => {
         const katexLib = loadKatex(pathToFileURL(path.resolve(process.cwd(), "vendor/katex/katex.min.js")));
         const rawHtml = fs.readFileSync(path.resolve(process.cwd(), "math.html"), "utf-8");
         const start41 = rawHtml.indexOf("<div id=\"math-calc-form-41\"");
-        const end41 = rawHtml.indexOf("</main>", start41);
+        const end41 = rawHtml.indexOf("<div id=\"math-calc-form-42\"", start41);
         const form41Html = rawHtml.slice(start41, end41);
         const texCache = new Map();
 
