@@ -136,12 +136,12 @@ export function drawFibShiftArrows() {
     const laneX = Math.max(8, Math.min(btmp.l - 18, (bns1.cx + bs2.l) * 0.5));
     addBezierArrow(
         svg,
-        bs2.l - 2,
-        bs2.b - 2,
+        bs2.l + 14,
+        bs2.b + 4,
+        bs2.l + 8,
+        bs2.b + 24,
         laneX,
-        bs2.b + 26,
-        laneX,
-        bns1.t - 34,
+        bns1.t - 30,
         bns1.cx + 6,
         bns1.t - 5,
         "fib-shift-head"
@@ -173,10 +173,7 @@ export function drawFibArrows() {
                 const targetX = cRect.left - sRect.left + cRect.width * 0.72;
                 const targetY = cRect.top - sRect.top - 5;
 
-                const initTbl = stage.querySelector("#math42-init-table");
-                const tblRect = initTbl ? initTbl.getBoundingClientRect() : null;
-                const tblRight = tblRect ? tblRect.right - sRect.left : 0;
-                const safeOut = Math.min(sRect.width - 4, Math.max(startX + 12, tblRight + 22, cRect.right - sRect.left + 26));
+                const safeOut = Math.min(sRect.width - 6, Math.max(startX + 10, cRect.right - sRect.left + 28));
                 const midY = (startY + targetY) * 0.5;
 
                 addBezierArrow(
@@ -184,9 +181,9 @@ export function drawFibArrows() {
                     startX,
                     startY,
                     safeOut,
-                    startY + 26,
+                    startY + 18,
                     safeOut,
-                    Math.max(midY, targetY - 26),
+                    Math.max(midY, targetY - 22),
                     targetX,
                     targetY,
                     "fib-top-head"
@@ -386,7 +383,7 @@ export function renderFibSteps({ cases, activeIdx, activeRes, focusIter, onSelec
         condLine.append(leftCond, condN, rightCond);
         condCard.appendChild(condLine);
 
-        initSec.append(initTblWrap, condCard);
+        initSec.append(condCard, initTblWrap);
         attachFibExplain(initSec, "init", activeRes, safeIter);
         initWrap.appendChild(initSec);
     }
