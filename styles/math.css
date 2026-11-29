@@ -576,38 +576,18 @@ main { position: relative; z-index: 1; width: 100%; max-width: 100%; overflow-x:
 .pt-bond-nonpolar { color: #34d399; background: rgba(52, 211, 153, 0.12); border-color: rgba(52, 211, 153, 0.42); }
 .pt-bond-noble { color: #c084fc; background: rgba(192, 132, 252, 0.12); border-color: rgba(192, 132, 252, 0.42); }
 @media (max-width: 740px) { .pt-pair-grid { grid-template-columns: 1fr; } .pt-select { max-width: 100%; flex: 1 1 140px; } .pt-controls-deck { padding: 10px; } }
-#math-calc-form-42.lr-page { max-width: 1080px; }
-#math-calc-form-42 .lr-flow { max-width: 960px; gap: 12px; }
-#math-calc-form-42 .lr-steps-flow { gap: 12px; }
-.fib-tab-brace-row { display: flex; align-items: flex-start; gap: 8px; width: 100%; max-width: 100%; min-width: 0; }
-#math-calc-form-42 .lr-tabulate-table { width: auto; min-width: 300px; max-width: 100%; }
-#math-calc-form-42 .fib-in-cell { width: 108px; min-width: 82px; padding: 0; }
-#math-calc-form-42 .fib-out-cell { padding: 8px 14px; text-align: left; }
-#math-calc-form-42 tr[data-valid="1"] { cursor: pointer; }
-#math-calc-form-42 .fib-row-active { background: rgba(56, 189, 248, 0.08); }
-#math-calc-form-42 .fib-row-active td:first-child { box-shadow: inset 3px 0 0 #38bdf8; color: #38bdf8; }
-.fib-init-wrap { padding-right: 48px; width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; }
-.fib-cond-card { margin-top: 2px; }
-.fib-cond-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; padding: 4px 0; }
-.fib-cond-n { padding: 2px 6px; border-radius: 5px; border: 1px solid rgba(56, 189, 248, 0.42); background: rgba(56, 189, 248, 0.09); }
-.fib-iter-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; width: 100%; }
-.fib-iter-btn.pt-sub-btn { min-height: 34px; padding: 4px 10px; }
-.fib-iter-btn.is-active { border-color: #fbbf24; color: #fbbf24; background: rgba(251, 191, 36, 0.12); }
-.fib-shift-stage { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 46px; min-width: 520px; width: fit-content; max-width: 100%; padding: 14px 16px 12px; box-sizing: border-box; margin: 0 auto; }
-.fib-shift-tier { display: flex; flex-direction: row; align-items: center; gap: 28px; position: relative; z-index: 3; }
-.fib-shift-t1 { justify-content: flex-start; }
-.fib-shift-t2 { justify-content: flex-end; padding-right: 36px; }
-.fib-shift-t3 { justify-content: space-between; }
-.fib-box-node { border: 1px solid #2e323c; background: #07090e; border-radius: 6px; padding: 7px 12px; }
-.fib-nd-s1 { border-color: rgba(251, 191, 36, 0.42); }
-.fib-nd-s2 { border-color: rgba(52, 211, 153, 0.42); }
-.fib-nd-temp { border-color: rgba(192, 132, 252, 0.46); }
-.fib-output-card { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 14px 16px; }
-.fib-output-head { max-width: 100%; overflow-x: auto; }
-.fib-seq-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; width: 100%; }
-.fib-seq-chip { min-height: 34px; padding: 4px 10px; border-radius: 6px; border: 1px solid #2e323c; background: #080b11; cursor: pointer; font-family: KaTeX_Main, var(--font-stack); transition: border-color 0.15s, background-color 0.15s; }
-.fib-seq-chip:hover { border-color: #38bdf8; }
-.fib-seq-chip.is-active { border-color: #fbbf24; background: rgba(251, 191, 36, 0.12); }
-.fib-stdout-line { max-width: 100%; overflow-x: auto; padding: 6px 10px; border-radius: 6px; border: 1px dashed #2e323c; background: #05070b; }
-@media (max-width: 639px) { .fib-init-wrap { padding-right: 8px; } #math-calc-form-42 .lr-sheet-table { font-size: 13px; } #math-calc-form-42 .lr-sheet-table th, #math-calc-form-42 .lr-sheet-table td { padding: 6px 8px; } #math-calc-form-42 .lr-tabulate-table { min-width: 210px; } #math-calc-form-42 .lr-tabulate-table td { padding: 0; } #math-calc-form-42 .fib-in-cell { width: 72px; min-width: 60px; } #math-calc-form-42 .fib-out-cell { padding: 6px 10px; } .fib-shift-stage { min-width: 460px; padding: 12px 10px; gap: 40px; } }
+#math-calc-form-42.lr-page { max-width: 1120px; }
+.fib-n-bar { display: inline-flex; align-items: center; justify-content: center; gap: 10px; }
+.fib-n-lbl { color: #e2e8f0; font-family: KaTeX_Main, var(--font-stack); font-size: 16px; }
+.fib-n-input { width: 76px; height: 38px; min-height: 38px; border: 1px solid #333333; border-radius: 8px; background: #000000; }
+.fib-flow-scroll { width: 100%; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: thin; scrollbar-color: #333333 transparent; padding: 4px 0; }
+.fib-flow-stage { position: relative; width: max-content; min-width: 100%; padding: 8px 16px 20px; background: #000000; box-sizing: border-box; margin: 0 auto; }
+.fib-flow-grid { position: relative; z-index: 3; display: grid; grid-template-columns: auto auto auto auto auto auto auto auto minmax(110px, auto) auto auto; align-items: center; justify-items: center; justify-content: space-between; column-gap: 6px; row-gap: 0; width: 100%; min-width: max-content; }
+.fib-flow-hdr { padding: 4px 10px 6px; color: #f8fafc; white-space: nowrap; font-family: KaTeX_Main, var(--font-stack); font-size: 14px; }
+.fib-op-tmp { padding: 2px 6px; margin: 16px 0 22px; color: #f8fafc; white-space: nowrap; justify-self: center; }
+.fib-op-tmp .katex, .fib-bridge .katex { font-size: 0.9em; }
+.fib-flow-val-row { display: contents; }
+.fib-flow-cell { padding: 4px 6px; color: #ffffff; white-space: nowrap; }
+.fib-bridge { margin: 0 20px; color: #f8fafc; white-space: nowrap; }
+@media (max-width: 639px) { .fib-flow-stage { padding: 8px 10px 16px; } .fib-bridge { margin: 0 14px; } }
 @media (prefers-reduced-motion: reduce) { .lr-page * { transition: none !important; } }

@@ -165,7 +165,7 @@ const IDS = {
     m40Steps: "math40-steps-container",
     m41Grid: "math41-periodic-stage",
     m41Steps: "math41-steps-container",
-    m42Rows: "math42-tabulate-body",
+    m42InN: "math42-in-n",
     m42Steps: "math42-steps-container"
 };
 

@@ -23,27 +23,6 @@ function visibleText(el) {
     return clone.textContent.replace(/\s+/g, " ").trim();
 }
 
-function proseOnlyText(el) {
-    const clone = el.cloneNode(true);
-    clone.querySelectorAll(".katex, .lr-explain-tag").forEach((n) => n.remove());
-    return clone.textContent.replace(/\s+/g, " ").trim();
-}
-
-function assertAllFibExplanationsUseKatex(form) {
-    const boxes = form.querySelectorAll(".lr-explain-box");
-    expect(boxes.length).toBe(6);
-    const hasDigit = /\d/;
-    const hasOp = new RegExp("[=+*\\/<>^]|\\B-|\\s-\\s");
-    const hasMathVar = /\b(N|s1|s2|j|temp|F|phi)\b/;
-    boxes.forEach((box) => {
-        expect(box.querySelectorAll(".katex").length).toBeGreaterThan(0);
-        const prose = proseOnlyText(box.querySelector(".lr-explain-text"));
-        expect(hasDigit.test(prose)).toBe(false);
-        expect(hasOp.test(prose)).toBe(false);
-        expect(hasMathVar.test(prose)).toBe(false);
-    });
-}
-
 describe("Formula 42: Deret Fibonacci (Matematika Dasar)", () => {
     it("matches all three Go module reference test cases and exposes variables", () => {
         expect(DEFAULT_FIB_INPUTS).toEqual([5]);
@@ -154,61 +133,38 @@ describe("Formula 42: Deret Fibonacci (Matematika Dasar)", () => {
             delete globalThis.katex;
         });
 
-        it("defaults to N=5 showing 0 1 1 2 3, handles auto-row add/delete, iter focus, and KaTeX", () => {
+        it("defaults to N=5 and renders pure 8-column trace flow matching reference sketch", () => {
             initMath42();
             const form = document.getElementById("math-calc-form-42");
-            const tbody = document.getElementById("math42-tabulate-body");
-            const steps = document.getElementById("math42-steps-container");
-            const initWrap = document.getElementById("math42-init-wrap");
-            const toggleBtn = document.getElementById("math42-btn-explain-toggle");
+            const inN = document.getElementById("math42-in-n");
+            const flowStage = document.getElementById("math42-flow-stage");
 
-            expect(toggleBtn.getAttribute("aria-expanded")).toBe("false");
-            expect(form.classList.contains("lr-explain-open")).toBe(false);
-            expect(tbody.children.length).toBe(2);
-            expect(tbody.children[0].classList.contains("fib-row-active")).toBe(true);
-            expect(visibleText(tbody.children[0].querySelector(".fib-out-cell"))).toBe("0,1,1,2,3");
-            expect(document.getElementById("math42-n-val").querySelector(".katex-html").textContent).toBe("5");
-            expect(visibleText(initWrap)).toContain("2. inisialisasi variabel");
-            expect(visibleText(steps)).toContain("0 1 1 2 3");
-            assertAllFibExplanationsUseKatex(form);
+            expect(inN.value).toBe("5");
+            expect(form.querySelector("#math-calc-formula-display-42")).toBeNull();
+            expect(form.querySelector("#math42-btn-explain-toggle")).toBeNull();
+            expect(form.querySelectorAll(".lr-explain-box").length).toBe(0);
+            expect(flowStage.querySelectorAll(".fib-flow-hdr").length).toBe(8);
 
-            const iter2Btn = form.querySelector(".fib-iter-btn[data-iter='2']");
-            iter2Btn.click();
-            expect(iter2Btn.classList.contains("is-active")).toBe(true);
-            expect(visibleText(document.getElementById("math42-shift-stage"))).toContain("temp=1+2=3");
-            assertAllFibExplanationsUseKatex(form);
+            const valRows = flowStage.querySelectorAll(".fib-flow-val-row");
+            expect(valRows.length).toBe(5);
+            expect(flowStage.querySelectorAll(".fib-op-tmp").length).toBe(5);
+            expect(visibleText(flowStage)).toContain("iterasi");
+            expect(visibleText(flowStage)).toContain("s1+s2");
+            expect(visibleText(valRows[3])).toContain("2+3=5");
+            expect(visibleText(valRows[3])).toContain("s1=s2");
+            expect(visibleText(valRows[3])).toContain("s2=temp");
 
-            toggleBtn.click();
-            expect(form.classList.contains("lr-explain-open")).toBe(true);
-            expect(toggleBtn.getAttribute("aria-expanded")).toBe("true");
-            expect(toggleBtn.textContent).toBe("Sembunyikan Penjelasan");
-
-            const inRow2 = tbody.children[1].querySelector("input");
-            inRow2.value = "10";
-            inRow2.dispatchEvent(new window.Event("input"));
-            expect(tbody.children.length).toBe(3);
-            expect(visibleText(tbody.children[1].querySelector(".fib-out-cell"))).toBe("0,1,1,2,3,5,8,13,21,34");
-            expect(document.getElementById("math42-n-val").querySelector(".katex-html").textContent).toBe("10");
-            expect(form.querySelectorAll(".fib-iter-btn").length).toBe(10);
-            assertAllFibExplanationsUseKatex(form);
-
-            tbody.children[0].click();
-            expect(document.getElementById("math42-n-val").querySelector(".katex-html").textContent).toBe("5");
-
-            inRow2.value = "";
-            inRow2.dispatchEvent(new window.Event("input"));
-            expect(tbody.children.length).toBe(2);
-            expect(tbody.children[0].querySelector("input").value).toBe("5");
-            assertAllFibExplanationsUseKatex(form);
+            inN.value = "4";
+            inN.dispatchEvent(new window.Event("input"));
+            expect(document.getElementById("math42-flow-stage").querySelectorAll(".fib-flow-val-row").length).toBe(4);
         }, 20000);
 
         it("shows inline KaTeX warning when input is below N=2", () => {
             initMath42();
             const form = document.getElementById("math-calc-form-42");
-            const tbody = document.getElementById("math42-tabulate-body");
-            const inRow1 = tbody.children[0].querySelector("input");
-            inRow1.value = "1";
-            inRow1.dispatchEvent(new window.Event("input"));
+            const inN = document.getElementById("math42-in-n");
+            inN.value = "1";
+            inN.dispatchEvent(new window.Event("input"));
 
             const warn = form.querySelector(".lr-subnote-warn");
             expect(warn).not.toBeNull();
