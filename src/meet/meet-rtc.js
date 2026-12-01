@@ -3,7 +3,23 @@ import { getAdaptiveVideoPreset } from "./meet-utils.js";
 const FALLBACK_ICE_SERVERS = [
     { urls: "stun:stun.cloudflare.com:3478" },
     { urls: "stun:stun.l.google.com:19302" },
-    { urls: "stun:stun1.l.google.com:19302" }
+    { urls: "stun:stun1.l.google.com:19302" },
+    { urls: "stun:openrelay.metered.ca:80" },
+    {
+        urls: "turn:staticauth.openrelay.metered.ca:80",
+        username: "openrelayproject",
+        credential: "openrelayprojectsecret"
+    },
+    {
+        urls: "turn:staticauth.openrelay.metered.ca:443",
+        username: "openrelayproject",
+        credential: "openrelayprojectsecret"
+    },
+    {
+        urls: "turn:staticauth.openrelay.metered.ca:443?transport=tcp",
+        username: "openrelayproject",
+        credential: "openrelayprojectsecret"
+    }
 ];
 
 export class MeetRtcMesh {
@@ -35,15 +51,19 @@ export class MeetRtcMesh {
         this.selfId = id;
     }
 
-    ensurePeer(remoteId) {
+    ensurePeer(remoteId, shouldInitiate = false) {
         if (this.peers.has(remoteId)) return this.peers.get(remoteId);
-        const pc = new RTCPeerConnection({ iceServers: this.iceServers });
+        const pc = new RTCPeerConnection({
+            iceServers: this.iceServers,
+            iceCandidatePoolSize: 4
+        });
         const remoteStream = new MediaStream();
         const entry = {
             id: remoteId,
             pc,
             remoteStream,
             polite: this.selfId < remoteId,
+            initiated: shouldInitiate,
             makingOffer: false,
             ignoreOffer: false,
             isSettingRemoteAnswerPending: false,
@@ -53,24 +73,51 @@ export class MeetRtcMesh {
         };
 
         const tracks = this.getLocalTracks();
+        const baseStream = new MediaStream();
         if (tracks.audioTrack) {
-            entry.audioSender = pc.addTrack(tracks.audioTrack, tracks.audioStream || new MediaStream([tracks.audioTrack]));
+            baseStream.addTrack(tracks.audioTrack);
+            entry.audioSender = pc.addTrack(tracks.audioTrack, baseStream);
         }
         if (tracks.videoTrack) {
-            entry.videoSender = pc.addTrack(tracks.videoTrack, tracks.videoStream || new MediaStream([tracks.videoTrack]));
+            baseStream.addTrack(tracks.videoTrack);
+            entry.videoSender = pc.addTrack(tracks.videoTrack, baseStream);
+        }
+
+        if (shouldInitiate) {
+            if (!tracks.audioTrack) {
+                try {
+                    pc.addTransceiver("audio", { direction: "recvonly" });
+                } catch {}
+            }
+            if (!tracks.videoTrack) {
+                try {
+                    pc.addTransceiver("video", { direction: "recvonly" });
+                } catch {}
+            }
         }
 
         pc.ontrack = (event) => {
-            if (event.streams && event.streams[0]) {
-                for (const track of event.streams[0].getTracks()) {
-                    if (!remoteStream.getTracks().some((t) => t.id === track.id)) {
-                        remoteStream.addTrack(track);
+            const incoming = event.streams && event.streams[0]
+                ? event.streams[0].getTracks()
+                : (event.track ? [event.track] : []);
+            let changed = false;
+            for (const track of incoming) {
+                const existingSameKind = remoteStream.getTracks().filter((t) => t.kind === track.kind && t.id !== track.id);
+                for (const old of existingSameKind) {
+                    if (old.readyState === "ended") {
+                        remoteStream.removeTrack(old);
+                        changed = true;
                     }
                 }
-            } else if (event.track && !remoteStream.getTracks().some((t) => t.id === event.track.id)) {
-                remoteStream.addTrack(event.track);
+                if (!remoteStream.getTracks().some((t) => t.id === track.id)) {
+                    remoteStream.addTrack(track);
+                    changed = true;
+                }
             }
-            this.onRemoteStream?.(remoteId, remoteStream);
+            if (changed || remoteStream.getTracks().length > 0) {
+                const snapshot = new MediaStream(remoteStream.getTracks());
+                this.onRemoteStream?.(remoteId, snapshot);
+            }
         };
 
         pc.onicecandidate = (event) => {
@@ -84,25 +131,23 @@ export class MeetRtcMesh {
         };
 
         pc.onnegotiationneeded = async () => {
-            try {
-                entry.makingOffer = true;
-                await pc.setLocalDescription();
-                if (pc.localDescription) {
-                    this.sendSignal({
-                        type: "offer",
-                        to: remoteId,
-                        sdp: { type: pc.localDescription.type, sdp: pc.localDescription.sdp }
-                    });
-                }
-            } catch {} finally {
-                entry.makingOffer = false;
-            }
+            if (!entry.initiated) return;
+            await this.sendOffer(entry);
         };
 
         pc.oniceconnectionstatechange = () => {
             this.onPeerConnectionState?.(remoteId, pc.iceConnectionState);
-            if (pc.iceConnectionState === "failed" && typeof pc.restartIce === "function") {
-                pc.restartIce();
+            if (pc.iceConnectionState === "failed") {
+                entry.initiated = true;
+                this.sendOffer(entry, true);
+            }
+        };
+
+        pc.onconnectionstatechange = () => {
+            if (pc.connectionState === "connected") {
+                this.onPeerConnectionState?.(remoteId, "connected");
+            } else if (pc.connectionState === "failed") {
+                this.onPeerConnectionState?.(remoteId, "failed");
             }
         };
 
@@ -111,18 +156,34 @@ export class MeetRtcMesh {
         return entry;
     }
 
-    async initiatePeer(remoteId) {
-        const entry = this.ensurePeer(remoteId);
-        if (entry.pc.getSenders().length === 0) {
-            try {
-                entry.pc.addTransceiver("audio", { direction: "recvonly" });
-                entry.pc.addTransceiver("video", { direction: "recvonly" });
-            } catch {}
+    async sendOffer(entry, iceRestart = false) {
+        if (entry.makingOffer) return;
+        const pc = entry.pc;
+        try {
+            entry.makingOffer = true;
+            const offer = await pc.createOffer(iceRestart ? { iceRestart: true } : undefined);
+            if (pc.signalingState !== "stable" && !iceRestart) return;
+            await pc.setLocalDescription(offer);
+            if (pc.localDescription) {
+                this.sendSignal({
+                    type: "offer",
+                    to: entry.id,
+                    sdp: { type: pc.localDescription.type, sdp: pc.localDescription.sdp }
+                });
+            }
+        } catch {} finally {
+            entry.makingOffer = false;
         }
     }
 
+    async initiatePeer(remoteId) {
+        const entry = this.ensurePeer(remoteId, true);
+        entry.initiated = true;
+        await this.sendOffer(entry);
+    }
+
     async handleOfferOrAnswer(remoteId, sdp) {
-        const entry = this.ensurePeer(remoteId);
+        const entry = this.ensurePeer(remoteId, false);
         const pc = entry.pc;
         const description = new RTCSessionDescription(sdp);
         const readyForOffer = !entry.makingOffer && (pc.signalingState === "stable" || entry.isSettingRemoteAnswerPending);
@@ -132,9 +193,13 @@ export class MeetRtcMesh {
         if (entry.ignoreOffer) return;
 
         try {
+            if (offerCollision && pc.signalingState !== "stable") {
+                await pc.setLocalDescription({ type: "rollback" }).catch(() => {});
+            }
             entry.isSettingRemoteAnswerPending = description.type === "answer";
             await pc.setRemoteDescription(description);
             entry.isSettingRemoteAnswerPending = false;
+            entry.initiated = true;
 
             while (entry.pendingIce.length > 0) {
                 const candidate = entry.pendingIce.shift();
@@ -142,7 +207,8 @@ export class MeetRtcMesh {
             }
 
             if (description.type === "offer") {
-                await pc.setLocalDescription();
+                const answer = await pc.createAnswer();
+                await pc.setLocalDescription(answer);
                 if (pc.localDescription) {
                     this.sendSignal({
                         type: "answer",
@@ -157,7 +223,7 @@ export class MeetRtcMesh {
     }
 
     async handleIceCandidate(remoteId, candidate) {
-        const entry = this.ensurePeer(remoteId);
+        const entry = this.ensurePeer(remoteId, false);
         if (!entry.pc.remoteDescription) {
             entry.pendingIce.push(candidate);
             return;
@@ -174,7 +240,9 @@ export class MeetRtcMesh {
                 entry.videoSender = videoSender;
                 await videoSender.replaceTrack(newTrack || null).catch(() => {});
             } else if (newTrack) {
+                entry.initiated = true;
                 entry.videoSender = entry.pc.addTrack(newTrack, stream || new MediaStream([newTrack]));
+                await this.sendOffer(entry);
             }
         }
         this.applyAdaptiveBitrate();
@@ -187,7 +255,9 @@ export class MeetRtcMesh {
                 entry.audioSender = audioSender;
                 await audioSender.replaceTrack(newTrack || null).catch(() => {});
             } else if (newTrack) {
+                entry.initiated = true;
                 entry.audioSender = entry.pc.addTrack(newTrack, stream || new MediaStream([newTrack]));
+                await this.sendOffer(entry);
             }
         }
     }

@@ -2,12 +2,14 @@
   X-Content-Type-Options: nosniff
   X-Frame-Options: SAMEORIGIN
   Referrer-Policy: strict-origin-when-cross-origin
-  Permissions-Policy: geolocation=(), microphone=(), camera=()
+  Permissions-Policy: geolocation=()
 
 /meet
+  ! Permissions-Policy
   Permissions-Policy: geolocation=(), microphone=(self), camera=(self), display-capture=(self)
 
 /meet/*
+  ! Permissions-Policy
   Permissions-Policy: geolocation=(), microphone=(self), camera=(self), display-capture=(self)
 
 /fonts/*

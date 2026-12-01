@@ -156,12 +156,14 @@ export class MeetUI {
         this.el.ctrlHandBtn.setAttribute("aria-pressed", String(hand));
     }
 
-    renderParticipants({ participants, streams, selfId, pinnedId, maxParticipants, onTogglePin }) {
+    renderParticipants({ participants, streams, peerStates, selfId, pinnedId, maxParticipants, onTogglePin }) {
         this.el.countBadge.textContent = `${participants.length}/${maxParticipants}`;
 
         const activeIds = new Set(participants.map((p) => p.id));
         for (const [id, tile] of this.tileMap) {
             if (!activeIds.has(id)) {
+                if (tile.audio) tile.audio.srcObject = null;
+                tile.video.srcObject = null;
                 tile.root.remove();
                 this.tileMap.delete(id);
             }
@@ -177,24 +179,50 @@ export class MeetUI {
 
         let gridCount = 0;
         for (const peer of participants) {
-            const tile = this.ensureTile(peer, peer.id === selfId, onTogglePin);
+            const isSelf = peer.id === selfId;
+            const tile = this.ensureTile(peer, isSelf, onTogglePin);
             const stream = streams.get(peer.id) || null;
-            const hasVideo = Boolean(stream && stream.getVideoTracks().some((t) => t.readyState !== "ended") && (peer.cam || peer.screen));
+            const liveVideoTracks = stream ? stream.getVideoTracks().filter((t) => t.readyState !== "ended") : [];
+            const liveAudioTracks = stream ? stream.getAudioTracks().filter((t) => t.readyState !== "ended") : [];
+            const hasVideo = Boolean(liveVideoTracks.length > 0 && (peer.cam || peer.screen));
+
+            if (!isSelf && tile.audio && stream && liveAudioTracks.length > 0) {
+                if (tile.audio.srcObject !== stream) {
+                    tile.audio.srcObject = stream;
+                }
+                const playRes = tile.audio.play?.();
+                if (playRes && typeof playRes.catch === "function") {
+                    playRes.catch(() => this.showAudioUnlockBanner());
+                }
+            }
+
+            if (stream && liveVideoTracks.length > 0) {
+                if (tile.video.srcObject !== stream) {
+                    tile.video.srcObject = stream;
+                }
+                tile.video.play?.().catch?.(() => {});
+            }
 
             if (hasVideo) {
-                if (tile.video.srcObject !== stream) tile.video.srcObject = stream;
-                tile.video.classList.remove("hidden");
-                tile.video.classList.toggle("mirrored", peer.id === selfId && !peer.screen);
+                tile.video.classList.remove("video-off");
+                tile.video.classList.toggle("mirrored", isSelf && !peer.screen);
                 tile.video.classList.toggle("contain", Boolean(peer.screen));
                 tile.avatar.classList.add("hidden");
             } else {
-                tile.video.classList.add("hidden");
+                tile.video.classList.add("video-off");
                 tile.avatar.classList.remove("hidden");
                 tile.initials.textContent = getInitials(peer.name);
-                tile.camLabel.textContent = peer.mic ? "Audio aktif" : "Mikrofon & kamera mati";
+                const pState = !isSelf ? peerStates?.get(peer.id) : null;
+                if (!isSelf && pState === "failed") {
+                    tile.camLabel.textContent = "Koneksi P2P gagal, menyambung ulang...";
+                } else if (!isSelf && (pState === "checking" || pState === "new")) {
+                    tile.camLabel.textContent = "Menyambungkan media...";
+                } else {
+                    tile.camLabel.textContent = peer.mic ? "Audio aktif" : "Mikrofon & kamera mati";
+                }
             }
 
-            const suffix = peer.id === selfId ? " (Anda)" : "";
+            const suffix = isSelf ? " (Anda)" : "";
             const micIcon = peer.mic ? "🎙️" : "🔇";
             const screenTag = peer.screen ? " • 🖥️ Layar" : "";
             tile.nameEl.textContent = `${micIcon} ${peer.name}${suffix}${screenTag}`;
@@ -224,7 +252,15 @@ export class MeetUI {
         video.className = "meet-video";
         video.autoplay = true;
         video.playsInline = true;
-        if (isSelf) video.muted = true;
+        video.muted = true;
+
+        let audio = null;
+        if (!isSelf) {
+            audio = this.doc.createElement("audio");
+            audio.autoplay = true;
+            audio.playsInline = true;
+            root.appendChild(audio);
+        }
 
         const avatar = this.doc.createElement("div");
         avatar.className = "meet-avatar-placeholder";
@@ -251,9 +287,34 @@ export class MeetUI {
         footer.appendChild(nameEl);
 
         root.append(video, avatar, badges, footer);
-        const tile = { root, video, avatar, initials, camLabel, handBadge, pinBtn, nameEl };
+        const tile = { root, video, audio, avatar, initials, camLabel, handBadge, pinBtn, nameEl };
         this.tileMap.set(peer.id, tile);
         return tile;
+    }
+
+    showAudioUnlockBanner() {
+        if (this.doc.getElementById("meet-unlock-audio-btn")) return;
+        const btn = this.doc.createElement("button");
+        btn.id = "meet-unlock-audio-btn";
+        btn.type = "button";
+        btn.className = "meet-unlock-btn";
+        btn.textContent = "🔊 Ketuk untuk Aktifkan Suara Peserta";
+        btn.addEventListener("click", () => {
+            this.unlockAllMedia();
+            btn.remove();
+        });
+        this.el.toastLayer.appendChild(btn);
+    }
+
+    unlockAllMedia() {
+        for (const tile of this.tileMap.values()) {
+            if (tile.audio && tile.audio.srcObject) {
+                tile.audio.play?.().catch?.(() => {});
+            }
+            if (tile.video && tile.video.srcObject) {
+                tile.video.play?.().catch?.(() => {});
+            }
+        }
     }
 
     setSpeaking(peerId, isSpeaking) {

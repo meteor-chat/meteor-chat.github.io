@@ -148,3 +148,5 @@ html, body { height: 100%; background: var(--meet-bg); color: var(--meet-text); 
 .meet-ctrl-btn { padding: 10px 12px; }
 .meet-conn-text, .meet-divider { display: none; }
  }
+.meet-video.video-off { opacity: 0; }
+.meet-unlock-btn { pointer-events: auto; min-height: 44px; padding: 10px 18px; border-radius: 999px; border: 1px solid #38bdf8; background: #0284c7; color: #fff; font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; box-shadow: 0 8px 24px rgba(2, 132, 199, 0.45); }

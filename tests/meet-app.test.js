@@ -119,7 +119,9 @@ describe("Meteor Meet pages, Lab integration, routing, and Cloudflare config", (
 
         const headers = readFileSync("_headers", "utf8");
         expect(headers).toContain("/meet");
+        expect(headers).toContain("! Permissions-Policy");
         expect(headers).toContain("microphone=(self), camera=(self), display-capture=(self)");
+        expect(headers).not.toMatch(/\/\*\r?\n[\s\S]*?microphone=\(\)/);
 
         const wrangler = JSON.parse(readFileSync("wrangler.jsonc", "utf8"));
         expect(wrangler.durable_objects.bindings[0]).toEqual({ name: "MEET_ROOMS", class_name: "MeetRoom" });

@@ -9,7 +9,28 @@ const ROOM_CODE_PATTERN = /^[A-Z0-9]{3,16}(?:-[A-Z0-9]{2,16}){0,2}$/;
 export const DEFAULT_ICE_SERVERS = Object.freeze([
     { urls: "stun:stun.cloudflare.com:3478" },
     { urls: "stun:stun.l.google.com:19302" },
-    { urls: "stun:stun1.l.google.com:19302" }
+    { urls: "stun:stun1.l.google.com:19302" },
+    { urls: "stun:openrelay.metered.ca:80" },
+    {
+        urls: "turn:staticauth.openrelay.metered.ca:80",
+        username: "openrelayproject",
+        credential: "openrelayprojectsecret"
+    },
+    {
+        urls: "turn:staticauth.openrelay.metered.ca:443",
+        username: "openrelayproject",
+        credential: "openrelayprojectsecret"
+    },
+    {
+        urls: "turn:staticauth.openrelay.metered.ca:80?transport=tcp",
+        username: "openrelayproject",
+        credential: "openrelayprojectsecret"
+    },
+    {
+        urls: "turn:staticauth.openrelay.metered.ca:443?transport=tcp",
+        username: "openrelayproject",
+        credential: "openrelayprojectsecret"
+    }
 ]);
 
 export function normalizeRoomCode(raw) {

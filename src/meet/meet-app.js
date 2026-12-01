@@ -31,6 +31,7 @@ export function createMeetApp(doc = document) {
         timerHandle: null,
         peers: new Map(),
         streams: new Map(),
+        peerStates: new Map(),
         chatMessages: []
     };
 
@@ -62,9 +63,11 @@ export function createMeetApp(doc = document) {
             refreshGrid();
         },
         onPeerConnectionState: (peerId, connState) => {
-            if (connState === "connected") {
+            state.peerStates.set(peerId, connState);
+            if (connState === "connected" || connState === "completed") {
                 ui.setConnectionStatus("online");
             }
+            refreshGrid();
         }
     });
 
@@ -88,6 +91,7 @@ export function createMeetApp(doc = document) {
         ui.renderParticipants({
             participants: getAllParticipants(),
             streams: state.streams,
+            peerStates: state.peerStates,
             selfId: state.selfId,
             pinnedId: state.pinnedId,
             maxParticipants: state.maxParticipants,
@@ -146,9 +150,10 @@ export function createMeetApp(doc = document) {
 
         if (msg.type === "peer-joined" && msg.peer) {
             state.peers.set(msg.peer.id, msg.peer);
+            state.peerStates.set(msg.peer.id, "checking");
             ui.showToast(`${msg.peer.name} bergabung ke ruang rapat.`);
             refreshGrid();
-            rtc.ensurePeer(msg.peer.id);
+            rtc.ensurePeer(msg.peer.id, false);
             return;
         }
 
@@ -176,6 +181,7 @@ export function createMeetApp(doc = document) {
             const left = state.peers.get(msg.peerId);
             state.peers.delete(msg.peerId);
             state.streams.delete(msg.peerId);
+            state.peerStates.delete(msg.peerId);
             media.stopMeter(msg.peerId);
             rtc.removePeer(msg.peerId);
             if (state.pinnedId === msg.peerId) state.pinnedId = null;
@@ -292,6 +298,7 @@ export function createMeetApp(doc = document) {
         }
         state.peers.clear();
         state.streams.clear();
+        state.peerStates.clear();
         state.pinnedId = null;
         state.handRaised = false;
         ui.clearTiles();
@@ -436,6 +443,7 @@ export function createMeetApp(doc = document) {
 
         ui.el.joinForm.addEventListener("submit", (e) => {
             e.preventDefault();
+            ui.unlockAllMedia();
             joinRoom();
         });
 
