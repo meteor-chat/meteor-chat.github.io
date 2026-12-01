@@ -254,9 +254,7 @@ export class MeetMediaManager {
                     }
                 }, 120);
             }
-        } catch {
-            // AudioContext unavailable in restricted environments
-        }
+        } catch {}
     }
 
     stopMeter(key) {
@@ -264,9 +262,7 @@ export class MeetMediaManager {
         if (entry) {
             try {
                 entry.source.disconnect();
-            } catch {
-                // ignore
-            }
+            } catch {}
             this.analyserMap.delete(key);
         }
         if (this.analyserMap.size === 0 && this.meterTimer) {

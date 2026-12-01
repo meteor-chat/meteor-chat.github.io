@@ -94,9 +94,7 @@ export class MeetRtcMesh {
                         sdp: { type: pc.localDescription.type, sdp: pc.localDescription.sdp }
                     });
                 }
-            } catch {
-                // ignore transient negotiation errors
-            } finally {
+            } catch {} finally {
                 entry.makingOffer = false;
             }
         };
@@ -119,9 +117,7 @@ export class MeetRtcMesh {
             try {
                 entry.pc.addTransceiver("audio", { direction: "recvonly" });
                 entry.pc.addTransceiver("video", { direction: "recvonly" });
-            } catch {
-                // ignore if transceiver unavailable
-            }
+            } catch {}
         }
     }
 
@@ -168,11 +164,7 @@ export class MeetRtcMesh {
         }
         try {
             await entry.pc.addIceCandidate(new RTCIceCandidate(candidate));
-        } catch {
-            if (!entry.ignoreOffer) {
-                // ignore stale candidate
-            }
-        }
+        } catch {}
     }
 
     async replaceVideoTrack(newTrack, stream) {
@@ -211,9 +203,7 @@ export class MeetRtcMesh {
                 if (!params.encodings || params.encodings.length === 0) params.encodings = [{}];
                 params.encodings[0].maxBitrate = preset.maxBitrate;
                 sender.setParameters(params).catch(() => {});
-            } catch {
-                // ignore unsupported browser parameter updates
-            }
+            } catch {}
         }
     }
 
@@ -222,9 +212,7 @@ export class MeetRtcMesh {
         if (!entry) return;
         try {
             entry.pc.close();
-        } catch {
-            // ignore
-        }
+        } catch {}
         this.peers.delete(remoteId);
         this.applyAdaptiveBitrate();
     }

@@ -279,9 +279,7 @@ export class MeetRoomCore {
         const sender = ws.deserializeAttachment?.();
         try {
             ws.close(code, reason);
-        } catch {
-            // socket may already be closed
-        }
+        } catch {}
         if (sender?.id) {
             this.broadcast({ type: "peer-left", peerId: sender.id }, ws);
         }
@@ -291,9 +289,7 @@ export class MeetRoomCore {
         const sender = ws.deserializeAttachment?.();
         try {
             ws.close(1011, "WebSocket error");
-        } catch {
-            // socket may already be closed
-        }
+        } catch {}
         if (sender?.id) {
             this.broadcast({ type: "peer-left", peerId: sender.id }, ws);
         }

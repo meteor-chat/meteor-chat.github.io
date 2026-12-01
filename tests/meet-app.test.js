@@ -129,4 +129,35 @@ describe("Meteor Meet pages, Lab integration, routing, and Cloudflare config", (
         expect(ctx).toContain("/meet");
         expect(ctx).toContain("Meteor Meet");
     });
+
+    it("enforces Nov 22 standards: zero comments, zero em-dashes, font-weight <= 600, and max 1000 lines", () => {
+        const files = [
+            "meet.html",
+            "meet/index.html",
+            "styles/meet.css",
+            "worker/index.js",
+            "worker/chat-proxy.js",
+            "worker/meet-room-core.js",
+            "src/meet/meet-utils.js",
+            "src/meet/meet-media.js",
+            "src/meet/meet-signal.js",
+            "src/meet/meet-rtc.js",
+            "src/meet/meet-ai.js",
+            "src/meet/meet-ui.js",
+            "src/meet/meet-app.js"
+        ];
+        for (const file of files) {
+            const content = readFileSync(file, "utf8");
+            const lines = content.split(/\r?\n/);
+            expect(lines.length, file).toBeLessThanOrEqual(1000);
+            expect(content.includes("\u2014"), file).toBe(false);
+            expect(content.includes("/*"), file).toBe(false);
+            expect(content.includes("<!--"), file).toBe(false);
+            for (const line of lines) {
+                expect(/^\s*\/\//.test(line), `${file}: ${line}`).toBe(false);
+            }
+        }
+        const css = readFileSync("styles/meet.css", "utf8");
+        expect(css).not.toMatch(/font-weight:\s*(700|800|900|bold)/i);
+    });
 });

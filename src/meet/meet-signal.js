@@ -72,9 +72,7 @@ export class MeetSignalClient {
             this.scheduleReconnect();
         });
 
-        ws.addEventListener("error", () => {
-            // close event will handle reconnect
-        });
+        ws.addEventListener("error", () => {});
     }
 
     scheduleReconnect() {
@@ -108,9 +106,7 @@ export class MeetSignalClient {
         if (this.ws) {
             try {
                 this.ws.close(1000, "User left");
-            } catch {
-                // ignore
-            }
+            } catch {}
             this.ws = null;
         }
     }

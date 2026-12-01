@@ -248,9 +248,7 @@ export function createMeetApp(doc = document) {
 
         try {
             localStorage.setItem(STORAGE_NAME_KEY, displayName);
-        } catch {
-            // ignore storage errors
-        }
+        } catch {}
 
         const newUrl = `/meet?room=${encodeURIComponent(code)}`;
         if (window.history?.replaceState) {
@@ -547,9 +545,7 @@ export function createMeetApp(doc = document) {
         try {
             const savedName = localStorage.getItem(STORAGE_NAME_KEY);
             if (savedName) ui.el.nameInput.value = savedName;
-        } catch {
-            // ignore
-        }
+        } catch {}
 
         const fromUrl = getRoomCodeFromLocation();
         ui.el.roomInput.value = fromUrl || generateRoomCode();
