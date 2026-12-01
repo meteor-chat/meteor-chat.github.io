@@ -1,3 +1,20 @@
+const TAB_SESSION_KEY = "meteor_meet_tab_sid";
+
+function getTabSessionId() {
+    try {
+        let sid = sessionStorage.getItem(TAB_SESSION_KEY);
+        if (!sid) {
+            sid = typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+                ? crypto.randomUUID().replace(/-/g, "").slice(0, 16)
+                : `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
+            sessionStorage.setItem(TAB_SESSION_KEY, sid);
+        }
+        return sid;
+    } catch {
+        return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
+    }
+}
+
 export class MeetSignalClient {
     constructor({ onMessage, onStatus, onFatalError }) {
         this.onMessage = onMessage;
@@ -18,7 +35,8 @@ export class MeetSignalClient {
         const qs = new URLSearchParams({
             name: name || "Tamu",
             mic: mic ? "1" : "0",
-            cam: cam ? "1" : "0"
+            cam: cam ? "1" : "0",
+            sid: getTabSessionId()
         });
         this.url = `${proto}//${window.location.host}/api/meet/room/${encodeURIComponent(roomCode)}?${qs.toString()}`;
         this.openSocket();
@@ -41,9 +59,9 @@ export class MeetSignalClient {
             this.onStatus?.("online");
             this.heartbeatTimer = setInterval(() => {
                 if (this.ws && this.ws.readyState === WebSocket.OPEN) {
-                    this.ws.send("ping");
+                    this.ws.send(JSON.stringify({ type: "hb" }));
                 }
-            }, 25000);
+            }, 20000);
         });
 
         ws.addEventListener("message", (event) => {
@@ -104,6 +122,11 @@ export class MeetSignalClient {
         this.closedByUser = true;
         this.clearTimers();
         if (this.ws) {
+            try {
+                if (this.ws.readyState === WebSocket.OPEN) {
+                    this.ws.send(JSON.stringify({ type: "leave" }));
+                }
+            } catch {}
             try {
                 this.ws.close(1000, "User left");
             } catch {}

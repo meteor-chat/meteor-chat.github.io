@@ -4,6 +4,7 @@ export const ALLOWED_REACTIONS = new Set(["👍", "👏", "❤️", "😂", "�
 const MAX_NAME_LEN = 40;
 const MAX_CHAT_LEN = 1000;
 const MAX_MESSAGE_BYTES = 65536;
+const STALE_PEER_MS = 45000;
 const ROOM_CODE_PATTERN = /^[A-Z0-9]{3,16}(?:-[A-Z0-9]{2,16}){0,2}$/;
 
 export const DEFAULT_ICE_SERVERS = Object.freeze([
@@ -152,41 +153,110 @@ export class MeetRoomCore {
         }
     }
 
+    evictSocket(ws, code = 1001, reason = "Stale", now = Date.now()) {
+        const meta = ws.deserializeAttachment?.();
+        if (meta?.evicted) return;
+        if (meta) {
+            try {
+                ws.serializeAttachment({ ...meta, evicted: true, lastSeen: now });
+            } catch {}
+        }
+        try {
+            ws.close(code, reason);
+        } catch {}
+        if (meta?.id) {
+            this.broadcastRaw({ type: "peer-left", peerId: meta.id }, ws);
+        }
+    }
+
+    pruneStalePeers(now = Date.now(), excludeWs = null) {
+        const stale = [];
+        for (const ws of this.ctx.getWebSockets()) {
+            if (ws === excludeWs) continue;
+            const meta = ws.deserializeAttachment?.();
+            if (!meta || meta.evicted) {
+                stale.push(ws);
+                continue;
+            }
+            const isClosed = typeof ws.readyState === "number" && ws.readyState > 1;
+            const lastSeen = meta.lastSeen || meta.joinedAt || now;
+            if (isClosed || now - lastSeen > STALE_PEER_MS) {
+                stale.push(ws);
+            }
+        }
+        for (const ws of stale) {
+            this.evictSocket(ws, 1001, "Stale", now);
+        }
+    }
+
     getPeers(excludeWs = null) {
         const peers = [];
         for (const ws of this.ctx.getWebSockets()) {
             if (ws === excludeWs) continue;
+            if (typeof ws.readyState === "number" && ws.readyState > 1) continue;
             const meta = ws.deserializeAttachment?.();
-            if (meta && meta.id) peers.push(meta);
+            if (meta && meta.id && !meta.evicted) {
+                peers.push({
+                    id: meta.id,
+                    name: meta.name,
+                    mic: meta.mic,
+                    cam: meta.cam,
+                    screen: meta.screen,
+                    hand: meta.hand,
+                    joinedAt: meta.joinedAt
+                });
+            }
         }
         return peers;
     }
 
-    broadcast(payload, excludeWs = null) {
+    broadcastRaw(payload, excludeWs = null) {
         const serialized = JSON.stringify(payload);
         for (const ws of this.ctx.getWebSockets()) {
             if (ws === excludeWs) continue;
+            const meta = ws.deserializeAttachment?.();
+            if (meta?.evicted) continue;
             safeSend(ws, serialized);
+        }
+    }
+
+    broadcast(payload, excludeWs = null) {
+        const serialized = JSON.stringify(payload);
+        const broken = [];
+        for (const ws of this.ctx.getWebSockets()) {
+            if (ws === excludeWs) continue;
+            const meta = ws.deserializeAttachment?.();
+            if (meta?.evicted) continue;
+            if (!safeSend(ws, serialized)) {
+                broken.push(ws);
+            }
+        }
+        for (const ws of broken) {
+            this.evictSocket(ws, 1011, "Send failed");
         }
     }
 
     findPeerSocket(peerId) {
         if (typeof peerId !== "string" || !peerId) return null;
         const tagged = this.ctx.getWebSockets(peerId);
-        if (Array.isArray(tagged) && tagged.length > 0) return tagged[0];
+        if (Array.isArray(tagged) && tagged.length > 0) {
+            const first = tagged[0];
+            if (!first.deserializeAttachment?.()?.evicted) return first;
+        }
         for (const ws of this.ctx.getWebSockets()) {
             const meta = ws.deserializeAttachment?.();
-            if (meta?.id === peerId) return ws;
+            if (meta?.id === peerId && !meta.evicted) return ws;
         }
         return null;
     }
 
     async fetch(request) {
+        this.pruneStalePeers(Date.now());
         const upgrade = request.headers.get("Upgrade");
         if (!upgrade || upgrade.toLowerCase() !== "websocket") {
             return new Response(
                 JSON.stringify({
-                    participants: this.ctx.getWebSockets().length,
+                    participants: this.getPeers().length,
                     maxParticipants: MAX_PARTICIPANTS
                 }),
                 { status: 200, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } }
@@ -195,12 +265,23 @@ export class MeetRoomCore {
 
         const url = new URL(request.url);
         const roomCode = normalizeRoomCode(url.searchParams.get("room") || url.pathname.split("/").pop() || "") || "METEOR";
+        const sessionId = (url.searchParams.get("sid") || "").trim().slice(0, 64);
+
+        if (sessionId) {
+            for (const ws of this.ctx.getWebSockets()) {
+                const meta = ws.deserializeAttachment?.();
+                if (meta && !meta.evicted && meta.sid && meta.sid === sessionId) {
+                    this.evictSocket(ws, 1000, "Replaced by reconnect");
+                }
+            }
+        }
+
         const pair = this.createSocketPair();
         const client = pair[0] || pair.client;
         const server = pair[1] || pair.server;
 
-        const existingSockets = this.ctx.getWebSockets();
-        if (existingSockets.length >= MAX_PARTICIPANTS) {
+        const existingPeers = this.getPeers();
+        if (existingPeers.length >= MAX_PARTICIPANTS) {
             this.ctx.acceptWebSocket(server);
             safeSend(server, {
                 type: "error",
@@ -215,31 +296,32 @@ export class MeetRoomCore {
             return this.createUpgradeResponse(client);
         }
 
+        const now = Date.now();
         const peerId = generateId();
-        const peerMeta = {
+        const publicMeta = {
             id: peerId,
-            name: sanitizeDisplayName(url.searchParams.get("name"), `Peserta ${existingSockets.length + 1}`),
+            name: sanitizeDisplayName(url.searchParams.get("name"), `Peserta ${existingPeers.length + 1}`),
             mic: url.searchParams.get("mic") !== "0",
             cam: url.searchParams.get("cam") !== "0",
             screen: false,
             hand: false,
-            joinedAt: Date.now()
+            joinedAt: now
         };
+        const storedMeta = { ...publicMeta, sid: sessionId, lastSeen: now, evicted: false };
 
         this.ctx.acceptWebSocket(server, [peerId]);
-        server.serializeAttachment(peerMeta);
+        server.serializeAttachment(storedMeta);
 
-        const existingPeers = this.getPeers(server);
         safeSend(server, {
             type: "welcome",
             selfId: peerId,
-            self: peerMeta,
+            self: publicMeta,
             roomCode,
             maxParticipants: MAX_PARTICIPANTS,
             peers: existingPeers
         });
 
-        this.broadcast({ type: "peer-joined", peer: peerMeta }, server);
+        this.broadcast({ type: "peer-joined", peer: publicMeta }, server);
         return this.createUpgradeResponse(client);
     }
 
@@ -261,13 +343,23 @@ export class MeetRoomCore {
         }
         if (!msg || typeof msg !== "object" || typeof msg.type !== "string") return;
 
-        if (msg.type === "ping") {
-            safeSend(ws, { type: "pong", ts: Date.now() });
+        const now = Date.now();
+        const sender = ws.deserializeAttachment?.();
+        if (!sender || !sender.id || sender.evicted) return;
+
+        if (msg.type === "leave") {
+            this.evictSocket(ws, 1000, "User left", now);
             return;
         }
 
-        const sender = ws.deserializeAttachment?.();
-        if (!sender || !sender.id) return;
+        if (msg.type === "ping" || msg.type === "hb") {
+            ws.serializeAttachment({ ...sender, lastSeen: now });
+            safeSend(ws, { type: "pong", ts: now });
+            this.pruneStalePeers(now, ws);
+            return;
+        }
+
+        ws.serializeAttachment({ ...sender, lastSeen: now });
 
         if (msg.type === "offer" || msg.type === "answer" || msg.type === "ice") {
             const target = this.findPeerSocket(msg.to);
@@ -332,22 +424,10 @@ export class MeetRoomCore {
     }
 
     async webSocketClose(ws, code = 1000, reason = "") {
-        const sender = ws.deserializeAttachment?.();
-        try {
-            ws.close(code, reason);
-        } catch {}
-        if (sender?.id) {
-            this.broadcast({ type: "peer-left", peerId: sender.id }, ws);
-        }
+        this.evictSocket(ws, code, reason);
     }
 
     async webSocketError(ws) {
-        const sender = ws.deserializeAttachment?.();
-        try {
-            ws.close(1011, "WebSocket error");
-        } catch {}
-        if (sender?.id) {
-            this.broadcast({ type: "peer-left", peerId: sender.id }, ws);
-        }
+        this.evictSocket(ws, 1011, "WebSocket error");
     }
 }

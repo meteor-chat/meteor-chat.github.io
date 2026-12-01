@@ -576,11 +576,13 @@ export function createMeetApp(doc = document) {
             else if (key === "h") handleToggleHand();
         });
 
-        window.addEventListener("beforeunload", () => {
+        const cleanupOnExit = () => {
             signal.disconnect();
             rtc.closeAll();
             media.stopAll();
-        });
+        };
+        window.addEventListener("pagehide", cleanupOnExit);
+        window.addEventListener("beforeunload", cleanupOnExit);
     }
 
     async function init() {

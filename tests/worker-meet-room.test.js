@@ -161,4 +161,36 @@ describe("MeetRoomCore signaling Durable Object", () => {
         expect(rejected.sent[0]).toMatchObject({ type: "error", code: "ROOM_FULL" });
         expect(rejected.closeCode).toBe(4001);
     });
+
+    it("evicts duplicate tab session on refresh, handles explicit leave, and prunes stale ghost peers", async () => {
+        const state = createMockDurableState();
+        const pairs = [];
+        const room = new MeetRoomCore(state, {}, () => {
+            const p = createFakeSocketPair();
+            pairs.push(p);
+            return p;
+        }, fakeUpgrade);
+
+        await room.fetch(new Request("https://meteor.fqh.workers.dev/api/meet/room/K7M-4PX?name=Faqiih&sid=tab1", { headers: { Upgrade: "websocket" } }));
+        const ws1 = pairs[0][1];
+        const id1 = ws1.sent[0].selfId;
+
+        await room.fetch(new Request("https://meteor.fqh.workers.dev/api/meet/room/K7M-4PX?name=Faqiih&sid=tab1", { headers: { Upgrade: "websocket" } }));
+        const ws2 = pairs[1][1];
+        expect(ws1.closed).toBe(true);
+        expect(ws2.sent[0].peers).toHaveLength(0);
+
+        await room.fetch(new Request("https://meteor.fqh.workers.dev/api/meet/room/K7M-4PX?name=Ghost&sid=tab2", { headers: { Upgrade: "websocket" } }));
+        const wsGhost = pairs[2][1];
+        const ghostId = wsGhost.sent[0].selfId;
+        wsGhost.serializeAttachment({ ...wsGhost.deserializeAttachment(), lastSeen: Date.now() - 60000 });
+
+        await room.webSocketMessage(ws2, JSON.stringify({ type: "hb" }));
+        expect(wsGhost.closed).toBe(true);
+        expect(ws2.sent.some((m) => m.type === "peer-left" && m.peerId === ghostId)).toBe(true);
+
+        await room.webSocketMessage(ws2, JSON.stringify({ type: "leave" }));
+        expect(ws2.closed).toBe(true);
+        expect(id1).not.toBe(ws2.sent[0].selfId);
+    });
 });
