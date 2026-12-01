@@ -454,6 +454,7 @@ export function initMathAurora(inputCanvas, options = {}) {
         const drew = backend.render(state, canvas.width, canvas.height);
         if (drew !== false) {
             renderedFrames += 1;
+            if (options.staticFrame) return;
             const frameCost = performance.now() - t0;
             const isOverloaded = frameCost > 40 || (backend.mode === "2d" && renderedFrames > 2 && rafGap > 320);
             if (isOverloaded) {
@@ -477,6 +478,7 @@ export function initMathAurora(inputCanvas, options = {}) {
         lastRenderTs = drew !== false ? 0 : t0;
         renderedFrames = 0;
         slowFrames = 0;
+        if (drew !== false && options.staticFrame) return;
         rafId = requestAnimationFrame(renderFrame);
     }
 

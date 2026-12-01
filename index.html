@@ -8,7 +8,7 @@
 <link rel="icon" href="./assets/icons/icon-48.png" type="image/png" sizes="48x48">
 <link rel="preload" as="image" href="./assets/images/banner-768.webp" type="image/webp" media="(max-width: 768px)" fetchpriority="high">
 <link rel="preload" as="image" href="./assets/images/banner.webp" type="image/webp" media="(min-width: 769px)" fetchpriority="high">
-<link rel="modulepreload" href="./src/chat/main.js?v=6">
+<link rel="modulepreload" href="./src/chat/main.js?v=7">
 <link rel="modulepreload" href="./src/chat/input-controls.js">
 <link rel="modulepreload" href="./src/core/dom-refs.js">
 <link rel="modulepreload" href="./src/core/app-state.js">
@@ -52,13 +52,17 @@ textarea { width: 100%; height: 52px; resize: none; background: transparent; pad
 textarea::-webkit-scrollbar { display: none; }
 textarea::placeholder { font-size: 16px; color: var(--text-muted); }
 .send-landing, #send-chat { position: absolute; bottom: var(--space-xs); right: var(--space-xs); }
-@media (max-width: 768px) {
+.chat-aurora { display: none; }
+@supports ((mask-image: linear-gradient(#000, #000)) or (-webkit-mask-image: linear-gradient(#000, #000))) {
+    .chat-aurora { display: block; position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(50% - 432px), transparent calc(50% - 384px), transparent calc(50% + 384px), #000 calc(50% + 432px), #000 100%); mask-image: linear-gradient(90deg, #000 0, #000 calc(50% - 432px), transparent calc(50% - 384px), transparent calc(50% + 384px), #000 calc(50% + 432px), #000 100%); }
+}@media (max-width: 768px) {
     .tagline h1 { font-size: 24px; text-align: center; padding: 0 var(--space-md); }
     .input-wrap { width: calc(100% - var(--space-xl)); }
 }
 </style>
 </head>
 <body>
+<canvas id="chat-aurora-bg" class="chat-aurora hidden" aria-hidden="true"></canvas>
 <div id="error-box" class="hidden error-box"></div>
 <main id="app-main" class="app-main">
 <div id="landing" class="landing">
@@ -88,6 +92,6 @@ textarea::placeholder { font-size: 16px; color: var(--text-muted); }
 </div>
 </div>
 </main>
-<script type="module" src="./src/chat/main.js?v=6"></script>
+<script type="module" src="./src/chat/main.js?v=7"></script>
 </body>
 </html>

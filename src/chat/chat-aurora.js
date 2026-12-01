@@ -25,33 +25,29 @@ export function setupChatAurora({ doc = document, win = window, loader = default
         viewportWidth: win.innerWidth,
         chatVisible: !chatView.classList.contains("hidden")
     });
-    const hideCanvas = () => canvas.classList.add("hidden");
+    const hideCanvas = () => {
+        const current = doc.getElementById(AURORA_CANVAS_ID) || canvas;
+        current.classList.add("hidden");
+    };
     const fail = () => {
         failed = true;
         hideCanvas();
     };
 
-    const activate = () => {
-        controller.setActive(true);
-        if (prefersReducedMotion()) controller.stop();
-    };
+    const activate = () => controller.setActive(true);
 
     const load = () => {
         if (loading) return loading;
         loading = loader()
             .then((mod) => {
                 if (destroyed) return;
-                const result = mod.initMathAurora(canvas, { menuView: null });
+                const result = mod.initMathAurora(canvas, { menuView: null, staticFrame: prefersReducedMotion() });
                 if (!result) {
                     fail();
                     return;
                 }
                 controller = result;
-                if (wanted()) {
-                    if (prefersReducedMotion()) controller.stop();
-                } else {
-                    controller.setActive(false);
-                }
+                if (!wanted()) controller.setActive(false);
             })
             .catch(fail);
         return loading;

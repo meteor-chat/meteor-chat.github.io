@@ -89,7 +89,7 @@ describe("chat aurora lifecycle", () => {
         expect(loader).toHaveBeenCalledTimes(1);
         expect(init).toHaveBeenCalledTimes(1);
         expect(init.mock.calls[0][0]).toBe(canvas);
-        expect(init.mock.calls[0][1]).toEqual({ menuView: null });
+        expect(init.mock.calls[0][1]).toEqual({ menuView: null, staticFrame: false });
         expect(controller.setActive).not.toHaveBeenCalled();
         expect(controller.stop).not.toHaveBeenCalled();
     });
@@ -142,16 +142,17 @@ describe("chat aurora lifecycle", () => {
         expect(controller.setActive).not.toHaveBeenCalled();
     });
 
-    it("renders a still frame when reduced motion is preferred", async () => {
-        const { chatView, controller, win } = setup({ reduced: true });
+    it("asks for a single still frame when reduced motion is preferred without stopping early", async () => {
+        const { chatView, controller, win, init } = setup({ reduced: true });
         showChat(chatView);
         await flush();
         await flush();
-        expect(controller.stop).toHaveBeenCalledTimes(1);
+        expect(init.mock.calls[0][1]).toEqual({ menuView: null, staticFrame: true });
+        expect(controller.stop).not.toHaveBeenCalled();
         win.resize(700);
         win.resize(1500);
         expect(controller.setActive).toHaveBeenLastCalledWith(true);
-        expect(controller.stop).toHaveBeenCalledTimes(2);
+        expect(controller.stop).not.toHaveBeenCalled();
     });
 
     it("hides the canvas quietly when the aurora cannot be created", async () => {
