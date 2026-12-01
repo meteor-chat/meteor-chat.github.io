@@ -3,6 +3,16 @@ export default [
     { ignores: ["vendor/**"] },
     js.configs.recommended,
     {
+        files: ["tests/**/*.js", "vitest.config.js"],
+        languageOptions: {
+            globals: {
+                process: "readonly",
+                global: "readonly",
+                __dirname: "readonly"
+            }
+        }
+    },
+    {
         languageOptions: {
             ecmaVersion: 2022,
             sourceType: "module",
@@ -14,6 +24,11 @@ export default [
                 AbortController: "readonly",
                 setTimeout: "readonly",
                 clearTimeout: "readonly",
+                setInterval: "readonly",
+                clearInterval: "readonly",
+                sessionStorage: "readonly",
+                DOMParser: "readonly",
+                Event: "readonly",
                 requestAnimationFrame: "readonly",
                 cancelAnimationFrame: "readonly",
                 URL: "readonly",

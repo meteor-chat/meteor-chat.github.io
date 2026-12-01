@@ -8,7 +8,7 @@ export function parseFrequencyList(text) {
     for (const rawLine of lines) {
         const line = rawLine.trim();
         if (!line) continue;
-        const match = line.match(/^([A-Za-z0-9_\u00C0-\u024F\u1E00-\u1EFF\-]+)\s*[:=,\t]\s*(\d+(?:\.\d+)?)$/);
+        const match = line.match(/^([A-Za-z0-9_\u00C0-\u024F\u1E00-\u1EFF-]+)\s*[:=,\t]\s*(\d+(?:\.\d+)?)$/);
         if (match) {
             isPairFormat = true;
             const word = match[1].toLowerCase();
