@@ -9,29 +9,32 @@ const ROOM_CODE_PATTERN = /^[A-Z0-9]{3,16}(?:-[A-Z0-9]{2,16}){0,2}$/;
 export const DEFAULT_ICE_SERVERS = Object.freeze([
     { urls: "stun:stun.cloudflare.com:3478" },
     { urls: "stun:stun.l.google.com:19302" },
-    { urls: "stun:stun1.l.google.com:19302" },
-    { urls: "stun:openrelay.metered.ca:80" },
-    {
-        urls: "turn:staticauth.openrelay.metered.ca:80",
-        username: "openrelayproject",
-        credential: "openrelayprojectsecret"
-    },
-    {
-        urls: "turn:staticauth.openrelay.metered.ca:443",
-        username: "openrelayproject",
-        credential: "openrelayprojectsecret"
-    },
-    {
-        urls: "turn:staticauth.openrelay.metered.ca:80?transport=tcp",
-        username: "openrelayproject",
-        credential: "openrelayprojectsecret"
-    },
-    {
-        urls: "turn:staticauth.openrelay.metered.ca:443?transport=tcp",
-        username: "openrelayproject",
-        credential: "openrelayprojectsecret"
-    }
+    { urls: "stun:stun1.l.google.com:19302" }
 ]);
+
+const TURN_CACHE_TTL_MS = 300000;
+let cachedMeteredTurn = { url: "", expiresAt: 0, servers: [] };
+
+export function resetTurnCache() {
+    cachedMeteredTurn = { url: "", expiresAt: 0, servers: [] };
+}
+
+function sanitizeIceEntry(entry) {
+    if (!entry || typeof entry !== "object") return null;
+    const urlsValid = typeof entry.urls === "string" || (Array.isArray(entry.urls) && entry.urls.every((u) => typeof u === "string"));
+    if (!urlsValid) return null;
+    const cleanEntry = { urls: entry.urls };
+    if (typeof entry.username === "string") cleanEntry.username = entry.username;
+    if (typeof entry.credential === "string") cleanEntry.credential = entry.credential;
+    return cleanEntry;
+}
+
+function hasTurnEntry(servers) {
+    return servers.some((s) => {
+        const list = Array.isArray(s.urls) ? s.urls : [s.urls];
+        return list.some((u) => typeof u === "string" && /^turns?:/i.test(u));
+    });
+}
 
 export function normalizeRoomCode(raw) {
     if (typeof raw !== "string") return null;
@@ -47,40 +50,72 @@ export function sanitizeDisplayName(raw, fallback = "Tamu") {
     return clean || fallback;
 }
 
-export function getIceServers(env) {
+export async function getIceServers(env, fetchImpl = fetch) {
     const servers = DEFAULT_ICE_SERVERS.map((s) => ({ ...s }));
+
+    const meteredUrl = typeof env?.METERED_TURN_URL === "string" ? env.METERED_TURN_URL.trim() : "";
+    if (meteredUrl) {
+        const now = Date.now();
+        if (cachedMeteredTurn.url === meteredUrl && cachedMeteredTurn.expiresAt > now && cachedMeteredTurn.servers.length > 0) {
+            servers.push(...cachedMeteredTurn.servers.map((s) => ({ ...s })));
+        } else {
+            try {
+                const res = await fetchImpl(meteredUrl, { headers: { Accept: "application/json" } });
+                if (res.ok) {
+                    const parsed = await res.json();
+                    if (Array.isArray(parsed)) {
+                        const dynamic = parsed.map(sanitizeIceEntry).filter(Boolean);
+                        if (dynamic.length > 0) {
+                            cachedMeteredTurn = { url: meteredUrl, expiresAt: now + TURN_CACHE_TTL_MS, servers: dynamic };
+                            servers.push(...dynamic.map((s) => ({ ...s })));
+                        }
+                    }
+                }
+            } catch {}
+        }
+    }
+
+    const simpleTurnUrl = typeof env?.TURN_URL === "string" ? env.TURN_URL.trim() : "";
+    if (simpleTurnUrl) {
+        const urls = simpleTurnUrl.split(/[\n,;]+/).map((u) => u.trim()).filter(Boolean);
+        const username = typeof env?.TURN_USERNAME === "string" ? env.TURN_USERNAME.trim() : "";
+        const credential = typeof env?.TURN_CREDENTIAL === "string" ? env.TURN_CREDENTIAL.trim() : "";
+        for (const u of urls) {
+            const entry = { urls: u };
+            if (username) entry.username = username;
+            if (credential) entry.credential = credential;
+            servers.push(entry);
+        }
+    }
+
     const rawTurn = env?.TURN_ICE_SERVERS;
     if (typeof rawTurn === "string" && rawTurn.trim()) {
         try {
             const parsed = JSON.parse(rawTurn);
             if (Array.isArray(parsed)) {
                 for (const entry of parsed) {
-                    if (!entry || typeof entry !== "object") continue;
-                    const urlsValid = typeof entry.urls === "string" || (Array.isArray(entry.urls) && entry.urls.every((u) => typeof u === "string"));
-                    if (!urlsValid) continue;
-                    const cleanEntry = { urls: entry.urls };
-                    if (typeof entry.username === "string") cleanEntry.username = entry.username;
-                    if (typeof entry.credential === "string") cleanEntry.credential = entry.credential;
-                    servers.push(cleanEntry);
+                    const clean = sanitizeIceEntry(entry);
+                    if (clean) servers.push(clean);
                 }
             }
-        } catch {
-            return servers;
-        }
+        } catch {}
     }
+
     return servers;
 }
 
-export function handleIceRequest(request, env) {
+export async function handleIceRequest(request, env, fetchImpl = fetch) {
     if (request.method !== "GET") {
         return new Response(JSON.stringify({ error: { message: "Method tidak diizinkan." } }), {
             status: 405,
             headers: { "Content-Type": "application/json; charset=utf-8", Allow: "GET", "Cache-Control": "no-store" }
         });
     }
+    const iceServers = await getIceServers(env, fetchImpl);
     return new Response(
         JSON.stringify({
-            iceServers: getIceServers(env),
+            iceServers,
+            turnConfigured: hasTurnEntry(iceServers),
             maxParticipants: MAX_PARTICIPANTS
         }),
         {

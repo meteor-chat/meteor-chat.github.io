@@ -32,12 +32,33 @@ export function createMeetApp(doc = document) {
         peers: new Map(),
         streams: new Map(),
         peerStates: new Map(),
+        signalStatus: "connecting",
         chatMessages: []
     };
 
+    function updateHeaderStatus() {
+        if (state.signalStatus !== "online") {
+            ui.setConnectionStatus(state.signalStatus);
+            return;
+        }
+        if (state.peers.size === 0) {
+            ui.setConnectionStatus("ready");
+            return;
+        }
+        const vals = [...state.peerStates.values()];
+        if (vals.some((s) => s === "connected" || s === "completed")) {
+            ui.setConnectionStatus("online");
+        } else if (vals.length > 0 && vals.every((s) => s === "failed" || s === "stalled")) {
+            ui.setConnectionStatus("stalled");
+        } else {
+            ui.setConnectionStatus("connecting");
+        }
+    }
+
     const signal = new MeetSignalClient({
         onStatus: (status) => {
-            ui.setConnectionStatus(status);
+            state.signalStatus = status;
+            updateHeaderStatus();
         },
         onFatalError: (message) => {
             leaveCall(message);
@@ -55,18 +76,18 @@ export function createMeetApp(doc = document) {
             videoTrack: media.getActiveVideoTrack(),
             videoStream: media.getDisplayStream()
         }),
-        onRemoteStream: (peerId, stream) => {
-            state.streams.set(peerId, stream);
-            media.startMeter(peerId, stream, (level) => {
-                ui.setSpeaking(peerId, level > 0.14);
-            });
+        onRemoteStream: (peerId, bundle) => {
+            state.streams.set(peerId, bundle);
+            if (bundle.audioStream && bundle.audioStream.getAudioTracks().length > 0) {
+                media.startMeter(peerId, bundle.audioStream, (level) => {
+                    ui.setSpeaking(peerId, level > 0.14);
+                });
+            }
             refreshGrid();
         },
         onPeerConnectionState: (peerId, connState) => {
             state.peerStates.set(peerId, connState);
-            if (connState === "connected" || connState === "completed") {
-                ui.setConnectionStatus("online");
-            }
+            updateHeaderStatus();
             refreshGrid();
         }
     });
@@ -87,17 +108,25 @@ export function createMeetApp(doc = document) {
     }
 
     function refreshGrid() {
-        state.streams.set(state.selfId, media.getDisplayStream());
+        state.streams.set(state.selfId, {
+            audioStream: media.cameraStream,
+            videoStream: media.getDisplayStream()
+        });
         ui.renderParticipants({
             participants: getAllParticipants(),
             streams: state.streams,
             peerStates: state.peerStates,
+            turnConfigured: rtc.turnConfigured,
             selfId: state.selfId,
             pinnedId: state.pinnedId,
             maxParticipants: state.maxParticipants,
             onTogglePin: (peerId) => {
                 state.pinnedId = state.pinnedId === peerId ? null : peerId;
                 refreshGrid();
+            },
+            onReconnect: (peerId) => {
+                ui.showToast("Menyambung ulang koneksi P2P...");
+                rtc.reconnectPeer(peerId);
             }
         });
     }
@@ -138,9 +167,12 @@ export function createMeetApp(doc = document) {
                 state.streams.delete(oldSelf);
             }
             state.peers.clear();
+            state.peerStates.clear();
             for (const peer of msg.peers || []) {
                 state.peers.set(peer.id, peer);
+                state.peerStates.set(peer.id, "checking");
             }
+            updateHeaderStatus();
             refreshGrid();
             for (const peer of msg.peers || []) {
                 await rtc.initiatePeer(peer.id);
@@ -152,6 +184,7 @@ export function createMeetApp(doc = document) {
             state.peers.set(msg.peer.id, msg.peer);
             state.peerStates.set(msg.peer.id, "checking");
             ui.showToast(`${msg.peer.name} bergabung ke ruang rapat.`);
+            updateHeaderStatus();
             refreshGrid();
             rtc.ensurePeer(msg.peer.id, false);
             return;
@@ -186,6 +219,7 @@ export function createMeetApp(doc = document) {
             rtc.removePeer(msg.peerId);
             if (state.pinnedId === msg.peerId) state.pinnedId = null;
             if (left) ui.showToast(`${left.name} meninggalkan ruang rapat.`);
+            updateHeaderStatus();
             refreshGrid();
             return;
         }

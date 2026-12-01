@@ -34,7 +34,7 @@ export default {
         }
 
         if (url.pathname === "/api/meet/ice") {
-            return handleIceRequest(request, env);
+            return await handleIceRequest(request, env);
         }
 
         if (url.pathname.startsWith("/api/meet/room/")) {

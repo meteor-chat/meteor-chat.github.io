@@ -391,7 +391,7 @@ export async function handleChatRequest(request, env, fetchImpl = fetch) {
         );
     }
 
-    if (geminiKeys.length > 0) {
+    if (keys.length === 0 && geminiKeys.length > 0) {
         const geminiRes = await tryGeminiKeys(geminiKeys, payload, request.signal, fetchImpl);
         if (geminiRes.ok) {
             return new Response(geminiRes.body, {
@@ -402,13 +402,11 @@ export async function handleChatRequest(request, env, fetchImpl = fetch) {
                 }
             });
         }
-        if (keys.length === 0) {
-            return jsonResponse(
-                { error: { message: "Gemini API key tidak aktif atau dibatasi. Aktifkan API/billing atau konfigurasikan OPENROUTER_API_KEYS." } },
-                502,
-                originCheck
-            );
-        }
+        return jsonResponse(
+            { error: { message: "Gemini API key tidak aktif atau dibatasi. Aktifkan API/billing atau konfigurasikan OPENROUTER_API_KEYS." } },
+            502,
+            originCheck
+        );
     }
 
     const activeKeys = getOrderedActiveKeys(keys, Date.now());
@@ -466,6 +464,19 @@ export async function handleChatRequest(request, env, fetchImpl = fetch) {
         };
         if (retryAfter) passthroughHeaders["Retry-After"] = retryAfter;
         return new Response(errBody, { status: upstream.status, headers: passthroughHeaders });
+    }
+
+    if (geminiKeys.length > 0) {
+        const geminiFallback = await tryGeminiKeys(geminiKeys, payload, request.signal, fetchImpl);
+        if (geminiFallback.ok) {
+            return new Response(geminiFallback.body, {
+                status: geminiFallback.status,
+                headers: {
+                    "Content-Type": "text/event-stream; charset=utf-8",
+                    ...corsHeaders(originCheck)
+                }
+            });
+        }
     }
 
     const finalHeaders = {

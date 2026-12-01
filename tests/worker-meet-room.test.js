@@ -1,13 +1,14 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, beforeEach } from "vitest";
 import {
     MeetRoomCore,
     MAX_PARTICIPANTS,
     normalizeRoomCode,
     getIceServers,
-    handleIceRequest
+    handleIceRequest,
+    resetTurnCache
 } from "../worker/meet-room-core.js";
 
-const { Request } = globalThis;
+const { Request, Response } = globalThis;
 
 function createMockDurableState() {
     const sockets = [];
@@ -62,6 +63,10 @@ function makeWsReq(room = "K7M-4PX", name = "Aarif", mic = "1", cam = "1") {
 const fakeUpgrade = (client) => ({ status: 101, webSocket: client });
 
 describe("MeetRoomCore signaling Durable Object", () => {
+    beforeEach(() => {
+        resetTurnCache();
+    });
+
     it("normalizes valid room codes and rejects invalid ones", () => {
         expect(normalizeRoomCode("k7m-4px")).toBe("K7M-4PX");
         expect(normalizeRoomCode("  room-2026 ")).toBe("ROOM-2026");
@@ -69,17 +74,30 @@ describe("MeetRoomCore signaling Durable Object", () => {
         expect(normalizeRoomCode("@@@")).toBeNull();
     });
 
-    it("returns free STUN servers and merges optional TURN_ICE_SERVERS secret", async () => {
-        const res = handleIceRequest(new Request("https://meteor.fqh.workers.dev/api/meet/ice"), {});
+    it("returns active STUN servers without dead openrelay hosts and merges TURN secrets", async () => {
+        const res = await handleIceRequest(new Request("https://meteor.fqh.workers.dev/api/meet/ice"), {});
         expect(res.status).toBe(200);
         const body = await res.json();
         expect(body.maxParticipants).toBe(MAX_PARTICIPANTS);
+        expect(body.turnConfigured).toBe(false);
         expect(body.iceServers.some((s) => s.urls.includes("stun.cloudflare.com"))).toBe(true);
+        expect(body.iceServers.some((s) => String(s.urls).includes("openrelay.metered.ca"))).toBe(false);
 
-        const withTurn = getIceServers({
-            TURN_ICE_SERVERS: JSON.stringify([{ urls: "turn:relay.example:80", username: "u", credential: "p" }])
+        const withSimple = await getIceServers({
+            TURN_URL: "turn:relay1.expressturn.com:3478,turn:relay1.expressturn.com:443?transport=tcp",
+            TURN_USERNAME: "u1",
+            TURN_CREDENTIAL: "p1"
         });
-        expect(withTurn.some((s) => s.urls === "turn:relay.example:80")).toBe(true);
+        expect(withSimple.some((s) => s.urls === "turn:relay1.expressturn.com:443?transport=tcp" && s.username === "u1")).toBe(true);
+
+        const meteredRes = await handleIceRequest(
+            new Request("https://meteor.fqh.workers.dev/api/meet/ice"),
+            { METERED_TURN_URL: "https://app.metered.live/api/v1/turn/credentials?apiKey=test" },
+            async () => new Response(JSON.stringify([{ urls: "turn:global.relay.metered.ca:443?transport=tcp", username: "m", credential: "s" }]), { status: 200 })
+        );
+        const meteredBody = await meteredRes.json();
+        expect(meteredBody.turnConfigured).toBe(true);
+        expect(meteredBody.iceServers.some((s) => s.urls === "turn:global.relay.metered.ca:443?transport=tcp")).toBe(true);
     });
 
     it("welcomes joining peers, notifies existing peers, and relays WebRTC offer/answer/ICE", async () => {

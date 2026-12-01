@@ -1,8 +1,8 @@
 export const CONFIG_API_KEYS = [];
 export const MODEL_TIERS = Object.freeze({
     heavy: Object.freeze([
-        "nvidia/nemotron-3-ultra-550b-a55b:free",
         "nvidia/nemotron-3.5-super-vl:free",
+        "nvidia/nemotron-3-ultra-550b-a55b:free",
         "google/gemma-4-31b-it:free",
         "particle-ai/particle-1:free",
         "cohere/north-mini-code:free",

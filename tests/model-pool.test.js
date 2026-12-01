@@ -59,7 +59,7 @@ describe("openrouter model pool", () => {
     });
 
     it("leads with the heavy tier for heavy queries and the fast tier otherwise", () => {
-        expect(rankModelsByIntent(pool, "heavy")[0]).toBe("nvidia/nemotron-3-ultra-550b-a55b:free");
+        expect(rankModelsByIntent(pool, "heavy")[0]).toBe("nvidia/nemotron-3.5-super-vl:free");
         expect(rankModelsByIntent(pool, "micro")[0]).toBe("baidu/ernie-5.5-flash-preview:free");
         expect(rankModelsByIntent(pool, "standard")[0]).toBe("baidu/ernie-5.5-flash-preview:free");
         const heavyTop = rankModelsByIntent(pool, "heavy").slice(0, MODEL_TIERS.heavy.length);

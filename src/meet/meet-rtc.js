@@ -3,24 +3,11 @@ import { getAdaptiveVideoPreset } from "./meet-utils.js";
 const FALLBACK_ICE_SERVERS = [
     { urls: "stun:stun.cloudflare.com:3478" },
     { urls: "stun:stun.l.google.com:19302" },
-    { urls: "stun:stun1.l.google.com:19302" },
-    { urls: "stun:openrelay.metered.ca:80" },
-    {
-        urls: "turn:staticauth.openrelay.metered.ca:80",
-        username: "openrelayproject",
-        credential: "openrelayprojectsecret"
-    },
-    {
-        urls: "turn:staticauth.openrelay.metered.ca:443",
-        username: "openrelayproject",
-        credential: "openrelayprojectsecret"
-    },
-    {
-        urls: "turn:staticauth.openrelay.metered.ca:443?transport=tcp",
-        username: "openrelayproject",
-        credential: "openrelayprojectsecret"
-    }
+    { urls: "stun:stun1.l.google.com:19302" }
 ];
+
+const ICE_WATCHDOG_MS = 10000;
+const ICE_STALL_MS = 8000;
 
 export class MeetRtcMesh {
     constructor({ sendSignal, getLocalTracks, onRemoteStream, onPeerConnectionState }) {
@@ -30,6 +17,7 @@ export class MeetRtcMesh {
         this.onPeerConnectionState = onPeerConnectionState;
         this.selfId = "";
         this.iceServers = FALLBACK_ICE_SERVERS;
+        this.turnConfigured = false;
         this.peers = new Map();
     }
 
@@ -41,14 +29,44 @@ export class MeetRtcMesh {
                 if (Array.isArray(data.iceServers) && data.iceServers.length > 0) {
                     this.iceServers = data.iceServers;
                 }
+                this.turnConfigured = Boolean(data.turnConfigured);
             }
         } catch {
             this.iceServers = FALLBACK_ICE_SERVERS;
+            this.turnConfigured = false;
         }
     }
 
     setSelfId(id) {
         this.selfId = id;
+    }
+
+    clearWatchdog(entry) {
+        if (entry.watchdogTimer) {
+            clearTimeout(entry.watchdogTimer);
+            entry.watchdogTimer = null;
+        }
+    }
+
+    armWatchdog(entry) {
+        this.clearWatchdog(entry);
+        entry.watchdogTimer = setTimeout(() => {
+            const st = entry.pc.iceConnectionState;
+            if (st === "connected" || st === "completed") return;
+            if (!entry.restartedOnce) {
+                entry.restartedOnce = true;
+                entry.initiated = true;
+                this.sendOffer(entry, true);
+                entry.watchdogTimer = setTimeout(() => {
+                    const st2 = entry.pc.iceConnectionState;
+                    if (st2 !== "connected" && st2 !== "completed") {
+                        this.onPeerConnectionState?.(entry.id, "stalled");
+                    }
+                }, ICE_STALL_MS);
+            } else {
+                this.onPeerConnectionState?.(entry.id, "stalled");
+            }
+        }, ICE_WATCHDOG_MS);
     }
 
     ensurePeer(remoteId, shouldInitiate = false) {
@@ -57,13 +75,17 @@ export class MeetRtcMesh {
             iceServers: this.iceServers,
             iceCandidatePoolSize: 4
         });
-        const remoteStream = new MediaStream();
+        const audioStream = new MediaStream();
+        const videoStream = new MediaStream();
         const entry = {
             id: remoteId,
             pc,
-            remoteStream,
+            audioStream,
+            videoStream,
             polite: this.selfId < remoteId,
             initiated: shouldInitiate,
+            restartedOnce: false,
+            watchdogTimer: null,
             makingOffer: false,
             ignoreOffer: false,
             isSettingRemoteAnswerPending: false,
@@ -96,28 +118,31 @@ export class MeetRtcMesh {
             }
         }
 
+        const emitStreams = () => {
+            this.onRemoteStream?.(remoteId, {
+                audioStream: entry.audioStream,
+                videoStream: entry.videoStream
+            });
+        };
+
         pc.ontrack = (event) => {
             const incoming = event.streams && event.streams[0]
                 ? event.streams[0].getTracks()
                 : (event.track ? [event.track] : []);
-            let changed = false;
             for (const track of incoming) {
-                const existingSameKind = remoteStream.getTracks().filter((t) => t.kind === track.kind && t.id !== track.id);
-                for (const old of existingSameKind) {
-                    if (old.readyState === "ended") {
-                        remoteStream.removeTrack(old);
-                        changed = true;
+                const target = track.kind === "audio" ? entry.audioStream : entry.videoStream;
+                for (const old of target.getTracks()) {
+                    if (old.id !== track.id && old.readyState === "ended") {
+                        target.removeTrack(old);
                     }
                 }
-                if (!remoteStream.getTracks().some((t) => t.id === track.id)) {
-                    remoteStream.addTrack(track);
-                    changed = true;
+                if (!target.getTracks().some((t) => t.id === track.id)) {
+                    target.addTrack(track);
                 }
+                track.onunmute = () => emitStreams();
+                track.onended = () => emitStreams();
             }
-            if (changed || remoteStream.getTracks().length > 0) {
-                const snapshot = new MediaStream(remoteStream.getTracks());
-                this.onRemoteStream?.(remoteId, snapshot);
-            }
+            emitStreams();
         };
 
         pc.onicecandidate = (event) => {
@@ -136,15 +161,23 @@ export class MeetRtcMesh {
         };
 
         pc.oniceconnectionstatechange = () => {
-            this.onPeerConnectionState?.(remoteId, pc.iceConnectionState);
-            if (pc.iceConnectionState === "failed") {
+            const st = pc.iceConnectionState;
+            if (st === "connected" || st === "completed") {
+                this.clearWatchdog(entry);
+                entry.restartedOnce = false;
+                this.onPeerConnectionState?.(remoteId, st);
+            } else if (st === "failed") {
+                this.onPeerConnectionState?.(remoteId, "failed");
                 entry.initiated = true;
                 this.sendOffer(entry, true);
+            } else {
+                this.onPeerConnectionState?.(remoteId, st);
             }
         };
 
         pc.onconnectionstatechange = () => {
             if (pc.connectionState === "connected") {
+                this.clearWatchdog(entry);
                 this.onPeerConnectionState?.(remoteId, "connected");
             } else if (pc.connectionState === "failed") {
                 this.onPeerConnectionState?.(remoteId, "failed");
@@ -152,6 +185,7 @@ export class MeetRtcMesh {
         };
 
         this.peers.set(remoteId, entry);
+        this.armWatchdog(entry);
         this.applyAdaptiveBitrate();
         return entry;
     }
@@ -180,6 +214,12 @@ export class MeetRtcMesh {
         const entry = this.ensurePeer(remoteId, true);
         entry.initiated = true;
         await this.sendOffer(entry);
+    }
+
+    async reconnectPeer(remoteId) {
+        this.removePeer(remoteId);
+        this.onPeerConnectionState?.(remoteId, "checking");
+        await this.initiatePeer(remoteId);
     }
 
     async handleOfferOrAnswer(remoteId, sdp) {
@@ -280,6 +320,7 @@ export class MeetRtcMesh {
     removePeer(remoteId) {
         const entry = this.peers.get(remoteId);
         if (!entry) return;
+        this.clearWatchdog(entry);
         try {
             entry.pc.close();
         } catch {}

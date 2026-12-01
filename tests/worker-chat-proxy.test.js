@@ -146,26 +146,32 @@ describe("cloudflare worker chat proxy", () => {
         expect(fetchMock).toHaveBeenCalledTimes(1);
     });
 
-    it("supports optional GEMINI_API_KEY and falls back to OpenRouter on 403", async () => {
+    it("prioritizes OpenRouter first and falls back to GEMINI_API_KEYS when OpenRouter fails", async () => {
         const calls = [];
         const fetchMock = vi.fn(async (url) => {
             calls.push(url);
-            if (url.includes("googleapis.com")) {
-                return new Response(JSON.stringify({ error: { code: 403, message: "Disabled" } }), { status: 403 });
+            if (url.includes("openrouter.ai")) {
+                return new Response(JSON.stringify({ error: { message: "Rate limit exceeded: free-models-per-day" } }), { status: 429 });
             }
-            return sseOk("Fallback OpenRouter OK");
+            const geminiSse = new ReadableStream({
+                start(controller) {
+                    const chunk = { candidates: [{ content: { parts: [{ text: "Fallback Gemini OK" }] }, finishReason: "STOP" }] };
+                    controller.enqueue(encoder.encode(`data: ${JSON.stringify(chunk)}\n\n`));
+                    controller.close();
+                }
+            });
+            return new Response(geminiSse, { status: 200 });
         });
 
         const res = await handleChatRequest(
             makeRequest(validPayload()),
-            { GEMINI_API_KEYS: "AQ.fake-key-1,AQ.fake-key-2", OPENROUTER_API_KEYS: "sk-or-fallback" },
+            { OPENROUTER_API_KEYS: "sk-or-primary", GEMINI_API_KEYS: "AQ.fake-key-1" },
             fetchMock
         );
         expect(res.status).toBe(200);
-        expect(calls[0]).toContain("generativelanguage.googleapis.com");
+        expect(calls[0]).toContain("openrouter.ai");
         expect(calls[1]).toContain("generativelanguage.googleapis.com");
-        expect(calls[2]).toContain("openrouter.ai");
-        expect(await res.text()).toContain("Fallback OpenRouter OK");
+        expect(await res.text()).toContain("Fallback Gemini OK");
     });
 });
 
