@@ -1,10 +1,4 @@
-export const CONFIG_API_KEYS = [
-    { key: "sk-or-v1-" + "8f67a3982ff47af3f4cef37f31c5933f17ede3ab65c24a12d3460743c03b8829", provider: "openrouter" },
-    { key: "sk-or-v1-" + "b30b6c8324011f842318b67de88f8fe2a39cedabad34dfce37ee5310bfad5a20", provider: "openrouter" },
-    { key: "sk-or-v1-" + "b9fb398351db4d6b1ccf240155c2e3f79b91cbdec21bc2b250642dd67f338809", provider: "openrouter" },
-    { key: "sk-or-v1-" + "52f9eca206c2b8e2a4eaaf0651616c9e774fb0b4fa91fea208f2850de9ce114e", provider: "openrouter" },
-    { key: "sk-or-v1-" + "58dff47ac72cb7223e91859c6bbda3c695c57d819e4135ae41d3ef683c133b8b", provider: "openrouter" },
-];
+export const CONFIG_API_KEYS = [];
 export const MODEL_TIERS = Object.freeze({
     heavy: Object.freeze([
         "nvidia/nemotron-3-ultra-550b-a55b:free",
@@ -28,7 +22,7 @@ export const MODEL_TIERS = Object.freeze({
 });
 export const PROVIDERS = {
     openrouter: {
-        url: "https://openrouter.ai/api/v1/chat/completions",
+        url: "/api/chat",
         models: [...MODEL_TIERS.fast, ...MODEL_TIERS.heavy, ...MODEL_TIERS.last]
     }
 };

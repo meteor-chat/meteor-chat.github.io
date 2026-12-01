@@ -1,7 +1,28 @@
 import js from "@eslint/js";
 export default [
-    { ignores: ["vendor/**"] },
+    { ignores: ["vendor/**", ".wrangler/**"] },
     js.configs.recommended,
+    {
+        files: ["worker/**/*.js"],
+        languageOptions: {
+            ecmaVersion: 2022,
+            sourceType: "module",
+            globals: {
+                fetch: "readonly",
+                Request: "readonly",
+                Response: "readonly",
+                Headers: "readonly",
+                URL: "readonly",
+                ReadableStream: "readonly",
+                TextEncoder: "readonly",
+                TextDecoder: "readonly",
+                AbortController: "readonly",
+                console: "readonly",
+                setTimeout: "readonly",
+                clearTimeout: "readonly"
+            }
+        }
+    },
     {
         files: ["tests/**/*.js", "vitest.config.js"],
         languageOptions: {

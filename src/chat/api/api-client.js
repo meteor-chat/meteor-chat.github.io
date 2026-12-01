@@ -1,5 +1,4 @@
-import { PROVIDERS, SYSTEM_MESSAGE, CONFIG_API_KEYS, CHOICE_GUIDE } from "../../core/config.js";
-import { getOrderedKeys } from "./api-keys.js";
+import { PROVIDERS, SYSTEM_MESSAGE, CHOICE_GUIDE } from "../../core/config.js";
 import { state } from "../../core/app-state.js";
 import { parseStream } from "./api-stream.js";
 import { stripThinkTags, getMaxTokens, getQueryType, isChoiceQuery } from "../../core/text-utils.js";
@@ -44,6 +43,12 @@ export function classifyError(status, retryAfterHeader, errorBody = "") {
         }
         return new ApiError("Terlalu banyak request (429).", status, "RATE_LIMIT", cd, platform ? "platform" : "upstream");
     }
+    if (status === 503 && /OPENROUTER_API_KEYS/i.test(errorBody)) {
+        return new ApiError("Server API key belum dikonfigurasi di Cloudflare Secrets.", status, "FATAL", 0);
+    }
+    if ((status === 404 || status === 405) && !errorBody.includes('"error"')) {
+        return new ApiError("Endpoint AI chat (/api/chat) tidak tersedia di hosting ini. Gunakan versi Cloudflare Workers.", status, "FATAL", 0);
+    }
     if (status >= 500) {
         return new ApiError(`Gangguan server dari provider (${status}).`, status, "SERVER", KEY_COOLDOWN.server_error);
     }
@@ -52,9 +57,9 @@ export function classifyError(status, retryAfterHeader, errorBody = "") {
 
 const MIN_ANSWER_TOKENS = 2048;
 const SHORT_TRUNCATED_WORDS = 120;
+const MAX_ATTEMPTS = 6;
 const countWords = (text) => text.trim().split(/\s+/).filter(Boolean).length;
 
-const keyHealth = new Map();
 const modelHealth = createModelHealth();
 let currentModelIndex = 0;
 
@@ -63,13 +68,11 @@ export function getModelCooldowns() {
 }
 
 export function resetApiHealth() {
-    keyHealth.clear();
     modelHealth.clear();
     currentModelIndex = 0;
 }
 
 export async function callChatAPI(messages, onChunk) {
-    if (CONFIG_API_KEYS.length === 0) throw new Error("Belum ada API key yang dikonfigurasi.");
     let sysContent = SYSTEM_MESSAGE;
     const trimmed = trimMessages(messages);
     const lastText = getLastUserText(messages);
@@ -96,21 +99,13 @@ export async function callChatAPI(messages, onChunk) {
     state.abortController = new AbortController();
     const provider = PROVIDERS.openrouter;
     const modelList = provider.models;
-    const keys = getOrderedKeys();
-    const maxAttempts = Math.max(keys.length * 2, 6);
     let attempts = 0;
     let lastError = null;
     let truncatedFallback = null;
     let limitReasoning = true;
     const queryType = getQueryType(lastText);
 
-    while (attempts < maxAttempts) {
-        const availableKeys = keys.filter(k => {
-            const h = keyHealth.get(k.key);
-            return !h || (Date.now() - h.failedAt >= h.cooldown);
-        });
-        if (availableKeys.length === 0) break;
-        const entry = availableKeys[attempts % availableKeys.length];
+    while (attempts < MAX_ATTEMPTS) {
         const maxTokens = Math.max(getMaxTokens(lastText), MIN_ANSWER_TOKENS);
         const { models: selectedModels, nextIndex } = selectModels(modelList, queryType, currentModelIndex, 3, modelHealth.excluded());
         currentModelIndex = nextIndex;
@@ -131,10 +126,7 @@ export async function callChatAPI(messages, onChunk) {
         try {
             attempts++;
             const headers = {
-                "Content-Type": "application/json",
-                "Authorization": `Bearer ${entry.key}`,
-                "HTTP-Referer": "https://meteor-chat.github.io/",
-                "X-Title": "Meteor"
+                "Content-Type": "application/json"
             };
             const res = await fetch(provider.url, {
                 method: "POST",
@@ -161,7 +153,6 @@ export async function callChatAPI(messages, onChunk) {
                     throw apiErr;
                 }
                 if (apiErr.type === "AUTH" || apiErr.type === "RATE_LIMIT") {
-                    keyHealth.set(entry.key, { failedAt: Date.now(), cooldown: apiErr.cooldown });
                     await new Promise(r => setTimeout(r, 1000));
                 }
                 if (apiErr.type === "SERVER") {
@@ -169,7 +160,6 @@ export async function callChatAPI(messages, onChunk) {
                 }
                 continue;
             }
-            keyHealth.delete(entry.key);
             const { usage, finishReason, model } = await parseStream(res.body, (chunk) => {
                 receivedChunks = true;
                 fullText += chunk;
@@ -191,7 +181,7 @@ export async function callChatAPI(messages, onChunk) {
                     completion_tokens: usage.completion_tokens,
                     total_tokens: usage.total_tokens,
                     hasSchedule,
-                    provider: entry.provider,
+                    provider: "openrouter",
                     model,
                     finishReason,
                     reasoning_tokens: usage.completion_tokens_details?.reasoning_tokens ?? 0
