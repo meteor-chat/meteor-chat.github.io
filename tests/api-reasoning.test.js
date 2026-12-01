@@ -156,4 +156,48 @@ describe("truncated answers", () => {
         expect(bodies).toHaveLength(1);
         expect(result.text).toBe("Halo juga!");
     });
+
+    it("cools down a model that burns all tokens on hidden reasoning and escalates max_tokens on failover", async () => {
+        const reasoningOnly = (model, reasoningText) => {
+            const body = new ReadableStream({
+                start(controller) {
+                    const chunk = { model, choices: [{ delta: { reasoning: reasoningText }, finish_reason: "length" }] };
+                    controller.enqueue(encoder.encode(`data: ${JSON.stringify(chunk)}\n\ndata: [DONE]\n\n`));
+                    controller.close();
+                }
+            });
+            return new Response(body, { status: 200 });
+        };
+
+        const statuses = [];
+        const bodies = installFetch([
+            () => reasoningOnly("vendor/looping-thinker", "checking x=1, x=2..."),
+            () => streamResponse("No solution exists for positive integers.", "stop", "baidu/ernie-5.5-flash-preview:free")
+        ]);
+        const promise = callChatAPI([{ role: "user", content: "Three positive whole numbers sum to 30" }], () => {}, (s) => statuses.push(s));
+        await vi.advanceTimersByTimeAsync(5000);
+        const result = await promise;
+        expect(bodies).toHaveLength(2);
+        expect(bodies[1].max_tokens).toBe(3584);
+        expect(result.text).toContain("No solution");
+        expect(getModelCooldowns()).toContain("vendor/looping-thinker");
+        expect(statuses).toContain("Mencoba model lain...");
+    });
+
+    it("aborts and fails over immediately when hidden reasoning exceeds character budget without visible content", async () => {
+        const hugeReasoning = new ReadableStream({
+            start(controller) {
+                const chunk = { model: "vendor/endless-thinker", choices: [{ delta: { reasoning: "a".repeat(3800) } }] };
+                controller.enqueue(encoder.encode(`data: ${JSON.stringify(chunk)}\n\n`));
+            }
+        });
+        const bodies = installFetch([
+            () => new Response(hugeReasoning, { status: 200 }),
+            () => streamResponse("Jawaban cepat dari model kedua.", "stop", "vendor/fast-answer")
+        ]);
+        const result = await ask("soal logika rumit");
+        expect(bodies).toHaveLength(2);
+        expect(result.text).toBe("Jawaban cepat dari model kedua.");
+        expect(getModelCooldowns()).toContain("vendor/endless-thinker");
+    });
 });

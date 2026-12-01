@@ -145,6 +145,27 @@ describe("cloudflare worker chat proxy", () => {
         expect(res.status).toBe(400);
         expect(fetchMock).toHaveBeenCalledTimes(1);
     });
+
+    it("supports optional GEMINI_API_KEY and falls back to OpenRouter on 403", async () => {
+        const calls = [];
+        const fetchMock = vi.fn(async (url) => {
+            calls.push(url);
+            if (url.includes("googleapis.com")) {
+                return new Response(JSON.stringify({ error: { code: 403, message: "Disabled" } }), { status: 403 });
+            }
+            return sseOk("Fallback OpenRouter OK");
+        });
+
+        const res = await handleChatRequest(
+            makeRequest(validPayload()),
+            { GEMINI_API_KEY: "AQ.fake-vertex-key", OPENROUTER_API_KEYS: "sk-or-fallback" },
+            fetchMock
+        );
+        expect(res.status).toBe(200);
+        expect(calls[0]).toContain("aiplatform.googleapis.com");
+        expect(calls[1]).toContain("openrouter.ai");
+        expect(await res.text()).toContain("Fallback OpenRouter OK");
+    });
 });
 
 describe("cloudflare hosting security and config hygiene", () => {

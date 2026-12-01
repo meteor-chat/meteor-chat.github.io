@@ -4,15 +4,14 @@ export const MODEL_TIERS = Object.freeze({
         "nvidia/nemotron-3-ultra-550b-a55b:free",
         "nvidia/nemotron-3.5-super-vl:free",
         "google/gemma-4-31b-it:free",
-        "baidu/ernie-5.5-flash-preview:free",
         "particle-ai/particle-1:free",
-        "cohere/north-mini-code:free"
+        "cohere/north-mini-code:free",
+        "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"
     ]),
     fast: Object.freeze([
-        "nvidia/nemotron-3.5-lightning:free",
-        "inclusionai/ling-3.2-flash:free",
+        "baidu/ernie-5.5-flash-preview:free",
         "google/gemma-4-26b-a4b-it:free",
-        "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+        "nvidia/nemotron-3.5-lightning:free",
         "recursive/flint-v1.0:free"
     ]),
     last: Object.freeze([

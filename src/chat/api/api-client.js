@@ -1,7 +1,7 @@
-import { PROVIDERS, SYSTEM_MESSAGE, CHOICE_GUIDE, TUTOR_GUIDE } from "../../core/config.js";
+import { PROVIDERS, SYSTEM_MESSAGE, CHOICE_GUIDE } from "../../core/config.js";
 import { state } from "../../core/app-state.js";
 import { parseStream } from "./api-stream.js";
-import { stripThinkTags, getMaxTokens, getQueryType, isChoiceQuery, isTutorQuery } from "../../core/text-utils.js";
+import { stripThinkTags, getMaxTokens, getQueryType, isChoiceQuery } from "../../core/text-utils.js";
 import { trimMessages, getScheduleContext, getLastUserText } from "../history.js";
 import { ensureJadwal } from "../../core/template-loader.js";
 import { getFeatureContext } from "../feature-context.js";
@@ -46,6 +46,9 @@ export function classifyError(status, retryAfterHeader, errorBody = "") {
     if (status === 503 && /OPENROUTER_API_KEYS/i.test(errorBody)) {
         return new ApiError("Server API key belum dikonfigurasi di Cloudflare Secrets.", status, "FATAL", 0);
     }
+    if (status === 404 && errorBody.includes('"error"')) {
+        return new ApiError("Model sementara tidak tersedia (404).", status, "MODEL_UNAVAILABLE", MODEL_COOLDOWN.empty_reasoning);
+    }
     if ((status === 404 || status === 405) && !errorBody.includes('"error"')) {
         return new ApiError("Endpoint AI chat (/api/chat) tidak tersedia di hosting ini. Gunakan versi Cloudflare Workers.", status, "FATAL", 0);
     }
@@ -56,8 +59,11 @@ export function classifyError(status, retryAfterHeader, errorBody = "") {
 }
 
 const MIN_ANSWER_TOKENS = 2048;
+const RETRY_ESCALATED_TOKENS = 3584;
 const SHORT_TRUNCATED_WORDS = 120;
 const MAX_ATTEMPTS = 6;
+const MAX_HIDDEN_REASONING_MS = 14000;
+const MAX_HIDDEN_REASONING_CHARS = 3600;
 const countWords = (text) => text.trim().split(/\s+/).filter(Boolean).length;
 
 const modelHealth = createModelHealth();
@@ -72,7 +78,7 @@ export function resetApiHealth() {
     currentModelIndex = 0;
 }
 
-export async function callChatAPI(messages, onChunk) {
+export async function callChatAPI(messages, onChunk, onStatus = null) {
     let sysContent = SYSTEM_MESSAGE;
     const trimmed = trimMessages(messages);
     const lastText = getLastUserText(messages);
@@ -83,7 +89,6 @@ export async function callChatAPI(messages, onChunk) {
     });
     let contextSuffix = `\n\n[System Note: Waktu saat ini adalah ${timeStr}]`;
     if (isChoiceQuery(lastText)) contextSuffix += "\n" + CHOICE_GUIDE;
-    if (isTutorQuery(lastText, messages)) contextSuffix += "\n" + TUTOR_GUIDE;
     let hasSchedule = false;
     if (!state.jadwalData) await ensureJadwal();
     const scheduleText = getScheduleContext(lastText, state.jadwalData, messages);
@@ -104,10 +109,15 @@ export async function callChatAPI(messages, onChunk) {
     let lastError = null;
     let truncatedFallback = null;
     let limitReasoning = true;
+    let escalateTokens = false;
     const queryType = getQueryType(lastText);
 
     while (attempts < MAX_ATTEMPTS) {
-        const maxTokens = Math.max(getMaxTokens(lastText), MIN_ANSWER_TOKENS);
+        if (attempts > 0 && typeof onStatus === "function") {
+            onStatus("Mencoba model lain...");
+        }
+        const baseTokens = Math.max(getMaxTokens(lastText), MIN_ANSWER_TOKENS);
+        const maxTokens = escalateTokens ? Math.max(baseTokens, RETRY_ESCALATED_TOKENS) : baseTokens;
         const { models: selectedModels, nextIndex } = selectModels(modelList, queryType, currentModelIndex, 3, modelHealth.excluded());
         currentModelIndex = nextIndex;
 
@@ -122,21 +132,42 @@ export async function callChatAPI(messages, onChunk) {
         };
         if (queryType !== "heavy" && limitReasoning) payload.reasoning = { effort: "low" };
         let receivedChunks = false;
+        let receivedVisibleContent = false;
         let fullText = "";
-        const { signal, resetTimeout, clear } = createTwoTierTimeoutSignal(10000, 30000, state.abortController.signal);
+        let streamModel = null;
+        let stalledReasoning = false;
+        let hiddenReasoningTimer = null;
+
+        const attemptAbort = new AbortController();
+        const onUserAbort = () => attemptAbort.abort(state.abortController?.signal?.reason);
+        state.abortController.signal.addEventListener("abort", onUserAbort, { once: true });
+        const { signal, resetTimeout, clear } = createTwoTierTimeoutSignal(10000, 30000, attemptAbort.signal);
+
+        const clearAttempt = () => {
+            clear();
+            if (hiddenReasoningTimer) {
+                clearTimeout(hiddenReasoningTimer);
+                hiddenReasoningTimer = null;
+            }
+            state.abortController?.signal?.removeEventListener("abort", onUserAbort);
+        };
+
+        const abortStalledReasoning = () => {
+            if (receivedVisibleContent || stalledReasoning) return;
+            stalledReasoning = true;
+            attemptAbort.abort(new Error("ReasoningStalled"));
+        };
+
         try {
             attempts++;
-            const headers = {
-                "Content-Type": "application/json"
-            };
             const res = await fetch(provider.url, {
                 method: "POST",
-                headers,
+                headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(payload),
-                signal: signal
+                signal
             });
             if (!res.ok) {
-                clear();
+                clearAttempt();
                 const errBody = await res.text().catch(() => "");
                 const retryAfter = res.headers.get("Retry-After");
                 const apiErr = classifyError(res.status, retryAfter, errBody);
@@ -145,6 +176,8 @@ export async function callChatAPI(messages, onChunk) {
                     modelHealth.markFailed(selectedModels, MODEL_COOLDOWN.rate_limit);
                 } else if (apiErr.type === "SERVER") {
                     modelHealth.markFailed(selectedModels, MODEL_COOLDOWN.server_error);
+                } else if (apiErr.type === "MODEL_UNAVAILABLE") {
+                    modelHealth.markFailed(selectedModels, MODEL_COOLDOWN.empty_reasoning);
                 }
                 if (apiErr.type === "FATAL" && limitReasoning && payload.reasoning && (/reasoning/i).test(errBody)) {
                     limitReasoning = false;
@@ -153,25 +186,51 @@ export async function callChatAPI(messages, onChunk) {
                 if (apiErr.type === "FATAL") {
                     throw apiErr;
                 }
-                if (apiErr.type === "AUTH" || apiErr.type === "RATE_LIMIT") {
-                    await new Promise(r => setTimeout(r, 1000));
-                }
-                if (apiErr.type === "SERVER") {
-                    await new Promise(r => setTimeout(r, 1000));
+                if (apiErr.type === "AUTH" || apiErr.type === "RATE_LIMIT" || apiErr.type === "SERVER") {
+                    await new Promise((r) => setTimeout(r, 1000));
                 }
                 continue;
             }
-            const { usage, finishReason, model } = await parseStream(res.body, (chunk) => {
-                receivedChunks = true;
-                fullText += chunk;
-                const visibleText = stripThinkTags(fullText);
-                if (visibleText) onChunk(visibleText);
-            }, () => {
-                resetTimeout();
-            });
-            clear();
+
+            hiddenReasoningTimer = setTimeout(abortStalledReasoning, MAX_HIDDEN_REASONING_MS);
+
+            const { usage, finishReason, model } = await parseStream(
+                res.body,
+                (chunk) => {
+                    receivedChunks = true;
+                    fullText += chunk;
+                    const visibleText = stripThinkTags(fullText);
+                    if (visibleText) {
+                        if (!receivedVisibleContent) {
+                            receivedVisibleContent = true;
+                            if (hiddenReasoningTimer) {
+                                clearTimeout(hiddenReasoningTimer);
+                                hiddenReasoningTimer = null;
+                            }
+                        }
+                        onChunk(visibleText);
+                    }
+                },
+                () => {
+                    resetTimeout();
+                },
+                (_delta, totalReasoningChars, detectedModel) => {
+                    if (detectedModel && !streamModel) streamModel = detectedModel;
+                    if (!receivedVisibleContent && totalReasoningChars > MAX_HIDDEN_REASONING_CHARS) {
+                        abortStalledReasoning();
+                        throw new Error("ReasoningStalled");
+                    }
+                }
+            );
+            clearAttempt();
+            const answeredModel = model || streamModel;
             let cleanText = stripThinkTags(fullText);
             if (!cleanText) {
+                const failedTarget = answeredModel || selectedModels[0];
+                if (failedTarget) {
+                    modelHealth.markFailed([failedTarget], MODEL_COOLDOWN.empty_reasoning);
+                }
+                escalateTokens = true;
                 lastError = new ApiError("Pesan kosong dari provider.", 204, "EMPTY");
                 continue;
             }
@@ -183,25 +242,38 @@ export async function callChatAPI(messages, onChunk) {
                     total_tokens: usage.total_tokens,
                     hasSchedule,
                     provider: "openrouter",
-                    model,
+                    model: answeredModel,
                     finishReason,
                     reasoning_tokens: usage.completion_tokens_details?.reasoning_tokens ?? 0
                 };
                 state.usageLog.push(logEntry);
             }
             if (finishReason === "length" && countWords(cleanText) < SHORT_TRUNCATED_WORDS) {
-                truncatedFallback = truncatedFallback || { text: cleanText, usage, finishReason, model };
+                truncatedFallback = truncatedFallback || { text: cleanText, usage, finishReason, model: answeredModel };
                 lastError = new ApiError("Jawaban terpotong terlalu pendek.", 206, "EMPTY");
-                if (model) modelHealth.markFailed([model], MODEL_COOLDOWN.server_error);
+                if (answeredModel) modelHealth.markFailed([answeredModel], MODEL_COOLDOWN.server_error);
+                escalateTokens = true;
                 continue;
             }
-            return { text: cleanText, usage, finishReason, model };
+            return { text: cleanText, usage, finishReason, model: answeredModel };
         } catch (e) {
-            clear();
+            clearAttempt();
             if (state.abortController.signal.aborted) {
-                throw new Error("AbortError");
+                const abortErr = new Error("AbortError");
+                abortErr.name = "AbortError";
+                throw abortErr;
+            }
+            if (stalledReasoning) {
+                const failedTarget = streamModel || selectedModels[0];
+                if (failedTarget) {
+                    modelHealth.markFailed([failedTarget], MODEL_COOLDOWN.empty_reasoning);
+                }
+                escalateTokens = true;
+                lastError = new ApiError("Model terlalu lama berpikir tanpa mengeluarkan jawaban.", 408, "EMPTY");
+                continue;
             }
             if (e.message === "Timeout" || e.name === "TimeoutError") {
+                modelHealth.markFailed(selectedModels, MODEL_COOLDOWN.server_error);
                 lastError = new ApiError("Koneksi timeout (tidak ada respon terlalu lama).", 408, "SERVER", KEY_COOLDOWN.server_error);
                 continue;
             }

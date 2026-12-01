@@ -9,7 +9,6 @@ const REQUESTED = [
     "nvidia/nemotron-3.5-lightning:free",
     "google/gemma-4-31b-it:free",
     "cohere/north-mini-code:free",
-    "inclusionai/ling-3.2-flash:free",
     "baidu/ernie-5.5-flash-preview:free",
     "particle-ai/particle-1:free",
     "recursive/flint-v1.0:free",
@@ -20,7 +19,8 @@ const REQUESTED = [
 const REMOVED = [
     "nvidia/nemotron-3-super-120b-a12b:free",
     "poolside/laguna-xs-2.1:free",
-    "poolside/laguna-s-2.1:free"
+    "poolside/laguna-s-2.1:free",
+    "inclusionai/ling-3.2-flash:free"
 ];
 
 const pool = PROVIDERS.openrouter.models;
@@ -38,7 +38,7 @@ describe("openrouter model pool", () => {
 
     it("has no duplicates and only free variants", () => {
         expect(new Set(pool).size).toBe(pool.length);
-        expect(pool).toHaveLength(13);
+        expect(pool).toHaveLength(12);
         for (const id of pool) expect(id, id).toMatch(/^[\w.-]+\/[\w.-]+:free$/);
     });
 
@@ -60,8 +60,8 @@ describe("openrouter model pool", () => {
 
     it("leads with the heavy tier for heavy queries and the fast tier otherwise", () => {
         expect(rankModelsByIntent(pool, "heavy")[0]).toBe("nvidia/nemotron-3-ultra-550b-a55b:free");
-        expect(rankModelsByIntent(pool, "micro")[0]).toBe("nvidia/nemotron-3.5-lightning:free");
-        expect(rankModelsByIntent(pool, "standard")[0]).toBe("nvidia/nemotron-3.5-lightning:free");
+        expect(rankModelsByIntent(pool, "micro")[0]).toBe("baidu/ernie-5.5-flash-preview:free");
+        expect(rankModelsByIntent(pool, "standard")[0]).toBe("baidu/ernie-5.5-flash-preview:free");
         const heavyTop = rankModelsByIntent(pool, "heavy").slice(0, MODEL_TIERS.heavy.length);
         expect(heavyTop).toEqual([...MODEL_TIERS.heavy]);
     });

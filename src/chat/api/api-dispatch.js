@@ -90,7 +90,7 @@ export function selectModels(modelList, queryType, currentIndex = 0, count = 3, 
     return { models: selected, nextIndex };
 }
 
-export const MODEL_COOLDOWN = Object.freeze({ rate_limit: 60000, server_error: 30000 });
+export const MODEL_COOLDOWN = Object.freeze({ rate_limit: 60000, server_error: 30000, empty_reasoning: 120000 });
 
 export function createModelHealth(now = () => Date.now()) {
     const failures = new Map();

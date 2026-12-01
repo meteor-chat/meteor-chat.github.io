@@ -1,7 +1,7 @@
 import { state } from "../core/app-state.js";
 import { refs, getActiveSendBtn } from "../core/dom-refs.js";
 import { callChatAPI } from "./api/api-client.js";
-import { renderChat, showTypingIndicator, removeTypingIndicator, showThinking, removeThinking, updateStreamingMessage, flushStreamingMessage, scrollToBottom } from "./chat-render.js";
+import { renderChat, showTypingIndicator, removeTypingIndicator, showThinking, updateThinkingLabel, removeThinking, updateStreamingMessage, flushStreamingMessage, scrollToBottom } from "./chat-render.js";
 import { showError, hideError } from "../core/error-view.js";
 import { exitEditMode } from "./edit-mode.js";
 import { stripThinkTags } from "../core/text-utils.js";
@@ -103,6 +103,8 @@ export async function sendMessage(text) {
                 state.messages[state.messages.length - 1].content = currentText;
                 updateStreamingMessage(currentText);
             }
+        }, (statusLabel) => {
+            if (firstChunk) updateThinkingLabel(statusLabel);
         });
         flushStreamingMessage();
         if (firstChunk) {

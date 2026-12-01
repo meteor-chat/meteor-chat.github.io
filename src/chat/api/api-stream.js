@@ -1,4 +1,4 @@
-export async function parseStream(body, onChunk, onActivity) {
+export async function parseStream(body, onChunk, onActivity, onReasoning) {
     const reader = body.getReader();
     const decoder = new TextDecoder();
     let buffer = "";
@@ -32,6 +32,9 @@ export async function parseStream(body, onChunk, onActivity) {
         if (parsed.error) {
             throw new Error(parsed.error.message || "Provider error in stream");
         }
+        if (parsed.model && !model) {
+            model = parsed.model;
+        }
         const delta = parsed.choices?.[0]?.delta?.content
                    || parsed.choices?.[0]?.message?.content
                    || parsed.choices?.[0]?.text
@@ -42,6 +45,7 @@ export async function parseStream(body, onChunk, onActivity) {
                             || "";
         if (reasoningDelta) {
             reasoningBuffer += reasoningDelta;
+            if (onReasoning) onReasoning(reasoningDelta, reasoningBuffer.length, model);
         }
         if (parsed.choices?.[0]?.finish_reason) {
             finishReason = parsed.choices[0].finish_reason;
@@ -49,23 +53,25 @@ export async function parseStream(body, onChunk, onActivity) {
         if (parsed.usage) {
             usage = parsed.usage;
         }
-        if (parsed.model && !model) {
-            model = parsed.model;
-        }
     }
-    while (true) {
-        const { done, value } = await reader.read();
-        if (onActivity) onActivity();
-        if (done) break;
-        buffer += decoder.decode(value, { stream: true });
-        const lines = buffer.split("\n");
-        buffer = lines.pop();
-        for (const line of lines) {
-            handleLine(line);
+    try {
+        while (true) {
+            const { done, value } = await reader.read();
+            if (onActivity) onActivity();
+            if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+            const lines = buffer.split("\n");
+            buffer = lines.pop();
+            for (const line of lines) {
+                handleLine(line);
+            }
         }
-    }
-    if (buffer.trim()) {
-        handleLine(buffer);
+        if (buffer.trim()) {
+            handleLine(buffer);
+        }
+    } catch (err) {
+        reader.cancel().catch(() => {});
+        throw err;
     }
     return { usage, finishReason, model, reasoning: reasoningBuffer };
 }

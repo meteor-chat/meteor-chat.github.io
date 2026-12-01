@@ -1,4 +1,6 @@
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
+const GEMINI_OPENAI_URL = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions";
+const GEMINI_MODEL = "gemini-2.5-flash";
 const MAX_BODY_BYTES = 100000;
 const MAX_MESSAGES = 40;
 const MAX_TOTAL_CHARS = 60000;
@@ -210,6 +212,147 @@ function computeKeyCooldown(status, retryAfterHeader, errBody) {
     return 0;
 }
 
+export function parseGeminiKeys(env) {
+    const raw = [];
+    if (typeof env?.GEMINI_API_KEYS === "string" && env.GEMINI_API_KEYS.trim()) {
+        raw.push(...env.GEMINI_API_KEYS.split(/[\n,;]+/));
+    }
+    if (typeof env?.GEMINI_API_KEY === "string" && env.GEMINI_API_KEY.trim()) {
+        raw.push(env.GEMINI_API_KEY);
+    }
+    const seen = new Set();
+    const keys = [];
+    for (const item of raw) {
+        const clean = item.trim().replace(/^["']|["']$/g, "");
+        if (clean && !seen.has(clean)) {
+            seen.add(clean);
+            keys.push(clean);
+        }
+    }
+    return keys;
+}
+
+function buildVertexBody(payload) {
+    const systemParts = [];
+    const contents = [];
+    for (const msg of payload.messages) {
+        if (msg.role === "system") {
+            systemParts.push({ text: msg.content });
+        } else {
+            contents.push({
+                role: msg.role === "assistant" ? "model" : "user",
+                parts: [{ text: msg.content }]
+            });
+        }
+    }
+    const body = {
+        contents,
+        generationConfig: {
+            maxOutputTokens: payload.max_tokens,
+            temperature: payload.temperature,
+            topP: payload.top_p
+        }
+    };
+    if (systemParts.length > 0) {
+        body.systemInstruction = { parts: systemParts };
+    }
+    return body;
+}
+
+function transformGeminiSseToOpenAI(upstreamBody) {
+    const decoder = new TextDecoder();
+    const encoder = new TextEncoder();
+    let buffer = "";
+    return new ReadableStream({
+        async start(controller) {
+            const reader = upstreamBody.getReader();
+            const emitLine = (line) => {
+                const trimmed = line.trim();
+                if (!trimmed.startsWith("data:")) return;
+                const jsonStr = trimmed.slice(5).trim();
+                if (!jsonStr || jsonStr === "[DONE]") return;
+                let parsed;
+                try {
+                    parsed = JSON.parse(jsonStr);
+                } catch {
+                    return;
+                }
+                const cand = parsed.candidates?.[0];
+                const parts = cand?.content?.parts || [];
+                const text = parts.filter((p) => !p.thought && typeof p.text === "string").map((p) => p.text).join("");
+                const finish = cand?.finishReason === "STOP" ? "stop" : cand?.finishReason === "MAX_TOKENS" ? "length" : null;
+                if (text || finish) {
+                    const chunk = {
+                        model: GEMINI_MODEL,
+                        choices: [{ delta: text ? { content: text } : {}, finish_reason: finish }]
+                    };
+                    controller.enqueue(encoder.encode(`data: ${JSON.stringify(chunk)}\n\n`));
+                }
+            };
+            try {
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+                    buffer += decoder.decode(value, { stream: true });
+                    const lines = buffer.split("\n");
+                    buffer = lines.pop();
+                    for (const line of lines) emitLine(line);
+                }
+                if (buffer.trim()) emitLine(buffer);
+                controller.enqueue(encoder.encode("data: [DONE]\n\n"));
+                controller.close();
+            } catch (err) {
+                controller.error(err);
+            }
+        }
+    });
+}
+
+async function tryGeminiKeys(keys, payload, requestSignal, fetchImpl) {
+    const active = getOrderedActiveKeys(keys, Date.now());
+    for (const key of active) {
+        const isVertexKey = key.startsWith("AQ.");
+        try {
+            const upstream = isVertexKey
+                ? await fetchImpl(
+                    `https://aiplatform.googleapis.com/v1/publishers/google/models/${GEMINI_MODEL}:streamGenerateContent?alt=sse&key=${encodeURIComponent(key)}`,
+                    {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(buildVertexBody(payload)),
+                        signal: requestSignal
+                    }
+                )
+                : await fetchImpl(GEMINI_OPENAI_URL, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        Authorization: `Bearer ${key}`
+                    },
+                    body: JSON.stringify({
+                        model: GEMINI_MODEL,
+                        messages: payload.messages,
+                        stream: true,
+                        max_tokens: payload.max_tokens,
+                        temperature: payload.temperature,
+                        top_p: payload.top_p
+                    }),
+                    signal: requestSignal
+                });
+            if (upstream.ok) {
+                keyHealth.delete(key);
+                const body = isVertexKey ? transformGeminiSseToOpenAI(upstream.body) : upstream.body;
+                return { ok: true, body, status: upstream.status };
+            }
+            const cd = upstream.status === 401 || upstream.status === 403 ? KEY_COOLDOWN.auth : KEY_COOLDOWN.rate;
+            keyHealth.set(key, { failedAt: Date.now(), cooldown: cd });
+        } catch {
+            keyHealth.set(key, { failedAt: Date.now(), cooldown: KEY_COOLDOWN.rate });
+        }
+    }
+    return { ok: false };
+}
+
 export async function handleChatRequest(request, env, fetchImpl = fetch) {
     const originCheck = isAllowedOrigin(request, env);
 
@@ -255,13 +398,34 @@ export async function handleChatRequest(request, env, fetchImpl = fetch) {
         return jsonResponse({ error: { message: error } }, 400, originCheck);
     }
 
+    const geminiKeys = parseGeminiKeys(env);
     const keys = parseApiKeys(env);
-    if (keys.length === 0) {
+    if (geminiKeys.length === 0 && keys.length === 0) {
         return jsonResponse(
             { error: { message: "API key OpenRouter belum dikonfigurasi di Cloudflare Secrets (OPENROUTER_API_KEYS)." } },
             503,
             originCheck
         );
+    }
+
+    if (geminiKeys.length > 0) {
+        const geminiRes = await tryGeminiKeys(geminiKeys, payload, request.signal, fetchImpl);
+        if (geminiRes.ok) {
+            return new Response(geminiRes.body, {
+                status: geminiRes.status,
+                headers: {
+                    "Content-Type": "text/event-stream; charset=utf-8",
+                    ...corsHeaders(originCheck)
+                }
+            });
+        }
+        if (keys.length === 0) {
+            return jsonResponse(
+                { error: { message: "Gemini API key tidak aktif atau dibatasi. Aktifkan API/billing atau konfigurasikan OPENROUTER_API_KEYS." } },
+                502,
+                originCheck
+            );
+        }
     }
 
     const activeKeys = getOrderedActiveKeys(keys, Date.now());
