@@ -158,12 +158,13 @@ describe("cloudflare worker chat proxy", () => {
 
         const res = await handleChatRequest(
             makeRequest(validPayload()),
-            { GEMINI_API_KEY: "AQ.fake-vertex-key", OPENROUTER_API_KEYS: "sk-or-fallback" },
+            { GEMINI_API_KEYS: "AQ.fake-key-1,AQ.fake-key-2", OPENROUTER_API_KEYS: "sk-or-fallback" },
             fetchMock
         );
         expect(res.status).toBe(200);
-        expect(calls[0]).toContain("aiplatform.googleapis.com");
-        expect(calls[1]).toContain("openrouter.ai");
+        expect(calls[0]).toContain("generativelanguage.googleapis.com");
+        expect(calls[1]).toContain("generativelanguage.googleapis.com");
+        expect(calls[2]).toContain("openrouter.ai");
         expect(await res.text()).toContain("Fallback OpenRouter OK");
     });
 });

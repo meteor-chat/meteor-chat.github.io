@@ -1,5 +1,5 @@
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
-const GEMINI_OPENAI_URL = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions";
+const GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/models";
 const GEMINI_MODEL = "gemini-2.5-flash";
 const MAX_BODY_BYTES = 100000;
 const MAX_MESSAGES = 40;
@@ -310,39 +310,22 @@ function transformGeminiSseToOpenAI(upstreamBody) {
 
 async function tryGeminiKeys(keys, payload, requestSignal, fetchImpl) {
     const active = getOrderedActiveKeys(keys, Date.now());
+    const bodyStr = JSON.stringify(buildVertexBody(payload));
+    const url = `${GEMINI_BASE_URL}/${GEMINI_MODEL}:streamGenerateContent?alt=sse`;
     for (const key of active) {
-        const isVertexKey = key.startsWith("AQ.");
         try {
-            const upstream = isVertexKey
-                ? await fetchImpl(
-                    `https://aiplatform.googleapis.com/v1/publishers/google/models/${GEMINI_MODEL}:streamGenerateContent?alt=sse&key=${encodeURIComponent(key)}`,
-                    {
-                        method: "POST",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify(buildVertexBody(payload)),
-                        signal: requestSignal
-                    }
-                )
-                : await fetchImpl(GEMINI_OPENAI_URL, {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json",
-                        Authorization: `Bearer ${key}`
-                    },
-                    body: JSON.stringify({
-                        model: GEMINI_MODEL,
-                        messages: payload.messages,
-                        stream: true,
-                        max_tokens: payload.max_tokens,
-                        temperature: payload.temperature,
-                        top_p: payload.top_p
-                    }),
-                    signal: requestSignal
-                });
+            const upstream = await fetchImpl(url, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "x-goog-api-key": key
+                },
+                body: bodyStr,
+                signal: requestSignal
+            });
             if (upstream.ok) {
                 keyHealth.delete(key);
-                const body = isVertexKey ? transformGeminiSseToOpenAI(upstream.body) : upstream.body;
-                return { ok: true, body, status: upstream.status };
+                return { ok: true, body: transformGeminiSseToOpenAI(upstream.body), status: upstream.status };
             }
             const cd = upstream.status === 401 || upstream.status === 403 ? KEY_COOLDOWN.auth : KEY_COOLDOWN.rate;
             keyHealth.set(key, { failedAt: Date.now(), cooldown: cd });
