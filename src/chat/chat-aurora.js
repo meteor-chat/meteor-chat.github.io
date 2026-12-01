@@ -2,8 +2,6 @@ export const MIN_VIEWPORT_WIDTH = 960;
 export const AURORA_CANVAS_ID = "chat-aurora-bg";
 export const CHAT_VIEW_ID = "chat-view";
 
-const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
-
 export function shouldShowAurora({ viewportWidth, chatVisible }) {
     return Boolean(chatVisible) && Number.isFinite(viewportWidth) && viewportWidth >= MIN_VIEWPORT_WIDTH;
 }
@@ -20,7 +18,6 @@ export function setupChatAurora({ doc = document, win = window, loader = default
     let failed = false;
     let destroyed = false;
 
-    const prefersReducedMotion = () => Boolean(win.matchMedia && win.matchMedia(REDUCED_MOTION_QUERY).matches);
     const wanted = () => shouldShowAurora({
         viewportWidth: win.innerWidth,
         chatVisible: !chatView.classList.contains("hidden")
@@ -41,7 +38,7 @@ export function setupChatAurora({ doc = document, win = window, loader = default
         loading = loader()
             .then((mod) => {
                 if (destroyed) return;
-                const result = mod.initMathAurora(canvas, { menuView: null, staticFrame: prefersReducedMotion() });
+                const result = mod.initMathAurora(canvas, { menuView: null });
                 if (!result) {
                     fail();
                     return;

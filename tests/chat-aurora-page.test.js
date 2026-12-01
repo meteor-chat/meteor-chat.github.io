@@ -32,8 +32,8 @@ describe("chat page aurora markup and styles", () => {
     });
 
     it("bumps the main script version in both the preload and the script tag", () => {
-        expect(indexHtml).toContain('<link rel="modulepreload" href="./src/chat/main.js?v=7">');
-        expect(indexHtml).toContain('<script type="module" src="./src/chat/main.js?v=7"></script>');
+        expect(indexHtml).toContain('<link rel="modulepreload" href="./src/chat/main.js?v=8">');
+        expect(indexHtml).toContain('<script type="module" src="./src/chat/main.js?v=8"></script>');
         expect(indexHtml).not.toContain("main.js?v=6");
     });
 
@@ -180,7 +180,7 @@ describe("chat aurora end to end with the real aurora module", () => {
         controller.destroy();
     });
 
-    it("draws the first frame even when reduced motion is preferred", async () => {
+    it("keeps animating after the first frame even when reduced motion is preferred", async () => {
         const canvas = document.getElementById("chat-aurora-bg");
         const mock = createMockGl({ extensions: { KHR_parallel_shader_compile: { COMPLETION_STATUS_KHR: 37297 } } });
         canvas.getContext = vi.fn((kind) => (kind === "webgl2" ? mock.gl : null));
@@ -200,7 +200,7 @@ describe("chat aurora end to end with the real aurora module", () => {
         rafQueue.delete(id);
         callback(performance.now() + 40);
         expect(mock.calls("drawArrays")).toBe(1);
-        expect(api.getController().isRunning()).toBe(false);
+        expect(api.getController().isRunning()).toBe(true);
         expect(canvas.classList.contains("hidden")).toBe(false);
         api.destroy();
     });
