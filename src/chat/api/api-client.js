@@ -50,6 +50,9 @@ export function classifyError(status, retryAfterHeader, errorBody = "") {
     return new ApiError(`Permintaan ditolak oleh server (${status}).`, status, "FATAL", 0);
 }
 
+const SHORT_TRUNCATED_WORDS = 40;
+const countWords = (text) => text.trim().split(/\s+/).filter(Boolean).length;
+
 const keyHealth = new Map();
 const modelHealth = createModelHealth();
 let currentModelIndex = 0;
@@ -96,6 +99,8 @@ export async function callChatAPI(messages, onChunk) {
     const maxAttempts = Math.max(keys.length * 2, 6);
     let attempts = 0;
     let lastError = null;
+    let truncatedFallback = null;
+    let limitReasoning = true;
     const queryType = getQueryType(lastText);
 
     while (attempts < maxAttempts) {
@@ -118,6 +123,7 @@ export async function callChatAPI(messages, onChunk) {
             top_p: 0.9,
             stream_options: { include_usage: true }
         };
+        if (queryType !== "heavy" && limitReasoning) payload.reasoning = { effort: "low" };
         let receivedChunks = false;
         let fullText = "";
         const { signal, resetTimeout, clear } = createTwoTierTimeoutSignal(10000, 30000, state.abortController.signal);
@@ -145,6 +151,10 @@ export async function callChatAPI(messages, onChunk) {
                     modelHealth.markFailed(selectedModels, MODEL_COOLDOWN.rate_limit);
                 } else if (apiErr.type === "SERVER") {
                     modelHealth.markFailed(selectedModels, MODEL_COOLDOWN.server_error);
+                }
+                if (apiErr.type === "FATAL" && limitReasoning && payload.reasoning && (/reasoning/i).test(errBody)) {
+                    limitReasoning = false;
+                    continue;
                 }
                 if (apiErr.type === "FATAL") {
                     throw apiErr;
@@ -187,6 +197,12 @@ export async function callChatAPI(messages, onChunk) {
                 };
                 state.usageLog.push(logEntry);
             }
+            if (finishReason === "length" && countWords(cleanText) < SHORT_TRUNCATED_WORDS) {
+                truncatedFallback = truncatedFallback || { text: cleanText, usage, finishReason, model };
+                lastError = new ApiError("Jawaban terpotong terlalu pendek.", 206, "EMPTY");
+                if (model) modelHealth.markFailed([model], MODEL_COOLDOWN.server_error);
+                continue;
+            }
             return { text: cleanText, usage, finishReason, model };
         } catch (e) {
             clear();
@@ -207,6 +223,7 @@ export async function callChatAPI(messages, onChunk) {
             lastError = e;
         }
     }
+    if (truncatedFallback) return truncatedFallback;
     if (lastError) throw lastError;
     throw new Error("Gagal menghubungi AI. Coba lagi.");
 }

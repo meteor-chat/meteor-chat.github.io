@@ -91,7 +91,9 @@ const CHOICE_PATTERNS = [
     /\bdibandingkan?\b/i,
     /\bperbedaan\b/i,
     /\bbedanya\b/i,
-    /\bpilih\s+(yang\s+)?mana\b/i
+    /\bpilih\s+(yang\s+)?mana\b/i,
+    /\S+\s+atau\s+(?!tidak\b|bukan\b)\S+\s+(untuk|buat|di)\b/i,
+    /^(?!ya\b|benar\b|salah\b)[\w.#+-]+\s+atau\s+(?!tidak\b|bukan\b|salah\b|benar\b)[\w.#+-]+\s*\?*$/i
 ];
 
 export function isChoiceQuery(text) {

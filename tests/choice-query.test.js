@@ -19,7 +19,10 @@ const POSITIVE = [
     "enakan pakai tab atau spasi?",
     "pilih yang mana, ps5 atau xbox?",
     "Flask dibandingkan Django, gimana?",
-    "lebih  baik kuliah atau kerja dulu?"
+    "lebih  baik kuliah atau kerja dulu?",
+    "React atau Vue untuk pemula?",
+    "Vue atau React?",
+    "Python atau Java buat backend"
 ];
 
 const NEGATIVE = [
@@ -32,7 +35,10 @@ const NEGATIVE = [
     "jelaskan cara kerja fotosintesis",
     "aku suka vsync di game",
     "pilihan warna favoritmu apa",
-    "buatkan kode python untuk sorting"
+    "buatkan kode python untuk sorting",
+    "apakah ini bekerja atau tidak untuk kamu?",
+    "ya atau tidak?",
+    "benar atau salah?",
 ];
 
 describe("choice query detection", () => {
