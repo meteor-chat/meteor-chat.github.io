@@ -66,6 +66,13 @@ describe("reasoning budget", () => {
         expect(bodies[0].reasoning).toBeUndefined();
     });
 
+    it("leaves logic and math puzzles on full default reasoning while keeping the fast smart model pool", async () => {
+        const bodies = installFetch([() => streamResponse("Switch B is ON, Switch A is OFF and warm.")]);
+        await ask("Outside the room there are 3 switches and 3 light bulbs. Your mission: identify which switch controls each bulb.");
+        expect(bodies[0].reasoning).toBeUndefined();
+        expect(bodies[0].models[0]).toBe("baidu/ernie-5.5-flash-preview:free");
+    });
+
     it("retries once without the reasoning parameter when a provider rejects it", async () => {
         const bodies = installFetch([
             () => errorResponse(400, "Unsupported parameter: reasoning"),

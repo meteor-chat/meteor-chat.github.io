@@ -162,6 +162,17 @@ export function getQueryType(text) {
     return "standard";
 }
 
+const LOGIC_MATH_PATTERNS = [
+    /\b(algebra|logic|logika|puzzle|riddle|teka[\s-]+teki|proof|prove|buktikan|equation|persamaan|integral|matrix|matriks|probability|probabilitas|combinatorics|kombinatorika)\b/i,
+    /\b(whole\s+numbers|positive\s+integers|bilangan\s+bulat|product\s+is|sum\s+is|switches|light\s+bulbs|saklar|bola\s+lampu|your\s+mission)\b/i
+];
+
+export function isLogicOrMathQuery(text) {
+    const trimmed = (text || "").trim();
+    if (!trimmed) return false;
+    return LOGIC_MATH_PATTERNS.some((pattern) => pattern.test(trimmed));
+}
+
 export function getMaxTokens(text) {
     const type = getQueryType(text);
     if (type === "heavy") return 2560;

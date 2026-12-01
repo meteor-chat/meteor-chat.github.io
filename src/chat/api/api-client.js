@@ -1,7 +1,7 @@
 import { PROVIDERS, SYSTEM_MESSAGE, CHOICE_GUIDE } from "../../core/config.js";
 import { state } from "../../core/app-state.js";
 import { parseStream } from "./api-stream.js";
-import { stripThinkTags, getMaxTokens, getQueryType, isChoiceQuery } from "../../core/text-utils.js";
+import { stripThinkTags, getMaxTokens, getQueryType, isChoiceQuery, isLogicOrMathQuery } from "../../core/text-utils.js";
 import { trimMessages, getScheduleContext, getLastUserText } from "../history.js";
 import { ensureJadwal } from "../../core/template-loader.js";
 import { getFeatureContext } from "../feature-context.js";
@@ -83,11 +83,8 @@ export async function callChatAPI(messages, onChunk, onStatus = null) {
     const trimmed = trimMessages(messages);
     const lastText = getLastUserText(messages);
     const now = new Date();
-    const timeStr = now.toLocaleString("id-ID", {
-        weekday: "long", year: "numeric", month: "long", day: "numeric",
-        hour: "2-digit", minute: "2-digit"
-    });
-    let contextSuffix = `\n\n[System Note: Waktu saat ini adalah ${timeStr}]`;
+    const timeStr = now.toISOString().slice(0, 16).replace("T", " ") + " UTC";
+    let contextSuffix = `\n\n[System Note: Current time is ${timeStr}]`;
     if (isChoiceQuery(lastText)) contextSuffix += "\n" + CHOICE_GUIDE;
     let hasSchedule = false;
     if (!state.jadwalData) await ensureJadwal();
@@ -111,6 +108,7 @@ export async function callChatAPI(messages, onChunk, onStatus = null) {
     let limitReasoning = true;
     let escalateTokens = false;
     const queryType = getQueryType(lastText);
+    const needsFullReasoning = queryType === "heavy" || isLogicOrMathQuery(lastText);
 
     while (attempts < MAX_ATTEMPTS) {
         if (attempts > 0 && typeof onStatus === "function") {
@@ -130,7 +128,7 @@ export async function callChatAPI(messages, onChunk, onStatus = null) {
             top_p: 0.9,
             stream_options: { include_usage: true }
         };
-        if (queryType !== "heavy" && limitReasoning) payload.reasoning = { effort: "low" };
+        if (!needsFullReasoning && limitReasoning) payload.reasoning = { effort: "low" };
         let receivedChunks = false;
         let receivedVisibleContent = false;
         let fullText = "";
