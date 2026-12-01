@@ -5,7 +5,7 @@ import {
     parseApiKeys,
     sanitizePayload,
     resetWorkerKeyHealth
-} from "../worker/index.js";
+} from "../worker/chat-proxy.js";
 import { CONFIG_API_KEYS, PROVIDERS } from "../src/core/config.js";
 
 const { Request, Response, ReadableStream, TextEncoder } = globalThis;

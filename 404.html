@@ -49,6 +49,11 @@ if (route) {
     window.location.replace("/crowd.html");
 } else if (p === "/multiwindow" || p === "/lab/multiwindow" || p === "/multiple-window") {
     window.location.replace("/multiwindow.html");
+} else if (p === "/meet" || p === "/lab/meet") {
+    window.location.replace("/meet.html" + window.location.search);
+} else if (p.startsWith("/meet/")) {
+    const code = p.slice(6).replace(/[^a-zA-Z0-9-]/g, "");
+    window.location.replace(code ? `/meet.html?room=${encodeURIComponent(code)}` : "/meet.html");
 } else {
     window.location.replace("/");
 }

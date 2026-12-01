@@ -1,0 +1,132 @@
+import { describe, it, expect, afterEach, vi } from "vitest";
+import { readFileSync, existsSync } from "fs";
+import {
+    generateRoomCode,
+    extractRoomCode,
+    buildInviteUrl,
+    getInitials,
+    formatDuration,
+    getAdaptiveVideoPreset,
+    appendSafeLinkedText
+} from "../src/meet/meet-utils.js";
+import { summarizeMeetingChat } from "../src/meet/meet-ai.js";
+import { getFeatureContext } from "../src/chat/feature-context.js";
+
+const { Response, ReadableStream, TextEncoder } = globalThis;
+const encoder = new TextEncoder();
+
+describe("Meteor Meet utilities", () => {
+    it("generates readable XXX-XXX room codes and extracts codes from URLs or raw input", () => {
+        const code = generateRoomCode();
+        expect(code).toMatch(/^[2-9A-HJ-NP-Z]{3}-[2-9A-HJ-NP-Z]{3}$/);
+        expect(extractRoomCode("k7m4px")).toBe("K7M-4PX");
+        expect(extractRoomCode("https://meteor.fqh.workers.dev/meet?room=k7m-4px")).toBe("K7M-4PX");
+        expect(extractRoomCode("https://meteor.fqh.workers.dev/meet/ABC-DEF")).toBe("ABC-DEF");
+        expect(buildInviteUrl("K7M-4PX", "https://meteor.fqh.workers.dev")).toBe("https://meteor.fqh.workers.dev/meet?room=K7M-4PX");
+    });
+
+    it("formats initials, duration, and adaptive video presets", () => {
+        expect(getInitials("Aarif Rahmaan")).toBe("AR");
+        expect(getInitials("Meteor")).toBe("ME");
+        expect(formatDuration(65)).toBe("01:05");
+        expect(formatDuration(3661)).toBe("01:01:01");
+        expect(getAdaptiveVideoPreset(2).height).toBe(720);
+        expect(getAdaptiveVideoPreset(4).height).toBe(480);
+        expect(getAdaptiveVideoPreset(7).height).toBe(360);
+    });
+
+    it("renders clickable links safely without interpreting HTML tags", () => {
+        const div = document.createElement("div");
+        appendSafeLinkedText(div, "Lihat https://meteor.fqh.workers.dev/math dan <script>alert(1)</script>");
+        expect(div.querySelector("script")).toBeNull();
+        const link = div.querySelector("a");
+        expect(link).not.toBeNull();
+        expect(link.href).toBe("https://meteor.fqh.workers.dev/math");
+        expect(link.rel).toContain("noopener");
+        expect(div.textContent).toContain("<script>alert(1)</script>");
+    });
+});
+
+describe("Meteor Meet AI summary (Bahasa Indonesia)", () => {
+    const originalFetch = globalThis.fetch;
+
+    afterEach(() => {
+        globalThis.fetch = originalFetch;
+    });
+
+    it("rejects summarizing when no chat messages exist", async () => {
+        await expect(
+            summarizeMeetingChat({ roomCode: "K7M-4PX", durationSec: 120, participants: [], chatMessages: [] })
+        ).rejects.toThrow(/Belum ada pesan/);
+    });
+
+    it("streams an Indonesian summary via /api/chat using :free models", async () => {
+        let capturedUrl = "";
+        let capturedBody = null;
+        globalThis.fetch = vi.fn(async (url, init) => {
+            capturedUrl = url;
+            capturedBody = JSON.parse(init.body);
+            const stream = new ReadableStream({
+                start(controller) {
+                    const chunk = { choices: [{ delta: { content: "1. Ringkasan Singkat: Rapat membahas rilis Meteor Meet." }, finish_reason: "stop" }] };
+                    controller.enqueue(encoder.encode(`data: ${JSON.stringify(chunk)}\n\ndata: [DONE]\n\n`));
+                    controller.close();
+                }
+            });
+            return new Response(stream, { status: 200 });
+        });
+
+        const chunks = [];
+        const result = await summarizeMeetingChat({
+            roomCode: "K7M-4PX",
+            durationSec: 300,
+            participants: [{ name: "Aarif" }, { name: "Budi" }],
+            chatMessages: [{ name: "Aarif", text: "Kita rilis Meteor Meet hari ini", ts: Date.now() }],
+            onChunk: (c) => chunks.push(c)
+        });
+
+        expect(capturedUrl).toBe("/api/chat");
+        expect(capturedBody.messages[0].content).toContain("Bahasa Indonesia");
+        for (const m of capturedBody.models) expect(m).toMatch(/:free$/);
+        expect(result).toContain("Ringkasan Singkat");
+        expect(chunks.length).toBeGreaterThan(0);
+    });
+});
+
+describe("Meteor Meet pages, Lab integration, routing, and Cloudflare config", () => {
+    it("verifies meet.html, meet/index.html, and Lab card exist without login barriers", () => {
+        expect(existsSync("meet.html")).toBe(true);
+        expect(existsSync("meet/index.html")).toBe(true);
+        expect(existsSync("styles/meet.css")).toBe(true);
+
+        const meetHtml = readFileSync("meet.html", "utf8");
+        expect(meetHtml).toContain('id="meet-lobby"');
+        expect(meetHtml).toContain('id="meet-stage"');
+        expect(meetHtml).toContain('id="meet-ai-summary-btn"');
+        expect(meetHtml).toContain('href="/lab"');
+
+        const labHtml = readFileSync("lab.html", "utf8");
+        expect(labHtml).toContain('href="/meet"');
+        expect(labHtml).toContain("Meteor Meet");
+    });
+
+    it("verifies routing, Permissions-Policy headers, Durable Object SQLite config, and AI feature context", () => {
+        const notFound = readFileSync("404.html", "utf8");
+        expect(notFound).toContain('p === "/meet"');
+
+        const redirects = readFileSync("_redirects", "utf8");
+        expect(redirects).toContain("/meet/:code /meet?room=:code 302");
+
+        const headers = readFileSync("_headers", "utf8");
+        expect(headers).toContain("/meet");
+        expect(headers).toContain("microphone=(self), camera=(self), display-capture=(self)");
+
+        const wrangler = JSON.parse(readFileSync("wrangler.jsonc", "utf8"));
+        expect(wrangler.durable_objects.bindings[0]).toEqual({ name: "MEET_ROOMS", class_name: "MeetRoom" });
+        expect(wrangler.migrations[0].new_sqlite_classes).toEqual(["MeetRoom"]);
+
+        const ctx = getFeatureContext("Apakah ada fitur video call atau rapat online di sini?", []);
+        expect(ctx).toContain("/meet");
+        expect(ctx).toContain("Meteor Meet");
+    });
+});

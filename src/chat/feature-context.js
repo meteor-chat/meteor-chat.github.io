@@ -30,12 +30,19 @@ const MANIFESTS = {
         "- Arahkan pengguna dengan tautan markdown: [Buka Math Laboratory](/math)"
     ].join("\n"),
 
+    meet: [
+        "Fitur: Meteor Meet (/meet)",
+        "- Ruang rapat video & audio online tanpa login berbasis WebRTC P2P langsung (maksimal 8 peserta per ruang).",
+        "- Fitur: Buat ruang 1 klik, bagikan tautan undangan, pratinjau kamera/mikrofon, berbagi layar (screen share), angkat tangan, reaksi emoji, chat rapat real-time, dan rangkuman rapat AI Bahasa Indonesia.",
+        "- Arahkan pengguna dengan tautan markdown: [Buka Meteor Meet](/meet)"
+    ].join("\n"),
+
     ecosystem: [
         "Ekosistem Web Meteor:",
         "- [Math Lab](/math): 25 kalkulator STEM interaktif & simulasi 3D.",
         "- [Sort Visualizer](/sort): Visualisasi 6 algoritma sorting (Bar & Lingkaran 360 derajat).",
         "- [Pathfinding Arena](/search): Simulasi interaktif pencarian rute BFS, DFS, Dijkstra pada arena labirin.",
-        "- [Lab](/lab): Eksperimen komputasi, Boids, Caesar Cipher, Number Patterns, Centrality, dan LCG (/lcg).",
+        "- [Lab](/lab): Eksperimen komputasi, Meteor Meet (/meet), Boids, Caesar Cipher, Number Patterns, Centrality, dan LCG (/lcg).",
         "- Arahkan pengguna dengan tautan markdown ke halaman yang relevan."
     ].join("\n")
 };
@@ -45,6 +52,7 @@ const PATTERNS = {
     sort: /\b(sort|sorting|pengurutan|mengurutkan|bubble\s*sort|quicksort|quick\s*sort|merge\s*sort|shaker\s*sort|insertion\s*sort|selection\s*sort)\b/i,
     logistic: /\b(logistic\s*regression|regresi\s*logistik|sigmoid|log\s*loss|binary\s*cross[\s-]*entropy|decision\s*boundary|gradient\s*descent)\b/i,
     math: /\b(math|matematika|kalkulator|rumus|bayes|riemann|integral|determinan|matriks|vektor|kubus|kerucut|genetika|kromosom|manajemen\s*proyek|performance)\b/i,
+    meet: /\b(meet|meeting|rapat|video\s*call|vidcall|teleconference|zoom|google\s*meet|screen\s*share|panggilan\s*video)\b/i,
     ecosystem: /\b(fitur|menu|halaman|bisa\s+apa|kemampuan|fasilitas|website\s+ini|web\s+ini|aplikasi\s+ini|navigation|navigasi)\b/i
 };
 
@@ -84,6 +92,12 @@ export function getFeatureContext(userText, messages = []) {
     if (PATTERNS.math.test(userText)) {
         if (!hasRecentContext(messages, "math")) {
             return MANIFESTS.math;
+        }
+    }
+
+    if (PATTERNS.meet.test(userText)) {
+        if (!hasRecentContext(messages, "meet")) {
+            return MANIFESTS.meet;
         }
     }
 

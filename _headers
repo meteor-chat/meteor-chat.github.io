@@ -4,6 +4,12 @@
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: geolocation=(), microphone=(), camera=()
 
+/meet
+  Permissions-Policy: geolocation=(), microphone=(self), camera=(self), display-capture=(self)
+
+/meet/*
+  Permissions-Policy: geolocation=(), microphone=(self), camera=(self), display-capture=(self)
+
 /fonts/*
   Cache-Control: public, max-age=31536000, immutable
 

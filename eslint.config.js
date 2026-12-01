@@ -17,6 +17,9 @@ export default [
                 TextEncoder: "readonly",
                 TextDecoder: "readonly",
                 AbortController: "readonly",
+                WebSocketPair: "readonly",
+                WebSocketRequestResponsePair: "readonly",
+                crypto: "readonly",
                 console: "readonly",
                 setTimeout: "readonly",
                 clearTimeout: "readonly"
@@ -71,7 +74,15 @@ export default [
                 performance: "readonly",
                 IntersectionObserver: "readonly",
                 MutationObserver: "readonly",
-                math: "readonly"
+                math: "readonly",
+                RTCPeerConnection: "readonly",
+                RTCSessionDescription: "readonly",
+                RTCIceCandidate: "readonly",
+                MediaStream: "readonly",
+                AudioContext: "readonly",
+                WebSocket: "readonly",
+                URLSearchParams: "readonly",
+                crypto: "readonly"
             }
         },
         rules: {

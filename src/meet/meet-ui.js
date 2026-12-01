@@ -1,0 +1,377 @@
+import { getInitials, formatTimeClock, appendSafeLinkedText } from "./meet-utils.js";
+
+export class MeetUI {
+    constructor(doc = document) {
+        this.doc = doc;
+        this.el = {
+            lobby: doc.getElementById("meet-lobby"),
+            stage: doc.getElementById("meet-stage"),
+            previewVideo: doc.getElementById("meet-preview-video"),
+            previewAvatar: doc.getElementById("meet-preview-avatar"),
+            previewInitials: doc.getElementById("meet-preview-initials"),
+            previewCamLabel: doc.getElementById("meet-preview-cam-label"),
+            lobbyMicMeter: doc.getElementById("lobby-mic-meter"),
+            lobbyMicBtn: doc.getElementById("lobby-mic-btn"),
+            lobbyCamBtn: doc.getElementById("lobby-cam-btn"),
+            lobbyCamSelect: doc.getElementById("lobby-cam-select"),
+            lobbyMicSelect: doc.getElementById("lobby-mic-select"),
+            lobbyMediaHint: doc.getElementById("lobby-media-hint"),
+            nameInput: doc.getElementById("meet-name-input"),
+            roomInput: doc.getElementById("meet-room-input"),
+            randomBtn: doc.getElementById("meet-random-btn"),
+            joinForm: doc.getElementById("meet-join-form"),
+            joinBtn: doc.getElementById("meet-join-btn"),
+            copyLobbyBtn: doc.getElementById("meet-copy-lobby-btn"),
+            lobbyStatus: doc.getElementById("meet-lobby-status"),
+            connDot: doc.getElementById("meet-conn-dot"),
+            connStatus: doc.getElementById("meet-conn-status"),
+            roomBadge: doc.getElementById("meet-room-badge"),
+            copyLinkBtn: doc.getElementById("meet-copy-link-btn"),
+            timer: doc.getElementById("meet-timer"),
+            countBadge: doc.getElementById("meet-count-badge"),
+            spotlight: doc.getElementById("meet-spotlight"),
+            grid: doc.getElementById("meet-grid"),
+            reactionsLayer: doc.getElementById("meet-reactions-layer"),
+            toastLayer: doc.getElementById("meet-toast-layer"),
+            drawer: doc.getElementById("meet-drawer"),
+            tabChat: doc.getElementById("meet-tab-chat"),
+            tabPeople: doc.getElementById("meet-tab-people"),
+            drawerClose: doc.getElementById("meet-drawer-close"),
+            panelChat: doc.getElementById("meet-panel-chat"),
+            panelPeople: doc.getElementById("meet-panel-people"),
+            aiSummaryBtn: doc.getElementById("meet-ai-summary-btn"),
+            aiSummaryBox: doc.getElementById("meet-ai-summary-box"),
+            aiSummaryContent: doc.getElementById("meet-ai-summary-content"),
+            aiCopyBtn: doc.getElementById("meet-ai-copy-btn"),
+            aiCloseBtn: doc.getElementById("meet-ai-close-btn"),
+            chatList: doc.getElementById("meet-chat-list"),
+            chatForm: doc.getElementById("meet-chat-form"),
+            chatInput: doc.getElementById("meet-chat-input"),
+            peopleCopyBtn: doc.getElementById("meet-people-copy-btn"),
+            peopleList: doc.getElementById("meet-people-list"),
+            reactPopover: doc.getElementById("meet-react-popover"),
+            ctrlMicBtn: doc.getElementById("ctrl-mic-btn"),
+            ctrlCamBtn: doc.getElementById("ctrl-cam-btn"),
+            ctrlScreenBtn: doc.getElementById("ctrl-screen-btn"),
+            ctrlHandBtn: doc.getElementById("ctrl-hand-btn"),
+            ctrlReactBtn: doc.getElementById("ctrl-react-btn"),
+            ctrlChatBtn: doc.getElementById("ctrl-chat-btn"),
+            ctrlChatBadge: doc.getElementById("ctrl-chat-badge"),
+            ctrlPeopleBtn: doc.getElementById("ctrl-people-btn"),
+            ctrlLeaveBtn: doc.getElementById("ctrl-leave-btn")
+        };
+        this.tileMap = new Map();
+    }
+
+    showLobby() {
+        this.el.lobby.classList.remove("hidden");
+        this.el.stage.classList.add("hidden");
+    }
+
+    showStage() {
+        this.el.lobby.classList.add("hidden");
+        this.el.stage.classList.remove("hidden");
+    }
+
+    setLobbyStatus(message, isError = false) {
+        if (!message) {
+            this.el.lobbyStatus.classList.add("hidden");
+            this.el.lobbyStatus.textContent = "";
+            return;
+        }
+        this.el.lobbyStatus.textContent = message;
+        this.el.lobbyStatus.classList.toggle("error", isError);
+        this.el.lobbyStatus.classList.remove("hidden");
+    }
+
+    updatePreview({ stream, camEnabled, micEnabled, name, hint }) {
+        if (hint !== undefined) this.el.lobbyMediaHint.textContent = hint;
+        this.el.previewInitials.textContent = getInitials(name);
+        if (stream && camEnabled && stream.getVideoTracks().length > 0) {
+            if (this.el.previewVideo.srcObject !== stream) {
+                this.el.previewVideo.srcObject = stream;
+            }
+            this.el.previewVideo.classList.remove("hidden");
+            this.el.previewAvatar.classList.add("hidden");
+        } else {
+            this.el.previewVideo.classList.add("hidden");
+            this.el.previewAvatar.classList.remove("hidden");
+            this.el.previewCamLabel.textContent = "Kamera nonaktif";
+        }
+        this.el.lobbyMicBtn.classList.toggle("off", !micEnabled);
+        this.el.lobbyMicBtn.setAttribute("aria-pressed", String(micEnabled));
+        this.el.lobbyCamBtn.classList.toggle("off", !camEnabled);
+        this.el.lobbyCamBtn.setAttribute("aria-pressed", String(camEnabled));
+    }
+
+    updateLobbyMicLevel(level) {
+        if (this.el.lobbyMicMeter) {
+            this.el.lobbyMicMeter.style.width = `${Math.round(Math.min(1, level) * 100)}%`;
+        }
+    }
+
+    populateDevices({ cameras, microphones, selectedCamId, selectedMicId }) {
+        const fill = (select, list, fallback, selectedId) => {
+            select.textContent = "";
+            if (list.length === 0) {
+                const opt = this.doc.createElement("option");
+                opt.value = "";
+                opt.textContent = fallback;
+                select.appendChild(opt);
+                return;
+            }
+            list.forEach((dev, idx) => {
+                const opt = this.doc.createElement("option");
+                opt.value = dev.deviceId;
+                opt.textContent = dev.label || `${fallback} ${idx + 1}`;
+                if (dev.deviceId === selectedId) opt.selected = true;
+                select.appendChild(opt);
+            });
+        };
+        fill(this.el.lobbyCamSelect, cameras, "Kamera Default", selectedCamId);
+        fill(this.el.lobbyMicSelect, microphones, "Mikrofon Default", selectedMicId);
+    }
+
+    setConnectionStatus(status) {
+        const map = {
+            connecting: { text: "Menghubungkan...", cls: "connecting" },
+            online: { text: "Terhubung P2P", cls: "online" },
+            reconnecting: { text: "Menyambung ulang...", cls: "connecting" },
+            error: { text: "Terputus", cls: "error" },
+            closed: { text: "Keluar", cls: "" }
+        };
+        const info = map[status] || map.connecting;
+        this.el.connStatus.textContent = info.text;
+        this.el.connDot.className = `meet-conn-dot ${info.cls}`.trim();
+    }
+
+    updateControlButtons({ mic, cam, screen, hand }) {
+        this.el.ctrlMicBtn.classList.toggle("off", !mic);
+        this.el.ctrlMicBtn.setAttribute("aria-pressed", String(mic));
+        this.el.ctrlCamBtn.classList.toggle("off", !cam);
+        this.el.ctrlCamBtn.setAttribute("aria-pressed", String(cam));
+        this.el.ctrlScreenBtn.classList.toggle("highlight", screen);
+        this.el.ctrlScreenBtn.setAttribute("aria-pressed", String(screen));
+        this.el.ctrlHandBtn.classList.toggle("highlight", hand);
+        this.el.ctrlHandBtn.setAttribute("aria-pressed", String(hand));
+    }
+
+    renderParticipants({ participants, streams, selfId, pinnedId, maxParticipants, onTogglePin }) {
+        this.el.countBadge.textContent = `${participants.length}/${maxParticipants}`;
+
+        const activeIds = new Set(participants.map((p) => p.id));
+        for (const [id, tile] of this.tileMap) {
+            if (!activeIds.has(id)) {
+                tile.root.remove();
+                this.tileMap.delete(id);
+            }
+        }
+
+        const spotlightTargetId = pinnedId && activeIds.has(pinnedId)
+            ? pinnedId
+            : (participants.find((p) => p.screen)?.id || null);
+
+        const useSpotlight = Boolean(spotlightTargetId) && participants.length > 1;
+        this.el.spotlight.classList.toggle("hidden", !useSpotlight);
+        this.el.grid.classList.toggle("strip-mode", useSpotlight);
+
+        let gridCount = 0;
+        for (const peer of participants) {
+            const tile = this.ensureTile(peer, peer.id === selfId, onTogglePin);
+            const stream = streams.get(peer.id) || null;
+            const hasVideo = Boolean(stream && stream.getVideoTracks().some((t) => t.readyState !== "ended") && (peer.cam || peer.screen));
+
+            if (hasVideo) {
+                if (tile.video.srcObject !== stream) tile.video.srcObject = stream;
+                tile.video.classList.remove("hidden");
+                tile.video.classList.toggle("mirrored", peer.id === selfId && !peer.screen);
+                tile.video.classList.toggle("contain", Boolean(peer.screen));
+                tile.avatar.classList.add("hidden");
+            } else {
+                tile.video.classList.add("hidden");
+                tile.avatar.classList.remove("hidden");
+                tile.initials.textContent = getInitials(peer.name);
+                tile.camLabel.textContent = peer.mic ? "Audio aktif" : "Mikrofon & kamera mati";
+            }
+
+            const suffix = peer.id === selfId ? " (Anda)" : "";
+            const micIcon = peer.mic ? "🎙️" : "🔇";
+            const screenTag = peer.screen ? " • 🖥️ Layar" : "";
+            tile.nameEl.textContent = `${micIcon} ${peer.name}${suffix}${screenTag}`;
+            tile.handBadge.classList.toggle("hidden", !peer.hand);
+            tile.pinBtn.textContent = pinnedId === peer.id ? "Lepas Pin" : "Pin";
+
+            const targetContainer = useSpotlight && peer.id === spotlightTargetId
+                ? this.el.spotlight
+                : this.el.grid;
+            if (tile.root.parentElement !== targetContainer) {
+                targetContainer.appendChild(tile.root);
+            }
+            if (targetContainer === this.el.grid) gridCount++;
+        }
+
+        this.el.grid.setAttribute("data-count", String(Math.max(1, gridCount)));
+        this.renderPeopleList(participants, selfId);
+    }
+
+    ensureTile(peer, isSelf, onTogglePin) {
+        if (this.tileMap.has(peer.id)) return this.tileMap.get(peer.id);
+        const root = this.doc.createElement("div");
+        root.className = "meet-tile";
+        root.dataset.peerId = peer.id;
+
+        const video = this.doc.createElement("video");
+        video.className = "meet-video";
+        video.autoplay = true;
+        video.playsInline = true;
+        if (isSelf) video.muted = true;
+
+        const avatar = this.doc.createElement("div");
+        avatar.className = "meet-avatar-placeholder";
+        const initials = this.doc.createElement("span");
+        const camLabel = this.doc.createElement("small");
+        avatar.append(initials, camLabel);
+
+        const badges = this.doc.createElement("div");
+        badges.className = "meet-tile-badges";
+        const handBadge = this.doc.createElement("span");
+        handBadge.className = "meet-tile-hand hidden";
+        handBadge.textContent = "✋ Angkat Tangan";
+        const pinBtn = this.doc.createElement("button");
+        pinBtn.type = "button";
+        pinBtn.className = "meet-tile-pin";
+        pinBtn.textContent = "Pin";
+        pinBtn.addEventListener("click", () => onTogglePin?.(peer.id));
+        badges.append(handBadge, pinBtn);
+
+        const footer = this.doc.createElement("div");
+        footer.className = "meet-tile-footer";
+        const nameEl = this.doc.createElement("span");
+        nameEl.className = "meet-tile-name";
+        footer.appendChild(nameEl);
+
+        root.append(video, avatar, badges, footer);
+        const tile = { root, video, avatar, initials, camLabel, handBadge, pinBtn, nameEl };
+        this.tileMap.set(peer.id, tile);
+        return tile;
+    }
+
+    setSpeaking(peerId, isSpeaking) {
+        const tile = this.tileMap.get(peerId);
+        if (tile) tile.root.classList.toggle("speaking", Boolean(isSpeaking));
+    }
+
+    renderPeopleList(participants, selfId) {
+        this.el.peopleList.textContent = "";
+        for (const p of participants) {
+            const li = this.doc.createElement("li");
+            li.className = "meet-person-item";
+            const left = this.doc.createElement("div");
+            left.className = "meet-person-left";
+            const av = this.doc.createElement("span");
+            av.className = "meet-person-avatar";
+            av.textContent = getInitials(p.name);
+            const nm = this.doc.createElement("span");
+            nm.className = "meet-person-name";
+            nm.textContent = p.id === selfId ? `${p.name} (Anda)` : p.name;
+            left.append(av, nm);
+
+            const icons = this.doc.createElement("div");
+            icons.className = "meet-person-icons";
+            icons.textContent = `${p.hand ? "✋ " : ""}${p.screen ? "🖥️ " : ""}${p.mic ? "🎙️" : "🔇"} ${p.cam ? "📹" : "🚫"}`;
+
+            li.append(left, icons);
+            this.el.peopleList.appendChild(li);
+        }
+    }
+
+    appendChatMessage(msg, isSelf) {
+        const empty = this.el.chatList.querySelector(".meet-chat-empty");
+        if (empty) empty.remove();
+        const box = this.doc.createElement("div");
+        box.className = `meet-chat-msg${isSelf ? " self" : ""}`;
+        const meta = this.doc.createElement("div");
+        meta.className = "meet-chat-meta";
+        const sender = this.doc.createElement("strong");
+        sender.textContent = isSelf ? `${msg.name} (Anda)` : msg.name;
+        const time = this.doc.createElement("span");
+        time.textContent = formatTimeClock(msg.ts);
+        meta.append(sender, time);
+
+        const body = this.doc.createElement("div");
+        body.className = "meet-chat-text";
+        appendSafeLinkedText(body, msg.text);
+
+        box.append(meta, body);
+        this.el.chatList.appendChild(box);
+        this.el.chatList.scrollTop = this.el.chatList.scrollHeight;
+    }
+
+    clearChat() {
+        this.el.chatList.textContent = "";
+        const empty = this.doc.createElement("p");
+        empty.className = "meet-chat-empty";
+        empty.textContent = "Belum ada pesan. Kirim catatan atau tautan rapat di sini.";
+        this.el.chatList.appendChild(empty);
+        this.el.aiSummaryBox.classList.add("hidden");
+        this.el.aiSummaryContent.textContent = "";
+    }
+
+    setUnreadCount(count) {
+        if (count > 0) {
+            this.el.ctrlChatBadge.textContent = count > 99 ? "99+" : String(count);
+            this.el.ctrlChatBadge.classList.remove("hidden");
+        } else {
+            this.el.ctrlChatBadge.classList.add("hidden");
+        }
+    }
+
+    openDrawer(tab) {
+        this.el.drawer.classList.remove("hidden");
+        const isChat = tab === "chat";
+        this.el.tabChat.classList.toggle("active", isChat);
+        this.el.tabChat.setAttribute("aria-selected", String(isChat));
+        this.el.tabPeople.classList.toggle("active", !isChat);
+        this.el.tabPeople.setAttribute("aria-selected", String(!isChat));
+        this.el.panelChat.classList.toggle("hidden", !isChat);
+        this.el.panelPeople.classList.toggle("hidden", isChat);
+        this.el.ctrlChatBtn.classList.toggle("highlight", isChat);
+        this.el.ctrlPeopleBtn.classList.toggle("highlight", !isChat);
+    }
+
+    closeDrawer() {
+        this.el.drawer.classList.add("hidden");
+        this.el.ctrlChatBtn.classList.remove("highlight");
+        this.el.ctrlPeopleBtn.classList.remove("highlight");
+    }
+
+    spawnReaction(emoji, senderName) {
+        const node = this.doc.createElement("div");
+        node.className = "meet-floating-emoji";
+        node.style.left = `${15 + Math.random() * 70}%`;
+        const ch = this.doc.createElement("span");
+        ch.className = "emoji-char";
+        ch.textContent = emoji;
+        const label = this.doc.createElement("span");
+        label.className = "emoji-sender";
+        label.textContent = senderName;
+        node.append(ch, label);
+        this.el.reactionsLayer.appendChild(node);
+        setTimeout(() => node.remove(), 2700);
+    }
+
+    showToast(text) {
+        const toast = this.doc.createElement("div");
+        toast.className = "meet-toast";
+        toast.textContent = text;
+        this.el.toastLayer.appendChild(toast);
+        setTimeout(() => toast.remove(), 3200);
+    }
+
+    clearTiles() {
+        for (const tile of this.tileMap.values()) {
+            tile.root.remove();
+        }
+        this.tileMap.clear();
+    }
+}

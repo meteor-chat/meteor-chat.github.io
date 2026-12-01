@@ -1,0 +1,587 @@
+import {
+    generateRoomCode,
+    extractRoomCode,
+    getRoomCodeFromLocation,
+    buildInviteUrl,
+    formatDuration
+} from "./meet-utils.js";
+import { MeetMediaManager } from "./meet-media.js";
+import { MeetSignalClient } from "./meet-signal.js";
+import { MeetRtcMesh } from "./meet-rtc.js";
+import { summarizeMeetingChat } from "./meet-ai.js";
+import { MeetUI } from "./meet-ui.js";
+
+const STORAGE_NAME_KEY = "meteor_meet_display_name";
+
+export function createMeetApp(doc = document) {
+    const ui = new MeetUI(doc);
+    const media = new MeetMediaManager();
+
+    const state = {
+        inCall: false,
+        roomCode: "",
+        selfId: "local",
+        displayName: "",
+        maxParticipants: 8,
+        pinnedId: null,
+        handRaised: false,
+        drawerTab: null,
+        unreadChat: 0,
+        startedAt: 0,
+        timerHandle: null,
+        peers: new Map(),
+        streams: new Map(),
+        chatMessages: []
+    };
+
+    const signal = new MeetSignalClient({
+        onStatus: (status) => {
+            ui.setConnectionStatus(status);
+        },
+        onFatalError: (message) => {
+            leaveCall(message);
+        },
+        onMessage: (msg) => {
+            handleSignalMessage(msg);
+        }
+    });
+
+    const rtc = new MeetRtcMesh({
+        sendSignal: (payload) => signal.send(payload),
+        getLocalTracks: () => ({
+            audioTrack: media.getActiveAudioTrack(),
+            audioStream: media.cameraStream,
+            videoTrack: media.getActiveVideoTrack(),
+            videoStream: media.getDisplayStream()
+        }),
+        onRemoteStream: (peerId, stream) => {
+            state.streams.set(peerId, stream);
+            media.startMeter(peerId, stream, (level) => {
+                ui.setSpeaking(peerId, level > 0.14);
+            });
+            refreshGrid();
+        },
+        onPeerConnectionState: (peerId, connState) => {
+            if (connState === "connected") {
+                ui.setConnectionStatus("online");
+            }
+        }
+    });
+
+    function getSelfPeer() {
+        return {
+            id: state.selfId,
+            name: state.displayName,
+            mic: media.micEnabled,
+            cam: media.camEnabled,
+            screen: media.screenActive,
+            hand: state.handRaised
+        };
+    }
+
+    function getAllParticipants() {
+        return [getSelfPeer(), ...state.peers.values()];
+    }
+
+    function refreshGrid() {
+        state.streams.set(state.selfId, media.getDisplayStream());
+        ui.renderParticipants({
+            participants: getAllParticipants(),
+            streams: state.streams,
+            selfId: state.selfId,
+            pinnedId: state.pinnedId,
+            maxParticipants: state.maxParticipants,
+            onTogglePin: (peerId) => {
+                state.pinnedId = state.pinnedId === peerId ? null : peerId;
+                refreshGrid();
+            }
+        });
+    }
+
+    function syncLocalMediaState() {
+        ui.updateControlButtons({
+            mic: media.micEnabled,
+            cam: media.camEnabled,
+            screen: media.screenActive,
+            hand: state.handRaised
+        });
+        if (state.inCall) {
+            signal.send({
+                type: "media-state",
+                mic: media.micEnabled,
+                cam: media.camEnabled,
+                screen: media.screenActive,
+                name: state.displayName
+            });
+            refreshGrid();
+        } else {
+            ui.updatePreview({
+                stream: media.cameraStream,
+                camEnabled: media.camEnabled,
+                micEnabled: media.micEnabled,
+                name: ui.el.nameInput.value.trim() || "Meteor"
+            });
+        }
+    }
+
+    async function handleSignalMessage(msg) {
+        if (msg.type === "welcome") {
+            const oldSelf = state.selfId;
+            state.selfId = msg.selfId;
+            state.maxParticipants = msg.maxParticipants || 8;
+            rtc.setSelfId(msg.selfId);
+            if (oldSelf !== state.selfId) {
+                state.streams.delete(oldSelf);
+            }
+            state.peers.clear();
+            for (const peer of msg.peers || []) {
+                state.peers.set(peer.id, peer);
+            }
+            refreshGrid();
+            for (const peer of msg.peers || []) {
+                await rtc.initiatePeer(peer.id);
+            }
+            return;
+        }
+
+        if (msg.type === "peer-joined" && msg.peer) {
+            state.peers.set(msg.peer.id, msg.peer);
+            ui.showToast(`${msg.peer.name} bergabung ke ruang rapat.`);
+            refreshGrid();
+            rtc.ensurePeer(msg.peer.id);
+            return;
+        }
+
+        if (msg.type === "peer-updated" && msg.peer) {
+            if (msg.peer.id === state.selfId) {
+                state.handRaised = Boolean(msg.peer.hand);
+                ui.updateControlButtons({
+                    mic: media.micEnabled,
+                    cam: media.camEnabled,
+                    screen: media.screenActive,
+                    hand: state.handRaised
+                });
+            } else {
+                const prev = state.peers.get(msg.peer.id);
+                state.peers.set(msg.peer.id, msg.peer);
+                if (msg.peer.hand && !prev?.hand) {
+                    ui.showToast(`✋ ${msg.peer.name} mengangkat tangan.`);
+                }
+            }
+            refreshGrid();
+            return;
+        }
+
+        if (msg.type === "peer-left" && msg.peerId) {
+            const left = state.peers.get(msg.peerId);
+            state.peers.delete(msg.peerId);
+            state.streams.delete(msg.peerId);
+            media.stopMeter(msg.peerId);
+            rtc.removePeer(msg.peerId);
+            if (state.pinnedId === msg.peerId) state.pinnedId = null;
+            if (left) ui.showToast(`${left.name} meninggalkan ruang rapat.`);
+            refreshGrid();
+            return;
+        }
+
+        if (msg.type === "offer" || msg.type === "answer") {
+            await rtc.handleOfferOrAnswer(msg.from, msg.sdp);
+            return;
+        }
+
+        if (msg.type === "ice") {
+            await rtc.handleIceCandidate(msg.from, msg.candidate);
+            return;
+        }
+
+        if (msg.type === "reaction") {
+            ui.spawnReaction(msg.emoji, msg.name || "Peserta");
+            return;
+        }
+
+        if (msg.type === "chat") {
+            state.chatMessages.push(msg);
+            ui.appendChatMessage(msg, msg.from === state.selfId);
+            if (state.drawerTab !== "chat") {
+                state.unreadChat++;
+                ui.setUnreadCount(state.unreadChat);
+            }
+        }
+    }
+
+    async function copyText(text, label) {
+        try {
+            if (navigator?.clipboard?.writeText) {
+                await navigator.clipboard.writeText(text);
+            } else {
+                const ta = doc.createElement("textarea");
+                ta.value = text;
+                ta.style.position = "fixed";
+                ta.style.opacity = "0";
+                doc.body.appendChild(ta);
+                ta.select();
+                doc.execCommand("copy");
+                ta.remove();
+            }
+            if (state.inCall) ui.showToast(label);
+            else ui.setLobbyStatus(label, false);
+        } catch {
+            if (state.inCall) ui.showToast("Gagal menyalin ke clipboard.");
+            else ui.setLobbyStatus("Gagal menyalin ke clipboard.", true);
+        }
+    }
+
+    async function joinRoom() {
+        const rawName = ui.el.nameInput.value.trim();
+        const displayName = rawName || "Peserta";
+        const code = extractRoomCode(ui.el.roomInput.value) || generateRoomCode();
+        ui.el.roomInput.value = code;
+        state.displayName = displayName;
+        state.roomCode = code;
+        state.handRaised = false;
+        state.pinnedId = null;
+        state.unreadChat = 0;
+        state.chatMessages = [];
+        ui.clearChat();
+        ui.setUnreadCount(0);
+        ui.setLobbyStatus("");
+
+        try {
+            localStorage.setItem(STORAGE_NAME_KEY, displayName);
+        } catch {
+            // ignore storage errors
+        }
+
+        const newUrl = `/meet?room=${encodeURIComponent(code)}`;
+        if (window.history?.replaceState) {
+            window.history.replaceState(null, "", newUrl);
+        }
+
+        ui.el.roomBadge.textContent = code;
+        state.inCall = true;
+        state.startedAt = Date.now();
+        ui.el.timer.textContent = "00:00";
+        state.timerHandle = setInterval(() => {
+            const elapsed = Math.floor((Date.now() - state.startedAt) / 1000);
+            ui.el.timer.textContent = formatDuration(elapsed);
+        }, 1000);
+
+        ui.showStage();
+        ui.closeDrawer();
+        state.drawerTab = null;
+        syncLocalMediaState();
+
+        await rtc.loadIceConfig();
+        signal.connect({
+            roomCode: code,
+            name: displayName,
+            mic: media.micEnabled,
+            cam: media.camEnabled
+        });
+    }
+
+    function leaveCall(errorMessage = "") {
+        state.inCall = false;
+        if (state.timerHandle) {
+            clearInterval(state.timerHandle);
+            state.timerHandle = null;
+        }
+        signal.disconnect();
+        rtc.closeAll();
+        media.stopScreenShare();
+        for (const peerId of state.peers.keys()) {
+            media.stopMeter(peerId);
+        }
+        state.peers.clear();
+        state.streams.clear();
+        state.pinnedId = null;
+        state.handRaised = false;
+        ui.clearTiles();
+        ui.closeDrawer();
+        state.drawerTab = null;
+        ui.showLobby();
+        ui.updatePreview({
+            stream: media.cameraStream,
+            camEnabled: media.camEnabled,
+            micEnabled: media.micEnabled,
+            name: state.displayName || "Meteor"
+        });
+        if (errorMessage) {
+            ui.setLobbyStatus(errorMessage, true);
+        } else {
+            ui.setLobbyStatus("Anda telah keluar dari ruang rapat. Klik Gabung Sekarang untuk masuk kembali.", false);
+        }
+    }
+
+    async function handleToggleMic() {
+        const res = await media.toggleMic((level) => {
+            if (state.inCall) ui.setSpeaking(state.selfId, level > 0.14 && media.micEnabled);
+            else ui.updateLobbyMicLevel(media.micEnabled ? level : 0);
+        });
+        if (res.error) {
+            if (state.inCall) ui.showToast(res.error);
+            else ui.setLobbyStatus(res.error, true);
+        }
+        if (res.newTrack && state.inCall) {
+            await rtc.replaceAudioTrack(res.newTrack, media.cameraStream);
+        }
+        syncLocalMediaState();
+    }
+
+    async function handleToggleCam() {
+        const res = await media.toggleCam(getAllParticipants().length);
+        if (res.error) {
+            if (state.inCall) ui.showToast(res.error);
+            else ui.setLobbyStatus(res.error, true);
+        }
+        if (res.newTrack && state.inCall && !media.screenActive) {
+            await rtc.replaceVideoTrack(res.newTrack, media.cameraStream);
+        }
+        syncLocalMediaState();
+    }
+
+    async function handleToggleScreen() {
+        if (media.screenActive) {
+            media.stopScreenShare();
+            await rtc.replaceVideoTrack(media.getActiveVideoTrack(), media.cameraStream);
+            syncLocalMediaState();
+            return;
+        }
+        try {
+            const screenStream = await media.startScreenShare(async () => {
+                await rtc.replaceVideoTrack(media.getActiveVideoTrack(), media.cameraStream);
+                syncLocalMediaState();
+            });
+            const screenTrack = screenStream.getVideoTracks()[0];
+            if (screenTrack) {
+                await rtc.replaceVideoTrack(screenTrack, screenStream);
+            }
+            syncLocalMediaState();
+        } catch (err) {
+            if (err?.name !== "NotAllowedError") {
+                ui.showToast(err?.message || "Gagal memulai berbagi layar.");
+            }
+        }
+    }
+
+    function handleToggleHand() {
+        state.handRaised = !state.handRaised;
+        signal.send({ type: "hand", raised: state.handRaised });
+        ui.updateControlButtons({
+            mic: media.micEnabled,
+            cam: media.camEnabled,
+            screen: media.screenActive,
+            hand: state.handRaised
+        });
+        refreshGrid();
+    }
+
+    function toggleDrawerTab(tab) {
+        if (state.drawerTab === tab) {
+            ui.closeDrawer();
+            state.drawerTab = null;
+            return;
+        }
+        state.drawerTab = tab;
+        ui.openDrawer(tab);
+        if (tab === "chat") {
+            state.unreadChat = 0;
+            ui.setUnreadCount(0);
+            ui.el.chatInput.focus();
+        }
+    }
+
+    async function handleAiSummary() {
+        ui.el.aiSummaryBtn.disabled = true;
+        ui.el.aiSummaryBox.classList.remove("hidden");
+        ui.el.aiSummaryContent.textContent = "Sedang merangkum diskusi rapat dalam Bahasa Indonesia...";
+        try {
+            const elapsed = state.startedAt ? Math.floor((Date.now() - state.startedAt) / 1000) : 0;
+            const summary = await summarizeMeetingChat({
+                roomCode: state.roomCode,
+                durationSec: elapsed,
+                participants: getAllParticipants(),
+                chatMessages: state.chatMessages,
+                onChunk: (partial) => {
+                    ui.el.aiSummaryContent.textContent = partial;
+                }
+            });
+            ui.el.aiSummaryContent.textContent = summary;
+        } catch (err) {
+            ui.el.aiSummaryContent.textContent = err?.message || "Gagal membuat rangkuman AI.";
+        } finally {
+            ui.el.aiSummaryBtn.disabled = false;
+        }
+    }
+
+    function bindEvents() {
+        ui.el.nameInput.addEventListener("input", () => {
+            ui.updatePreview({
+                stream: media.cameraStream,
+                camEnabled: media.camEnabled,
+                micEnabled: media.micEnabled,
+                name: ui.el.nameInput.value.trim() || "Meteor"
+            });
+        });
+
+        ui.el.randomBtn.addEventListener("click", () => {
+            const code = generateRoomCode();
+            ui.el.roomInput.value = code;
+            ui.setLobbyStatus(`Kode ruang baru dibuat: ${code}`, false);
+        });
+
+        ui.el.copyLobbyBtn.addEventListener("click", () => {
+            const code = extractRoomCode(ui.el.roomInput.value) || generateRoomCode();
+            ui.el.roomInput.value = code;
+            copyText(buildInviteUrl(code), `Link ruang ${code} disalin!`);
+        });
+
+        ui.el.joinForm.addEventListener("submit", (e) => {
+            e.preventDefault();
+            joinRoom();
+        });
+
+        ui.el.lobbyMicBtn.addEventListener("click", handleToggleMic);
+        ui.el.lobbyCamBtn.addEventListener("click", handleToggleCam);
+
+        ui.el.lobbyCamSelect.addEventListener("change", async () => {
+            try {
+                await media.switchCamera(ui.el.lobbyCamSelect.value, 2);
+                syncLocalMediaState();
+            } catch {
+                ui.setLobbyStatus("Gagal mengganti kamera.", true);
+            }
+        });
+
+        ui.el.lobbyMicSelect.addEventListener("change", async () => {
+            try {
+                await media.switchMicrophone(ui.el.lobbyMicSelect.value, (lvl) => {
+                    ui.updateLobbyMicLevel(media.micEnabled ? lvl : 0);
+                });
+                syncLocalMediaState();
+            } catch {
+                ui.setLobbyStatus("Gagal mengganti mikrofon.", true);
+            }
+        });
+
+        ui.el.copyLinkBtn.addEventListener("click", () => {
+            copyText(buildInviteUrl(state.roomCode), `Link ruang ${state.roomCode} disalin!`);
+        });
+        ui.el.peopleCopyBtn.addEventListener("click", () => {
+            copyText(buildInviteUrl(state.roomCode), `Link ruang ${state.roomCode} disalin!`);
+        });
+
+        ui.el.ctrlMicBtn.addEventListener("click", handleToggleMic);
+        ui.el.ctrlCamBtn.addEventListener("click", handleToggleCam);
+        ui.el.ctrlScreenBtn.addEventListener("click", handleToggleScreen);
+        ui.el.ctrlHandBtn.addEventListener("click", handleToggleHand);
+        ui.el.ctrlLeaveBtn.addEventListener("click", () => leaveCall());
+
+        ui.el.ctrlReactBtn.addEventListener("click", () => {
+            const open = ui.el.reactPopover.classList.toggle("hidden");
+            ui.el.ctrlReactBtn.setAttribute("aria-expanded", String(!open));
+        });
+
+        ui.el.reactPopover.addEventListener("click", (e) => {
+            const btn = e.target.closest(".meet-react-item");
+            if (!btn) return;
+            const emoji = btn.dataset.emoji;
+            if (emoji) signal.send({ type: "reaction", emoji });
+            ui.el.reactPopover.classList.add("hidden");
+            ui.el.ctrlReactBtn.setAttribute("aria-expanded", "false");
+        });
+
+        ui.el.ctrlChatBtn.addEventListener("click", () => toggleDrawerTab("chat"));
+        ui.el.ctrlPeopleBtn.addEventListener("click", () => toggleDrawerTab("people"));
+        ui.el.tabChat.addEventListener("click", () => {
+            state.drawerTab = "chat";
+            ui.openDrawer("chat");
+            state.unreadChat = 0;
+            ui.setUnreadCount(0);
+        });
+        ui.el.tabPeople.addEventListener("click", () => {
+            state.drawerTab = "people";
+            ui.openDrawer("people");
+        });
+        ui.el.drawerClose.addEventListener("click", () => {
+            ui.closeDrawer();
+            state.drawerTab = null;
+        });
+
+        ui.el.chatForm.addEventListener("submit", (e) => {
+            e.preventDefault();
+            const text = ui.el.chatInput.value.trim();
+            if (!text) return;
+            if (signal.send({ type: "chat", text })) {
+                ui.el.chatInput.value = "";
+            }
+        });
+
+        ui.el.aiSummaryBtn.addEventListener("click", handleAiSummary);
+        ui.el.aiCopyBtn.addEventListener("click", () => {
+            const text = ui.el.aiSummaryContent.textContent.trim();
+            if (text) copyText(text, "Rangkuman rapat disalin!");
+        });
+        ui.el.aiCloseBtn.addEventListener("click", () => {
+            ui.el.aiSummaryBox.classList.add("hidden");
+        });
+
+        doc.addEventListener("keydown", (e) => {
+            if (!state.inCall) return;
+            const tag = e.target?.tagName;
+            if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+            const key = e.key.toLowerCase();
+            if (key === "m") handleToggleMic();
+            else if (key === "v") handleToggleCam();
+            else if (key === "h") handleToggleHand();
+        });
+
+        window.addEventListener("beforeunload", () => {
+            signal.disconnect();
+            rtc.closeAll();
+            media.stopAll();
+        });
+    }
+
+    async function init() {
+        try {
+            const savedName = localStorage.getItem(STORAGE_NAME_KEY);
+            if (savedName) ui.el.nameInput.value = savedName;
+        } catch {
+            // ignore
+        }
+
+        const fromUrl = getRoomCodeFromLocation();
+        ui.el.roomInput.value = fromUrl || generateRoomCode();
+        if (fromUrl) {
+            ui.setLobbyStatus(`Anda diundang ke ruang ${fromUrl}. Atur nama lalu klik Gabung Sekarang.`, false);
+        }
+
+        bindEvents();
+        const preview = await media.initPreview((level) => {
+            if (state.inCall) ui.setSpeaking(state.selfId, level > 0.14 && media.micEnabled);
+            else ui.updateLobbyMicLevel(media.micEnabled ? level : 0);
+        });
+        ui.updatePreview({
+            stream: preview.stream,
+            camEnabled: media.camEnabled,
+            micEnabled: media.micEnabled,
+            name: ui.el.nameInput.value.trim() || "Meteor",
+            hint: preview.hint
+        });
+        const devices = await media.listDevices();
+        ui.populateDevices({
+            cameras: devices.cameras,
+            microphones: devices.microphones,
+            selectedCamId: media.selectedCamId,
+            selectedMicId: media.selectedMicId
+        });
+    }
+
+    return { init, joinRoom, leaveCall, state };
+}
+
+if (typeof document !== "undefined" && document.getElementById("meet-app")) {
+    const app = createMeetApp(document);
+    app.init();
+}

@@ -2,6 +2,20 @@
   "name": "meteor",
   "main": "worker/index.js",
   "compatibility_date": "2026-12-01",
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "MEET_ROOMS",
+        "class_name": "MeetRoom"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["MeetRoom"]
+    }
+  ],
   "assets": {
     "directory": ".",
     "binding": "ASSETS",

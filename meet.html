@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<base href="/">
+<meta name="description" content="Meteor Meet - Ruang rapat video dan audio online minimalis tanpa login, terenkripsi P2P WebRTC langsung, berbagi layar, chat rapat, dan rangkuman AI Bahasa Indonesia.">
+<title>Meteor Meet - Online Meeting Tanpa Login</title>
+<link rel="icon" href="./assets/icons/icon-48.png" type="image/png" sizes="48x48">
+<link rel="stylesheet" href="./styles/meet.css">
+</head>
+<body>
+<div id="meet-app" class="meet-app">
+    <section id="meet-lobby" class="meet-lobby" aria-label="Lobi Persiapan Rapat">
+        <header class="meet-lobby-top">
+            <a href="/lab" class="meet-back-link" aria-label="Kembali ke Lab">
+                <img src="./assets/svg/back.svg" alt="Kembali" width="36" height="36">
+            </a>
+            <div class="meet-brand">
+                <h1>Meteor Meet</h1>
+                <p>Rapat video &amp; audio langsung tanpa login. Buat ruang, bagikan link, langsung gabung.</p>
+            </div>
+            <span class="meet-pill-badge">P2P &bull; Tanpa Login</span>
+        </header>
+
+        <div class="meet-lobby-grid">
+            <div class="meet-preview-card">
+                <div class="meet-preview-frame" id="lobby-preview-frame">
+                    <video id="meet-preview-video" class="meet-video mirrored" autoplay muted playsinline></video>
+                    <div id="meet-preview-avatar" class="meet-avatar-placeholder hidden">
+                        <span id="meet-preview-initials">M</span>
+                        <small id="meet-preview-cam-label">Kamera nonaktif</small>
+                    </div>
+                    <div class="meet-mic-meter" aria-hidden="true">
+                        <span class="meet-mic-meter-bar" id="lobby-mic-meter"></span>
+                    </div>
+                    <div class="meet-preview-actions">
+                        <button type="button" id="lobby-mic-btn" class="meet-circle-btn active" aria-pressed="true" aria-label="Matikan atau nyalakan mikrofon">
+                            <span class="btn-icon" aria-hidden="true">🎙️</span>
+                            <span class="btn-label">Mikrofon</span>
+                        </button>
+                        <button type="button" id="lobby-cam-btn" class="meet-circle-btn active" aria-pressed="true" aria-label="Matikan atau nyalakan kamera">
+                            <span class="btn-icon" aria-hidden="true">📹</span>
+                            <span class="btn-label">Kamera</span>
+                        </button>
+                    </div>
+                </div>
+                <div class="meet-device-row">
+                    <label class="meet-device-field">
+                        <span>Kamera</span>
+                        <select id="lobby-cam-select" aria-label="Pilih kamera"></select>
+                    </label>
+                    <label class="meet-device-field">
+                        <span>Mikrofon</span>
+                        <select id="lobby-mic-select" aria-label="Pilih mikrofon"></select>
+                    </label>
+                </div>
+                <p id="lobby-media-hint" class="meet-media-hint">Periksa kamera dan mikrofon sebelum masuk ruang rapat.</p>
+            </div>
+
+            <div class="meet-join-card">
+                <h2>Mulai atau Gabung Rapat</h2>
+                <p class="meet-join-sub">Tidak perlu akun. Bagikan kode atau tautan ruang ke hingga 8 peserta.</p>
+
+                <form id="meet-join-form" class="meet-join-form" novalidate>
+                    <label class="meet-field">
+                        <span>Nama Tampilan</span>
+                        <input type="text" id="meet-name-input" maxlength="40" placeholder="Contoh: Aarif" autocomplete="name">
+                    </label>
+
+                    <label class="meet-field">
+                        <span>Kode atau Link Ruang</span>
+                        <div class="meet-room-input-row">
+                            <input type="text" id="meet-room-input" maxlength="120" placeholder="K7M-4PX" autocomplete="off" spellcheck="false">
+                            <button type="button" id="meet-random-btn" class="meet-btn-ghost" title="Buat kode ruang baru">Acak Kode</button>
+                        </div>
+                    </label>
+
+                    <div id="meet-lobby-status" class="meet-status-banner hidden" role="status" aria-live="polite"></div>
+
+                    <div class="meet-join-actions">
+                        <button type="submit" id="meet-join-btn" class="meet-btn-primary">Gabung Sekarang</button>
+                        <button type="button" id="meet-copy-lobby-btn" class="meet-btn-secondary">Salin Link Undangan</button>
+                    </div>
+                </form>
+
+                <div class="meet-feature-chips">
+                    <span>Tanpa Login</span>
+                    <span>Maks. 8 Peserta</span>
+                    <span>Berbagi Layar</span>
+                    <span>Rangkuman AI (ID)</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="meet-stage" class="meet-stage hidden" aria-label="Ruang Rapat Aktif">
+        <header class="meet-stage-header">
+            <div class="meet-stage-left">
+                <span id="meet-conn-dot" class="meet-conn-dot connecting" aria-hidden="true"></span>
+                <span id="meet-conn-status" class="meet-conn-text">Menghubungkan...</span>
+                <span class="meet-divider" aria-hidden="true"></span>
+                <code id="meet-room-badge" class="meet-room-code">---</code>
+                <button type="button" id="meet-copy-link-btn" class="meet-btn-chip">Salin Link</button>
+            </div>
+            <div class="meet-stage-right">
+                <span id="meet-timer" class="meet-timer">00:00</span>
+                <span id="meet-count-badge" class="meet-count-pill">1/8</span>
+            </div>
+        </header>
+
+        <div class="meet-workspace">
+            <div id="meet-main-area" class="meet-main-area">
+                <div id="meet-spotlight" class="meet-spotlight hidden"></div>
+                <div id="meet-grid" class="meet-grid" data-count="1"></div>
+                <div id="meet-reactions-layer" class="meet-reactions-layer" aria-hidden="true"></div>
+                <div id="meet-toast-layer" class="meet-toast-layer" role="status" aria-live="polite"></div>
+            </div>
+
+            <aside id="meet-drawer" class="meet-drawer hidden" aria-label="Panel Samping Rapat">
+                <div class="meet-drawer-tabs" role="tablist">
+                    <button type="button" id="meet-tab-chat" class="meet-drawer-tab active" role="tab" aria-selected="true">Chat</button>
+                    <button type="button" id="meet-tab-people" class="meet-drawer-tab" role="tab" aria-selected="false">Peserta</button>
+                    <button type="button" id="meet-drawer-close" class="meet-drawer-close" aria-label="Tutup panel">&times;</button>
+                </div>
+
+                <div id="meet-panel-chat" class="meet-drawer-body">
+                    <div class="meet-ai-bar">
+                        <button type="button" id="meet-ai-summary-btn" class="meet-ai-btn">✨ Rangkum Rapat (AI)</button>
+                    </div>
+                    <div id="meet-ai-summary-box" class="meet-ai-summary hidden">
+                        <div class="meet-ai-summary-head">
+                            <strong>Rangkuman Meteor AI</strong>
+                            <div class="meet-ai-summary-actions">
+                                <button type="button" id="meet-ai-copy-btn" class="meet-btn-mini">Salin</button>
+                                <button type="button" id="meet-ai-close-btn" class="meet-btn-mini">&times;</button>
+                            </div>
+                        </div>
+                        <div id="meet-ai-summary-content" class="meet-ai-summary-content"></div>
+                    </div>
+                    <div id="meet-chat-list" class="meet-chat-list" aria-live="polite">
+                        <p class="meet-chat-empty">Belum ada pesan. Kirim catatan atau tautan rapat di sini.</p>
+                    </div>
+                    <form id="meet-chat-form" class="meet-chat-form">
+                        <input type="text" id="meet-chat-input" maxlength="1000" placeholder="Tulis pesan rapat..." autocomplete="off">
+                        <button type="submit" class="meet-chat-send">Kirim</button>
+                    </form>
+                </div>
+
+                <div id="meet-panel-people" class="meet-drawer-body hidden">
+                    <div class="meet-people-invite">
+                        <button type="button" id="meet-people-copy-btn" class="meet-btn-secondary meet-full-btn">Salin Link Undangan</button>
+                    </div>
+                    <ul id="meet-people-list" class="meet-people-list"></ul>
+                </div>
+            </aside>
+        </div>
+
+        <footer class="meet-controls-wrap">
+            <div id="meet-react-popover" class="meet-react-popover hidden" role="menu" aria-label="Pilih reaksi emoji">
+                <button type="button" class="meet-react-item" data-emoji="👍" aria-label="Jempol">👍</button>
+                <button type="button" class="meet-react-item" data-emoji="👏" aria-label="Tepuk tangan">👏</button>
+                <button type="button" class="meet-react-item" data-emoji="❤️" aria-label="Hati">❤️</button>
+                <button type="button" class="meet-react-item" data-emoji="😂" aria-label="Tertawa">😂</button>
+                <button type="button" class="meet-react-item" data-emoji="🎉" aria-label="Selebrasi">🎉</button>
+                <button type="button" class="meet-react-item" data-emoji="🔥" aria-label="Api">🔥</button>
+            </div>
+            <div class="meet-controls">
+                <button type="button" id="ctrl-mic-btn" class="meet-ctrl-btn active" aria-pressed="true" title="Mikrofon (M)">
+                    <span class="ctrl-icon" aria-hidden="true">🎙️</span>
+                    <span class="ctrl-text">Mic</span>
+                </button>
+                <button type="button" id="ctrl-cam-btn" class="meet-ctrl-btn active" aria-pressed="true" title="Kamera (V)">
+                    <span class="ctrl-icon" aria-hidden="true">📹</span>
+                    <span class="ctrl-text">Kamera</span>
+                </button>
+                <button type="button" id="ctrl-screen-btn" class="meet-ctrl-btn" aria-pressed="false" title="Berbagi Layar">
+                    <span class="ctrl-icon" aria-hidden="true">🖥️</span>
+                    <span class="ctrl-text">Layar</span>
+                </button>
+                <button type="button" id="ctrl-hand-btn" class="meet-ctrl-btn" aria-pressed="false" title="Angkat Tangan (H)">
+                    <span class="ctrl-icon" aria-hidden="true">✋</span>
+                    <span class="ctrl-text">Tangan</span>
+                </button>
+                <button type="button" id="ctrl-react-btn" class="meet-ctrl-btn" aria-expanded="false" title="Reaksi Emoji">
+                    <span class="ctrl-icon" aria-hidden="true">😊</span>
+                    <span class="ctrl-text">Reaksi</span>
+                </button>
+                <button type="button" id="ctrl-chat-btn" class="meet-ctrl-btn" aria-pressed="false" title="Chat Rapat">
+                    <span class="ctrl-icon" aria-hidden="true">💬</span>
+                    <span class="ctrl-text">Chat</span>
+                    <span id="ctrl-chat-badge" class="meet-badge-dot hidden">0</span>
+                </button>
+                <button type="button" id="ctrl-people-btn" class="meet-ctrl-btn" aria-pressed="false" title="Daftar Peserta">
+                    <span class="ctrl-icon" aria-hidden="true">👥</span>
+                    <span class="ctrl-text">Peserta</span>
+                </button>
+                <button type="button" id="ctrl-leave-btn" class="meet-ctrl-btn danger" title="Keluar Rapat">
+                    <span class="ctrl-icon" aria-hidden="true">📞</span>
+                    <span class="ctrl-text">Keluar</span>
+                </button>
+            </div>
+        </footer>
+    </section>
+</div>
+<script type="module" src="./src/meet/meet-app.js"></script>
+</body>
+</html>
