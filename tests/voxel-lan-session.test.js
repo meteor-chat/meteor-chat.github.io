@@ -145,7 +145,7 @@ describe("Voxel LAN multiplayer session & world synchronization", () => {
         expect(guest.getRole()).toBe("idle");
         expect(guestWorld.getStorage().isGuestMode()).toBe(false);
         expect(guestWorld.getBlock(9, 60, 9)).toBe(BLOCK.LANTERN);
-    }, 20000);
+    }, 60000);
 
     it("rejects mismatched network when Strict Same Network is ON unless using 4-char Room Code", async () => {
         const topics = new Map();

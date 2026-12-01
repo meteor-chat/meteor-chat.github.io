@@ -51,7 +51,7 @@ export function classifyError(status, retryAfterHeader, errorBody = "") {
 }
 
 const MIN_ANSWER_TOKENS = 2048;
-const SHORT_TRUNCATED_WORDS = 40;
+const SHORT_TRUNCATED_WORDS = 120;
 const countWords = (text) => text.trim().split(/\s+/).filter(Boolean).length;
 
 const keyHealth = new Map();

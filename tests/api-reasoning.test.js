@@ -114,6 +114,17 @@ describe("truncated answers", () => {
         expect(getModelCooldowns()).toContain("vendor/slow-thinker");
     });
 
+    it("also retries a cut off answer of a few dozen words", async () => {
+        const bodies = installFetch([
+            () => streamResponse(words(47), "length", "vendor/slow-thinker"),
+            () => streamResponse(words(200), "stop", "vendor/model-b")
+        ]);
+        const result = await ask("untuk urusan backend, lebih baik pakai javascript atau pakai python?");
+        expect(bodies).toHaveLength(2);
+        expect(result.model).toBe("vendor/model-b");
+        expect(result.text.split(" ")).toHaveLength(200);
+    });
+
     it("keeps the short answer as a last resort when every attempt is cut off", async () => {
         installFetch([() => streamResponse("Jawaban singkat terpotong", "length")]);
         const result = await ask("halo");
