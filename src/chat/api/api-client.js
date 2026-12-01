@@ -63,7 +63,7 @@ const RETRY_ESCALATED_TOKENS = 3584;
 const SHORT_TRUNCATED_WORDS = 120;
 const MAX_ATTEMPTS = 6;
 const MAX_HIDDEN_REASONING_MS = 14000;
-const MAX_HIDDEN_REASONING_CHARS = 3600;
+const MAX_HIDDEN_REASONING_CHARS = 6000;
 const countWords = (text) => text.trim().split(/\s+/).filter(Boolean).length;
 
 const modelHealth = createModelHealth();

@@ -187,7 +187,7 @@ describe("truncated answers", () => {
     it("aborts and fails over immediately when hidden reasoning exceeds character budget without visible content", async () => {
         const hugeReasoning = new ReadableStream({
             start(controller) {
-                const chunk = { model: "vendor/endless-thinker", choices: [{ delta: { reasoning: "a".repeat(3800) } }] };
+                const chunk = { model: "vendor/endless-thinker", choices: [{ delta: { reasoning: "a".repeat(6200) } }] };
                 controller.enqueue(encoder.encode(`data: ${JSON.stringify(chunk)}\n\n`));
             }
         });
