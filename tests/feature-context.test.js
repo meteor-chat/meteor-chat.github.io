@@ -29,6 +29,12 @@ describe("Client-Side Intent JIT (Feature Context)", () => {
         expect(ctx).toContain("Interactive STEM Laboratory");
     });
 
+    it("should return logistic regression context when user asks about sigmoid, log loss, or logistic regression", () => {
+        const ctx = getFeatureContext("mulai belajar logistic regression dan sigmoid", []);
+        expect(ctx).toContain("/math/ai/12");
+        expect(ctx).toContain("/logistic.html");
+    });
+
     it("should return ecosystem context when user asks about global features or capabilities", () => {
         const text = "Fitur apa saja yang ada di website ini?";
         const ctx = getFeatureContext(text, []);

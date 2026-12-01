@@ -83,6 +83,15 @@ export function getImbalancedPreset() {
     return points;
 }
 
+export function getBeginner4Preset() {
+    return [
+        { x1: -1, x2: 0, y: 0 },
+        { x1: 0, x2: 0, y: 0 },
+        { x1: 1, x2: 0, y: 1 },
+        { x1: 2, x2: 0, y: 1 }
+    ];
+}
+
 export function getXORPreset() {
     const rng = createPseudoRandom(333);
     const points = [];

@@ -6,6 +6,10 @@ import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { loadKatex } from "../scripts/lib/load-katex.mjs";
 import {
     DEFAULT_LOGREG_POINTS,
+    PRACTICE_4_POINTS,
+    generateBeginnerLogRegDataset,
+    parseNumericAnswer,
+    evaluatePracticeAnswer,
     sigmoid,
     computeLogisticIteration,
     computeLogisticRegression
@@ -133,7 +137,7 @@ describe("Formula 40: Logistic Regression", () => {
             const toggleBtn = document.getElementById("math40-btn-explain-toggle");
 
             const nHtml = () => document.getElementById("math40-n-val").querySelector(".katex-html").textContent;
-            expect(form.querySelectorAll("button").length).toBe(2);
+            expect(form.querySelectorAll("button").length).toBe(7);
             expect(toggleBtn.getAttribute("aria-expanded")).toBe("false");
             expect(form.classList.contains("lr-explain-open")).toBe(false);
             expect(form.querySelectorAll(".lr-explain-box").length).toBe(9);
@@ -208,6 +212,79 @@ describe("Formula 40: Logistic Regression", () => {
             expect(nHtml()).toBe("5");
             assertAllLogisticExplanationsUseKatex(form);
         }, 20000);
+
+        it("supports beginner basics panel, 4-row practice preset, BODMAS hint, fraction answers, and Iteration 2 progression", () => {
+            expect(parseNumericAnswer("-1/2")).toBeCloseTo(-0.5, 6);
+            expect(parseNumericAnswer("0,05")).toBeCloseTo(0.05, 6);
+            expect(Number.isNaN(parseNumericAnswer("abc"))).toBe(true);
+
+            const bodmasEval = evaluatePracticeAnswer("gw1", "-1.5", -1.0, { alpha: 0.5, y: 1, x: 2 });
+            expect(bodmasEval.ok).toBe(false);
+            expect(bodmasEval.code).toBe("bodmas");
+
+            const signEval = evaluatePracticeAnswer("newW1", "-0.05", 0.05, { oldW: 0, lr: 0.1, grad: -0.5 });
+            expect(signEval.ok).toBe(false);
+            expect(signEval.code).toBe("sign_flip");
+
+            const randPts = generateBeginnerLogRegDataset(() => 0.4);
+            expect(randPts.length).toBe(4);
+            expect(randPts.every((p) => p.y === 0 || p.y === 1)).toBe(true);
+
+            initMath40();
+            const basicsBtn = document.getElementById("math40-btn-basics-toggle");
+            const basicsPanel = document.getElementById("math40-basics-panel");
+            basicsBtn.click();
+            expect(basicsPanel.classList.contains("hidden")).toBe(false);
+            expect(basicsPanel.querySelectorAll(".lr40-basics-card").length).toBe(5);
+            expect(basicsPanel.textContent).toContain("Konsep Dasar Logistic Regression");
+
+            document.getElementById("math40-btn-preset-practice4").click();
+            expect(document.getElementById("math40-in-lr").value).toBe("0.1");
+            expect(PRACTICE_4_POINTS.length).toBe(4);
+
+            const pracBtn = document.getElementById("math40-btn-practice-toggle");
+            const pracPanel = document.getElementById("math40-practice-panel");
+            pracBtn.click();
+            expect(pracPanel.classList.contains("hidden")).toBe(false);
+            expect(document.getElementById("math40-prac-iter-badge").textContent).toBe("Iterasi 1");
+
+            const fillInputs = (vals) => {
+                const ins = pracPanel.querySelectorAll(".lr40-prac-input");
+                vals.forEach((v, idx) => {
+                    ins[idx].value = v;
+                    ins[idx].dispatchEvent(new window.Event("input"));
+                });
+            };
+
+            fillInputs(["0", "0", "0", "0"]);
+            document.getElementById("math40-prac-check").click();
+            document.getElementById("math40-prac-next").click();
+
+            fillInputs(["0.5", "0.5", "0.5", "0.5"]);
+            document.getElementById("math40-prac-check").click();
+            document.getElementById("math40-prac-next").click();
+
+            fillInputs(["0.5", "-0.5", "0.5", "0", "-0.5", "-0.5", "-0.5", "-1.5"]);
+            document.getElementById("math40-prac-check").click();
+            expect(document.getElementById("math40-prac-feedback").textContent).toContain("BODMAS");
+
+            fillInputs(["0.5", "-0.5", "0.5", "0", "-0.5", "-0.5", "-0.5", "-1"]);
+            document.getElementById("math40-prac-check").click();
+            document.getElementById("math40-prac-next").click();
+
+            fillInputs(["0", "-1/2"]);
+            document.getElementById("math40-prac-check").click();
+            document.getElementById("math40-prac-next").click();
+
+            fillInputs(["0", "0.05"]);
+            document.getElementById("math40-prac-check").click();
+            document.getElementById("math40-prac-next").click();
+
+            expect(pracPanel.textContent).toContain("Ringkasan Iterasi");
+            document.getElementById("math40-prac-next-iter").click();
+            expect(document.getElementById("math40-prac-iter-badge").textContent).toBe("Iterasi 2");
+            expect(pracPanel.textContent).toContain("0.05");
+        }, 20000);
     });
 
     it("complies with zero-comment, zero-em-dash, line-limit, and TeX font rules", () => {
@@ -215,6 +292,8 @@ describe("Formula 40: Logistic Regression", () => {
             "src/math/calculators/math-calc-40-engine.js",
             "src/math/calculators/math-calc-40-explain.js",
             "src/math/calculators/math-calc-40-cards.js",
+            "src/math/calculators/math-calc-40-basics.js",
+            "src/math/calculators/math-calc-40-practice.js",
             "src/math/calculators/math-calc-40.js",
             "tests/math-logistic-reg.test.js"
         ];

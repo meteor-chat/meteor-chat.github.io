@@ -8,6 +8,76 @@ export const DEFAULT_LOGREG_POINTS = [
     { x: 2, y: 1 }
 ];
 
+export const DEFAULT_LOGREG_PARAMS = Object.freeze({ w0: 0, w1: 0, lr: 1, threshold: 0.5 });
+
+export const PRACTICE_4_POINTS = [
+    { x: -1, y: 0 },
+    { x: 0, y: 0 },
+    { x: 1, y: 1 },
+    { x: 2, y: 1 }
+];
+
+export const PRACTICE_4_PARAMS = Object.freeze({ w0: 0, w1: 0, lr: 0.1, threshold: 0.5 });
+
+export function generateBeginnerLogRegDataset(rng = Math.random) {
+    const startOptions = [-2, -1, 0];
+    const startX = startOptions[Math.floor(rng() * startOptions.length) % startOptions.length];
+    const xs = [startX, startX + 1, startX + 2, startX + 3];
+    const splitOptions = [1, 2, 2, 3];
+    const splitIdx = splitOptions[Math.floor(rng() * splitOptions.length) % splitOptions.length];
+    const ys = xs.map((_x, idx) => (idx < splitIdx ? 0 : 1));
+    if (rng() > 0.72) {
+        const swapAt = Math.min(2, Math.max(1, splitIdx - 1));
+        const tmp = ys[swapAt];
+        ys[swapAt] = ys[swapAt + 1];
+        ys[swapAt + 1] = tmp;
+    }
+    return xs.map((x, idx) => ({ x, y: ys[idx] }));
+}
+
+export function parseNumericAnswer(raw) {
+    if (raw === null || raw === undefined) return NaN;
+    const cleaned = String(raw).trim().replace(/,/g, ".").replace(/\s+/g, "");
+    if (!cleaned) return NaN;
+    const fracMatch = cleaned.match(/^([+-]?\d+(?:\.\d+)?)\/([+-]?\d+(?:\.\d+)?)$/);
+    if (fracMatch) {
+        const num = parseFloat(fracMatch[1]);
+        const den = parseFloat(fracMatch[2]);
+        if (!Number.isFinite(num) || !Number.isFinite(den) || Math.abs(den) < 1e-12) return NaN;
+        return num / den;
+    }
+    if (!/^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(cleaned)) return NaN;
+    const val = parseFloat(cleaned);
+    return Number.isFinite(val) ? val : NaN;
+}
+
+export function evaluatePracticeAnswer(kind, rawInput, expectedVal, ctx = {}) {
+    const parsed = parseNumericAnswer(rawInput);
+    if (!Number.isFinite(parsed)) {
+        return { ok: false, code: "empty", parsed: NaN, expected: expectedVal };
+    }
+    const tol = ctx.tol !== undefined ? ctx.tol : (kind === "alpha" || kind === "newW0" || kind === "newW1" ? 0.005 : 0.002);
+    if (Math.abs(parsed - expectedVal) <= tol) {
+        return { ok: true, code: "ok", parsed, expected: expectedVal };
+    }
+    if (kind === "z" && Math.abs(ctx.w0 ?? 0) < 1e-11 && Math.abs(ctx.w1 ?? 0) < 1e-11) {
+        return { ok: false, code: "zero_weights", parsed, expected: expectedVal };
+    }
+    if (kind === "gw1") {
+        const noParen = (ctx.alpha ?? 0) - (ctx.y ?? 0) * (ctx.x ?? 0);
+        if (Math.abs(parsed - noParen) <= 0.005 && Math.abs(noParen - expectedVal) > 0.005) {
+            return { ok: false, code: "bodmas", parsed, expected: expectedVal };
+        }
+    }
+    if (kind === "newW0" || kind === "newW1") {
+        const addedInstead = (ctx.oldW ?? 0) + (ctx.lr ?? 0) * (ctx.grad ?? 0);
+        if (Math.abs(parsed - addedInstead) <= 0.005 && Math.abs(addedInstead - expectedVal) > 0.005) {
+            return { ok: false, code: "sign_flip", parsed, expected: expectedVal };
+        }
+    }
+    return { ok: false, code: "wrong", parsed, expected: expectedVal };
+}
+
 export { fmtNum, normalizePoints };
 
 export function sigmoid(z) {

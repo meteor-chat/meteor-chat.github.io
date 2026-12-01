@@ -1,9 +1,10 @@
 import { gradientDescentStep, computeLoss } from "./logistic-model.js";
-import { getBlobsPreset, getOverlapPreset, getImbalancedPreset, getXORPreset } from "./logistic-presets.js";
+import { getBlobsPreset, getOverlapPreset, getImbalancedPreset, getXORPreset, getBeginner4Preset } from "./logistic-presets.js";
 import { computeConfusionMatrix, computeMetrics } from "./logistic-metrics.js";
 import { createLogisticCanvas } from "./logistic-canvas.js";
 import { createLossCanvas } from "./logistic-loss-canvas.js";
 import { LOGISTIC_CODE_SAMPLES } from "./logistic-code-snippets.js";
+import { renderLogisticGuide, updateLogisticGuideStatus } from "./logistic-guide.js";
 
 const state = {
     w1: 0.5,
@@ -53,6 +54,7 @@ const valLoss = document.getElementById("val-loss");
 const btnStep = document.getElementById("btn-step");
 const btnPlay = document.getElementById("btn-play");
 const btnReset = document.getElementById("btn-reset");
+const guideSection = document.getElementById("logistic-guide-section");
 
 function syncControls() {
     sliderW1.value = state.w1;
@@ -92,6 +94,8 @@ function renderAll() {
     visEngine.render(state, points, hoverCoord);
     lossEngine.render(lossHistory);
     updateMetricsUI();
+    const curLoss = lossHistory.length > 0 ? lossHistory[lossHistory.length - 1] : 0;
+    updateLogisticGuideStatus(guideSection, state, curLoss, points.length);
 }
 
 function performStep() {
@@ -141,37 +145,22 @@ btnReset.addEventListener("click", () => {
     renderAll();
 });
 
-sliderW1.addEventListener("input", (e) => {
-    state.w1 = parseFloat(e.target.value);
-    txtW1.textContent = state.w1.toFixed(2);
-    lossHistory.push(computeLoss(points, state.w1, state.w2, state.b, state.lambda));
-    renderAll();
-});
-
-sliderW2.addEventListener("input", (e) => {
-    state.w2 = parseFloat(e.target.value);
-    txtW2.textContent = state.w2.toFixed(2);
-    lossHistory.push(computeLoss(points, state.w1, state.w2, state.b, state.lambda));
-    renderAll();
-});
-
-sliderB.addEventListener("input", (e) => {
-    state.b = parseFloat(e.target.value);
-    txtB.textContent = state.b.toFixed(2);
-    lossHistory.push(computeLoss(points, state.w1, state.w2, state.b, state.lambda));
-    renderAll();
-});
+const bindWeightSlider = (slider, txt, key) => {
+    slider.addEventListener("input", (e) => {
+        state[key] = parseFloat(e.target.value);
+        txt.textContent = state[key].toFixed(2);
+        lossHistory.push(computeLoss(points, state.w1, state.w2, state.b, state.lambda));
+        renderAll();
+    });
+};
+bindWeightSlider(sliderW1, txtW1, "w1");
+bindWeightSlider(sliderW2, txtW2, "w2");
+bindWeightSlider(sliderB, txtB, "b");
+bindWeightSlider(sliderLambda, txtLambda, "lambda");
 
 sliderLr.addEventListener("input", (e) => {
     state.lr = parseFloat(e.target.value);
     txtLr.textContent = state.lr.toFixed(2);
-});
-
-sliderLambda.addEventListener("input", (e) => {
-    state.lambda = parseFloat(e.target.value);
-    txtLambda.textContent = state.lambda.toFixed(2);
-    lossHistory.push(computeLoss(points, state.w1, state.w2, state.b, state.lambda));
-    renderAll();
 });
 
 sliderThreshold.addEventListener("input", (e) => {
@@ -208,11 +197,26 @@ mainCanvas.addEventListener("click", (e) => {
     renderAll();
 });
 
+function loadBeginner4(lrVal = 0.1) {
+    state.autoTrain = false;
+    btnPlay.textContent = "Auto Run";
+    cancelAnimationFrame(animFrameId);
+    points = getBeginner4Preset();
+    state.w1 = 0; state.w2 = 0; state.b = 0; state.lr = lrVal; state.lambda = 0; state.threshold = 0.5;
+    document.querySelectorAll(".btn-preset").forEach(b => b.classList.toggle("active", b.getAttribute("data-preset") === "beginner4"));
+    document.querySelectorAll(".btn-view-mode").forEach(b => b.classList.toggle("active", b.getAttribute("data-mode") === "1d"));
+    visEngine.setViewMode("1d");
+    lossHistory = [computeLoss(points, state.w1, state.w2, state.b, state.lambda)];
+    syncControls();
+    renderAll();
+}
+
 document.querySelectorAll(".btn-preset").forEach(btn => {
     btn.addEventListener("click", () => {
+        const type = btn.getAttribute("data-preset");
+        if (type === "beginner4") { loadBeginner4(0.1); return; }
         document.querySelectorAll(".btn-preset").forEach(b => b.classList.remove("active"));
         btn.classList.add("active");
-        const type = btn.getAttribute("data-preset");
         if (type === "blobs") points = getBlobsPreset();
         else if (type === "overlap") points = getOverlapPreset();
         else if (type === "imbalanced") points = getImbalancedPreset();
@@ -272,6 +276,11 @@ document.querySelectorAll(".code-tab").forEach(tab => {
     });
 });
 
+renderLogisticGuide(guideSection, {
+    onStartZero: () => loadBeginner4(0.1),
+    onStepOne: () => { if (points.length === 0) loadBeginner4(0.1); performStep(); },
+    onHighLr: () => { loadBeginner4(0.9); for (let i = 0; i < 6; i++) performStep(); }
+});
 showCode("python");
 syncControls();
 renderAll();

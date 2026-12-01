@@ -16,8 +16,15 @@ import {
     getBlobsPreset,
     getOverlapPreset,
     getImbalancedPreset,
-    getXORPreset
+    getXORPreset,
+    getBeginner4Preset
 } from "../src/lab/logistic/logistic-presets.js";
+import {
+    LOGISTIC_GUIDE_ITEMS,
+    LOGISTIC_CHALLENGES,
+    renderLogisticGuide,
+    updateLogisticGuideStatus
+} from "../src/lab/logistic/logistic-guide.js";
 import {
     computeConfusionMatrix,
     computeMetrics
@@ -109,6 +116,24 @@ describe("logistic presets and confusion metrics", () => {
 
         expect(blobs.filter(p => p.y === 1).length).toBe(24);
         expect(imbalanced.filter(p => p.y === 1).length).toBe(5);
+
+        const b4 = getBeginner4Preset();
+        expect(b4).toEqual([
+            { x1: -1, x2: 0, y: 0 },
+            { x1: 0, x2: 0, y: 0 },
+            { x1: 1, x2: 0, y: 1 },
+            { x1: 2, x2: 0, y: 1 }
+        ]);
+        expect(LOGISTIC_GUIDE_ITEMS.length).toBe(5);
+        expect(LOGISTIC_CHALLENGES.length).toBe(3);
+
+        const host = document.createElement("div");
+        let startedZero = false;
+        renderLogisticGuide(host, { onStartZero: () => { startedZero = true; } });
+        host.querySelector('[data-challenge="start-zero"]').click();
+        expect(startedZero).toBe(true);
+        updateLogisticGuideStatus(host, { w1: 0, w2: 0, b: 0, lr: 0.1 }, Math.log(2), 4);
+        expect(host.querySelector("#log-guide-status").textContent).toContain("0.6931");
     });
 
     it("evaluates confusion matrix and classification metrics", () => {

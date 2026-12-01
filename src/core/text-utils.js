@@ -101,6 +101,34 @@ export function isChoiceQuery(text) {
     if (!trimmed) return false;
     return CHOICE_PATTERNS.some((pattern) => pattern.test(trimmed));
 }
+
+const TUTOR_PATTERNS = [
+    /\b(mulai\s+belajar|belajar\s+.+\s+dari\s+nol|belajar\s+pelan)\b/i,
+    /\b(ajari|ajarin|bimbing|tuntun)\b/i,
+    /\b(pelan[\s-]+pelan|step\s+by\s+step|langkah\s+demi\s+langkah|dari\s+nol)\b/i,
+    /\b(latihan\s+soal|kasih\s+latihan|buat\s+data\s+baru|kasih\s+soal|coba\s+buat\s+data)\b/i,
+    /\b(aku\s+(tidak|nggak|gak|ga)\s+tahu\s+apa\s+itu|kenapa\s+tiba[\s-]+tiba|belum\s+paham|masih\s+bingung)\b/i
+];
+
+const TUTOR_ASSISTANT_PROMPT = /\b(giliranmu|berapa\s+hasilnya|sudah\s+paham|mau\s+lanjut|lanjut\s+iterasi|hitung\s+untuk|kerjakan\s+pelan)\b/i;
+const TUTOR_USER_CONTINUATION = /^(oke\s*)?(lanjut|paham|siap|mengerti|gas|step|iterasi|1|2)\b|[=+\-*/]\s*-?\d/i;
+
+export function isTutorQuery(text, messages = []) {
+    const trimmed = (text || "").trim();
+    if (!trimmed) return false;
+    if (TUTOR_PATTERNS.some((pattern) => pattern.test(trimmed))) return true;
+    if (Array.isArray(messages) && messages.length > 0) {
+        for (let i = messages.length - 1; i >= Math.max(0, messages.length - 3); i--) {
+            if (messages[i]?.role === "assistant") {
+                if (TUTOR_ASSISTANT_PROMPT.test(messages[i].content || "") && TUTOR_USER_CONTINUATION.test(trimmed)) {
+                    return true;
+                }
+                break;
+            }
+        }
+    }
+    return false;
+}
 export function getQueryType(text) {
     const trimmed = (text || "").trim();
     if (!trimmed) return "micro";
@@ -124,7 +152,7 @@ export function getQueryType(text) {
         const regex = new RegExp(`\\b${kw}\\b`, "i");
         return regex.test(lower);
     });
-    if (wantsExplanation || isChoiceQuery(trimmed)) return "standard";
+    if (wantsExplanation || isChoiceQuery(trimmed) || isTutorQuery(trimmed)) return "standard";
 
     const words = trimmed.split(/\s+/);
     if (words.length <= 6 && trimmed.length <= 45) {

@@ -16,6 +16,13 @@ const MANIFESTS = {
         "- Arahkan pengguna dengan tautan markdown: [Buka Sorting Visualizer](/sort)"
     ].join("\n"),
 
+    logistic: [
+        "Fitur: Logistic Regression Interaktif (/math/ai/12 & /logistic.html)",
+        "- Kalkulator step-by-step lengkap: tabel z, sigmoid, log loss, gradien, update bobot, Konsep dari Nol, dan Mode Latihan interaktif multi-iterasi di [Kalkulator Logistic Regression](/math/ai/12).",
+        "- Simulasi visual 2D & 1D Sigmoid, kurva BCE loss, Confusion Matrix, preset Latihan 4 Baris, dan tantangan interaktif di [Lab Logistic Regression](/logistic.html).",
+        "- Arahkan pengguna ke kedua tautan markdown tersebut bila relevan."
+    ].join("\n"),
+
     math: [
         "Fitur: Interactive STEM Laboratory (/math)",
         "- 25 modul komputasi matematika dan kalkulator sains interaktif.",
@@ -36,6 +43,7 @@ const MANIFESTS = {
 const PATTERNS = {
     search: /\b(search|pathfinding|rute|labirin|maze|bfs|dfs|dijkstra|jalur\s+terpendek|arena)\b/i,
     sort: /\b(sort|sorting|pengurutan|mengurutkan|bubble\s*sort|quicksort|quick\s*sort|merge\s*sort|shaker\s*sort|insertion\s*sort|selection\s*sort)\b/i,
+    logistic: /\b(logistic\s*regression|regresi\s*logistik|sigmoid|log\s*loss|binary\s*cross[\s-]*entropy|decision\s*boundary|gradient\s*descent)\b/i,
     math: /\b(math|matematika|kalkulator|rumus|bayes|riemann|integral|determinan|matriks|vektor|kubus|kerucut|genetika|kromosom|manajemen\s*proyek|performance)\b/i,
     ecosystem: /\b(fitur|menu|halaman|bisa\s+apa|kemampuan|fasilitas|website\s+ini|web\s+ini|aplikasi\s+ini|navigation|navigasi)\b/i
 };
@@ -64,6 +72,12 @@ export function getFeatureContext(userText, messages = []) {
     if (PATTERNS.sort.test(userText)) {
         if (!hasRecentContext(messages, "sort")) {
             return MANIFESTS.sort;
+        }
+    }
+
+    if (PATTERNS.logistic.test(userText)) {
+        if (!hasRecentContext(messages, "math/ai/12") && !hasRecentContext(messages, "logistic.html")) {
+            return MANIFESTS.logistic;
         }
     }
 
