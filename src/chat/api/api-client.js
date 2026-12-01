@@ -50,6 +50,7 @@ export function classifyError(status, retryAfterHeader, errorBody = "") {
     return new ApiError(`Permintaan ditolak oleh server (${status}).`, status, "FATAL", 0);
 }
 
+const MIN_ANSWER_TOKENS = 2048;
 const SHORT_TRUNCATED_WORDS = 40;
 const countWords = (text) => text.trim().split(/\s+/).filter(Boolean).length;
 
@@ -110,7 +111,7 @@ export async function callChatAPI(messages, onChunk) {
         });
         if (availableKeys.length === 0) break;
         const entry = availableKeys[attempts % availableKeys.length];
-        const maxTokens = Math.max(getMaxTokens(lastText), 1500);
+        const maxTokens = Math.max(getMaxTokens(lastText), MIN_ANSWER_TOKENS);
         const { models: selectedModels, nextIndex } = selectModels(modelList, queryType, currentModelIndex, 3, modelHealth.excluded());
         currentModelIndex = nextIndex;
 

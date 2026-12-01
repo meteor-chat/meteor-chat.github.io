@@ -129,6 +129,16 @@ describe("truncated answers", () => {
         expect(result.text.split(" ")).toHaveLength(120);
     });
 
+    it("gives answers enough token room to survive long reasoning", async () => {
+        const bodies = installFetch([() => streamResponse("Halo")]);
+        await ask("halo");
+        await ask("React atau Vue untuk pemula?");
+        await ask("buatkan kode python untuk sorting");
+        expect(bodies[0].max_tokens).toBe(2048);
+        expect(bodies[1].max_tokens).toBe(2048);
+        expect(bodies[2].max_tokens).toBe(2560);
+    });
+
     it("does not retry normal answers", async () => {
         const bodies = installFetch([() => streamResponse("Halo juga!")]);
         const result = await ask("halo");
