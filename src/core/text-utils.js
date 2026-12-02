@@ -164,7 +164,11 @@ export function getQueryType(text) {
 
 const LOGIC_MATH_PATTERNS = [
     /\b(algebra|logic|logika|puzzle|riddle|teka[\s-]+teki|proof|prove|buktikan|equation|persamaan|integral|matrix|matriks|probability|probabilitas|combinatorics|kombinatorika)\b/i,
-    /\b(whole\s+numbers|positive\s+integers|bilangan\s+bulat|product\s+is|sum\s+is|switches|light\s+bulbs|saklar|bola\s+lampu|your\s+mission)\b/i
+    /\b(whole\s+numbers|positive\s+integers|bilangan\s+bulat|product\s+is|sum\s+is|switches|light\s+bulbs|saklar|bola\s+lampu|your\s+mission)\b/i,
+    /\b(paradox|paradoks|kontradiksi|contradiction|self[\s-]+referential|referensi[\s-]+diri|silogisme|syllogism|deduksi|deduction|premis|premise|fallacy|sesat\s+pikir|truth\s+table|tabel\s+kebenaran)\b/i,
+    /\bjika\b[\s\S]{1,160}\b(berarti|maka)\b[\s\S]{1,120}\b(salah|benar)\b[\s\S]{1,160}\bjika\b/i,
+    /\bif\b[\s\S]{1,160}\b(then|means)\b[\s\S]{1,120}\b(true|false)\b[\s\S]{1,160}\bif\b/i,
+    /\b(tentukan\s+apakah|determine\s+whether|jangan\s+menggunakan\s+jawaban\s+ambigu|without\s+ambiguity|no\s+ambiguous\s+answer)\b/i
 ];
 
 export function isLogicOrMathQuery(text) {

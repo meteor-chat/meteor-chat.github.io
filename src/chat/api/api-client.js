@@ -1,4 +1,4 @@
-import { CHAT_ENDPOINT, CHOICE_GUIDE, TUTOR_GUIDE } from "../../core/config.js";
+import { CHAT_ENDPOINT, CHOICE_GUIDE, LOGIC_GUIDE, TUTOR_GUIDE } from "../../core/config.js";
 import { state } from "../../core/app-state.js";
 import { parseStream } from "./api-stream.js";
 import { stripThinkTags, getMaxTokens, getQueryType, isChoiceQuery, isLogicOrMathQuery, isTutorQuery } from "../../core/text-utils.js";
@@ -42,8 +42,10 @@ function cooldownFor(apiErr) {
 async function buildSystemNote(messages, lastText) {
     const timeStr = new Date().toISOString().slice(0, 16).replace("T", " ") + " UTC";
     let note = `[System Note: Current time is ${timeStr}]`;
+    const tutorActive = isTutorQuery(lastText, messages);
     if (isChoiceQuery(lastText)) note += "\n" + CHOICE_GUIDE;
-    if (isTutorQuery(lastText, messages)) note += "\n" + TUTOR_GUIDE;
+    if (tutorActive) note += "\n" + TUTOR_GUIDE;
+    if (!tutorActive && isLogicOrMathQuery(lastText)) note += "\n" + LOGIC_GUIDE;
     if (!state.jadwalData) await ensureJadwal();
     const scheduleText = getScheduleContext(lastText, state.jadwalData, messages);
     if (scheduleText) note += `\n[System Note: Berikut adalah data jadwal kuliah saat ini:\n${scheduleText}]`;
