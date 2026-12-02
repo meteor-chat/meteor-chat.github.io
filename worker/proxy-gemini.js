@@ -54,7 +54,6 @@ function transformGeminiSseToOpenAI(upstreamBody) {
                 const finish = cand?.finishReason === "STOP" ? "stop" : cand?.finishReason === "MAX_TOKENS" ? "length" : null;
                 if (text || finish) {
                     const chunk = {
-                        model: GEMINI_MODEL,
                         choices: [{ delta: text ? { content: text } : {}, finish_reason: finish }]
                     };
                     controller.enqueue(encoder.encode(`data: ${JSON.stringify(chunk)}\n\n`));

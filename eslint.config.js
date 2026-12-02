@@ -14,6 +14,7 @@ export default [
                 Headers: "readonly",
                 URL: "readonly",
                 ReadableStream: "readonly",
+                TransformStream: "readonly",
                 TextEncoder: "readonly",
                 TextDecoder: "readonly",
                 AbortController: "readonly",

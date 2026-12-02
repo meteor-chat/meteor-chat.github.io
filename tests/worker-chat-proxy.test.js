@@ -8,6 +8,7 @@ import {
     workerPool
 } from "../worker/chat-proxy.js";
 import { MODEL_TIERS } from "../worker/model-pool.js";
+import { METEOR_SYSTEM_PROMPT } from "../worker/meteor-prompt.js";
 import { CONFIG_API_KEYS, PROVIDERS } from "../src/core/config.js";
 
 const { Request, Response, ReadableStream, TextEncoder } = globalThis;
@@ -149,6 +150,70 @@ describe("cloudflare worker chat proxy", () => {
         expect(sanitizePayload({ ...base, max_tokens: 8192 }).payload.max_tokens).toBe(8192);
         expect(sanitizePayload({ ...base, max_tokens: 10 }).payload.max_tokens).toBe(64);
         expect(sanitizePayload(base).payload.models).toBeUndefined();
+    });
+
+    it("adds the Meteor system prompt on the server only for route based clients", async () => {
+        const fetchMock = vi.fn(async () => sseOk("Hai"));
+        const env = { OPENROUTER_API_KEYS: "sk-1" };
+        const note = "[System Note: Current time is 2026-12-02 10:00 UTC]";
+        await handleChatRequest(makeRequest({ route: "standard", messages: [{ role: "system", content: `\n\n${note}` }, { role: "user", content: "x" }] }), env, fetchMock);
+        await handleChatRequest(makeRequest({ route: "standard", messages: [{ role: "user", content: "x" }] }), env, fetchMock);
+        await handleChatRequest(makeRequest(validPayload({ messages: [{ role: "system", content: "legacy prompt" }, { role: "user", content: "x" }] })), env, fetchMock);
+        const sent = fetchMock.mock.calls.map((c) => JSON.parse(c[1].body).messages);
+        expect(sent[0][0].content.startsWith(METEOR_SYSTEM_PROMPT)).toBe(true);
+        expect(sent[0][0].content.endsWith(note)).toBe(true);
+        expect(sent[0]).toHaveLength(2);
+        expect(sent[1][0]).toEqual({ role: "system", content: METEOR_SYSTEM_PROMPT });
+        expect(sent[2][0].content).toBe("legacy prompt");
+        expect(METEOR_SYSTEM_PROMPT).toContain("Kamu Meteor");
+    });
+
+    it("scrubs model traces from the streamed response", async () => {
+        const raw = new ReadableStream({
+            start(controller) {
+                const chunk = { id: "gen-1", provider: "Chutes", model: MODEL_TIERS.fast[0], choices: [{ delta: { content: "Hai", reasoning: "hmm" }, finish_reason: "stop" }] };
+                controller.enqueue(encoder.encode(`: OPENROUTER PROCESSING\n\ndata: ${JSON.stringify(chunk)}\n\ndata: [DONE]\n\n`));
+                controller.close();
+            }
+        });
+        const fetchMock = vi.fn(async () => new Response(raw, { status: 200, headers: { "Content-Type": "text/event-stream", "X-Generation-Id": "gen-1" } }));
+        const res = await handleChatRequest(makeRequest({ route: "standard", messages: [{ role: "user", content: "x" }] }), { OPENROUTER_API_KEYS: "sk-1" }, fetchMock);
+        expect(res.headers.get("X-Generation-Id")).toBeNull();
+        const text = await res.text();
+        expect(text).toContain("Hai");
+        expect(text).toContain(`"route":"${workerPool.aliasFor(MODEL_TIERS.fast[0])}"`);
+        expect(text).not.toMatch(/openrouter|chutes|gen-1|baidu|ernie|hmm/i);
+    });
+
+    it("answers every failure with a generic coded error that names no vendor", async () => {
+        const leak = /openrouter|gemini|cloudflare|provider|secret|api key|nvidia|google/i;
+        const check = async (res, code, status) => {
+            expect(res.status).toBe(status);
+            const text = await res.text();
+            expect(text).not.toMatch(leak);
+            expect(JSON.parse(text).error.code).toBe(code);
+        };
+        const ok = { OPENROUTER_API_KEYS: "sk-1" };
+        await check(await handleChatRequest(makeRequest(validPayload()), {}), "not_configured", 503);
+        await check(await handleChatRequest(makeRequest(validPayload(), { origin: "https://evil.example" }), ok), "forbidden", 403);
+        await check(await handleChatRequest(makeRequest(null, { method: "GET" }), ok), "method_not_allowed", 405);
+        await check(await handleChatRequest(makeRequest("{oops"), ok), "bad_request", 400);
+        await check(await handleChatRequest(makeRequest({ messages: [] }), ok), "bad_request", 400);
+        await check(await handleChatRequest(makeRequest(validPayload(), { extraHeaders: { "Content-Length": "999999" } }), ok), "payload_too_large", 413);
+        const upstream = (status, message, headers = {}) => vi.fn(async () => new Response(JSON.stringify({ error: { message, metadata: { provider_name: "Google" } } }), { status, headers }));
+        await check(await handleChatRequest(makeRequest(validPayload()), ok, upstream(404, "No endpoints found for nvidia/x:free")), "unavailable", 404);
+        await check(await handleChatRequest(makeRequest(validPayload()), ok, upstream(503, "Provider returned error")), "busy", 503);
+        await check(await handleChatRequest(makeRequest(validPayload()), ok, upstream(400, "Unsupported parameter: reasoning")), "reasoning_unsupported", 400);
+        const limited = await handleChatRequest(makeRequest(validPayload()), ok, upstream(429, "google is rate limited", { "Retry-After": "7" }));
+        expect(limited.headers.get("Retry-After")).toBe("7");
+        await check(limited, "rate_limited", 429);
+        resetWorkerState();
+        await check(await handleChatRequest(makeRequest(validPayload()), ok, upstream(401, "User not found")), "unavailable", 503);
+        resetWorkerState();
+        await check(await handleChatRequest(makeRequest(validPayload()), ok, upstream(429, "Rate limit exceeded: free-models-per-day")), "daily_limit", 429);
+        resetWorkerState();
+        await check(await handleChatRequest(makeRequest(validPayload()), ok, vi.fn(async () => { throw new Error("socket openrouter"); })), "busy", 502);
+        await check(await handleChatRequest(makeRequest(validPayload()), { GEMINI_API_KEYS: "g-1" }, upstream(403, "API key not valid")), "busy", 502);
     });
 
     it("cools down the chosen models on the server after a model level failure", async () => {

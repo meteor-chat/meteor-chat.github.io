@@ -1,6 +1,9 @@
 import { POOL_COOLDOWN, createModelPool } from "./model-pool.js";
 import { MAX_BODY_BYTES, sanitizePayload } from "./proxy-payload.js";
-import { corsHeaders, isAllowedOrigin, jsonResponse } from "./proxy-http.js";
+import { corsHeaders, isAllowedOrigin } from "./proxy-http.js";
+import { classifyUpstream, errorBody, errorResponse, publicStatus } from "./error-map.js";
+import { withMeteorPrompt } from "./meteor-prompt.js";
+import { scrubStream } from "./sse-scrub.js";
 import {
     computeKeyCooldown,
     getOrderedActiveKeys,
@@ -23,11 +26,11 @@ export function resetWorkerState() {
     workerPool.clear();
 }
 
-function streamResponse(body, status, originCheck, contentType) {
-    return new Response(body, {
+function streamResponse(body, status, originCheck) {
+    return new Response(scrubStream(body, { aliasFor: workerPool.aliasFor }), {
         status,
         headers: {
-            "Content-Type": contentType || "text/event-stream; charset=utf-8",
+            "Content-Type": "text/event-stream; charset=utf-8",
             ...corsHeaders(originCheck)
         }
     });
@@ -40,24 +43,26 @@ function modelCooldownFor(status) {
     return 0;
 }
 
+function upstreamErrorResponse(status, body, retryAfter, originCheck) {
+    const headers = retryAfter ? { "Retry-After": retryAfter } : {};
+    return errorResponse(classifyUpstream(status, body), publicStatus(status), originCheck, { headers });
+}
+
 async function readJsonBody(request, originCheck) {
+    const tooLarge = () => ({ response: errorResponse("payload_too_large", 413, originCheck) });
     const contentLength = parseInt(request.headers.get("Content-Length") || "0", 10);
-    if (contentLength > MAX_BODY_BYTES) {
-        return { response: jsonResponse({ error: { message: "Ukuran payload melebihi batas." } }, 413, originCheck) };
-    }
+    if (contentLength > MAX_BODY_BYTES) return tooLarge();
     let rawText;
     try {
         rawText = await request.text();
     } catch {
-        return { response: jsonResponse({ error: { message: "Gagal membaca body request." } }, 400, originCheck) };
+        return { response: errorResponse("bad_request", 400, originCheck) };
     }
-    if (rawText.length > MAX_BODY_BYTES) {
-        return { response: jsonResponse({ error: { message: "Ukuran payload melebihi batas." } }, 413, originCheck) };
-    }
+    if (rawText.length > MAX_BODY_BYTES) return tooLarge();
     try {
         return { body: JSON.parse(rawText) };
     } catch {
-        return { response: jsonResponse({ error: { message: "Body harus berupa JSON valid." } }, 400, originCheck) };
+        return { response: errorResponse("bad_request", 400, originCheck) };
     }
 }
 
@@ -72,39 +77,32 @@ export async function handleChatRequest(request, env, fetchImpl = fetch) {
     }
 
     if (request.method !== "POST") {
-        return jsonResponse({ error: { message: "Method tidak diizinkan." } }, 405, originCheck, { Allow: "POST, OPTIONS" });
+        return errorResponse("method_not_allowed", 405, originCheck, { headers: { Allow: "POST, OPTIONS" } });
     }
 
     if (!originCheck.allowed) {
-        return jsonResponse({ error: { message: "Origin tidak diizinkan." } }, 403, originCheck);
+        return errorResponse("forbidden", 403, originCheck);
     }
 
     const read = await readJsonBody(request, originCheck);
     if (read.response) return read.response;
 
-    const { payload, route, avoid, error } = sanitizePayload(read.body);
+    const { payload: clean, route, avoid, legacy, error } = sanitizePayload(read.body);
     if (error) {
-        return jsonResponse({ error: { message: error } }, 400, originCheck);
+        return errorResponse("bad_request", 400, originCheck, { message: error });
     }
+    const payload = legacy ? clean : { ...clean, messages: withMeteorPrompt(clean.messages) };
 
     const geminiKeys = parseGeminiKeys(env);
     const keys = parseApiKeys(env);
     if (geminiKeys.length === 0 && keys.length === 0) {
-        return jsonResponse(
-            { error: { message: "API key OpenRouter belum dikonfigurasi di Cloudflare Secrets (OPENROUTER_API_KEYS)." } },
-            503,
-            originCheck
-        );
+        return errorResponse("not_configured", 503, originCheck);
     }
 
     if (keys.length === 0 && geminiKeys.length > 0) {
         const geminiRes = await tryGeminiKeys(geminiKeys, payload, request.signal, fetchImpl);
         if (geminiRes.ok) return streamResponse(geminiRes.body, geminiRes.status, originCheck);
-        return jsonResponse(
-            { error: { message: "Gemini API key tidak aktif atau dibatasi. Aktifkan API/billing atau konfigurasikan OPENROUTER_API_KEYS." } },
-            502,
-            originCheck
-        );
+        return errorResponse("busy", 502, originCheck);
     }
 
     const selected = workerPool.select(route, avoid);
@@ -113,7 +111,7 @@ export async function handleChatRequest(request, env, fetchImpl = fetch) {
     const serialized = JSON.stringify({ models: selected, ...payload });
 
     let lastStatus = 502;
-    let lastBody = JSON.stringify({ error: { message: "Gagal menghubungi provider AI." } });
+    let lastBody = errorBody("busy");
     let lastRetryAfter = null;
 
     for (const key of activeKeys) {
@@ -132,35 +130,30 @@ export async function handleChatRequest(request, env, fetchImpl = fetch) {
             });
         } catch {
             lastStatus = 502;
-            lastBody = JSON.stringify({ error: { message: "Koneksi ke provider AI terputus." } });
+            lastBody = errorBody("busy");
             continue;
         }
 
         if (upstream.ok) {
             markKeyHealthy(key);
-            return streamResponse(upstream.body, upstream.status, originCheck, upstream.headers.get("Content-Type"));
+            return streamResponse(upstream.body, upstream.status, originCheck);
         }
 
-        const errBody = await upstream.text().catch(() => "");
+        const errText = await upstream.text().catch(() => "");
         const retryAfter = upstream.headers.get("Retry-After");
-        const keyCooldown = computeKeyCooldown(upstream.status, retryAfter, errBody);
+        const keyCooldown = computeKeyCooldown(upstream.status, retryAfter, errText);
 
         if (keyCooldown > 0) {
             markKeyFailed(key, keyCooldown);
             lastStatus = upstream.status;
-            lastBody = errBody || JSON.stringify({ error: { message: `Provider menolak kredensial (${upstream.status}).` } });
+            lastBody = errText;
             lastRetryAfter = retryAfter;
             continue;
         }
 
         const modelCooldown = modelCooldownFor(upstream.status);
         if (modelCooldown > 0) workerPool.markFailed(selected, modelCooldown);
-        const passthroughHeaders = {
-            "Content-Type": upstream.headers.get("Content-Type") || "application/json; charset=utf-8",
-            ...corsHeaders(originCheck)
-        };
-        if (retryAfter) passthroughHeaders["Retry-After"] = retryAfter;
-        return new Response(errBody, { status: upstream.status, headers: passthroughHeaders });
+        return upstreamErrorResponse(upstream.status, errText, retryAfter, originCheck);
     }
 
     if (geminiKeys.length > 0) {
@@ -168,10 +161,5 @@ export async function handleChatRequest(request, env, fetchImpl = fetch) {
         if (geminiFallback.ok) return streamResponse(geminiFallback.body, geminiFallback.status, originCheck);
     }
 
-    const finalHeaders = {
-        "Content-Type": "application/json; charset=utf-8",
-        ...corsHeaders(originCheck)
-    };
-    if (lastRetryAfter) finalHeaders["Retry-After"] = lastRetryAfter;
-    return new Response(lastBody, { status: lastStatus, headers: finalHeaders });
+    return upstreamErrorResponse(lastStatus, lastBody, lastRetryAfter, originCheck);
 }
