@@ -310,6 +310,19 @@ export async function createGtaApp(root) {
         dragging = false;
     };
     const onResize = () => rendererCtx.resize();
+    const onVisibility = () => {
+        if (document.hidden) {
+            state.paused = true;
+            if (rafId) {
+                cancelAnimationFrame(rafId);
+                rafId = 0;
+            }
+        } else if (!state.destroyed && state.paused) {
+            state.paused = false;
+            lastTime = performance.now();
+            rafId = requestAnimationFrame(tick);
+        }
+    };
 
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("keyup", onKeyUp);
@@ -318,6 +331,7 @@ export async function createGtaApp(root) {
     window.addEventListener("mousemove", onMouseMove);
     window.addEventListener("mouseup", onMouseUp);
     window.addEventListener("resize", onResize);
+    document.addEventListener("visibilitychange", onVisibility);
 
     hud.setLoader("Ready", 100, true);
     hud.showToast("Vinewood Safehouse - Walk to driveway & press F to drive", 3.4);
@@ -327,8 +341,11 @@ export async function createGtaApp(root) {
     let fpsFrames = 0;
     let fpsAcc = 0;
     let gpsAcc = 0;
+    let promptAcc = 1;
+    let cachedPrompt = "";
     let cachedRoute = computeGpsRoute(cityData.graph, 0, -290, state.gpsKey);
     let smokeAcc = 0;
+    const parkedCarsBuf = [];
 
     const tick = (now) => {
         if (state.destroyed || state.paused) return;
@@ -383,13 +400,17 @@ export async function createGtaApp(root) {
             }
             : null;
 
+        const preHeroPos = activeCar ? activeCar.physics.pose.position : character.state.pos;
         const alpha = world.step(dt, (h) => {
-            if (traffic) traffic.syncPhysics(h);
+            if (traffic) traffic.syncPhysics(h, preHeroPos);
             if (!isDriving && character) {
                 character.stepPhysics(h, charInput, viewYaw, world);
             }
             for (let i = 0; i < cars.length; i += 1) {
-                cars[i].physics.update(h, i === state.activeCarIndex ? carInput : idleInput, env);
+                const isAct = i === state.activeCarIndex;
+                const cPhys = cars[i].physics;
+                if (!isAct && cPhys.speed < 0.08 && cPhys.body && !cPhys.body.IsActive()) continue;
+                cPhys.update(h, isAct ? carInput : idleInput, env);
             }
         });
 
@@ -480,11 +501,22 @@ export async function createGtaApp(root) {
             fpsAcc = 0;
         }
 
-        let promptText = "";
-        if (!isDriving) {
+        promptAcc += dt;
+        if (isDriving) {
+            cachedPrompt = "";
+        } else if (promptAcc >= 0.2) {
+            promptAcc = 0;
             const near = findNearestEnterableVehicle(heroPos.x, heroPos.z, collectEnterableCandidates(), 5.4);
-            if (near) {
-                promptText = near.kind === "jolt" ? `Press F to Enter ${near.name}` : `Press F to Enter ${near.name}`;
+            cachedPrompt = near ? `Press F to Enter ${near.name}` : "";
+        }
+
+        parkedCarsBuf.length = cars.length;
+        for (let i = 0; i < cars.length; i += 1) {
+            const pp = cars[i].physics.pose.position;
+            if (!parkedCarsBuf[i]) parkedCarsBuf[i] = { x: pp.x, z: pp.z };
+            else {
+                parkedCarsBuf[i].x = pp.x;
+                parkedCarsBuf[i].z = pp.z;
             }
         }
 
@@ -503,7 +535,7 @@ export async function createGtaApp(root) {
             gear: activeCar ? activeCar.physics.telemetry.gear : "D1",
             district: loc.district,
             street: loc.street,
-            promptText,
+            promptText: cachedPrompt,
             radioOn: audio.isRadioOn(),
             muted: audio.isMuted(),
             timeSec: state.timeSec,
@@ -512,10 +544,7 @@ export async function createGtaApp(root) {
             headingYaw,
             gpsPoints: cachedRoute.points,
             gpsMiles: cachedRoute.distanceMiles,
-            parkedCars: cars.map((c) => {
-                const pp = c.physics.pose.position;
-                return { x: pp.x, z: pp.z };
-            }),
+            parkedCars: parkedCarsBuf,
             civCars: traffic.cars
         });
 
@@ -540,6 +569,7 @@ export async function createGtaApp(root) {
             window.removeEventListener("mousemove", onMouseMove);
             window.removeEventListener("mouseup", onMouseUp);
             window.removeEventListener("resize", onResize);
+            document.removeEventListener("visibilitychange", onVisibility);
             for (const c of cars) {
                 c.physics.dispose();
                 c.visual.dispose(rendererCtx.scene);

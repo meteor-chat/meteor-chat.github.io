@@ -130,11 +130,19 @@ export function createTrafficSystem(graph, seed = 2026) {
         }
     };
 
-    const syncPhysics = (dt) => {
+    const syncPhysics = (dt, focusPos = null) => {
         if (!physWorld) return;
+        const maxD2 = 95 * 95;
+        const fx = focusPos ? focusPos.x : 0;
+        const fz = focusPos ? focusPos.z : 0;
         for (let i = 0; i < cars.length; i += 1) {
             const c = cars[i];
             if (!c.body) continue;
+            if (focusPos) {
+                const dx = c.pos.x - fx;
+                const dz = c.pos.z - fz;
+                if (dx * dx + dz * dz > maxD2) continue;
+            }
             physWorld.moveKinematic(c.body, c.pos.x, c.pos.y + (c.bodyHalfY || 0.72), c.pos.z, c.yaw, dt, c.pitch || 0);
         }
     };
@@ -215,8 +223,7 @@ export function createTrafficSystem(graph, seed = 2026) {
                 const other = cars[j];
                 const dx = other.pos.x - c.pos.x;
                 const dz = other.pos.z - c.pos.z;
-                const d = Math.hypot(dx, dz);
-                if (d < 12) {
+                if (dx * dx + dz * dz < 144) {
                     const fwdDot = dx * Math.sin(c.yaw) + dz * Math.cos(c.yaw);
                     if (fwdDot > 3.2) {
                         targetSpeed = 0;

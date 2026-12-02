@@ -12,7 +12,7 @@ function finalizeTex(canvas, repeatX = 1, repeatY = 1, srgb = true) {
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.RepeatWrapping;
     tex.repeat.set(repeatX, repeatY);
-    tex.anisotropy = 8;
+    tex.anisotropy = 4;
     if (srgb) tex.colorSpace = THREE.SRGBColorSpace;
     tex.needsUpdate = true;
     return tex;
@@ -280,23 +280,64 @@ function drawLightConeTexture() {
     return tex;
 }
 
-export function createWetRoadMaterial(pbrAsphalt, fallbackAsphalt, isIntersection = false) {
+function drawPuddleNoiseTexture() {
+    const size = 256;
+    const c = makeCanvas(size, size);
+    const ctx = c.getContext("2d");
+    const img = ctx.createImageData(size, size);
+    const data = img.data;
+    const hash2 = (ix, iy, p) => {
+        const x = ((ix % p) + p) % p;
+        const y = ((iy % p) + p) % p;
+        const h = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
+        return h - Math.floor(h);
+    };
+    const vNoise = (u, v, p) => {
+        const x = u * p;
+        const y = v * p;
+        const ix = Math.floor(x);
+        const iy = Math.floor(y);
+        const fx = x - ix;
+        const fy = y - iy;
+        const sx = fx * fx * (3 - 2 * fx);
+        const sy = fy * fy * (3 - 2 * fy);
+        const a = hash2(ix, iy, p);
+        const b = hash2(ix + 1, iy, p);
+        const c0 = hash2(ix, iy + 1, p);
+        const d = hash2(ix + 1, iy + 1, p);
+        return (a + (b - a) * sx) + ((c0 + (d - c0) * sx) - (a + (b - a) * sx)) * sy;
+    };
+    for (let y = 0; y < size; y += 1) {
+        const v = y / size;
+        for (let x = 0; x < size; x += 1) {
+            const u = x / size;
+            const fbm = vNoise(u, v, 6) * 0.52 + vNoise(u, v, 12) * 0.3 + vNoise(u, v, 24) * 0.18;
+            const micro = vNoise(u, v, 32);
+            const idx = (y * size + x) * 4;
+            data[idx] = Math.round(fbm * 255);
+            data[idx + 1] = Math.round(micro * 255);
+            data[idx + 2] = data[idx];
+            data[idx + 3] = 255;
+        }
+    }
+    ctx.putImageData(img, 0, 0);
+    return finalizeTex(c, 1, 1, false);
+}
+
+export function createWetRoadMaterial(pbrAsphalt, fallbackAsphalt, isIntersection = false, puddleNoise = null) {
     const wetnessUniform = { value: 0.78 };
-    const mat = new THREE.MeshPhysicalMaterial({
+    const puddleTex = puddleNoise || drawPuddleNoiseTexture();
+    const mat = new THREE.MeshStandardMaterial({
         color: 0x454b54,
         map: (pbrAsphalt && pbrAsphalt.map) || fallbackAsphalt,
-        normalMap: pbrAsphalt ? pbrAsphalt.normalMap : null,
-        normalScale: new THREE.Vector2(0.52, 0.52),
-        roughnessMap: pbrAsphalt ? pbrAsphalt.roughnessMap : null,
-        roughness: 0.86,
-        metalness: 0.04,
-        clearcoat: 0.65,
-        clearcoatRoughness: 0.1,
-        envMapIntensity: 0.76
+        roughness: 0.84,
+        metalness: 0.06,
+        envMapIntensity: 0.78
     });
 
     mat.onBeforeCompile = (shader) => {
         shader.uniforms.uWetness = wetnessUniform;
+        shader.uniforms.uPuddleMap = { value: puddleTex };
         shader.vertexShader = shader.vertexShader
             .replace(
                 "#include <common>",
@@ -316,54 +357,19 @@ vRoadUv = uv;`
                 "#include <common>",
                 `#include <common>
 uniform float uWetness;
+uniform sampler2D uPuddleMap;
 varying vec3 vRoadWorldPos;
-varying vec2 vRoadUv;
-
-float gtaHash(vec2 p) {
-    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
-}
-float gtaNoise(vec2 p) {
-    vec2 i = floor(p);
-    vec2 f = fract(p);
-    vec2 u = f * f * (3.0 - 2.0 * f);
-    return mix(
-        mix(gtaHash(i), gtaHash(i + vec2(1.0, 0.0)), u.x),
-        mix(gtaHash(i + vec2(0.0, 1.0)), gtaHash(i + vec2(1.0, 1.0)), u.x),
-        u.y
-    );
-}
-float gtaFbm2(vec2 p) {
-    return 0.65 * gtaNoise(p) + 0.35 * gtaNoise(p * 2.04);
-}
-float gtaFbm(vec2 p) {
-    float v = 0.0;
-    float a = 0.5;
-    for (int i = 0; i < 4; i++) {
-        v += a * gtaNoise(p);
-        p *= 2.03;
-        a *= 0.5;
-    }
-    return v;
-}`
+varying vec2 vRoadUv;`
             )
             .replace(
                 "#include <color_fragment>",
                 `#include <color_fragment>
-float roadCamDist = length(vRoadWorldPos.xz - cameraPosition.xz);
-float puddleMask = 0.0;
-float microNoise = 0.5;
-if (roadCamDist < 165.0) {
-    float puddleFbm = roadCamDist < 90.0
-        ? gtaFbm(vRoadWorldPos.xz * 0.068 + vec2(1.7, 3.1))
-        : gtaFbm2(vRoadWorldPos.xz * 0.068 + vec2(1.7, 3.1));
-    microNoise = roadCamDist < 90.0 ? gtaNoise(vRoadWorldPos.xz * 0.65) : 0.5;
-    float roadTrack = ${isIntersection ? "0.1" : "exp(-pow((abs(vRoadUv.x - 0.5) - 0.24) * 7.5, 2.0)) * 0.14"};
-    float puddleThresh = mix(0.88, 0.44, uWetness);
-    float distFade = 1.0 - smoothstep(115.0, 165.0, roadCamDist);
-    puddleMask = smoothstep(puddleThresh, puddleThresh + 0.15, puddleFbm + roadTrack + microNoise * 0.06) * uWetness * distFade;
-}
-float dampFactor = mix(1.0, 0.56, uWetness * 0.65);
-diffuseColor.rgb *= mix(dampFactor, 0.34, puddleMask);
+vec2 puddleSample = texture2D(uPuddleMap, vRoadWorldPos.xz * 0.014).rg;
+float roadTrack = ${isIntersection ? "0.1" : "exp(-pow((abs(vRoadUv.x - 0.5) - 0.24) * 7.5, 2.0)) * 0.14"};
+float puddleThresh = mix(0.88, 0.46, uWetness);
+float puddleMask = smoothstep(puddleThresh, puddleThresh + 0.15, puddleSample.r + roadTrack + puddleSample.g * 0.06) * uWetness;
+float dampFactor = mix(1.0, 0.58, uWetness * 0.65);
+diffuseColor.rgb *= mix(dampFactor, 0.36, puddleMask);
 ${
     isIntersection
         ? `
@@ -379,7 +385,7 @@ float zebra = clamp(zTop + zBot + zLft + zRgt, 0.0, 1.0);
 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.76, 0.78, 0.8), zebra * 0.82);`
         : `
 float uX = vRoadUv.x;
-float wear = 0.78 + 0.22 * microNoise;
+float wear = 0.78 + 0.22 * puddleSample.g;
 float dblY = (smoothstep(0.012, 0.004, abs(uX - 0.487)) + smoothstep(0.012, 0.004, abs(uX - 0.513)));
 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.64, 0.18), clamp(dblY, 0.0, 1.0) * wear * 0.92);
 float dashPhase = step(0.42, fract(vRoadUv.y * 1.45));
@@ -392,13 +398,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.18, 0.15), clamp(redCurb, 
             .replace(
                 "#include <roughnessmap_fragment>",
                 `#include <roughnessmap_fragment>
-roughnessFactor = mix(roughnessFactor * mix(0.95, 0.72, uWetness), 0.1, puddleMask);`
-            )
-            .replace(
-                "#include <clearcoat_roughness_fragment>",
-                `#include <clearcoat_roughness_fragment>
-clearcoatRoughness = mix(0.52 - uWetness * 0.2, 0.08, puddleMask);
-clearcoat = mix(0.06 + uWetness * 0.24, 0.78, puddleMask);`
+roughnessFactor = mix(roughnessFactor * mix(0.95, 0.7, uWetness), 0.12, puddleMask);`
             );
     };
 
@@ -407,6 +407,7 @@ clearcoat = mix(0.06 + uWetness * 0.24, 0.78, puddleMask);`
 
 export function createGtaTextures() {
     const fallbackAsphalt = drawFallbackAsphalt();
+    const puddleNoise = drawPuddleNoiseTexture();
     const glassInterior = drawGlassInteriorMaps();
     const palmFrond = drawPalmFrondTexture();
     const broadleaf = drawBroadleafTexture();
@@ -420,6 +421,7 @@ export function createGtaTextures() {
 
     const all = [
         fallbackAsphalt,
+        puddleNoise,
         glassInterior.map,
         glassInterior.emissiveMap,
         palmFrond,
@@ -435,6 +437,7 @@ export function createGtaTextures() {
 
     return {
         fallbackAsphalt,
+        puddleNoise,
         glassInterior,
         palmFrond,
         broadleaf,

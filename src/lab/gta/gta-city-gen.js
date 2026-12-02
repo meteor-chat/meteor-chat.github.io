@@ -57,26 +57,18 @@ function mergeStaticParts(parts, mat, castShadow = true, receiveShadow = true, k
 
 function buildSafehouse(group, sh, textures, stuccoMat, colliders = null) {
     const baseY = sh.y;
-    const deckMat = new THREE.MeshStandardMaterial({
+    const deckMat = new THREE.MeshLambertMaterial({
         color: 0xd9bc98,
-        map: textures.deckPlanks,
-        roughness: 0.48,
-        metalness: 0.06
+        map: textures.deckPlanks
     });
-    const darkMat = new THREE.MeshStandardMaterial({ color: 0x20252d, roughness: 0.36, metalness: 0.45 });
-    const glassMat = new THREE.MeshStandardMaterial({
+    const darkMat = new THREE.MeshLambertMaterial({ color: 0x20252d });
+    const glassMat = new THREE.MeshBasicMaterial({
         color: 0xaad6f0,
-        metalness: 0.2,
-        roughness: 0.08,
         transparent: true,
-        opacity: 0.34,
+        opacity: 0.32,
         depthWrite: false
     });
-    const sconceMat = new THREE.MeshStandardMaterial({
-        color: 0xffedd5,
-        emissive: 0xffb347,
-        emissiveIntensity: 2.2
-    });
+    const sconceMat = new THREE.MeshBasicMaterial({ color: 0xffd699 });
 
     const deck = new THREE.Mesh(new THREE.BoxGeometry(34, 1.2, 22), deckMat);
     deck.position.set(sh.x, baseY - 0.55, sh.z);
@@ -301,15 +293,10 @@ function buildBlimp(group) {
     return blimp;
 }
 
-function makePbrMat(pbrSet, fallbackColor, roughness = 0.78, metalness = 0.06, normalStrength = 0.9) {
-    return new THREE.MeshStandardMaterial({
+function makeMatteMat(pbrSet, fallbackColor) {
+    return new THREE.MeshLambertMaterial({
         color: fallbackColor,
-        map: pbrSet ? pbrSet.map : null,
-        normalMap: pbrSet ? pbrSet.normalMap : null,
-        normalScale: new THREE.Vector2(normalStrength, normalStrength),
-        roughnessMap: pbrSet ? pbrSet.roughnessMap : null,
-        roughness,
-        metalness
+        map: pbrSet ? pbrSet.map : null
     });
 }
 
@@ -318,15 +305,15 @@ export function createCityScene(scene, cityData, textures, assets = null) {
     scene.add(root);
 
     const pbr = assets && assets.pbr ? assets.pbr : {};
-    root.add(buildTerrainMesh(pbr.sand));
+    root.add(buildTerrainMesh());
 
-    const roadBuilt = createWetRoadMaterial(pbr.asphalt, textures.fallbackAsphalt, false);
-    const interBuilt = createWetRoadMaterial(pbr.asphalt, textures.fallbackAsphalt, true);
+    const roadBuilt = createWetRoadMaterial(pbr.asphalt, textures.fallbackAsphalt, false, textures.puddleNoise);
+    const interBuilt = createWetRoadMaterial(pbr.asphalt, textures.fallbackAsphalt, true, textures.puddleNoise);
     const roadMat = roadBuilt.material;
     const interMat = interBuilt.material;
 
-    const sidewalkMat = makePbrMat(pbr.sidewalk, 0xc7c3ba, 0.85, 0.04, 0.85);
-    const curbMat = new THREE.MeshStandardMaterial({ color: 0xa6a39c, roughness: 0.82, metalness: 0.05 });
+    const sidewalkMat = makeMatteMat(pbr.sidewalk, 0xc7c3ba);
+    const curbMat = new THREE.MeshLambertMaterial({ color: 0xa6a39c });
 
     const {
         roadBuckets,
@@ -336,24 +323,32 @@ export function createCityScene(scene, cityData, textures, assets = null) {
         colliders
     } = buildRoadNetworkGeometry();
 
+    const flatRoads = [];
+    const flatInters = [];
+    const flatWalks = [];
+    const flatCurbs = [];
     for (let s = 0; s < SECTOR_COUNT; s += 1) {
-        const rm = mergeStaticParts(roadBuckets[s], roadMat, false, true, true);
-        if (rm) root.add(rm);
-        const im = mergeStaticParts(interBuckets[s], interMat, false, true, true);
-        if (im) root.add(im);
-        const wm = mergeStaticParts(walkBuckets[s], sidewalkMat, false, true, true);
-        if (wm) root.add(wm);
-        const cm = mergeStaticParts(curbBuckets[s], curbMat, false, false, false);
-        if (cm) root.add(cm);
+        flatRoads.push(...roadBuckets[s]);
+        flatInters.push(...interBuckets[s]);
+        flatWalks.push(...walkBuckets[s]);
+        flatCurbs.push(...curbBuckets[s]);
     }
+    const rm = mergeStaticParts(flatRoads, roadMat, false, true, true);
+    if (rm) root.add(rm);
+    const im = mergeStaticParts(flatInters, interMat, false, true, true);
+    if (im) root.add(im);
+    const wm = mergeStaticParts(flatWalks, sidewalkMat, false, true, true);
+    if (wm) root.add(wm);
+    const cm = mergeStaticParts(flatCurbs, curbMat, false, false, false);
+    if (cm) root.add(cm);
 
     const dummy = new THREE.Object3D();
 
-    const concreteTileMat = makePbrMat(pbr.concreteTile, 0xc8ced6, 0.64, 0.12, 0.85);
-    const stuccoMat = makePbrMat(pbr.stucco, 0xddd6ca, 0.78, 0.04, 0.8);
-    const brickMat = makePbrMat(pbr.brick, 0xc4ae98, 0.86, 0.04, 0.9);
-    const concreteWallMat = makePbrMat(pbr.concreteWall, 0xb2b7be, 0.84, 0.06, 0.85);
-    const awningMat = new THREE.MeshStandardMaterial({ color: 0xb92c25, roughness: 0.62, metalness: 0.08 });
+    const concreteTileMat = makeMatteMat(pbr.concreteTile, 0xc8ced6);
+    const stuccoMat = makeMatteMat(pbr.stucco, 0xddd6ca);
+    const brickMat = makeMatteMat(pbr.brick, 0xc4ae98);
+    const concreteWallMat = makeMatteMat(pbr.concreteWall, 0xb2b7be);
+    const awningMat = new THREE.MeshLambertMaterial({ color: 0xb92c25 });
 
     const facadeGlassMat = new THREE.MeshStandardMaterial({
         color: 0x82a7c2,
@@ -375,55 +370,52 @@ export function createCityScene(scene, cityData, textures, assets = null) {
         diner: stuccoMat
     };
 
-    const sectorBuildings = Array.from({ length: SECTOR_COUNT }, () => ({
+    const buildingsByStyle = {
         glassTower: [],
         officeLight: [],
         commercial: [],
         diner: [],
         apartment: []
-    }));
+    };
     for (const b of cityData.buildings) {
-        const s = computeSectorIndex(b.x, b.z, SECTOR_GRID, WORLD_HALF);
-        (sectorBuildings[s][b.style] || sectorBuildings[s].commercial).push(b);
+        (buildingsByStyle[b.style] || buildingsByStyle.commercial).push(b);
     }
 
     const col = new THREE.Color();
-    for (let s = 0; s < SECTOR_COUNT; s += 1) {
-        for (const [style, list] of Object.entries(sectorBuildings[s])) {
-            if (list.length === 0) continue;
-            const arch = archetypes[style] || archetypes.commercial;
-            const sInst = new THREE.InstancedMesh(arch.struct, structMatByStyle[style], list.length);
-            const gInst = new THREE.InstancedMesh(arch.glass, facadeGlassMat, list.length);
-            const tInst = arch.trim ? new THREE.InstancedMesh(arch.trim, awningMat, list.length) : null;
-            sInst.castShadow = true;
-            sInst.receiveShadow = true;
-            gInst.castShadow = false;
-            gInst.receiveShadow = false;
-            if (tInst) tInst.castShadow = false;
+    for (const [style, list] of Object.entries(buildingsByStyle)) {
+        if (list.length === 0) continue;
+        const arch = archetypes[style] || archetypes.commercial;
+        const sInst = new THREE.InstancedMesh(arch.struct, structMatByStyle[style], list.length);
+        const gInst = new THREE.InstancedMesh(arch.glass, facadeGlassMat, list.length);
+        const tInst = arch.trim ? new THREE.InstancedMesh(arch.trim, awningMat, list.length) : null;
+        sInst.castShadow = true;
+        sInst.receiveShadow = true;
+        gInst.castShadow = false;
+        gInst.receiveShadow = false;
+        if (tInst) tInst.castShadow = false;
 
-            for (let i = 0; i < list.length; i += 1) {
-                const b = list[i];
-                dummy.position.set(b.x, b.y + b.h * 0.5, b.z);
-                dummy.rotation.set(0, 0, 0);
-                dummy.scale.set(b.w, b.h, b.d);
-                dummy.updateMatrix();
-                sInst.setMatrixAt(i, dummy.matrix);
-                gInst.setMatrixAt(i, dummy.matrix);
-                if (tInst) tInst.setMatrixAt(i, dummy.matrix);
-                col.setHex(b.tint);
-                sInst.setColorAt(i, col);
-            }
-            sInst.instanceMatrix.needsUpdate = true;
-            gInst.instanceMatrix.needsUpdate = true;
-            if (sInst.instanceColor) sInst.instanceColor.needsUpdate = true;
-            sInst.computeBoundingSphere();
-            gInst.computeBoundingSphere();
-            root.add(sInst, gInst);
-            if (tInst) {
-                tInst.instanceMatrix.needsUpdate = true;
-                tInst.computeBoundingSphere();
-                root.add(tInst);
-            }
+        for (let i = 0; i < list.length; i += 1) {
+            const b = list[i];
+            dummy.position.set(b.x, b.y + b.h * 0.5, b.z);
+            dummy.rotation.set(0, 0, 0);
+            dummy.scale.set(b.w, b.h, b.d);
+            dummy.updateMatrix();
+            sInst.setMatrixAt(i, dummy.matrix);
+            gInst.setMatrixAt(i, dummy.matrix);
+            if (tInst) tInst.setMatrixAt(i, dummy.matrix);
+            col.setHex(b.tint);
+            sInst.setColorAt(i, col);
+        }
+        sInst.instanceMatrix.needsUpdate = true;
+        gInst.instanceMatrix.needsUpdate = true;
+        if (sInst.instanceColor) sInst.instanceColor.needsUpdate = true;
+        sInst.computeBoundingSphere();
+        gInst.computeBoundingSphere();
+        root.add(sInst, gInst);
+        if (tInst) {
+            tInst.instanceMatrix.needsUpdate = true;
+            tInst.computeBoundingSphere();
+            root.add(tInst);
         }
     }
 
@@ -433,7 +425,7 @@ export function createCityScene(scene, cityData, textures, assets = null) {
     buildVinewoodSign(root);
     const blimp = buildBlimp(root);
 
-    const pierMat = new THREE.MeshStandardMaterial({ map: textures.deckPlanks, roughness: 0.72 });
+    const pierMat = new THREE.MeshLambertMaterial({ map: textures.deckPlanks });
     const pier = new THREE.Mesh(new THREE.BoxGeometry(14, 1.4, 72), pierMat);
     pier.position.set(0, 0.2, 322);
     pier.receiveShadow = true;
@@ -452,32 +444,25 @@ export function createCityScene(scene, cityData, textures, assets = null) {
     root.add(ocean);
 
     const { geometry: trunkGeo, tip: palmTip } = buildCurvedPalmTrunkGeometry();
-    const trunkMat = makePbrMat(pbr.palmBark, 0x8a7058, 0.9, 0.02, 1.1);
+    const trunkMat = makeMatteMat(pbr.palmBark, 0x8a7058);
     const { crown: frondGeo, collar: palmCollarGeo } = buildFeatheryPalmCrownGeometry();
-    const frondMat = new THREE.MeshStandardMaterial({
+    const frondMat = new THREE.MeshLambertMaterial({
         map: textures.palmFrond,
         alphaTest: 0.36,
-        roughness: 0.68,
-        metalness: 0.04,
         side: THREE.DoubleSide
     });
 
     const tipWorld = new THREE.Vector3();
-    const palmSectors = Array.from({ length: SECTOR_COUNT }, () => []);
-    for (const p of cityData.palms) {
-        palmSectors[computeSectorIndex(p.x, p.z, SECTOR_GRID, WORLD_HALF)].push(p);
-    }
-    for (let s = 0; s < SECTOR_COUNT; s += 1) {
-        const list = palmSectors[s];
-        if (list.length === 0) continue;
-        const pTrunks = new THREE.InstancedMesh(trunkGeo, trunkMat, list.length);
-        const pCollars = new THREE.InstancedMesh(palmCollarGeo, trunkMat, list.length);
-        const pCrowns = new THREE.InstancedMesh(frondGeo, frondMat, list.length);
-        pTrunks.castShadow = true;
+    const palmList = cityData.palms;
+    if (palmList.length > 0) {
+        const pTrunks = new THREE.InstancedMesh(trunkGeo, trunkMat, palmList.length);
+        const pCollars = new THREE.InstancedMesh(palmCollarGeo, trunkMat, palmList.length);
+        const pCrowns = new THREE.InstancedMesh(frondGeo, frondMat, palmList.length);
+        pTrunks.castShadow = false;
         pCollars.castShadow = false;
         pCrowns.castShadow = false;
-        for (let i = 0; i < list.length; i += 1) {
-            const p = list[i];
+        for (let i = 0; i < palmList.length; i += 1) {
+            const p = palmList[i];
             dummy.position.set(p.x, p.y, p.z);
             dummy.rotation.set(p.lean * 0.6, p.yaw, 0, "YXZ");
             dummy.scale.set(1, p.height, 1);
@@ -506,18 +491,16 @@ export function createCityScene(scene, cityData, textures, assets = null) {
 
     const blList = cityData.broadleafTrees || [];
     const blTree = buildBroadleafTreeGeometries();
-    const blCanopyMat = new THREE.MeshStandardMaterial({
+    const blCanopyMat = new THREE.MeshLambertMaterial({
         map: textures.broadleaf,
-        vertexColors: true,
-        roughness: 0.78,
-        metalness: 0.02
+        vertexColors: true
     });
     if (blList.length > 0) {
         const blTrunks = new THREE.InstancedMesh(blTree.trunk, trunkMat, blList.length);
         const blCanopies = new THREE.InstancedMesh(blTree.canopy, blCanopyMat, blList.length);
-        blTrunks.castShadow = true;
-        blCanopies.castShadow = true;
-        blCanopies.receiveShadow = true;
+        blTrunks.castShadow = false;
+        blCanopies.castShadow = false;
+        blCanopies.receiveShadow = false;
         for (let i = 0; i < blList.length; i += 1) {
             const t = blList[i];
             dummy.position.set(t.x, t.y, t.z);
@@ -535,14 +518,8 @@ export function createCityScene(scene, cityData, textures, assets = null) {
     }
 
     const lampGeos = buildStreetlampGeometries();
-    const poleMat = new THREE.MeshStandardMaterial({ color: 0x3b424d, metalness: 0.72, roughness: 0.36 });
-    const bulbMat = new THREE.MeshStandardMaterial({
-        color: 0xfff6dc,
-        emissive: 0xffb84d,
-        emissiveIntensity: 0.25,
-        roughness: 0.2,
-        toneMapped: false
-    });
+    const poleMat = new THREE.MeshLambertMaterial({ color: 0x3b424d });
+    const bulbMat = new THREE.MeshBasicMaterial({ color: 0xcbd2da, toneMapped: false });
     const coneUniforms = {
         uColor: { value: new THREE.Color(0xffc66e) },
         uOpacity: { value: 0 }
@@ -601,26 +578,23 @@ void main() {
     const lampConesList = [];
     const lampPoolsList = [];
     const lampLightsData = [];
-    const lampSectors = Array.from({ length: SECTOR_COUNT }, () => []);
-    for (const l of cityData.lamps) {
-        lampSectors[computeSectorIndex(l.x, l.z, SECTOR_GRID, WORLD_HALF)].push(l);
+    const lampList = cityData.lamps;
+    for (const l of lampList) {
         lampLightsData.push({
             x: l.x + Math.sin(l.yaw) * 2.26,
             y: l.y + 7.45,
             z: l.z + Math.cos(l.yaw) * 2.26
         });
     }
-    for (let s = 0; s < SECTOR_COUNT; s += 1) {
-        const list = lampSectors[s];
-        if (list.length === 0) continue;
-        const lampPoles = new THREE.InstancedMesh(lampGeos.pole, poleMat, list.length);
-        const lampBulbs = new THREE.InstancedMesh(lampGeos.lens, bulbMat, list.length);
-        const lampCones = new THREE.InstancedMesh(lampGeos.cone, coneMat, list.length);
-        const lampPools = new THREE.InstancedMesh(lampGeos.pool, poolMat, list.length);
+    if (lampList.length > 0) {
+        const lampPoles = new THREE.InstancedMesh(lampGeos.pole, poleMat, lampList.length);
+        const lampBulbs = new THREE.InstancedMesh(lampGeos.lens, bulbMat, lampList.length);
+        const lampCones = new THREE.InstancedMesh(lampGeos.cone, coneMat, lampList.length);
+        const lampPools = new THREE.InstancedMesh(lampGeos.pool, poolMat, lampList.length);
         lampCones.visible = false;
         lampPools.visible = false;
-        for (let i = 0; i < list.length; i += 1) {
-            const l = list[i];
+        for (let i = 0; i < lampList.length; i += 1) {
+            const l = lampList[i];
             dummy.position.set(l.x, l.y, l.z);
             dummy.rotation.set(0, l.yaw, 0);
             dummy.scale.set(1, 1, 1);
@@ -655,17 +629,11 @@ void main() {
     const gantryArmGeo = new THREE.CylinderGeometry(0.085, 0.125, 9.6, 8);
     gantryArmGeo.rotateZ(Math.PI * 0.5);
     const sigGeos = buildTrafficSignalGeometries();
-    const sigHousingMat = new THREE.MeshStandardMaterial({
+    const sigHousingMat = new THREE.MeshLambertMaterial({
         color: 0x1b2028,
-        roughness: 0.52,
-        metalness: 0.42,
         side: THREE.DoubleSide
     });
-    const sigBackplateMat = new THREE.MeshStandardMaterial({
-        color: 0x101419,
-        roughness: 0.7,
-        metalness: 0.18
-    });
+    const sigBackplateMat = new THREE.MeshLambertMaterial({ color: 0x101419 });
     const sigLensMat = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false });
 
     const tlCount = cityData.trafficLights.length;
@@ -724,7 +692,7 @@ void main() {
         if (bm) root.add(bm);
     }
 
-    const rampMat = makePbrMat(pbr.concreteWall, 0xcbd2da, 0.72, 0.14, 0.8);
+    const rampMat = makeMatteMat(pbr.concreteWall, 0xcbd2da);
     const rampParts = [];
     for (const r of cityData.ramps) {
         const g = buildWedgeRampGeometry(r);
@@ -765,8 +733,7 @@ void main() {
         interBuilt.wetnessUniform.value = wetness;
         const lampPower = Math.max(sunsetFactor * 0.92, nightFactor);
         facadeGlassMat.emissiveIntensity = 0.04 + lampPower * 0.65;
-        bulbMat.emissiveIntensity = 0.18 + lampPower * 3.8;
-        bulbMat.color.setHex(lampPower > 0.1 ? 0xfff8e2 : 0xcbd2da);
+        bulbMat.color.setHex(lampPower > 0.1 ? 0xffe4a8 : 0xcbd2da);
 
         const showGlow = lampPower > 0.05;
         coneUniforms.uOpacity.value = lampPower * 0.28;

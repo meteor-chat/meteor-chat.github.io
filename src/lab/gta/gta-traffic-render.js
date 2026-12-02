@@ -111,41 +111,20 @@ export function createTrafficRenderer(scene, traffic, propBodies, assets = null,
         roughness: 0.12,
         envMapIntensity: 0.92
     });
-    const trimMat = new THREE.MeshStandardMaterial({
-        color: 0x1b2028,
-        metalness: 0.25,
-        roughness: 0.72,
-        envMapIntensity: 0.45
-    });
+    const trimMat = new THREE.MeshLambertMaterial({ color: 0x1b2028 });
     const chromeMat = new THREE.MeshStandardMaterial({
         color: 0xc9d2dc,
         metalness: 0.82,
         roughness: 0.22,
         envMapIntensity: 0.85
     });
-    const headMat = new THREE.MeshStandardMaterial({
-        color: 0xf4f6fa,
-        emissive: 0xfff0cc,
-        emissiveIntensity: 1.2,
-        roughness: 0.18
-    });
-    const tailMat = new THREE.MeshStandardMaterial({
-        color: 0xa81c1c,
-        emissive: 0xdc2626,
-        emissiveIntensity: 1.35,
-        roughness: 0.2
-    });
-    const plateMat = new THREE.MeshStandardMaterial({
+    const headMat = new THREE.MeshBasicMaterial({ color: 0xfff5dd });
+    const tailMat = new THREE.MeshBasicMaterial({ color: 0xe52525 });
+    const plateMat = new THREE.MeshLambertMaterial({
         map: textures ? textures.plate : null,
-        color: textures ? 0xffffff : 0xdbe2ea,
-        roughness: 0.48,
-        metalness: 0.1
+        color: textures ? 0xffffff : 0xdbe2ea
     });
-    const tireMat = new THREE.MeshStandardMaterial({
-        color: 0x171a20,
-        roughness: 0.86,
-        metalness: 0.08
-    });
+    const tireMat = new THREE.MeshLambertMaterial({ color: 0x171a20 });
     const rimMat = new THREE.MeshStandardMaterial({
         color: 0xbcc6d2,
         roughness: 0.24,
@@ -255,9 +234,9 @@ export function createTrafficRenderer(scene, traffic, propBodies, assets = null,
         else cones.push(pb.body);
     }
 
-    const hydrantMat = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.42, metalness: 0.48 });
-    const binMat = new THREE.MeshStandardMaterial({ color: 0x525a66, roughness: 0.46, metalness: 0.62 });
-    const coneMat = new THREE.MeshStandardMaterial({ color: 0xea580c, roughness: 0.48, metalness: 0.08 });
+    const hydrantMat = new THREE.MeshLambertMaterial({ color: 0xb91c1c });
+    const binMat = new THREE.MeshLambertMaterial({ color: 0x525a66 });
+    const coneMat = new THREE.MeshLambertMaterial({ color: 0xea580c });
     ownedMats.push(hydrantMat, binMat, coneMat);
 
     const hydrantsInst = makePool(buildHydrantGeometry(), hydrantMat, hydrants.length, false);

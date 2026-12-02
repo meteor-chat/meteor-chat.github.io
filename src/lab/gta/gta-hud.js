@@ -173,43 +173,41 @@ export function createGtaHud(root, callbacks = {}) {
         radarCtx.translate(hw, hh);
         radarCtx.rotate(yaw);
 
-        const toLocal = (wx, wz) => [-(wx - px) * scale, -(wz - pz) * scale];
-
-        const [ox0, oz0] = toLocal(-420, 286);
-        const [ox1, oz1] = toLocal(420, 480);
+        const ox0 = -(-420 - px) * scale;
+        const oz0 = -(286 - pz) * scale;
+        const ox1 = -(420 - px) * scale;
+        const oz1 = -(480 - pz) * scale;
         radarCtx.fillStyle = "#123f63";
         radarCtx.fillRect(Math.min(ox0, ox1), Math.min(oz0, oz1), Math.abs(ox1 - ox0), Math.abs(oz1 - oz0));
 
-        const [hx0, hz0] = toLocal(-420, -400);
-        const [hx1, hz1] = toLocal(420, -278);
+        const hx0 = -(-420 - px) * scale;
+        const hz0 = -(-400 - pz) * scale;
+        const hx1 = -(420 - px) * scale;
+        const hz1 = -(-278 - pz) * scale;
         radarCtx.fillStyle = "#223326";
         radarCtx.fillRect(Math.min(hx0, hx1), Math.min(hz0, hz1), Math.abs(hx1 - hx0), Math.abs(hz1 - hz0));
 
         radarCtx.strokeStyle = "#4b5563";
         radarCtx.lineWidth = 9.5;
         radarCtx.lineCap = "square";
-        for (const rz of Z_ROADS) {
-            const [ax, ay] = toLocal(-278, rz);
-            const [bx, by] = toLocal(278, rz);
-            radarCtx.beginPath();
-            radarCtx.moveTo(ax, ay);
-            radarCtx.lineTo(bx, by);
-            radarCtx.stroke();
-        }
-        for (const rx of X_ROADS) {
-            const [ax, ay] = toLocal(rx, -278);
-            const [bx, by] = toLocal(rx, 278);
-            radarCtx.beginPath();
-            radarCtx.moveTo(ax, ay);
-            radarCtx.lineTo(bx, by);
-            radarCtx.stroke();
-        }
-
-        const [dx0, dy0] = toLocal(0, -304);
-        const [dx1, dy1] = toLocal(0, -270);
         radarCtx.beginPath();
-        radarCtx.moveTo(dx0, dy0);
-        radarCtx.lineTo(dx1, dy1);
+        const lxA = -(-278 - px) * scale;
+        const lxB = -(278 - px) * scale;
+        for (let i = 0; i < Z_ROADS.length; i += 1) {
+            const ry = -(Z_ROADS[i] - pz) * scale;
+            radarCtx.moveTo(lxA, ry);
+            radarCtx.lineTo(lxB, ry);
+        }
+        const lyA = -(-278 - pz) * scale;
+        const lyB = -(278 - pz) * scale;
+        for (let i = 0; i < X_ROADS.length; i += 1) {
+            const rx = -(X_ROADS[i] - px) * scale;
+            radarCtx.moveTo(rx, lyA);
+            radarCtx.lineTo(rx, lyB);
+        }
+        const dx0 = -(0 - px) * scale;
+        radarCtx.moveTo(dx0, -(-304 - pz) * scale);
+        radarCtx.lineTo(dx0, -(-270 - pz) * scale);
         radarCtx.stroke();
 
         if (snap.gpsPoints && snap.gpsPoints.length > 1) {
@@ -217,32 +215,32 @@ export function createGtaHud(root, callbacks = {}) {
             radarCtx.lineWidth = 3.2;
             radarCtx.beginPath();
             for (let i = 0; i < snap.gpsPoints.length; i += 1) {
-                const [gx, gy] = toLocal(snap.gpsPoints[i].x, snap.gpsPoints[i].z);
+                const gx = -(snap.gpsPoints[i].x - px) * scale;
+                const gy = -(snap.gpsPoints[i].z - pz) * scale;
                 if (i === 0) radarCtx.moveTo(gx, gy);
                 else radarCtx.lineTo(gx, gy);
             }
             radarCtx.stroke();
             const last = snap.gpsPoints[snap.gpsPoints.length - 1];
-            const [tx, ty] = toLocal(last.x, last.z);
             radarCtx.fillStyle = "#fde047";
             radarCtx.beginPath();
-            radarCtx.arc(tx, ty, 4.5, 0, Math.PI * 2);
+            radarCtx.arc(-(last.x - px) * scale, -(last.z - pz) * scale, 4.5, 0, Math.PI * 2);
             radarCtx.fill();
         }
 
         if (snap.parkedCars) {
             radarCtx.fillStyle = "#38bdf8";
-            for (const c of snap.parkedCars) {
-                const [cx, cy] = toLocal(c.x, c.z);
-                radarCtx.fillRect(cx - 2.5, cy - 2.5, 5, 5);
+            for (let i = 0; i < snap.parkedCars.length; i += 1) {
+                const c = snap.parkedCars[i];
+                radarCtx.fillRect(-(c.x - px) * scale - 2.5, -(c.z - pz) * scale - 2.5, 5, 5);
             }
         }
 
         if (snap.civCars) {
             radarCtx.fillStyle = "rgba(226, 232, 240, 0.55)";
-            for (const c of snap.civCars) {
-                const [cx, cy] = toLocal(c.pos.x, c.pos.z);
-                radarCtx.fillRect(cx - 1.8, cy - 1.8, 3.6, 3.6);
+            for (let i = 0; i < snap.civCars.length; i += 1) {
+                const c = snap.civCars[i];
+                radarCtx.fillRect(-(c.pos.x - px) * scale - 1.8, -(c.pos.z - pz) * scale - 1.8, 3.6, 3.6);
             }
         }
 
@@ -261,27 +259,49 @@ export function createGtaHud(root, callbacks = {}) {
         radarCtx.stroke();
     };
 
+    const prev = {};
+    let radarAcc = 1;
+    const setText = (key, el, val) => {
+        if (!el || prev[key] === val) return;
+        prev[key] = val;
+        el.textContent = val;
+    };
+    const setWidth = (key, el, pct) => {
+        const clamped = Math.round(Math.max(0, Math.min(100, pct)));
+        if (!el || prev[key] === clamped) return;
+        prev[key] = clamped;
+        el.style.width = `${clamped}%`;
+    };
+
     const sync = (dt, snap) => {
         if (toastTimer > 0) {
             toastTimer -= dt;
             if (toastTimer <= 0 && els.toast) els.toast.hidden = true;
         }
-        if (els.fps) els.fps.textContent = `${snap.fps} FPS`;
-        if (els.mode) els.mode.textContent = snap.isDriving ? snap.vehicleName.toUpperCase() : "ON FOOT";
-        if (els.draws) els.draws.textContent = `${snap.drawCalls} draws`;
-        if (els.scale) els.scale.textContent = `${Math.round(snap.scale * 100)}% res`;
-        if (els.cash) els.cash.textContent = formatCash(snap.cash);
-        if (els.district) els.district.textContent = snap.district;
-        if (els.street) els.street.textContent = snap.street;
-        if (els.hp) els.hp.style.width = `${Math.max(0, Math.min(100, snap.hp))}%`;
-        if (els.armor) els.armor.style.width = `${Math.max(0, Math.min(100, snap.armor))}%`;
-        if (els.nitro) els.nitro.style.width = `${Math.max(0, Math.min(100, snap.nitro))}%`;
+        setText("fps", els.fps, `${snap.fps} FPS`);
+        setText("mode", els.mode, snap.isDriving ? snap.vehicleName.toUpperCase() : "ON FOOT");
+        setText("draws", els.draws, `${snap.drawCalls} draws`);
+        setText("scale", els.scale, `${Math.round(snap.scale * 100)}% res`);
+        const cashVal = Math.round(snap.cash);
+        if (els.cash && prev.cash !== cashVal) {
+            prev.cash = cashVal;
+            els.cash.textContent = formatCash(cashVal);
+        }
+        setText("district", els.district, snap.district);
+        setText("street", els.street, snap.street);
+        setWidth("hp", els.hp, snap.hp);
+        setWidth("armor", els.armor, snap.armor);
+        setWidth("nitro", els.nitro, snap.nitro);
 
-        if (els.speedo) els.speedo.hidden = !snap.isDriving;
-        if (els.mph) els.mph.textContent = String(snap.mph || 0);
-        if (els.gear) els.gear.textContent = snap.gear || "D1";
+        if (els.speedo && prev.driving !== snap.isDriving) {
+            prev.driving = snap.isDriving;
+            els.speedo.hidden = !snap.isDriving;
+        }
+        setText("mph", els.mph, String(snap.mph || 0));
+        setText("gear", els.gear, snap.gear || "D1");
 
-        if (els.prompt) {
+        if (els.prompt && prev.prompt !== snap.promptText) {
+            prev.prompt = snap.promptText;
             if (snap.promptText) {
                 els.prompt.textContent = snap.promptText;
                 els.prompt.hidden = false;
@@ -290,25 +310,33 @@ export function createGtaHud(root, callbacks = {}) {
             }
         }
 
-        if (els.gpsDist) {
-            if (snap.gpsMiles > 0.01) {
-                els.gpsDist.textContent = `${snap.gpsMiles.toFixed(2)} mi`;
+        const gpsTxt = snap.gpsMiles > 0.01 ? `${snap.gpsMiles.toFixed(2)} mi` : "";
+        if (els.gpsDist && prev.gps !== gpsTxt) {
+            prev.gps = gpsTxt;
+            if (gpsTxt) {
+                els.gpsDist.textContent = gpsTxt;
                 els.gpsDist.hidden = false;
             } else {
                 els.gpsDist.hidden = true;
             }
         }
 
-        if (els.radioBtn) {
+        if (els.radioBtn && prev.radio !== snap.radioOn) {
+            prev.radio = snap.radioOn;
             els.radioBtn.textContent = `Radio: ${snap.radioOn ? "On" : "Off"} (R)`;
             els.radioBtn.setAttribute("aria-pressed", String(snap.radioOn));
         }
-        if (els.audioBtn) {
+        if (els.audioBtn && prev.muted !== snap.muted) {
+            prev.muted = snap.muted;
             els.audioBtn.textContent = `Audio: ${snap.muted ? "Off" : "On"}`;
             els.audioBtn.setAttribute("aria-pressed", String(!snap.muted));
         }
 
-        drawRadar(snap);
+        radarAcc += dt;
+        if (radarAcc >= 0.066) {
+            radarAcc = 0;
+            drawRadar(snap);
+        }
     };
 
     const setFallback = (msg) => {

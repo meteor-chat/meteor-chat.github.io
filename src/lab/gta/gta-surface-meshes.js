@@ -17,9 +17,9 @@ function geoFromData(data) {
     return geo;
 }
 
-export function buildTerrainMesh(pbrSand) {
+export function buildTerrainMesh() {
     const size = WORLD_HALF * 2;
-    const segs = 192;
+    const segs = 96;
     const geo = new THREE.PlaneGeometry(size, size, segs, segs);
     geo.rotateX(-Math.PI * 0.5);
     const pos = geo.attributes.position;
@@ -39,13 +39,7 @@ export function buildTerrainMesh(pbrSand) {
     }
     geo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
     geo.computeVertexNormals();
-    const mat = new THREE.MeshStandardMaterial({
-        vertexColors: true,
-        normalMap: pbrSand ? pbrSand.normalMap : null,
-        normalScale: new THREE.Vector2(0.4, 0.4),
-        roughness: 0.92,
-        metalness: 0.02
-    });
+    const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
     const mesh = new THREE.Mesh(geo, mat);
     mesh.receiveShadow = true;
     return mesh;

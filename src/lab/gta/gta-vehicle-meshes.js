@@ -43,79 +43,113 @@ function normalizeGeoForMerge(geo, matrix, keepUv) {
     return out;
 }
 
-function mergeStaticModelByMaterial(rootObj) {
-    rootObj.updateMatrixWorld(true);
-    const invRoot = new THREE.Matrix4().copy(rootObj.matrixWorld).invert();
-    const groups = new Map();
-    const toRemove = [];
+let sharedFerrariBodyGeos = null;
+let sharedFerrariWheelGeos = null;
+let sharedFerrariTrimMat = null;
+let sharedFerrariChromeMat = null;
+let sharedFerrariGlassMat = null;
+let sharedFerrariHeadMat = null;
+let sharedFerrariTireMat = null;
+let sharedFerrariRimMat = null;
 
-    rootObj.traverse((child) => {
-        if (!child.isMesh || !child.geometry || Array.isArray(child.material)) return;
-        const mat = child.material;
-        let bucket = groups.get(mat);
-        if (!bucket) {
-            bucket = { mat, meshes: [], castShadow: false, receiveShadow: false };
-            groups.set(mat, bucket);
-        }
-        bucket.meshes.push(child);
-        if (child.castShadow) bucket.castShadow = true;
-        if (child.receiveShadow) bucket.receiveShadow = true;
-    });
-
-    const mergedRoot = new THREE.Group();
-    const localMat = new THREE.Matrix4();
-    for (const bucket of groups.values()) {
-        if (bucket.meshes.length === 1) {
-            const m = bucket.meshes[0];
-            localMat.multiplyMatrices(invRoot, m.matrixWorld);
-            const g = m.geometry.clone();
-            g.applyMatrix4(localMat);
-            const mesh = new THREE.Mesh(g, bucket.mat);
-            mesh.castShadow = bucket.castShadow;
-            mesh.receiveShadow = bucket.receiveShadow;
-            mesh.matrixAutoUpdate = false;
-            mesh.updateMatrix();
-            mergedRoot.add(mesh);
-            toRemove.push(m);
-            continue;
-        }
-        const allHaveUv = bucket.meshes.every((m) => Boolean(m.geometry.attributes.uv));
-        const parts = [];
-        for (const m of bucket.meshes) {
-            localMat.multiplyMatrices(invRoot, m.matrixWorld);
-            parts.push(normalizeGeoForMerge(m.geometry, localMat, allHaveUv));
-            toRemove.push(m);
-        }
-        const merged = mergeGeometries(parts, false);
-        for (const p of parts) p.dispose();
-        if (merged) {
-            const mesh = new THREE.Mesh(merged, bucket.mat);
-            mesh.castShadow = bucket.castShadow;
-            mesh.receiveShadow = bucket.receiveShadow;
-            mesh.matrixAutoUpdate = false;
-            mesh.updateMatrix();
-            mergedRoot.add(mesh);
-        }
+function ensureSharedFerrariMats() {
+    if (!sharedFerrariTrimMat) {
+        sharedFerrariTrimMat = new THREE.MeshLambertMaterial({ color: 0x1b2028 });
+        sharedFerrariChromeMat = new THREE.MeshStandardMaterial({ color: 0xc9d2dc, metalness: 0.82, roughness: 0.22, envMapIntensity: 0.85 });
+        sharedFerrariGlassMat = new THREE.MeshStandardMaterial({ color: 0x0b1524, metalness: 0.45, roughness: 0.1, envMapIntensity: 0.95 });
+        sharedFerrariHeadMat = new THREE.MeshBasicMaterial({ color: 0xfff5dd });
+        sharedFerrariTireMat = new THREE.MeshLambertMaterial({ color: 0x171a20 });
+        sharedFerrariRimMat = new THREE.MeshStandardMaterial({ color: 0xc2ccd8, metalness: 0.82, roughness: 0.24, envMapIntensity: 0.85 });
     }
-    return toRemove.length > 0 ? mergedRoot : rootObj;
+}
+
+function mergeBucketList(parts) {
+    if (!parts.length) return null;
+    const merged = mergeGeometries(parts, false);
+    for (const p of parts) p.dispose();
+    return merged;
+}
+
+function getSharedFerrariBodyGeos(ferrariGltf) {
+    if (sharedFerrariBodyGeos) return sharedFerrariBodyGeos;
+    const clone = ferrariGltf.scene.clone(true);
+    for (const wn of WHEEL_NAMES) {
+        const w = clone.getObjectByName(wn);
+        if (w && w.parent) w.parent.remove(w);
+    }
+    clone.updateMatrixWorld(true);
+    const invRoot = new THREE.Matrix4().copy(clone.matrixWorld).invert();
+    const mLocal = new THREE.Matrix4();
+    const buckets = { body: [], glass: [], trim: [], chrome: [], headlights: [], taillights: [] };
+    clone.traverse((child) => {
+        if (!child.isMesh || !child.geometry || Array.isArray(child.material)) return;
+        const mName = child.material ? child.material.name || "" : "";
+        const cName = child.name || "";
+        mLocal.multiplyMatrices(invRoot, child.matrixWorld);
+        const geo = normalizeGeoForMerge(child.geometry, mLocal, false);
+        if (mName === "Body_Color" || cName === "body") buckets.body.push(geo);
+        else if (mName === "Glass_Gray" || cName === "glass") buckets.glass.push(geo);
+        else if (mName === "Taillight_Glass" || cName === "lights_red") buckets.taillights.push(geo);
+        else if (mName === "Projector_Glass" || cName === "lights") buckets.headlights.push(geo);
+        else if (/chrome|metal|silver|badge|exhaust|alu/i.test(mName)) buckets.chrome.push(geo);
+        else buckets.trim.push(geo);
+    });
+    sharedFerrariBodyGeos = {
+        body: mergeBucketList(buckets.body),
+        glass: mergeBucketList(buckets.glass),
+        trim: mergeBucketList(buckets.trim),
+        chrome: mergeBucketList(buckets.chrome),
+        headlights: mergeBucketList(buckets.headlights),
+        taillights: mergeBucketList(buckets.taillights)
+    };
+    return sharedFerrariBodyGeos;
 }
 
 function extractFerrariWheelTemplate(ferrariGltf, wheelName) {
     if (!ferrariGltf || !ferrariGltf.scene) return null;
-    const node = ferrariGltf.scene.getObjectByName(wheelName);
-    if (!node) return null;
-    const clone = node.clone(true);
-    clone.position.set(0, 0, 0);
-    clone.traverse((child) => {
-        if (child.isMesh) {
-            const mName = child.material ? child.material.name : "";
-            child.castShadow = mName === "Tires";
-            child.receiveShadow = false;
-        }
-    });
-    const merged = mergeStaticModelByMaterial(clone);
+    ensureSharedFerrariMats();
+    if (!sharedFerrariWheelGeos) sharedFerrariWheelGeos = {};
+    if (!sharedFerrariWheelGeos[wheelName]) {
+        const node = ferrariGltf.scene.getObjectByName(wheelName);
+        if (!node) return null;
+        const clone = node.clone(true);
+        clone.position.set(0, 0, 0);
+        clone.updateMatrixWorld(true);
+        const invRoot = new THREE.Matrix4().copy(clone.matrixWorld).invert();
+        const mLocal = new THREE.Matrix4();
+        const tireParts = [];
+        const rimParts = [];
+        clone.traverse((child) => {
+            if (!child.isMesh || !child.geometry || Array.isArray(child.material)) return;
+            const mName = child.material ? child.material.name || "" : "";
+            mLocal.multiplyMatrices(invRoot, child.matrixWorld);
+            const geo = normalizeGeoForMerge(child.geometry, mLocal, false);
+            if (/tire|rubber/i.test(mName)) tireParts.push(geo);
+            else rimParts.push(geo);
+        });
+        sharedFerrariWheelGeos[wheelName] = {
+            tire: mergeBucketList(tireParts),
+            rim: mergeBucketList(rimParts)
+        };
+    }
+    const wg = sharedFerrariWheelGeos[wheelName];
     const pivot = new THREE.Group();
-    pivot.add(merged);
+    if (wg.tire) {
+        const m = new THREE.Mesh(wg.tire, sharedFerrariTireMat);
+        m.castShadow = false;
+        m.receiveShadow = false;
+        m.matrixAutoUpdate = false;
+        m.updateMatrix();
+        pivot.add(m);
+    }
+    if (wg.rim) {
+        const m = new THREE.Mesh(wg.rim, sharedFerrariRimMat);
+        m.castShadow = false;
+        m.receiveShadow = false;
+        m.matrixAutoUpdate = false;
+        m.updateMatrix();
+        pivot.add(m);
+    }
     return pivot;
 }
 
@@ -155,63 +189,41 @@ function addContactShadow(parent, spec) {
 }
 
 function buildFerrariBody(spec, ferrariGltf, paintHex, textures) {
+    ensureSharedFerrariMats();
     const bodyRoot = new THREE.Group();
-    const clone = ferrariGltf.scene.clone(true);
-    for (const wn of WHEEL_NAMES) {
-        const w = clone.getObjectByName(wn);
-        if (w && w.parent) w.parent.remove(w);
-    }
+    const geos = getSharedFerrariBodyGeos(ferrariGltf);
 
-    const paintMat = new THREE.MeshPhysicalMaterial({
+    const paintMat = new THREE.MeshStandardMaterial({
         color: paintHex,
-        metalness: 0.76,
-        roughness: 0.18,
-        clearcoat: 0.92,
-        clearcoatRoughness: 0.04,
-        envMapIntensity: 1.02
-    });
-    const glassMat = new THREE.MeshPhysicalMaterial({
-        color: 0x0b1524,
-        metalness: 0.16,
-        roughness: 0.06,
-        transparent: true,
-        opacity: 0.46,
-        clearcoat: 0.9,
-        clearcoatRoughness: 0.04,
-        envMapIntensity: 1.1,
-        depthWrite: false
+        metalness: 0.74,
+        roughness: 0.2,
+        envMapIntensity: 0.96
     });
     const tailMat = new THREE.MeshStandardMaterial({
         color: 0xdc2626,
         emissive: 0xff1a1a,
         emissiveIntensity: 1.35,
-        roughness: 0.18,
-        metalness: 0.2
-    });
-    const headMat = new THREE.MeshStandardMaterial({
-        color: 0xf4f6fa,
-        emissive: 0xfff2d6,
-        emissiveIntensity: 1.35,
-        roughness: 0.14
+        roughness: 0.2,
+        metalness: 0.18
     });
 
-    clone.traverse((child) => {
-        if (!child.isMesh) return;
-        const mName = child.material ? child.material.name : "";
-        child.castShadow = mName === "Body_Color" || child.name === "body";
-        child.receiveShadow = true;
-        if (mName === "Body_Color" || child.name === "body") {
-            child.material = paintMat;
-        } else if (mName === "Glass_Gray" || child.name === "glass") {
-            child.material = glassMat;
-        } else if (mName === "Taillight_Glass" || child.name === "lights_red") {
-            child.material = tailMat;
-        } else if (mName === "Projector_Glass" || child.name === "lights") {
-            child.material = headMat;
-        }
-    });
+    const mergedBody = new THREE.Group();
+    const addPart = (geo, mat, cast = false) => {
+        if (!geo) return;
+        const m = new THREE.Mesh(geo, mat);
+        m.castShadow = cast;
+        m.receiveShadow = cast;
+        m.matrixAutoUpdate = false;
+        m.updateMatrix();
+        mergedBody.add(m);
+    };
+    addPart(geos.body, paintMat, true);
+    addPart(geos.glass, sharedFerrariGlassMat, false);
+    addPart(geos.trim, sharedFerrariTrimMat, false);
+    addPart(geos.chrome, sharedFerrariChromeMat, false);
+    addPart(geos.headlights, sharedFerrariHeadMat, false);
+    addPart(geos.taillights, tailMat, false);
 
-    const mergedBody = mergeStaticModelByMaterial(clone);
     mergedBody.rotation.y = Math.PI;
     mergedBody.position.set(0, -spec.restHeight + 0.04, 0.17);
     mergedBody.matrixAutoUpdate = false;
@@ -219,7 +231,7 @@ function buildFerrariBody(spec, ferrariGltf, paintHex, textures) {
     bodyRoot.add(mergedBody);
 
     if (textures && textures.plate) {
-        const plateMat = new THREE.MeshStandardMaterial({ map: textures.plate, roughness: 0.38, metalness: 0.15 });
+        const plateMat = new THREE.MeshLambertMaterial({ map: textures.plate });
         const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.2), plateMat);
         plate.position.set(0, -spec.restHeight + 0.56, -2.14);
         plate.rotation.y = Math.PI;
@@ -238,13 +250,11 @@ function buildSculptedBody(spec, paintHex, textures) {
     const kind = spec.suv ? "suv" : "sedan";
     const { hull, glass } = getLoftedGeos(kind);
 
-    const paintMat = new THREE.MeshPhysicalMaterial({
+    const paintMat = new THREE.MeshStandardMaterial({
         color: paintHex,
         metalness: 0.72,
         roughness: 0.2,
-        clearcoat: 0.9,
-        clearcoatRoughness: 0.05,
-        envMapIntensity: 1.0
+        envMapIntensity: 0.96
     });
     const glassMat = new THREE.MeshStandardMaterial({
         color: 0x0a1320,

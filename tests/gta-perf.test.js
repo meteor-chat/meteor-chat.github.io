@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { readFileSync } from "fs";
 import {
     QUALITY_PRESETS,
     computeSectorIndex,
@@ -47,5 +48,27 @@ describe("Los Santos Performance Governor & 3x3 Spatial Sectors", () => {
         const fast = gov.setPreset("fast");
         expect(fast.preset.key).toBe("fast");
         expect(gov.getScale()).toBe(QUALITY_PRESETS.fast.maxResScale);
+    });
+
+    it("enforces ultra-light balanced defaults, pre-baked road puddles, Lambert matte city, and throttled shadows", () => {
+        expect(QUALITY_PRESETS.balanced.bloomEnabled).toBe(false);
+        expect(QUALITY_PRESETS.balanced.shadowsEnabled).toBe(false);
+        expect(QUALITY_PRESETS.high.shadowsEnabled).toBe(true);
+        expect(QUALITY_PRESETS.high.shadowRefreshFrames).toBeGreaterThanOrEqual(2);
+
+        const texSrc = readFileSync("src/lab/gta/gta-textures.js", "utf8");
+        expect(texSrc).toContain("uPuddleMap");
+        expect(texSrc).not.toContain("gtaFbm");
+        expect(texSrc).not.toContain("MeshPhysicalMaterial");
+
+        const citySrc = readFileSync("src/lab/gta/gta-city-gen.js", "utf8");
+        expect(citySrc).toContain("MeshLambertMaterial");
+        expect(citySrc).not.toContain("sectorBuildings");
+
+        const renSrc = readFileSync("src/lab/gta/gta-renderer.js", "utf8");
+        expect(renSrc).toContain("shadowMap.autoUpdate = false");
+
+        const ctlSrc = readFileSync("src/lab/gta/gta-controller.js", "utf8");
+        expect(ctlSrc).toContain("visibilitychange");
     });
 });

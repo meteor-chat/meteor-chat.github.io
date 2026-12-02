@@ -37,6 +37,36 @@ void main() {
 }
 `;
 
+const PAL_SUN_DIR = new THREE.Vector3();
+const PAL_TOP = new THREE.Color();
+const PAL_HORIZON = new THREE.Color();
+const PAL_SUN_COLOR = new THREE.Color();
+const PAL_FOG_COLOR = new THREE.Color();
+const C_TOP_DAY = new THREE.Color(0x1f62a8);
+const C_TOP_SUN = new THREE.Color(0x2d4172);
+const C_TOP_NIGHT = new THREE.Color(0x060b16);
+const C_TOP_RAIN = new THREE.Color(0x4a5b6e);
+const C_HOR_DAY = new THREE.Color(0x9bc0dc);
+const C_HOR_SUN = new THREE.Color(0xd67c44);
+const C_HOR_NIGHT = new THREE.Color(0x131e33);
+const C_HOR_RAIN = new THREE.Color(0x6d7d8c);
+const C_SUN_DAY = new THREE.Color(0xfff1d8);
+const C_SUN_SET = new THREE.Color(0xf5924c);
+const C_SUN_NIGHT = new THREE.Color(0x7898c8);
+const C_FOG_DAY = new THREE.Color(0x8ea9c2);
+const C_FOG_SUN = new THREE.Color(0xa66b48);
+const MOOD_OUT = {
+    day: 0,
+    sunset: 0,
+    night: 0,
+    sunDir: PAL_SUN_DIR,
+    top: PAL_TOP,
+    horizon: PAL_HORIZON,
+    sunColor: PAL_SUN_COLOR,
+    fogColor: PAL_FOG_COLOR,
+    hdriKey: "day"
+};
+
 export function computeMoodPalette(timeOfDay, rainIntensity = 0) {
     const angle = (timeOfDay - 0.18) * Math.PI * 2;
     const elev = Math.sin(angle);
@@ -44,42 +74,35 @@ export function computeMoodPalette(timeOfDay, rainIntensity = 0) {
     const sunset = THREE.MathUtils.clamp(1 - Math.abs(elev - 0.06) / 0.3, 0, 1);
     const night = THREE.MathUtils.clamp((-elev + 0.04) / 0.34, 0, 1);
 
-    const sunDir = new THREE.Vector3(
+    PAL_SUN_DIR.set(
         Math.cos(angle) * 0.78,
         Math.max(0.16, elev * 0.85 + 0.22),
         Math.sin(angle) * 0.48 - 0.38
     ).normalize();
 
-    const top = new THREE.Color(0x1f62a8)
-        .lerp(new THREE.Color(0x2d4172), sunset * 0.75)
-        .lerp(new THREE.Color(0x060b16), night)
-        .lerp(new THREE.Color(0x4a5b6e), rainIntensity * 0.5);
+    PAL_TOP.copy(C_TOP_DAY)
+        .lerp(C_TOP_SUN, sunset * 0.75)
+        .lerp(C_TOP_NIGHT, night)
+        .lerp(C_TOP_RAIN, rainIntensity * 0.5);
 
-    const horizon = new THREE.Color(0x9bc0dc)
-        .lerp(new THREE.Color(0xd67c44), sunset * 0.84)
-        .lerp(new THREE.Color(0x131e33), night)
-        .lerp(new THREE.Color(0x6d7d8c), rainIntensity * 0.55);
+    PAL_HORIZON.copy(C_HOR_DAY)
+        .lerp(C_HOR_SUN, sunset * 0.84)
+        .lerp(C_HOR_NIGHT, night)
+        .lerp(C_HOR_RAIN, rainIntensity * 0.55);
 
-    const sunColor = new THREE.Color(0xfff1d8)
-        .lerp(new THREE.Color(0xf5924c), sunset * 0.82)
-        .lerp(new THREE.Color(0x7898c8), night);
+    PAL_SUN_COLOR.copy(C_SUN_DAY)
+        .lerp(C_SUN_SET, sunset * 0.82)
+        .lerp(C_SUN_NIGHT, night);
 
-    const fogColor = horizon
-        .clone()
-        .lerp(new THREE.Color(0x8ea9c2), day * 0.34)
-        .lerp(new THREE.Color(0xa66b48), sunset * 0.35);
+    PAL_FOG_COLOR.copy(PAL_HORIZON)
+        .lerp(C_FOG_DAY, day * 0.34)
+        .lerp(C_FOG_SUN, sunset * 0.35);
 
-    return {
-        day,
-        sunset,
-        night,
-        sunDir,
-        top,
-        horizon,
-        sunColor,
-        fogColor,
-        hdriKey: night > 0.55 ? "night" : sunset > 0.45 ? "sunset" : "day"
-    };
+    MOOD_OUT.day = day;
+    MOOD_OUT.sunset = sunset;
+    MOOD_OUT.night = night;
+    MOOD_OUT.hdriKey = night > 0.55 ? "night" : sunset > 0.45 ? "sunset" : "day";
+    return MOOD_OUT;
 }
 
 export function createGtaRenderer(canvas, hooks = {}) {
@@ -101,6 +124,7 @@ export function createGtaRenderer(canvas, hooks = {}) {
 
     let quality = QUALITY_PRESETS.balanced;
     renderer.shadowMap.enabled = quality.shadowsEnabled;
+    renderer.shadowMap.autoUpdate = false;
     renderer.shadowMap.type = THREE.PCFShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.05;
@@ -182,6 +206,10 @@ export function createGtaRenderer(canvas, hooks = {}) {
 
     let renderScale = 1.0;
     let lost = false;
+    let shadowFrameCount = 0;
+    let lastShadowX = 1e9;
+    let lastShadowZ = 1e9;
+    const renderStats = { drawCalls: 0, triangles: 0 };
 
     const onContextLost = (e) => {
         e.preventDefault();
@@ -204,11 +232,13 @@ export function createGtaRenderer(canvas, hooks = {}) {
         const dpr = Math.min(window.devicePixelRatio || 1, quality.maxDpr) * renderScale;
         renderer.setPixelRatio(dpr);
         renderer.setSize(w, h, false);
-        composer.setPixelRatio(dpr);
-        composer.setSize(w, h);
-        const bw = Math.max(2, Math.floor(w * dpr * quality.bloomScale));
-        const bh = Math.max(2, Math.floor(h * dpr * quality.bloomScale));
-        bloomPass.setSize(bw, bh);
+        if (quality.bloomEnabled) {
+            composer.setPixelRatio(dpr);
+            composer.setSize(w, h);
+            const bw = Math.max(2, Math.floor(w * dpr * quality.bloomScale));
+            const bh = Math.max(2, Math.floor(h * dpr * quality.bloomScale));
+            bloomPass.setSize(bw, bh);
+        }
         camera.aspect = w / h;
         camera.far = quality.farClip;
         camera.updateProjectionMatrix();
@@ -218,19 +248,24 @@ export function createGtaRenderer(canvas, hooks = {}) {
         quality = QUALITY_PRESETS[presetKey] || QUALITY_PRESETS.balanced;
         renderer.shadowMap.enabled = quality.shadowsEnabled;
         sunLight.castShadow = quality.shadowsEnabled;
-        if (sunLight.shadow.mapSize.width !== quality.shadowSize) {
-            sunLight.shadow.mapSize.set(quality.shadowSize, quality.shadowSize);
-            if (sunLight.shadow.map) {
-                sunLight.shadow.map.dispose();
-                sunLight.shadow.map = null;
+        if (quality.shadowsEnabled) {
+            if (sunLight.shadow.mapSize.width !== quality.shadowSize) {
+                sunLight.shadow.mapSize.set(quality.shadowSize, quality.shadowSize);
+                if (sunLight.shadow.map) {
+                    sunLight.shadow.map.dispose();
+                    sunLight.shadow.map = null;
+                }
             }
+            const ex = quality.shadowExtent;
+            sunLight.shadow.camera.left = -ex;
+            sunLight.shadow.camera.right = ex;
+            sunLight.shadow.camera.top = ex;
+            sunLight.shadow.camera.bottom = -ex;
+            sunLight.shadow.camera.updateProjectionMatrix();
+            renderer.shadowMap.needsUpdate = true;
+            lastShadowX = 1e9;
+            lastShadowZ = 1e9;
         }
-        const ex = quality.shadowExtent;
-        sunLight.shadow.camera.left = -ex;
-        sunLight.shadow.camera.right = ex;
-        sunLight.shadow.camera.top = ex;
-        sunLight.shadow.camera.bottom = -ex;
-        sunLight.shadow.camera.updateProjectionMatrix();
         bloomPass.enabled = quality.bloomEnabled;
         resize(nextScale !== null ? nextScale : quality.maxResScale);
     };
@@ -261,13 +296,15 @@ export function createGtaRenderer(canvas, hooks = {}) {
         scene.fog.density = farFog + rainIntensity * 0.0012 + m.night * 0.00055;
 
         hemiLight.color.copy(m.horizon);
-        hemiLight.intensity = 0.24 + m.day * 0.36 - rainIntensity * 0.08;
+        hemiLight.intensity = 0.42 + m.day * 0.44 - rainIntensity * 0.08;
         sunLight.color.copy(m.sunColor);
-        sunLight.intensity = (0.22 + m.day * 1.48 + m.sunset * 0.22) * (1 - rainIntensity * 0.42);
-        renderer.toneMappingExposure = 0.86 - m.sunset * 0.04 + m.night * 0.02;
-        bloomPass.threshold = 1.62 - m.night * 0.56;
-        bloomPass.strength = 0.06 + m.sunset * 0.03 + m.night * 0.16;
-        bloomPass.radius = 0.22;
+        sunLight.intensity = (0.28 + m.day * 1.56 + m.sunset * 0.24) * (1 - rainIntensity * 0.42);
+        renderer.toneMappingExposure = 0.9 - m.sunset * 0.04 + m.night * 0.02;
+        if (quality.bloomEnabled) {
+            bloomPass.threshold = 1.62 - m.night * 0.56;
+            bloomPass.strength = 0.06 + m.sunset * 0.03 + m.night * 0.16;
+            bloomPass.radius = 0.22;
+        }
 
         if (focusPos) {
             skyDome.position.set(focusPos.x, 0, focusPos.z);
@@ -281,6 +318,17 @@ export function createGtaRenderer(canvas, hooks = {}) {
                 sz + m.sunDir.z * 155
             );
             sunLight.target.updateMatrixWorld();
+            if (quality.shadowsEnabled) {
+                shadowFrameCount += 1;
+                const moved = Math.abs(sx - lastShadowX) + Math.abs(sz - lastShadowZ) > 0.75;
+                const refreshEvery = Math.max(1, quality.shadowRefreshFrames || 2);
+                if (moved || shadowFrameCount >= refreshEvery) {
+                    shadowFrameCount = 0;
+                    lastShadowX = sx;
+                    lastShadowZ = sz;
+                    renderer.shadowMap.needsUpdate = true;
+                }
+            }
         }
 
         const wantKey = m.hdriKey;
@@ -311,17 +359,20 @@ export function createGtaRenderer(canvas, hooks = {}) {
     };
 
     const render = () => {
-        if (lost) return { drawCalls: 0, triangles: 0 };
+        if (lost) {
+            renderStats.drawCalls = 0;
+            renderStats.triangles = 0;
+            return renderStats;
+        }
         renderer.info.reset();
         if (quality.bloomEnabled) {
             composer.render();
         } else {
             renderer.render(scene, camera);
         }
-        return {
-            drawCalls: renderer.info.render.calls,
-            triangles: renderer.info.render.triangles
-        };
+        renderStats.drawCalls = renderer.info.render.calls;
+        renderStats.triangles = renderer.info.render.triangles;
+        return renderStats;
     };
 
     const dispose = () => {

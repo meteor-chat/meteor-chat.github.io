@@ -4,39 +4,42 @@ export const QUALITY_PRESETS = Object.freeze({
         label: "High",
         maxDpr: 1.5,
         shadowSize: 2048,
-        shadowExtent: 82,
+        shadowExtent: 74,
         shadowsEnabled: true,
+        shadowRefreshFrames: 2,
         bloomEnabled: true,
         bloomScale: 0.5,
-        minResScale: 0.85,
+        minResScale: 0.8,
         maxResScale: 1.0,
-        farClip: 620
+        farClip: 580
     },
     balanced: {
         key: "balanced",
         label: "Balanced",
-        maxDpr: 1.25,
+        maxDpr: 1.0,
         shadowSize: 1024,
-        shadowExtent: 68,
-        shadowsEnabled: true,
-        bloomEnabled: true,
+        shadowExtent: 48,
+        shadowsEnabled: false,
+        shadowRefreshFrames: 0,
+        bloomEnabled: false,
         bloomScale: 0.5,
-        minResScale: 0.72,
+        minResScale: 0.65,
         maxResScale: 1.0,
-        farClip: 480
+        farClip: 420
     },
     fast: {
         key: "fast",
         label: "Fast",
         maxDpr: 1.0,
         shadowSize: 512,
-        shadowExtent: 56,
+        shadowExtent: 40,
         shadowsEnabled: false,
+        shadowRefreshFrames: 0,
         bloomEnabled: false,
         bloomScale: 0.5,
-        minResScale: 0.65,
+        minResScale: 0.6,
         maxResScale: 0.85,
-        farClip: 380
+        farClip: 340
     }
 });
 

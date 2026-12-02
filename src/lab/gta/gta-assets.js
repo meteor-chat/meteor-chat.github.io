@@ -123,7 +123,7 @@ function configureTex(tex, srgb, rx = 1, ry = 1) {
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.RepeatWrapping;
     tex.repeat.set(rx, ry);
-    tex.anisotropy = 8;
+    tex.anisotropy = 4;
     if (srgb) tex.colorSpace = THREE.SRGBColorSpace;
     tex.needsUpdate = true;
     return tex;
