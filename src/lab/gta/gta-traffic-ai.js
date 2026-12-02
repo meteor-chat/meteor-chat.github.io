@@ -10,6 +10,7 @@ import {
 } from "./gta-road-graph.js";
 
 import { VEHICLE_PRESETS } from "./gta-vehicle-specs.js";
+import { NPC_ARCHETYPES } from "./gta-npc-specs.js";
 
 const CIVILIAN_COLORS = [
     0xb2beca, 0x263142, 0x8f2424, 0x1e4d6b, 0x4b5563, 0xa85517, 0x1f2937, 0x9aa6b4
@@ -88,14 +89,18 @@ export function createTrafficSystem(graph, seed = 2026) {
         const posAlong = -220 + rng() * 440;
         const x = alongX ? posAlong : roadCoord;
         const z = alongX ? roadCoord : posAlong;
+        const baseSpd = 1.5 + rng() * 0.8;
         peds.push({
             id: `ped-${i}`,
+            archetype: NPC_ARCHETYPES[i % NPC_ARCHETYPES.length],
             x,
             y: roadSurfaceYAt(x, z),
             z,
             alongX,
             dir: rng() < 0.5 ? 1 : -1,
-            speed: 1.5 + rng() * 0.8,
+            speed: baseSpd,
+            currentSpeed: baseSpd,
+            fleeing: false,
             phase: rng() * Math.PI * 2,
             shirtColor: pedShirts[i % pedShirts.length],
             pantsColor: pedPants[i % pedPants.length],
@@ -255,6 +260,8 @@ export function createTrafficSystem(graph, seed = 2026) {
                 if (p.z > 255) p.dir = -1;
                 if (p.z < -255) p.dir = 1;
             }
+            p.currentSpeed = spd;
+            p.fleeing = spd > 3.5;
             p.y = roadSurfaceYAt(p.x, p.z);
             p.phase += stepDt * spd * 4.2;
         }

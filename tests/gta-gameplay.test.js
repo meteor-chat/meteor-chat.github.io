@@ -4,6 +4,7 @@ import { computeCameraRelativeMove, resolveCameraViewYaw } from "../src/lab/gta/
 import { softClampRadianceValue } from "../src/lab/gta/gta-perf-governor.js";
 import { buildRoadGraph } from "../src/lab/gta/gta-road-graph.js";
 import { createTrafficSystem } from "../src/lab/gta/gta-traffic-ai.js";
+import { NPC_ARCHETYPES, NPC_SPECS, NPC_UV_REGIONS } from "../src/lab/gta/gta-npc-specs.js";
 import {
     VEHICLE_PRESETS,
     computeGearAndRpm,
@@ -159,5 +160,58 @@ describe("Los Santos Vehicle Specs & Traffic AI", () => {
         expect(physSrc).toContain("new Jolt.MeshShapeSettings(verts, tris, mats)");
         expect(physSrc).toContain("CharacterVirtual");
         expect(physSrc).toContain("ExtendedUpdate");
+    });
+
+    it("provides 4 custom GTA-style single-mesh NPC archetypes distributed evenly across pedestrians", () => {
+        expect(NPC_ARCHETYPES).toEqual(["forelli", "swmycr", "swmyri", "wmybu"]);
+        const expectedIds = { forelli: 272, swmycr: 250, swmyri: 240, wmybu: 147 };
+        for (const key of NPC_ARCHETYPES) {
+            const spec = NPC_SPECS[key];
+            expect(spec).toBeDefined();
+            expect(spec.id).toBe(expectedIds[key]);
+            expect(spec.height).toBeGreaterThanOrEqual(1.83);
+            expect(spec.height).toBeLessThanOrEqual(1.88);
+        }
+
+        const regions = Object.values(NPC_UV_REGIONS);
+        for (const [u0, v0, u1, v1] of regions) {
+            expect(u0).toBeGreaterThanOrEqual(0);
+            expect(v0).toBeGreaterThanOrEqual(0);
+            expect(u1).toBeLessThanOrEqual(1);
+            expect(v1).toBeLessThanOrEqual(1);
+            expect(u1).toBeGreaterThan(u0);
+            expect(v1).toBeGreaterThan(v0);
+        }
+        for (let i = 0; i < regions.length; i += 1) {
+            for (let j = i + 1; j < regions.length; j += 1) {
+                const [au0, av0, au1, av1] = regions[i];
+                const [bu0, bv0, bu1, bv1] = regions[j];
+                const overlap = au0 < bu1 && au1 > bu0 && av0 < bv1 && av1 > bv0;
+                expect(overlap).toBe(false);
+            }
+        }
+
+        const graph = buildRoadGraph();
+        const traffic = createTrafficSystem(graph, 2026);
+        const counts = { forelli: 0, swmycr: 0, swmyri: 0, wmybu: 0 };
+        for (const p of traffic.peds) {
+            expect(NPC_ARCHETYPES).toContain(p.archetype);
+            counts[p.archetype] += 1;
+        }
+        expect(counts).toEqual({ forelli: 5, swmycr: 5, swmyri: 5, wmybu: 5 });
+
+        const npcMeshSrc = readFileSync("src/lab/gta/gta-npc-meshes.js", "utf8");
+        expect(npcMeshSrc).toContain("new THREE.SkinnedMesh");
+        expect(npcMeshSrc).toContain("mergeGeometries");
+        expect(npcMeshSrc).toContain("createNpcPrototypeLibrary");
+        expect(npcMeshSrc).toContain("animateNpcRig");
+
+        const renderSrc = readFileSync("src/lab/gta/gta-traffic-render.js", "utf8");
+        expect(renderSrc).toContain("createNpcPrototypeLibrary");
+        expect(renderSrc).toContain("animateNpcRig");
+        expect(renderSrc).not.toContain("SkeletonUtils");
+
+        const assetsSrc = readFileSync("src/lab/gta/gta-assets.js", "utf8");
+        expect(assetsSrc).not.toContain("loadGltf(GTA_ASSET_URLS.models.civilian)");
     });
 });

@@ -1,0 +1,91 @@
+export const NPC_ARCHETYPES = Object.freeze(["forelli", "swmycr", "swmyri", "wmybu"]);
+
+export const NPC_UV_REGIONS = Object.freeze({
+    torso: [0.008, 0.508, 0.492, 0.992],
+    pants: [0.508, 0.508, 0.992, 0.992],
+    sleeve: [0.008, 0.258, 0.326, 0.492],
+    face: [0.34, 0.008, 0.66, 0.492],
+    hair: [0.674, 0.312, 0.992, 0.492],
+    trim: [0.674, 0.258, 0.992, 0.296],
+    hand: [0.008, 0.008, 0.326, 0.242],
+    shoe: [0.674, 0.008, 0.992, 0.242]
+});
+
+export const NPC_SPECS = Object.freeze({
+    forelli: Object.freeze({
+        id: 272,
+        key: "forelli",
+        label: "Mafia Boss",
+        height: 1.85,
+        chestScale: 1.05,
+        waistScale: 1.04,
+        legScale: 1.02,
+        collarStyle: "shearling",
+        sleeveStyle: "jacket",
+        hairStyle: "combedThick",
+        shoeStyle: "derby",
+        skinHex: "#c99674",
+        skinDarkHex: "#a87656",
+        hairHex: "#211914",
+        hairAccentHex: "#7b7874",
+        trimHex: "#d8cbb5",
+        roughness: 0.78
+    }),
+    swmycr: Object.freeze({
+        id: 250,
+        key: "swmycr",
+        label: "Street Casual",
+        height: 1.87,
+        chestScale: 1.02,
+        waistScale: 1.04,
+        legScale: 1.12,
+        collarStyle: "crewTee",
+        sleeveStyle: "layeredTee",
+        hairStyle: "buzzCut",
+        shoeStyle: "sneaker",
+        skinHex: "#dfb293",
+        skinDarkHex: "#be8f72",
+        hairHex: "#443225",
+        hairAccentHex: "#5d4635",
+        trimHex: "#545e43",
+        roughness: 0.84
+    }),
+    swmyri: Object.freeze({
+        id: 240,
+        key: "swmyri",
+        label: "The D.A.",
+        height: 1.86,
+        chestScale: 0.96,
+        waistScale: 0.93,
+        legScale: 0.93,
+        collarStyle: "openShirt",
+        sleeveStyle: "rolledShirt",
+        hairStyle: "slickBack",
+        shoeStyle: "oxford",
+        skinHex: "#ddae90",
+        skinDarkHex: "#ba8b6e",
+        hairHex: "#2d1f16",
+        hairAccentHex: "#4b3526",
+        trimHex: "#efede7",
+        roughness: 0.74
+    }),
+    wmybu: Object.freeze({
+        id: 147,
+        key: "wmybu",
+        label: "Businessman",
+        height: 1.84,
+        chestScale: 1.0,
+        waistScale: 0.96,
+        legScale: 0.95,
+        collarStyle: "suitLapel",
+        sleeveStyle: "suitJacket",
+        hairStyle: "partedComb",
+        shoeStyle: "oxford",
+        skinHex: "#d3a17e",
+        skinDarkHex: "#b07f5e",
+        hairHex: "#433120",
+        hairAccentHex: "#87693f",
+        trimHex: "#343734",
+        roughness: 0.72
+    })
+});

@@ -1,6 +1,5 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import * as SkeletonUtils from "three/addons/utils/SkeletonUtils.js";
 import { buildHydrantGeometry } from "./gta-building-meshes.js";
 import {
     buildLoftedHullGeometry,
@@ -8,6 +7,12 @@ import {
     buildVehicleDetailGeometries,
     createContactShadowTexture
 } from "./gta-car-sculpt.js";
+import { NPC_ARCHETYPES } from "./gta-npc-specs.js";
+import {
+    animateNpcRig,
+    createNpcPrototypeLibrary,
+    createNpcRigInstance
+} from "./gta-npc-meshes.js";
 import { VEHICLE_PRESETS } from "./gta-vehicle-specs.js";
 
 const FERRARI_WHEELS = new Set(["wheel_fl", "wheel_fr", "wheel_rl", "wheel_rr"]);
@@ -73,73 +78,6 @@ function extractFerrariInstancedGeos(ferrariGltf) {
         headlights: mergeList(buckets.headlights),
         taillights: mergeList(buckets.taillights),
         plate
-    };
-}
-
-function buildCivilianPedGeometries() {
-    const torsoParts = [];
-    const chest = new THREE.CylinderGeometry(0.19, 0.15, 0.54, 10);
-    chest.scale(1.18, 1, 0.68);
-    torsoParts.push(normalizeGeo(chest));
-    chest.dispose();
-    const shoulders = new THREE.CapsuleGeometry(0.11, 0.26, 4, 8);
-    shoulders.rotateZ(Math.PI * 0.5);
-    shoulders.translate(0, 0.21, 0);
-    torsoParts.push(normalizeGeo(shoulders));
-    shoulders.dispose();
-    const collar = new THREE.CylinderGeometry(0.085, 0.11, 0.08, 8);
-    collar.translate(0, 0.29, 0);
-    torsoParts.push(normalizeGeo(collar));
-    collar.dispose();
-
-    const headParts = [];
-    const skull = new THREE.SphereGeometry(0.125, 10, 8);
-    skull.scale(0.92, 1.08, 0.96);
-    skull.translate(0, 0.08, 0);
-    headParts.push(normalizeGeo(skull));
-    skull.dispose();
-    const neck = new THREE.CylinderGeometry(0.055, 0.068, 0.1, 8);
-    neck.translate(0, -0.05, 0);
-    headParts.push(normalizeGeo(neck));
-    neck.dispose();
-
-    const hairParts = [];
-    const crown = new THREE.SphereGeometry(0.132, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.58);
-    crown.scale(0.94, 1.06, 1.0);
-    crown.translate(0, 0.095, -0.01);
-    hairParts.push(normalizeGeo(crown));
-    crown.dispose();
-    const shades = new THREE.BoxGeometry(0.18, 0.045, 0.06);
-    shades.translate(0, 0.09, 0.11);
-    hairParts.push(normalizeGeo(shades));
-    shades.dispose();
-
-    const armParts = [];
-    const upper = new THREE.CylinderGeometry(0.062, 0.052, 0.48, 8);
-    upper.translate(0, -0.22, 0);
-    armParts.push(normalizeGeo(upper));
-    upper.dispose();
-    const hand = new THREE.SphereGeometry(0.048, 6, 5);
-    hand.translate(0, -0.47, 0.01);
-    armParts.push(normalizeGeo(hand));
-    hand.dispose();
-
-    const legGeo = new THREE.CylinderGeometry(0.082, 0.062, 0.68, 8);
-    legGeo.translate(0, -0.34, 0);
-    const shoeGeo = new THREE.BoxGeometry(0.11, 0.08, 0.22);
-    shoeGeo.translate(0, -0.68, 0.05);
-
-    const pedShadowGeo = new THREE.PlaneGeometry(0.75, 0.75);
-    pedShadowGeo.rotateX(-Math.PI * 0.5);
-
-    return {
-        torso: mergeList(torsoParts),
-        head: mergeList(headParts),
-        hair: mergeList(hairParts),
-        arm: mergeList(armParts),
-        leg: normalizeGeo(legGeo),
-        shoe: normalizeGeo(shoeGeo),
-        shadow: pedShadowGeo
     };
 }
 
@@ -285,85 +223,24 @@ export function createTrafficRenderer(scene, traffic, propBodies, assets = null,
     pedShadowGeo.rotateX(-Math.PI * 0.5);
     const pedShadows = makePool(pedShadowGeo, shadowMat, pedCount, false);
 
-    const civAsset = assets && assets.models && assets.models.civilian && assets.models.civilian.scene ? assets.models.civilian : null;
-    const riggedSlots = [];
-    const RIGGED_PED_POOL = 10;
-    const RIGGED_TINTS = [0xffffff, 0xe8dfd5, 0xd8e2ec, 0xf2e4d8, 0xdde5dc, 0xe5dce8, 0xf0e8d4, 0xd6e6e4, 0xead8d8, 0xe4e8d8];
-
-    let pedTorsos = null;
-    let pedHeads = null;
-    let pedHairs = null;
-    let pedArms = null;
-    let pedLegs = null;
-    let pedShoes = null;
-
-    if (civAsset && pedCount > 0) {
-        const poolCount = Math.min(RIGGED_PED_POOL, pedCount);
-        for (let i = 0; i < poolCount; i += 1) {
-            const clone = SkeletonUtils.clone(civAsset.scene);
-            clone.scale.setScalar(1.22);
-            const tint = RIGGED_TINTS[i % RIGGED_TINTS.length];
-            clone.traverse((child) => {
-                if (child.isMesh) {
-                    child.castShadow = true;
-                    child.receiveShadow = true;
-                    child.frustumCulled = false;
-                    if (child.material && !Array.isArray(child.material)) {
-                        const mat = child.material.clone();
-                        if (mat.color) mat.color.multiply(new THREE.Color(tint));
-                        if (typeof mat.roughness === "number") mat.roughness = 0.76;
-                        if (typeof mat.metalness === "number") mat.metalness = 0.04;
-                        child.material = mat;
-                        ownedMats.push(mat);
-                    }
-                }
-            });
-            clone.visible = false;
-            scene.add(clone);
-            ownedMeshes.push(clone);
-
-            const mixer = new THREE.AnimationMixer(clone);
-            let action = null;
-            if (civAsset.animations && civAsset.animations.length > 0) {
-                action = mixer.clipAction(civAsset.animations[0]);
-                action.play();
-                action.time = (i * 0.37) % Math.max(0.1, civAsset.animations[0].duration || 1);
+    const npcLib = pedCount > 0 ? createNpcPrototypeLibrary() : null;
+    const SLOTS_PER_ARCHETYPE = 3;
+    const slotsByArchetype = {};
+    const allNpcSlots = [];
+    if (npcLib) {
+        for (let a = 0; a < NPC_ARCHETYPES.length; a += 1) {
+            const key = NPC_ARCHETYPES[a];
+            const proto = npcLib.prototypes[key];
+            const bucket = [];
+            for (let s = 0; s < SLOTS_PER_ARCHETYPE; s += 1) {
+                const slot = createNpcRigInstance(proto);
+                slot.root.visible = false;
+                scene.add(slot.root);
+                ownedMeshes.push(slot.root);
+                bucket.push(slot);
+                allNpcSlots.push(slot);
             }
-            riggedSlots.push({ root: clone, mixer, action, pedIdx: -1 });
-        }
-    } else if (pedCount > 0) {
-        const pedGeos = buildCivilianPedGeometries();
-        const pedShirtMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.78, metalness: 0.04 });
-        const pedSkinMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.72, metalness: 0.02 });
-        const pedHairMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.65, metalness: 0.1 });
-        const pedPantsMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, metalness: 0.04 });
-        const pedShoeMat = new THREE.MeshStandardMaterial({ color: 0x262b33, roughness: 0.72, metalness: 0.06 });
-        ownedMats.push(pedShirtMat, pedSkinMat, pedHairMat, pedPantsMat, pedShoeMat);
-
-        pedTorsos = makePool(pedGeos.torso, pedShirtMat, pedCount, true);
-        pedHeads = makePool(pedGeos.head, pedSkinMat, pedCount, false);
-        pedHairs = makePool(pedGeos.hair, pedHairMat, pedCount, false);
-        pedArms = makePool(pedGeos.arm, pedShirtMat, pedCount * 2, false);
-        pedLegs = makePool(pedGeos.leg, pedPantsMat, pedCount * 2, false);
-        pedShoes = makePool(pedGeos.shoe, pedShoeMat, pedCount * 2, false);
-        pedGeos.shadow.dispose();
-
-        for (let i = 0; i < pedCount; i += 1) {
-            const p = traffic.peds[i];
-            col.setHex(p.shirtColor || 0x2a4d7a);
-            pedTorsos.setColorAt(i, col);
-            pedArms.setColorAt(i * 2, col);
-            pedArms.setColorAt(i * 2 + 1, col);
-            col.setHex(p.skinColor || 0xd9a884);
-            pedHeads.setColorAt(i, col);
-            col.setHex(p.hairColor || 0x241d18);
-            pedHairs.setColorAt(i, col);
-            col.setHex(p.pantsColor || 0x1e293b);
-            pedLegs.setColorAt(i * 2, col);
-            pedLegs.setColorAt(i * 2 + 1, col);
-        }
-        for (const inst of [pedTorsos, pedHeads, pedHairs, pedArms, pedLegs]) {
-            if (inst && inst.instanceColor) inst.instanceColor.needsUpdate = true;
+            slotsByArchetype[key] = bucket;
         }
     }
 
@@ -482,7 +359,7 @@ export function createTrafficRenderer(scene, traffic, propBodies, assets = null,
             allShadows.instanceMatrix.needsUpdate = true;
         }
 
-        if (riggedSlots.length > 0) {
+        if (allNpcSlots.length > 0) {
             const fx = focusPos ? focusPos.x : 0;
             const fz = focusPos ? focusPos.z : 0;
             for (let i = 0; i < pedCount; i += 1) {
@@ -495,42 +372,49 @@ export function createTrafficRenderer(scene, traffic, propBodies, assets = null,
             pedOrder.sort((a, b) => a.d2 - b.d2);
 
             const maxDist2 = 125 * 125;
-            const activePeds = new Set();
-            for (let s = 0; s < riggedSlots.length && s < pedCount; s += 1) {
-                if (pedOrder[s].d2 <= maxDist2) activePeds.add(pedOrder[s].idx);
+            const activeByKey = {};
+            for (let a = 0; a < NPC_ARCHETYPES.length; a += 1) {
+                activeByKey[NPC_ARCHETYPES[a]] = [];
             }
-            const assigned = new Set();
-            for (let s = 0; s < riggedSlots.length; s += 1) {
-                const slot = riggedSlots[s];
-                if (slot.pedIdx >= 0 && activePeds.has(slot.pedIdx)) {
-                    assigned.add(slot.pedIdx);
-                } else {
-                    slot.pedIdx = -1;
-                }
+            for (let i = 0; i < pedCount; i += 1) {
+                if (pedOrder[i].d2 > maxDist2) break;
+                const pedIdx = pedOrder[i].idx;
+                const key = traffic.peds[pedIdx].archetype || NPC_ARCHETYPES[pedIdx % NPC_ARCHETYPES.length];
+                const list = activeByKey[key];
+                if (list && list.length < SLOTS_PER_ARCHETYPE) list.push(pedIdx);
             }
-            let freeCursor = 0;
-            for (const pedIdx of activePeds) {
-                if (assigned.has(pedIdx)) continue;
-                while (freeCursor < riggedSlots.length && riggedSlots[freeCursor].pedIdx >= 0) {
-                    freeCursor += 1;
+
+            for (let a = 0; a < NPC_ARCHETYPES.length; a += 1) {
+                const key = NPC_ARCHETYPES[a];
+                const bucket = slotsByArchetype[key];
+                const activeSet = new Set(activeByKey[key]);
+                const assigned = new Set();
+                for (let s = 0; s < bucket.length; s += 1) {
+                    const slot = bucket[s];
+                    if (slot.pedIdx >= 0 && activeSet.has(slot.pedIdx)) assigned.add(slot.pedIdx);
+                    else slot.pedIdx = -1;
                 }
-                if (freeCursor < riggedSlots.length) {
-                    riggedSlots[freeCursor].pedIdx = pedIdx;
-                    assigned.add(pedIdx);
+                let cursor = 0;
+                for (const pedIdx of activeSet) {
+                    if (assigned.has(pedIdx)) continue;
+                    while (cursor < bucket.length && bucket[cursor].pedIdx >= 0) cursor += 1;
+                    if (cursor < bucket.length) {
+                        bucket[cursor].pedIdx = pedIdx;
+                        assigned.add(pedIdx);
+                    }
                 }
-            }
-            for (let s = 0; s < riggedSlots.length; s += 1) {
-                const slot = riggedSlots[s];
-                if (slot.pedIdx >= 0) {
-                    const p = traffic.peds[slot.pedIdx];
-                    const yaw = p.alongX ? (p.dir > 0 ? Math.PI * 0.5 : -Math.PI * 0.5) : p.dir > 0 ? 0 : Math.PI;
-                    slot.root.visible = true;
-                    slot.root.position.set(p.x, p.y, p.z);
-                    slot.root.rotation.set(0, yaw, 0);
-                    if (slot.action) slot.action.timeScale = Math.max(0.65, p.speed / 1.45);
-                    slot.mixer.update(dt);
-                } else {
-                    slot.root.visible = false;
+                for (let s = 0; s < bucket.length; s += 1) {
+                    const slot = bucket[s];
+                    if (slot.pedIdx >= 0) {
+                        const p = traffic.peds[slot.pedIdx];
+                        const yaw = p.alongX ? (p.dir > 0 ? Math.PI * 0.5 : -Math.PI * 0.5) : p.dir > 0 ? 0 : Math.PI;
+                        slot.root.visible = true;
+                        slot.root.position.set(p.x, p.y, p.z);
+                        slot.root.rotation.set(0, yaw, 0);
+                        animateNpcRig(slot, p.phase, p.currentSpeed || p.speed, p.fleeing);
+                    } else {
+                        slot.root.visible = false;
+                    }
                 }
             }
 
@@ -543,62 +427,6 @@ export function createTrafficRenderer(scene, traffic, propBodies, assets = null,
                 pedShadows.setMatrixAt(i, dummy.matrix);
             }
             if (pedShadows) pedShadows.instanceMatrix.needsUpdate = true;
-        } else if (pedCount > 0 && pedTorsos) {
-            for (let i = 0; i < pedCount; i += 1) {
-                const p = traffic.peds[i];
-                const yaw = p.alongX ? (p.dir > 0 ? Math.PI * 0.5 : -Math.PI * 0.5) : p.dir > 0 ? 0 : Math.PI;
-                const bob = Math.abs(Math.sin(p.phase)) * 0.045;
-                const swing = Math.sin(p.phase) * 0.42;
-                const cosY = Math.cos(yaw);
-                const sinY = Math.sin(yaw);
-
-                dummy.position.set(p.x, p.y + 1.08 + bob, p.z);
-                dummy.rotation.set(0, yaw, 0);
-                dummy.scale.set(1, 1, 1);
-                dummy.updateMatrix();
-                pedTorsos.setMatrixAt(i, dummy.matrix);
-
-                dummy.position.set(p.x, p.y + 1.48 + bob, p.z);
-                dummy.updateMatrix();
-                pedHeads.setMatrixAt(i, dummy.matrix);
-                pedHairs.setMatrixAt(i, dummy.matrix);
-
-                dummy.position.set(p.x, p.y + 0.08, p.z);
-                dummy.rotation.set(0, 0, 0);
-                dummy.updateMatrix();
-                pedShadows.setMatrixAt(i, dummy.matrix);
-
-                const armOff = 0.255;
-                dummy.position.set(p.x - armOff * cosY, p.y + 1.32 + bob, p.z + armOff * sinY);
-                dummy.rotation.set(-swing * 0.85, yaw, 0, "YXZ");
-                dummy.updateMatrix();
-                pedArms.setMatrixAt(i * 2, dummy.matrix);
-
-                dummy.position.set(p.x + armOff * cosY, p.y + 1.32 + bob, p.z - armOff * sinY);
-                dummy.rotation.set(swing * 0.85, yaw, 0, "YXZ");
-                dummy.updateMatrix();
-                pedArms.setMatrixAt(i * 2 + 1, dummy.matrix);
-
-                const legOff = 0.105;
-                dummy.position.set(p.x - legOff * cosY, p.y + 0.78 + bob * 0.4, p.z + legOff * sinY);
-                dummy.rotation.set(swing, yaw, 0, "YXZ");
-                dummy.updateMatrix();
-                pedLegs.setMatrixAt(i * 2, dummy.matrix);
-                pedShoes.setMatrixAt(i * 2, dummy.matrix);
-
-                dummy.position.set(p.x + legOff * cosY, p.y + 0.78 + bob * 0.4, p.z - legOff * sinY);
-                dummy.rotation.set(-swing, yaw, 0, "YXZ");
-                dummy.updateMatrix();
-                pedLegs.setMatrixAt(i * 2 + 1, dummy.matrix);
-                pedShoes.setMatrixAt(i * 2 + 1, dummy.matrix);
-            }
-            pedTorsos.instanceMatrix.needsUpdate = true;
-            pedHeads.instanceMatrix.needsUpdate = true;
-            pedHairs.instanceMatrix.needsUpdate = true;
-            pedArms.instanceMatrix.needsUpdate = true;
-            pedLegs.instanceMatrix.needsUpdate = true;
-            pedShoes.instanceMatrix.needsUpdate = true;
-            pedShadows.instanceMatrix.needsUpdate = true;
         }
 
         syncPropPool(hydrants, hydrantsInst, false);
@@ -607,10 +435,10 @@ export function createTrafficRenderer(scene, traffic, propBodies, assets = null,
     };
 
     const dispose = () => {
-        for (const s of riggedSlots) s.mixer.stopAllAction();
         for (const m of ownedMeshes) scene.remove(m);
         for (const g of ownedGeos) g.dispose();
         for (const mat of ownedMats) mat.dispose();
+        if (npcLib) npcLib.dispose();
         shadowTex.dispose();
     };
 
