@@ -60,17 +60,17 @@ describe("reasoning budget", () => {
         for (const body of bodies) expect(body.reasoning).toBe("low");
     });
 
-    it("leaves heavy coding requests on the model default reasoning", async () => {
+    it("gives heavy coding requests a capped deep reasoning budget", async () => {
         const bodies = installFetch([() => streamResponse("Kode")]);
         await ask("buatkan kode python untuk sorting");
-        expect(bodies[0].reasoning).toBeUndefined();
+        expect(bodies[0].reasoning).toBe("deep");
     });
 
-    it("leaves logic and math puzzles on full default reasoning while keeping the fast smart model pool", async () => {
+    it("sends logic and math puzzles to the heavy route with deep reasoning", async () => {
         const bodies = installFetch([() => streamResponse("Switch B is ON, Switch A is OFF and warm.")]);
         await ask("Outside the room there are 3 switches and 3 light bulbs. Your mission: identify which switch controls each bulb.");
-        expect(bodies[0].reasoning).toBeUndefined();
-        expect(bodies[0].route).toBe("standard");
+        expect(bodies[0].reasoning).toBe("deep");
+        expect(bodies[0].route).toBe("heavy");
     });
 
     it("retries once without the reasoning parameter when a provider rejects it", async () => {

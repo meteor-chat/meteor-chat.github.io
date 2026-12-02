@@ -32,8 +32,8 @@ describe("chat page aurora markup and styles", () => {
     });
 
     it("bumps the main script version in both the preload and the script tag", () => {
-        expect(indexHtml).toContain('<link rel="modulepreload" href="./src/chat/main.js?v=10">');
-        expect(indexHtml).toContain('<script type="module" src="./src/chat/main.js?v=10"></script>');
+        expect(indexHtml).toContain('<link rel="modulepreload" href="./src/chat/main.js?v=11">');
+        expect(indexHtml).toContain('<script type="module" src="./src/chat/main.js?v=11"></script>');
         expect(indexHtml).not.toContain("main.js?v=6");
     });
 

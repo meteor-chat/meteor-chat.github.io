@@ -91,7 +91,7 @@ export async function callChatAPI(messages, onChunk, onProgress = null) {
             ? FULL_REASONING.maxTokens
             : escalateTokens ? Math.max(baseTokens, RETRY_ESCALATED_TOKENS) : baseTokens;
         const payload = {
-            route: queryType,
+            route: fullReasoning ? "heavy" : queryType,
             avoid: modelHealth.excluded(),
             messages: [sysMsg, ...apiMessages],
             stream: true,
@@ -100,7 +100,7 @@ export async function callChatAPI(messages, onChunk, onProgress = null) {
             top_p: 0.9,
             stream_options: { include_usage: true }
         };
-        if (!fullReasoning && limitReasoning) payload.reasoning = "low";
+        if (limitReasoning) payload.reasoning = fullReasoning ? "deep" : "low";
         let receivedVisibleContent = false;
         let fullText = "";
         let streamRoute = null;

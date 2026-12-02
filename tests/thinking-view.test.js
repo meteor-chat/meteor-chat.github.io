@@ -49,17 +49,22 @@ describe("thinking tracker", () => {
         expect(t.finish()).toEqual({ seconds: 24, steps: t.snapshot().steps });
     });
 
-    it("drops quick answers without stages and keeps short ones that did think", () => {
+    it("drops answers that took under two seconds even when a stage was reported", () => {
         const c = clock();
         const quick = createThinkingTracker({ now: c.now });
         quick.start();
         c.advance(1500);
         expect(quick.finish()).toBeNull();
+        const greeting = createThinkingTracker({ now: c.now });
+        greeting.start();
+        greeting.progress("understand");
+        c.advance(1900);
+        expect(greeting.finish()).toBeNull();
         const thought = createThinkingTracker({ now: c.now });
         thought.start();
         thought.progress("understand");
-        c.advance(400);
-        expect(thought.finish()).toEqual({ seconds: 1, steps: [STEP_LABELS.understand] });
+        c.advance(2000);
+        expect(thought.finish()).toEqual({ seconds: 2, steps: [STEP_LABELS.understand] });
         const slow = createThinkingTracker({ now: c.now });
         slow.start();
         c.advance(2600);

@@ -5,6 +5,7 @@ export const MAX_OUTPUT_TOKENS = 8192;
 const MAX_MESSAGES = 40;
 const MAX_TOTAL_CHARS = 60000;
 const MAX_AVOID = 20;
+export const ANSWER_RESERVE_TOKENS = 2048;
 const ALIAS_PATTERN = /^r\d{1,3}$/;
 const ALLOWED_ROLES = new Set(["system", "user", "assistant"]);
 const ALLOWED_REASONING = new Set(["low", "medium", "high"]);
@@ -22,7 +23,8 @@ function resolveRoute(body) {
     return MODEL_TIERS.heavy.includes(legacy[0]) ? "heavy" : "standard";
 }
 
-function resolveReasoning(value) {
+function resolveReasoning(value, maxTokens) {
+    if (value === "deep") return { max_tokens: Math.max(1024, maxTokens - ANSWER_RESERVE_TOKENS) };
     if (typeof value === "string") return ALLOWED_REASONING.has(value) ? { effort: value } : null;
     if (value && typeof value === "object" && ALLOWED_REASONING.has(value.effort)) return { effort: value.effort };
     return null;
@@ -81,7 +83,7 @@ export function sanitizePayload(body) {
     if (body.stream_options && typeof body.stream_options === "object" && body.stream_options.include_usage === true) {
         payload.stream_options = { include_usage: true };
     }
-    const reasoning = resolveReasoning(body.reasoning);
+    const reasoning = resolveReasoning(body.reasoning, payload.max_tokens);
     if (reasoning) payload.reasoning = reasoning;
     return { payload, route, avoid: resolveAvoid(body.avoid), legacy: body.route === undefined };
 }

@@ -44,7 +44,7 @@ export function createThinkingTracker({ now = () => Date.now() } = {}) {
         },
         finish() {
             const ms = now() - startedAt;
-            if (ms < MIN_SAVED_MS && steps.length === 0) return null;
+            if (ms < MIN_SAVED_MS) return null;
             return { seconds: Math.max(1, Math.round(ms / 1000)), steps: [...steps] };
         }
     };

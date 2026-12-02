@@ -82,9 +82,9 @@ describe("reasoning budget for heavy questions", () => {
         const result = await promise;
         expect(result.text).toBe("A adalah TRUE.");
         expect(bodies).toHaveLength(1);
-        expect(bodies[0].reasoning).toBeUndefined();
+        expect(bodies[0].reasoning).toBe("deep");
         expect(bodies[0].max_tokens).toBe(8192);
-        expect(bodies[0].route).toBe("standard");
+        expect(bodies[0].route).toBe("heavy");
         expect(events).toEqual([
             { type: "thinking", chars: 1500, stage: "understand" },
             { type: "thinking", chars: 39000, stage: "verify" }
@@ -142,7 +142,7 @@ describe("reasoning budget for heavy questions", () => {
         await advance(120000);
         await assertion;
         expect(bodies).toHaveLength(3);
-        expect(bodies.map((b) => b.reasoning)).toEqual([undefined, "low", "low"]);
+        expect(bodies.map((b) => b.reasoning)).toEqual(["deep", "low", "low"]);
         expect(times[2] - times[0] + LOW_REASONING.ms).toBeLessThanOrEqual(HEAVY_DEADLINE_MS);
         vi.clearAllTimers();
     });
