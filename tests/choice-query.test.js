@@ -122,8 +122,8 @@ describe("choice guide injection", () => {
         await ask("python vs javascript untuk backend?");
         const system = systemOf(bodies[0]);
         expect(system).toContain("Kamu Meteor");
-        expect(system).toContain("Waktu saat ini");
-        expect(system.indexOf("Waktu saat ini")).toBeLessThan(system.indexOf(CHOICE_GUIDE));
+        expect(system).toContain("Current time is");
+        expect(system.indexOf("Current time is")).toBeLessThan(system.indexOf(CHOICE_GUIDE));
     });
 
     it("describes the target answer shape without forbidding short answers elsewhere", () => {

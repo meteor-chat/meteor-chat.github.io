@@ -4,8 +4,10 @@ import {
     handleChatRequest,
     parseApiKeys,
     sanitizePayload,
-    resetWorkerKeyHealth
+    resetWorkerState,
+    workerPool
 } from "../worker/chat-proxy.js";
+import { MODEL_TIERS } from "../worker/model-pool.js";
 import { CONFIG_API_KEYS, PROVIDERS } from "../src/core/config.js";
 
 const { Request, Response, ReadableStream, TextEncoder } = globalThis;
@@ -47,7 +49,7 @@ function sseOk(text = "Halo") {
 
 describe("cloudflare worker chat proxy", () => {
     beforeEach(() => {
-        resetWorkerKeyHealth();
+        resetWorkerState();
     });
 
     it("parses comma-separated, JSON array, and single API keys", () => {
@@ -79,15 +81,85 @@ describe("cloudflare worker chat proxy", () => {
         expect(res.status).toBe(405);
     });
 
-    it("enforces strictly :free models to prevent paid billing", async () => {
-        const paid = sanitizePayload(validPayload({ models: ["openai/gpt-5"] }));
-        expect(paid.error).toMatch(/:free/);
-
+    it("ignores client supplied models so only the server pool can be billed", async () => {
+        const fetchMock = vi.fn(async () => sseOk("Hai"));
         const res = await handleChatRequest(
-            makeRequest(validPayload({ models: ["anthropic/claude-opus-4"] })),
+            makeRequest(validPayload({ models: ["openai/gpt-5", "anthropic/claude-opus-4"] })),
+            { OPENROUTER_API_KEYS: "sk-1" },
+            fetchMock
+        );
+        expect(res.status).toBe(200);
+        const sent = JSON.parse(fetchMock.mock.calls[0][1].body);
+        expect(sent.models).toHaveLength(3);
+        for (const m of sent.models) expect(workerPool.models).toContain(m);
+        expect(sent.models).not.toContain("openai/gpt-5");
+    });
+
+    it("picks models from the route tier on the server", async () => {
+        const fetchMock = vi.fn(async () => sseOk("Hai"));
+        const env = { OPENROUTER_API_KEYS: "sk-1" };
+        await handleChatRequest(makeRequest({ route: "heavy", messages: [{ role: "user", content: "x" }] }), env, fetchMock);
+        await handleChatRequest(makeRequest({ route: "standard", messages: [{ role: "user", content: "x" }] }), env, fetchMock);
+        const heavy = JSON.parse(fetchMock.mock.calls[0][1].body).models;
+        const standard = JSON.parse(fetchMock.mock.calls[1][1].body).models;
+        for (const m of heavy) expect(MODEL_TIERS.heavy).toContain(m);
+        for (const m of standard) expect(MODEL_TIERS.fast).toContain(m);
+    });
+
+    it("infers the route for older clients that still send model ids", () => {
+        expect(sanitizePayload(validPayload({ models: [MODEL_TIERS.heavy[0]] })).route).toBe("heavy");
+        expect(sanitizePayload(validPayload()).route).toBe("standard");
+        expect(sanitizePayload(validPayload({ models: undefined })).route).toBe("standard");
+        expect(sanitizePayload(validPayload()).legacy).toBe(true);
+        expect(sanitizePayload({ route: "micro", messages: [{ role: "user", content: "x" }] }).legacy).toBe(false);
+    });
+
+    it("rejects unknown routes and keeps only well formed avoid aliases", async () => {
+        expect(sanitizePayload({ route: "turbo", messages: [{ role: "user", content: "x" }] }).error).toBeTruthy();
+        const res = await handleChatRequest(
+            makeRequest({ route: 7, messages: [{ role: "user", content: "x" }] }),
             { OPENROUTER_API_KEYS: "sk-1" }
         );
         expect(res.status).toBe(400);
+        const many = Array.from({ length: 30 }, (_, i) => `r${i + 1}`);
+        const { avoid } = sanitizePayload({ route: "heavy", avoid: ["r1", "r1", "gpt", 5, "r2x", ...many], messages: [{ role: "user", content: "x" }] });
+        expect(avoid[0]).toBe("r1");
+        expect(avoid).toHaveLength(20);
+        expect(avoid.every((a) => /^r\d+$/.test(a))).toBe(true);
+    });
+
+    it("skips models the client asked to avoid", async () => {
+        const fetchMock = vi.fn(async () => sseOk("Hai"));
+        const avoid = MODEL_TIERS.heavy.slice(0, 3).map((m) => workerPool.aliasFor(m));
+        await handleChatRequest(
+            makeRequest({ route: "heavy", avoid, messages: [{ role: "user", content: "x" }] }),
+            { OPENROUTER_API_KEYS: "sk-1" },
+            fetchMock
+        );
+        const sent = JSON.parse(fetchMock.mock.calls[0][1].body).models;
+        expect(sent).toEqual(MODEL_TIERS.heavy.slice(3, 6));
+    });
+
+    it("maps reasoning modes and raises the output token ceiling to 8192", () => {
+        const base = { route: "heavy", messages: [{ role: "user", content: "x" }] };
+        expect(sanitizePayload({ ...base, reasoning: "low" }).payload.reasoning).toEqual({ effort: "low" });
+        expect(sanitizePayload({ ...base, reasoning: { effort: "low" } }).payload.reasoning).toEqual({ effort: "low" });
+        expect(sanitizePayload({ ...base, reasoning: "full" }).payload.reasoning).toBeUndefined();
+        expect(sanitizePayload({ ...base, max_tokens: 9000 }).payload.max_tokens).toBe(8192);
+        expect(sanitizePayload({ ...base, max_tokens: 8192 }).payload.max_tokens).toBe(8192);
+        expect(sanitizePayload({ ...base, max_tokens: 10 }).payload.max_tokens).toBe(64);
+        expect(sanitizePayload(base).payload.models).toBeUndefined();
+    });
+
+    it("cools down the chosen models on the server after a model level failure", async () => {
+        const fetchMock = vi.fn(async () => new Response(JSON.stringify({ error: { message: "busy" } }), { status: 429 }));
+        await handleChatRequest(
+            makeRequest({ route: "heavy", messages: [{ role: "user", content: "x" }] }),
+            { OPENROUTER_API_KEYS: "sk-1" },
+            fetchMock
+        );
+        const first = JSON.parse(fetchMock.mock.calls[0][1].body).models;
+        expect(workerPool.excluded().sort()).toEqual([...first].sort());
     });
 
     it("returns 503 when server secrets are not yet configured", async () => {

@@ -1,7 +1,7 @@
-import { PROVIDERS, SYSTEM_MESSAGE, CHOICE_GUIDE } from "../../core/config.js";
+import { PROVIDERS, SYSTEM_MESSAGE, CHOICE_GUIDE, TUTOR_GUIDE } from "../../core/config.js";
 import { state } from "../../core/app-state.js";
 import { parseStream } from "./api-stream.js";
-import { stripThinkTags, getMaxTokens, getQueryType, isChoiceQuery, isLogicOrMathQuery } from "../../core/text-utils.js";
+import { stripThinkTags, getMaxTokens, getQueryType, isChoiceQuery, isLogicOrMathQuery, isTutorQuery } from "../../core/text-utils.js";
 import { trimMessages, getScheduleContext, getLastUserText } from "../history.js";
 import { ensureJadwal } from "../../core/template-loader.js";
 import { getFeatureContext } from "../feature-context.js";
@@ -86,6 +86,7 @@ export async function callChatAPI(messages, onChunk, onStatus = null) {
     const timeStr = now.toISOString().slice(0, 16).replace("T", " ") + " UTC";
     let contextSuffix = `\n\n[System Note: Current time is ${timeStr}]`;
     if (isChoiceQuery(lastText)) contextSuffix += "\n" + CHOICE_GUIDE;
+    if (isTutorQuery(lastText, messages)) contextSuffix += "\n" + TUTOR_GUIDE;
     let hasSchedule = false;
     if (!state.jadwalData) await ensureJadwal();
     const scheduleText = getScheduleContext(lastText, state.jadwalData, messages);
