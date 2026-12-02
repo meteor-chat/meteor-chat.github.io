@@ -154,7 +154,7 @@ describe("truncated answers", () => {
         await ask("buatkan kode python untuk sorting");
         expect(bodies[0].max_tokens).toBe(2048);
         expect(bodies[1].max_tokens).toBe(2048);
-        expect(bodies[2].max_tokens).toBe(2560);
+        expect(bodies[2].max_tokens).toBe(8192);
     });
 
     it("does not retry normal answers", async () => {
@@ -202,7 +202,7 @@ describe("truncated answers", () => {
             () => new Response(hugeReasoning, { status: 200 }),
             () => streamResponse("Jawaban cepat dari model kedua.", "stop", "r3")
         ]);
-        const result = await ask("soal logika rumit");
+        const result = await ask("ceritakan sejarah singkat kota Bandung");
         expect(bodies).toHaveLength(2);
         expect(result.text).toBe("Jawaban cepat dari model kedua.");
         expect(getRouteCooldowns()).toContain("r6");

@@ -14,8 +14,9 @@ const MIN_ANSWER_TOKENS = 2048;
 const RETRY_ESCALATED_TOKENS = 3584;
 const SHORT_TRUNCATED_WORDS = 120;
 const MAX_ATTEMPTS = 6;
-const MAX_HIDDEN_REASONING_MS = 14000;
-const MAX_HIDDEN_REASONING_CHARS = 6000;
+export const FULL_REASONING = Object.freeze({ ms: 60000, chars: 40000, maxTokens: 8192 });
+export const LOW_REASONING = Object.freeze({ ms: 14000, chars: 6000 });
+export const HEAVY_DEADLINE_MS = 90000;
 const countWords = (text) => text.trim().split(/\s+/).filter(Boolean).length;
 
 const modelHealth = createModelHealth();
@@ -51,7 +52,7 @@ async function buildSystemNote(messages, lastText) {
     return { note, hasSchedule: Boolean(scheduleText) };
 }
 
-export async function callChatAPI(messages, onChunk) {
+export async function callChatAPI(messages, onChunk, onProgress = null) {
     const lastText = getLastUserText(messages);
     const { note, hasSchedule } = await buildSystemNote(messages, lastText);
     const sysMsg = { role: "system", content: note };
@@ -63,11 +64,32 @@ export async function callChatAPI(messages, onChunk) {
     let limitReasoning = true;
     let escalateTokens = false;
     const queryType = getQueryType(lastText);
-    const needsFullReasoning = queryType === "heavy" || isLogicOrMathQuery(lastText);
+    let fullReasoning = queryType === "heavy" || isLogicOrMathQuery(lastText);
+    const deadline = fullReasoning ? Date.now() + HEAVY_DEADLINE_MS : Infinity;
+    const progress = (event) => {
+        if (typeof onProgress === "function") onProgress(event);
+    };
+    const downgrade = () => {
+        escalateTokens = true;
+        if (fullReasoning) {
+            fullReasoning = false;
+            return true;
+        }
+        return false;
+    };
+    let simplified = false;
 
     while (attempts < MAX_ATTEMPTS) {
+        const budget = fullReasoning ? FULL_REASONING : LOW_REASONING;
+        if (attempts > 0) {
+            if (Date.now() + budget.ms > deadline) break;
+            progress({ type: "retry", simplified });
+            simplified = false;
+        }
         const baseTokens = Math.max(getMaxTokens(lastText), MIN_ANSWER_TOKENS);
-        const maxTokens = escalateTokens ? Math.max(baseTokens, RETRY_ESCALATED_TOKENS) : baseTokens;
+        const maxTokens = fullReasoning
+            ? FULL_REASONING.maxTokens
+            : escalateTokens ? Math.max(baseTokens, RETRY_ESCALATED_TOKENS) : baseTokens;
         const payload = {
             route: queryType,
             avoid: modelHealth.excluded(),
@@ -78,7 +100,7 @@ export async function callChatAPI(messages, onChunk) {
             top_p: 0.9,
             stream_options: { include_usage: true }
         };
-        if (!needsFullReasoning && limitReasoning) payload.reasoning = "low";
+        if (!fullReasoning && limitReasoning) payload.reasoning = "low";
         let receivedVisibleContent = false;
         let fullText = "";
         let streamRoute = null;
@@ -131,7 +153,7 @@ export async function callChatAPI(messages, onChunk) {
                 continue;
             }
 
-            hiddenReasoningTimer = setTimeout(abortStalledReasoning, MAX_HIDDEN_REASONING_MS);
+            hiddenReasoningTimer = setTimeout(abortStalledReasoning, budget.ms);
 
             const { usage, finishReason, route } = await parseStream(
                 res.body,
@@ -150,20 +172,22 @@ export async function callChatAPI(messages, onChunk) {
                     }
                 },
                 () => resetTimeout(),
-                (totalChars, _stage, detectedRoute) => {
+                (totalChars, stage, detectedRoute) => {
                     if (detectedRoute && !streamRoute) streamRoute = detectedRoute;
-                    if (!receivedVisibleContent && totalChars > MAX_HIDDEN_REASONING_CHARS) {
+                    if (!receivedVisibleContent) progress({ type: "thinking", chars: totalChars, stage });
+                    if (!receivedVisibleContent && totalChars > budget.chars) {
                         abortStalledReasoning();
                         throw new Error("ReasoningStalled");
                     }
-                }
+                },
+                signal
             );
             clearAttempt();
             const answeredRoute = route || streamRoute;
             const cleanText = stripThinkTags(fullText);
             if (!cleanText) {
                 modelHealth.markFailed([answeredRoute], MODEL_COOLDOWN.empty_reasoning);
-                escalateTokens = true;
+                simplified = downgrade();
                 lastError = new ApiError(CLIENT_ERROR_TEXT.empty, 204, "EMPTY");
                 continue;
             }
@@ -183,7 +207,7 @@ export async function callChatAPI(messages, onChunk) {
                 truncatedFallback = truncatedFallback || { text: cleanText, usage, finishReason, route: answeredRoute };
                 lastError = new ApiError(CLIENT_ERROR_TEXT.empty, 206, "EMPTY");
                 modelHealth.markFailed([answeredRoute], MODEL_COOLDOWN.server_error);
-                escalateTokens = true;
+                simplified = downgrade();
                 continue;
             }
             return { text: cleanText, usage, finishReason, route: answeredRoute };
@@ -197,12 +221,13 @@ export async function callChatAPI(messages, onChunk) {
             }
             if (stalledReasoning) {
                 modelHealth.markFailed([streamRoute], MODEL_COOLDOWN.empty_reasoning);
-                escalateTokens = true;
+                simplified = downgrade();
                 lastError = new ApiError(CLIENT_ERROR_TEXT.empty, 408, "EMPTY");
                 continue;
             }
             if (e.message === "Timeout" || e.name === "TimeoutError") {
                 modelHealth.markFailed([streamRoute], MODEL_COOLDOWN.server_error);
+                if (streamRoute) simplified = downgrade();
                 lastError = new ApiError(CLIENT_ERROR_TEXT.timeout, 408, "SERVER");
                 continue;
             }
