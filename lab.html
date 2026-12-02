@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Interactive Labs on Meteor - Explore Solar System 3D simulation, Boids flocking, cryptographic cipher wheel, and interactive ML algorithms.">
+<meta name="description" content="Interactive Labs on Meteor - Explore Meteor Drop P2P file transfer, Meteor Meet, Solar System 3D, GTA V JoltPhysics, Voxel WebGL 2.0, Boids, and ML labs.">
 <title>Lab - Meteor</title>
 <link rel="icon" href="./assets/icons/icon-48.png" type="image/png" sizes="48x48">
 <style>
@@ -18,16 +18,31 @@
 :root { --bg-main: black; --text-main: white; --font-stack: 'Google Sans', sans-serif; --space-lg: 20px; }
 @media (prefers-reduced-motion) { * { transition: none !important; animation: none !important; } }
 * { letter-spacing: 0.25%; padding: 0; margin: 0; box-sizing: border-box; outline: none; }
-body, a { font-family: var(--font-stack); color: var(--text-main); }
+body, a, input, button { font-family: var(--font-stack); color: var(--text-main); }
 body { background: var(--bg-main); }
-#lab-menu-view { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100dvh; padding: 60px var(--space-lg); width: 100%; }
-.lab-header { text-align: center; margin-bottom: 40px; }
+.hidden { display: none !important; }
+#lab-menu-view { display: flex; flex-direction: column; align-items: center; min-height: 100dvh; padding: 32px var(--space-lg) 56px; width: 100%; }
+.lab-top-nav { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; width: 100%; max-width: 620px; margin-bottom: 24px; }
+.lab-nav-pill { display: inline-flex; align-items: center; justify-content: center; min-height: 38px; padding: 7px 14px; border-radius: 999px; background: #0c0f14; border: 1px solid #1e293b; color: #cbd5e1; text-decoration: none; font-size: 13px; font-weight: 500; transition: border-color 0.15s, color 0.15s; }
+.lab-nav-pill:hover { border-color: #38bdf8; color: #fff; }
+.lab-header { text-align: center; margin-bottom: 24px; }
 .lab-title { font-size: 32px; font-weight: 400; margin-bottom: 8px; }
-.lab-desc { font-size: 14px; color: #888; max-width: 480px; line-height: 1.5; }
-.lab-grid { display: flex; flex-direction: column; gap: 16px; width: 100%; max-width: 580px; margin-bottom: 40px; }
+.lab-desc { font-size: 14px; color: #888; max-width: 500px; line-height: 1.5; }
+.lab-controls { width: 100%; max-width: 620px; display: flex; flex-direction: column; gap: 12px; margin-bottom: 22px; }
+.lab-search-wrap { position: relative; display: flex; align-items: center; }
+.lab-search-input { width: 100%; min-height: 44px; padding: 10px 64px 10px 16px; border-radius: 12px; border: 1px solid #1e293b; background: #0c0f14; color: #f8fafc; font-size: 14px; transition: border-color 0.15s; }
+.lab-search-input:focus { border-color: #38bdf8; }
+.lab-search-input::placeholder { color: #64748b; }
+.lab-search-count { position: absolute; right: 12px; font-size: 12px; color: #64748b; pointer-events: none; }
+.lab-filter-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.lab-filter-btn { min-height: 44px; padding: 8px 14px; border-radius: 999px; border: 1px solid #1e293b; background: #0c0f14; color: #94a3b8; font-size: 13px; font-weight: 500; cursor: pointer; transition: border-color 0.15s, background-color 0.15s, color 0.15s; }
+.lab-filter-btn:hover { border-color: #38bdf8; color: #f8fafc; }
+.lab-filter-btn.active { background: rgba(56, 189, 248, 0.16); border-color: #38bdf8; color: #e0f2fe; font-weight: 600; }
+.lab-empty-state { width: 100%; max-width: 620px; text-align: center; padding: 32px 16px; color: #94a3b8; font-size: 14px; border: 1px dashed #1e293b; border-radius: 16px; margin-bottom: 24px; }
+.lab-grid { display: flex; flex-direction: column; gap: 16px; width: 100%; max-width: 620px; margin-bottom: 40px; }
 .lab-card { display: flex; flex-direction: column; gap: 8px; background: #0c0f14; border: 1px solid #1e293b; border-radius: 16px; padding: 20px 24px; text-decoration: none; transition: all 0.2s ease; position: relative; overflow: hidden; }
 .lab-card:hover { border-color: #38bdf8; transform: translateY(-2px); background: #111827; box-shadow: 0 10px 25px rgba(56, 189, 248, 0.1); }
-.lab-card-header { display: flex; justify-content: space-between; align-items: center; }
+.lab-card-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
 .lab-card-title { font-size: 18px; font-weight: 600; color: #fff; display: flex; align-items: center; gap: 10px; }
 .lab-card-title span.arrow { color: #38bdf8; font-size: 16px; transition: transform 0.2s ease; }
 .lab-card:hover .lab-card-title span.arrow { transform: translateX(4px); }
@@ -38,10 +53,10 @@ body { background: var(--bg-main); }
 .lab-badge-graph { background: rgba(168, 85, 247, 0.15); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.3); }
 .lab-badge-ml { background: rgba(236, 72, 153, 0.15); color: #f472b6; border: 1px solid rgba(236, 72, 153, 0.3); }
 .lab-badge-cosmos { background: rgba(251, 146, 60, 0.16); color: #fbbf24; border: 1px solid rgba(251, 146, 60, 0.34); }
-.lab-card-desc { font-size: 13px; color: #94a3b8; line-height: 1.4; }
+.lab-card-desc { font-size: 13px; color: #94a3b8; line-height: 1.45; }
 .lab-card-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
 .lab-tag { font-size: 11px; color: #64748b; background: rgba(255, 255, 255, 0.03); border: 1px solid #1e293b; padding: 2px 8px; border-radius: 4px; }
-.lab-back-link { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border: none; background: transparent; cursor: pointer; text-decoration: none; border-radius: 50%; }
+.lab-back-link { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: none; background: transparent; cursor: pointer; text-decoration: none; border-radius: 50%; }
 .lab-back-link:hover img { transform: scale(1.08); }
 .lab-back-link img { display: block; width: 36px; height: 36px; border-radius: 50%; transition: transform 0.15s ease; }
 @media (max-width: 480px) {
@@ -53,12 +68,46 @@ body { background: var(--bg-main); }
 </head>
 <body>
 <main id="lab-menu-view">
+    <nav class="lab-top-nav" aria-label="Navigasi Cepat Meteor">
+        <a href="/" class="lab-nav-pill">Beranda</a>
+        <a href="/ai" class="lab-nav-pill">AI</a>
+        <a href="/math" class="lab-nav-pill">Math</a>
+        <a href="/dsa" class="lab-nav-pill">DSA</a>
+        <a href="/plot" class="lab-nav-pill">Plot</a>
+    </nav>
     <div class="lab-header">
         <h1 class="lab-title">Lab</h1>
-        <p class="lab-desc">Eksperimen komputasi, simulasi kecerdasan kolektif, dan laboratorium kriptografi interaktif.</p>
+        <p class="lab-desc">Eksperimen komputasi, alat P2P tanpa login, simulasi 3D, kecerdasan kolektif, dan laboratorium STEM interaktif.</p>
     </div>
-    <div class="lab-grid">
-        <a href="/meet" class="lab-card">
+    <div class="lab-controls">
+        <div class="lab-search-wrap">
+            <input type="search" id="lab-search-input" class="lab-search-input" placeholder="Cari alat, simulasi, atau eksperimen... (tekan /)" aria-label="Cari di Meteor Lab" autocomplete="off">
+            <span id="lab-search-count" class="lab-search-count">15/15</span>
+        </div>
+        <div class="lab-filter-row" role="tablist" aria-label="Filter kategori Lab">
+            <button type="button" class="lab-filter-btn active" data-category="all" role="tab" aria-selected="true">Semua</button>
+            <button type="button" class="lab-filter-btn" data-category="p2p" role="tab" aria-selected="false">P2P &amp; Alat</button>
+            <button type="button" class="lab-filter-btn" data-category="3d" role="tab" aria-selected="false">3D &amp; Fisika</button>
+            <button type="button" class="lab-filter-btn" data-category="math" role="tab" aria-selected="false">Math &amp; Kripto</button>
+            <button type="button" class="lab-filter-btn" data-category="ml" role="tab" aria-selected="false">AI &amp; ML</button>
+        </div>
+    </div>
+    <div id="lab-empty-state" class="lab-empty-state hidden">Tidak ada eksperimen yang cocok dengan pencarian Anda.</div>
+    <div id="lab-grid" class="lab-grid">
+        <a href="/drop" class="lab-card" data-category="p2p">
+            <div class="lab-card-header">
+                <div class="lab-card-title">Meteor Drop <span class="arrow">→</span></div>
+                <span class="lab-badge lab-badge-lean">AirDrop P2P • Tanpa Batas</span>
+            </div>
+            <p class="lab-card-desc">Kirim file multi-GB dan clipboard instan antar HP dan laptop tanpa login, tanpa upload server, terenkripsi E2EE via WebRTC DataChannel dengan radar Wi-Fi otomatis dan QR Code.</p>
+            <div class="lab-card-tags">
+                <span class="lab-tag">File Transfer</span>
+                <span class="lab-tag">Radar Wi-Fi</span>
+                <span class="lab-tag">QR Code</span>
+                <span class="lab-tag">WebRTC E2EE</span>
+            </div>
+        </a>
+        <a href="/meet" class="lab-card" data-category="p2p">
             <div class="lab-card-header">
                 <div class="lab-card-title">Meteor Meet <span class="arrow">→</span></div>
                 <span class="lab-badge lab-badge-lean">WebRTC P2P • Tanpa Login</span>
@@ -71,7 +120,7 @@ body { background: var(--bg-main); }
                 <span class="lab-tag">Rangkuman AI</span>
             </div>
         </a>
-        <a href="/reader" class="lab-card">
+        <a href="/reader" class="lab-card" data-category="p2p">
             <div class="lab-card-header">
                 <div class="lab-card-title">Web to Markdown Studio <span class="arrow">→</span></div>
                 <span class="lab-badge lab-badge-lean">Content Engine</span>
@@ -84,7 +133,7 @@ body { background: var(--bg-main); }
                 <span class="lab-tag">Web Extractor</span>
             </div>
         </a>
-        <a href="/multiwindow" class="lab-card">
+        <a href="/multiwindow" class="lab-card" data-category="3d">
             <div class="lab-card-header">
                 <div class="lab-card-title">Multiple Window 3D Scene <span class="arrow">→</span></div>
                 <span class="lab-badge lab-badge-sim">Cross-Window 3D</span>
@@ -96,7 +145,7 @@ body { background: var(--bg-main); }
                 <span class="lab-tag">Multi-Screen</span>
             </div>
         </a>
-        <a href="/crowd" class="lab-card">
+        <a href="/crowd" class="lab-card" data-category="3d">
             <div class="lab-card-header">
                 <div class="lab-card-title">The Obstacle Paradox <span class="arrow">→</span></div>
                 <span class="lab-badge lab-badge-sim">Crowd Dynamics</span>
@@ -109,7 +158,7 @@ body { background: var(--bg-main); }
                 <span class="lab-tag">Crowd Flow</span>
             </div>
         </a>
-        <a href="/gta" class="lab-card">
+        <a href="/gta" class="lab-card" data-category="3d">
             <div class="lab-card-header">
                 <div class="lab-card-title">Los Santos 3D (GTA V Engine) <span class="arrow">→</span></div>
                 <span class="lab-badge lab-badge-cosmos">Three.js + Jolt</span>
@@ -122,7 +171,7 @@ body { background: var(--bg-main); }
                 <span class="lab-tag">HDRI &amp; Wet Roads</span>
             </div>
         </a>
-        <a href="/voxel" class="lab-card">
+        <a href="/voxel" class="lab-card" data-category="3d">
             <div class="lab-card-header">
                 <div class="lab-card-title">Voxel World Engine <span class="arrow">→</span></div>
                 <span class="lab-badge lab-badge-sim">WebGL 2.0</span>
@@ -134,7 +183,7 @@ body { background: var(--bg-main); }
                 <span class="lab-tag">3D DDA</span>
             </div>
         </a>
-        <a href="/solar-system" class="lab-card">
+        <a href="/solar-system" class="lab-card" data-category="3d">
             <div class="lab-card-header">
                 <div class="lab-card-title">Solar System 3D <span class="arrow">→</span></div>
                 <span class="lab-badge lab-badge-cosmos">Kepler 3D</span>
@@ -146,7 +195,7 @@ body { background: var(--bg-main); }
                 <span class="lab-tag">Kepler</span>
             </div>
         </a>
-        <a href="/boids" class="lab-card">
+        <a href="/boids" class="lab-card" data-category="3d">
             <div class="lab-card-header">
                 <div class="lab-card-title">Boids Simulation <span class="arrow">→</span></div>
                 <span class="lab-badge lab-badge-sim">Swarm Intelligence</span>
@@ -158,7 +207,7 @@ body { background: var(--bg-main); }
                 <span class="lab-tag">Swarm</span>
             </div>
         </a>
-        <a href="/cipher" class="lab-card">
+        <a href="/cipher" class="lab-card" data-category="math">
             <div class="lab-card-header">
                 <div class="lab-card-title">Caesar Cipher <span class="arrow">→</span></div>
                 <span class="lab-badge lab-badge-lean">Lean 4 Verified ✓</span>
@@ -171,12 +220,12 @@ body { background: var(--bg-main); }
                 <span class="lab-tag">Lean 4</span>
             </div>
         </a>
-        <a href="/patterns" class="lab-card">
+        <a href="/patterns" class="lab-card" data-category="math">
             <div class="lab-card-header">
                 <div class="lab-card-title">Number Patterns <span class="arrow">→</span></div>
                 <span class="lab-badge lab-badge-pattern">100-Grid Explorer</span>
             </div>
-            <p class="lab-card-desc">Visualisasi interaktif pola bilangan 1–100 dengan filter highlight real-time: Bilangan Prima, Fibonacci, Kelipatan, Genap/Ganjil, dan Kuadrat.</p>
+            <p class="lab-card-desc">Visualisasi interaktif pola bilangan 1-100 dengan filter highlight real-time: Bilangan Prima, Fibonacci, Kelipatan, Genap/Ganjil, dan Kuadrat.</p>
             <div class="lab-card-tags">
                 <span class="lab-tag">Number Grid</span>
                 <span class="lab-tag">Primes</span>
@@ -184,12 +233,12 @@ body { background: var(--bg-main); }
                 <span class="lab-tag">Multiples</span>
             </div>
         </a>
-        <a href="/centrality" class="lab-card">
+        <a href="/centrality" class="lab-card" data-category="math">
             <div class="lab-card-header">
                 <div class="lab-card-title">Betweenness Centrality <span class="arrow">→</span></div>
                 <span class="lab-badge lab-badge-graph">Network Gatekeepers</span>
             </div>
-            <p class="lab-card-desc">Visualisasi algoritma teori graf & deteksi jembatan informasi (gatekeepers) dengan peta panas Brandes pada jejaring sosial kompleks dan graf Zachary.</p>
+            <p class="lab-card-desc">Visualisasi algoritma teori graf &amp; deteksi jembatan informasi (gatekeepers) dengan peta panas Brandes pada jejaring sosial kompleks dan graf Zachary.</p>
             <div class="lab-card-tags">
                 <span class="lab-tag">Graph Theory</span>
                 <span class="lab-tag">Gatekeepers</span>
@@ -197,7 +246,7 @@ body { background: var(--bg-main); }
                 <span class="lab-tag">Zachary Club</span>
             </div>
         </a>
-        <a href="/lcg" class="lab-card">
+        <a href="/lcg" class="lab-card" data-category="math">
             <div class="lab-card-header">
                 <div class="lab-card-title">Linear Congruential Generator <span class="arrow">→</span></div>
                 <span class="lab-badge lab-badge-sim">PRNG Simulator</span>
@@ -210,7 +259,7 @@ body { background: var(--bg-main); }
                 <span class="lab-tag">Randomness</span>
             </div>
         </a>
-        <a href="/linear" class="lab-card">
+        <a href="/linear" class="lab-card" data-category="ml">
             <div class="lab-card-header">
                 <div class="lab-card-title">Linear Regression <span class="arrow">→</span></div>
                 <span class="lab-badge lab-badge-ml">Machine Learning</span>
@@ -223,7 +272,7 @@ body { background: var(--bg-main); }
                 <span class="lab-tag">Gradient Descent</span>
             </div>
         </a>
-        <a href="/logistic" class="lab-card">
+        <a href="/logistic" class="lab-card" data-category="ml">
             <div class="lab-card-header">
                 <div class="lab-card-title">Logistic Regression <span class="arrow">→</span></div>
                 <span class="lab-badge lab-badge-ml">Machine Learning</span>
@@ -239,5 +288,54 @@ body { background: var(--bg-main); }
     </div>
     <a href="/" class="lab-back-link" aria-label="Kembali ke Beranda"><img src="./assets/svg/back.svg" alt="Kembali" width="36" height="36"></a>
 </main>
+<script type="module">
+const searchInput = document.getElementById("lab-search-input");
+const countEl = document.getElementById("lab-search-count");
+const emptyEl = document.getElementById("lab-empty-state");
+const filterBtns = [...document.querySelectorAll(".lab-filter-btn")];
+const cards = [...document.querySelectorAll("#lab-grid .lab-card")];
+let activeCategory = "all";
+
+function applyFilters() {
+    const q = (searchInput.value || "").trim().toLowerCase();
+    let visible = 0;
+    for (const card of cards) {
+        const cat = card.dataset.category || "";
+        const matchCat = activeCategory === "all" || cat === activeCategory;
+        const text = card.textContent.toLowerCase();
+        const matchQuery = !q || text.includes(q);
+        const show = matchCat && matchQuery;
+        card.classList.toggle("hidden", !show);
+        if (show) visible++;
+    }
+    countEl.textContent = `${visible}/${cards.length}`;
+    emptyEl.classList.toggle("hidden", visible > 0);
+}
+
+for (const btn of filterBtns) {
+    btn.addEventListener("click", () => {
+        activeCategory = btn.dataset.category || "all";
+        for (const b of filterBtns) {
+            const on = b === btn;
+            b.classList.toggle("active", on);
+            b.setAttribute("aria-selected", String(on));
+        }
+        applyFilters();
+    });
+}
+
+searchInput.addEventListener("input", applyFilters);
+document.addEventListener("keydown", (e) => {
+    if (e.key === "/" && document.activeElement !== searchInput) {
+        e.preventDefault();
+        searchInput.focus();
+    } else if (e.key === "Escape" && document.activeElement === searchInput) {
+        searchInput.value = "";
+        searchInput.blur();
+        applyFilters();
+    }
+});
+applyFilters();
+</script>
 </body>
 </html>

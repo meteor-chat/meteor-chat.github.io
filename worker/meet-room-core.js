@@ -51,6 +51,13 @@ export function sanitizeDisplayName(raw, fallback = "Tamu") {
     return clean || fallback;
 }
 
+function sanitizeDeviceType(raw) {
+    if (typeof raw !== "string") return "desktop";
+    const clean = raw.trim().toLowerCase();
+    if (clean === "mobile" || clean === "tablet" || clean === "desktop") return clean;
+    return "desktop";
+}
+
 export async function getIceServers(env, fetchImpl = fetch) {
     const servers = DEFAULT_ICE_SERVERS.map((s) => ({ ...s }));
 
@@ -199,6 +206,7 @@ export class MeetRoomCore {
                 peers.push({
                     id: meta.id,
                     name: meta.name,
+                    device: meta.device || "desktop",
                     mic: meta.mic,
                     cam: meta.cam,
                     screen: meta.screen,
@@ -301,6 +309,7 @@ export class MeetRoomCore {
         const publicMeta = {
             id: peerId,
             name: sanitizeDisplayName(url.searchParams.get("name"), `Peserta ${existingPeers.length + 1}`),
+            device: sanitizeDeviceType(url.searchParams.get("device")),
             mic: url.searchParams.get("mic") !== "0",
             cam: url.searchParams.get("cam") !== "0",
             screen: false,

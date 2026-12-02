@@ -1,6 +1,14 @@
 import { DurableObject } from "cloudflare:workers";
 import { handleChatRequest, isAllowedOrigin } from "./chat-proxy.js";
 import { MeetRoomCore, handleIceRequest, normalizeRoomCode } from "./meet-room-core.js";
+import { handleDropRoomRequest } from "./drop-route.js";
+
+function jsonError(message, status) {
+    return new Response(JSON.stringify({ error: { message } }), {
+        status,
+        headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }
+    });
+}
 
 export class MeetRoom extends DurableObject {
     constructor(ctx, env) {
@@ -33,42 +41,27 @@ export default {
             return handleChatRequest(request, env);
         }
 
-        if (url.pathname === "/api/meet/ice") {
+        if (url.pathname === "/api/meet/ice" || url.pathname === "/api/drop/ice") {
             return await handleIceRequest(request, env);
         }
 
         if (url.pathname.startsWith("/api/meet/room/")) {
             const originCheck = isAllowedOrigin(request, env);
-            if (!originCheck.allowed) {
-                return new Response(JSON.stringify({ error: { message: "Origin tidak diizinkan." } }), {
-                    status: 403,
-                    headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }
-                });
-            }
+            if (!originCheck.allowed) return jsonError("Origin tidak diizinkan.", 403);
             const rawCode = decodeURIComponent(url.pathname.slice("/api/meet/room/".length));
             const roomCode = normalizeRoomCode(rawCode);
-            if (!roomCode) {
-                return new Response(JSON.stringify({ error: { message: "Kode ruang rapat tidak valid." } }), {
-                    status: 400,
-                    headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }
-                });
-            }
-            if (!env?.MEET_ROOMS) {
-                return new Response(JSON.stringify({ error: { message: "Binding Durable Object MEET_ROOMS tidak tersedia." } }), {
-                    status: 503,
-                    headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }
-                });
-            }
+            if (!roomCode) return jsonError("Kode ruang rapat tidak valid.", 400);
+            if (!env?.MEET_ROOMS) return jsonError("Binding Durable Object MEET_ROOMS tidak tersedia.", 503);
             const id = env.MEET_ROOMS.idFromName(roomCode);
-            const stub = env.MEET_ROOMS.get(id);
-            return stub.fetch(request);
+            return env.MEET_ROOMS.get(id).fetch(request);
+        }
+
+        if (url.pathname === "/api/drop/nearby" || url.pathname.startsWith("/api/drop/room/")) {
+            return await handleDropRoomRequest(request, env, url);
         }
 
         if (url.pathname.startsWith("/api/")) {
-            return new Response(JSON.stringify({ error: { message: "Endpoint API tidak ditemukan." } }), {
-                status: 404,
-                headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }
-            });
+            return jsonError("Endpoint API tidak ditemukan.", 404);
         }
 
         if (env?.ASSETS && typeof env.ASSETS.fetch === "function") {

@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<base href="/">
+<meta name="description" content="Meteor Drop - Transfer file P2P unlimited dan kirim clipboard instan lintas perangkat tanpa login, terenkripsi WebRTC E2EE langsung tanpa upload ke server.">
+<title>Meteor Drop - Transfer File P2P Tanpa Batas</title>
+<link rel="icon" href="./assets/icons/icon-48.png" type="image/png" sizes="48x48">
+<link rel="stylesheet" href="./styles/drop.css">
+</head>
+<body>
+<main id="drop-app" class="drop-app">
+    <header class="drop-header">
+        <div class="drop-header-left">
+            <a href="/lab" class="drop-back-link" aria-label="Kembali ke Lab">
+                <img src="./assets/svg/back.svg" alt="Kembali" width="36" height="36">
+            </a>
+            <div class="drop-brand">
+                <h1>Meteor Drop</h1>
+                <p>Kirim file tanpa batas ukuran &amp; clipboard langsung antar perangkat (WebRTC E2EE, nol upload server).</p>
+            </div>
+        </div>
+        <div class="drop-header-right">
+            <span class="drop-status-pill" role="status" aria-live="polite">
+                <span id="drop-conn-dot" class="drop-dot"></span>
+                <span id="drop-conn-text">Menghubungkan...</span>
+            </span>
+            <button type="button" id="drop-self-btn" class="drop-self-btn" title="Ubah nama perangkat Anda">
+                <span id="drop-self-icon" aria-hidden="true">💻</span>
+                <span id="drop-self-name">Meteor</span>
+            </button>
+        </div>
+    </header>
+
+    <div class="drop-mode-bar" role="tablist" aria-label="Mode koneksi Meteor Drop">
+        <button type="button" id="drop-mode-nearby" class="drop-mode-btn active" role="tab" aria-selected="true">📡 Wi-Fi Sekitar (Radar Otomatis)</button>
+        <button type="button" id="drop-mode-room" class="drop-mode-btn" role="tab" aria-selected="false">🔗 Ruang Kode &amp; QR (Lintas Jaringan)</button>
+    </div>
+
+    <div id="drop-offer-stack" class="drop-offer-stack" aria-live="polite"></div>
+
+    <div class="drop-grid">
+        <section class="drop-card" aria-label="Perangkat Terhubung">
+            <div class="drop-card-head">
+                <h2 id="drop-peers-heading">Radar Perangkat Sekitar</h2>
+                <span class="drop-sub-pill">P2P E2EE • Rp 0</span>
+            </div>
+
+            <div id="drop-room-panel" class="drop-room-panel hidden">
+                <div id="drop-qr-box" class="drop-qr-box"></div>
+                <div class="drop-room-info">
+                    <div class="drop-code-row">
+                        <code id="drop-room-code" class="drop-room-code">---</code>
+                    </div>
+                    <div class="drop-room-actions">
+                        <button type="button" id="drop-copy-link-btn" class="drop-btn primary">Salin Link</button>
+                        <button type="button" id="drop-new-room-btn" class="drop-btn">Kode Baru</button>
+                    </div>
+                    <form id="drop-join-form" class="drop-join-form" novalidate>
+                        <input type="text" id="drop-join-input" class="drop-input mono" maxlength="120" placeholder="Kode ruang teman..." autocomplete="off" spellcheck="false">
+                        <button type="submit" class="drop-btn">Gabung</button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="drop-radar-stage">
+                <span class="drop-radar-ring" aria-hidden="true"></span>
+                <span class="drop-radar-ring r2" aria-hidden="true"></span>
+                <span class="drop-radar-ring r3" aria-hidden="true"></span>
+                <div id="drop-empty-radar" class="drop-empty-radar">
+                    <strong>Mencari perangkat lain...</strong>
+                    <span id="drop-empty-hint">Buka meteor.fqh.workers.dev/drop di HP atau laptop pada Wi-Fi yang sama agar otomatis muncul di sini.</span>
+                </div>
+                <div id="drop-peer-list" class="drop-peer-list hidden"></div>
+            </div>
+
+            <div class="drop-card-head">
+                <h2>Teks &amp; Clipboard Instan</h2>
+            </div>
+            <form id="drop-text-form" class="drop-text-form">
+                <textarea id="drop-text-input" rows="1" maxlength="16000" placeholder="Paste link, catatan, atau teks untuk dikirim langsung..."></textarea>
+                <button type="submit" id="drop-text-send" class="drop-btn primary">Kirim Teks</button>
+            </form>
+            <div id="drop-text-list" class="drop-text-list">
+                <p class="drop-empty-note">Belum ada teks dikirim atau diterima.</p>
+            </div>
+        </section>
+
+        <section class="drop-card" aria-label="Kirim dan Antrean Transfer File">
+            <div class="drop-card-head">
+                <h2>Kirim File Tanpa Batas</h2>
+                <span class="drop-sub-pill">Kualitas 100% Asli</span>
+            </div>
+
+            <div id="drop-target-hint" class="drop-target-hint">Pilih perangkat tujuan di sebelah kiri atau tunggu perangkat terhubung.</div>
+
+            <div id="drop-zone" class="drop-zone" tabindex="0" role="button" aria-label="Pilih atau seret file untuk dikirim">
+                <span class="drop-zone-icon" aria-hidden="true">📂</span>
+                <strong>Seret &amp; Lepas File di Sini, atau Ketuk untuk Memilih</strong>
+                <span>Foto, video 4K, ZIP, PDF multi-GB mengalir langsung antar perangkat tanpa kompresi.</span>
+                <input type="file" id="drop-file-input" class="hidden" multiple>
+            </div>
+
+            <div class="drop-card-head">
+                <h2>Aktivitas Transfer</h2>
+            </div>
+            <div id="drop-transfer-list" class="drop-transfer-list">
+                <p class="drop-empty-note">Belum ada transfer file. Pilih perangkat lalu seret file Anda.</p>
+            </div>
+        </section>
+    </div>
+</main>
+<div id="drop-toast-layer" class="drop-toast-layer" role="status" aria-live="polite"></div>
+<script type="module" src="./src/drop/drop-app.js"></script>
+</body>
+</html>
