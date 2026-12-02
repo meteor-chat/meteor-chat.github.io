@@ -162,16 +162,36 @@ describe("Los Santos Vehicle Specs & Traffic AI", () => {
         expect(physSrc).toContain("ExtendedUpdate");
     });
 
-    it("provides 4 custom GTA-style single-mesh NPC archetypes distributed evenly across pedestrians", () => {
-        expect(NPC_ARCHETYPES).toEqual(["forelli", "swmycr", "swmyri", "wmybu"]);
-        const expectedIds = { forelli: 272, swmycr: 250, swmyri: 240, wmybu: 147 };
+    it("provides 10 custom GTA-style single-mesh NPC archetypes distributed evenly across pedestrians", () => {
+        expect(NPC_ARCHETYPES).toEqual([
+            "forelli", "swmycr", "swmyri", "wmybu",
+            "bfyri", "hfyri", "ofyri", "wfyri", "mecgrl3", "swfyri"
+        ]);
+        const expectedIds = {
+            forelli: 272,
+            swmycr: 250,
+            swmyri: 240,
+            wmybu: 147,
+            bfyri: 12,
+            hfyri: 40,
+            ofyri: 55,
+            wfyri: 91,
+            mecgrl3: 192,
+            swfyri: 216
+        };
+        let maleCount = 0;
+        let femaleCount = 0;
         for (const key of NPC_ARCHETYPES) {
             const spec = NPC_SPECS[key];
             expect(spec).toBeDefined();
             expect(spec.id).toBe(expectedIds[key]);
-            expect(spec.height).toBeGreaterThanOrEqual(1.83);
+            expect(spec.height).toBeGreaterThanOrEqual(1.7);
             expect(spec.height).toBeLessThanOrEqual(1.88);
+            if (spec.gender === "male") maleCount += 1;
+            else if (spec.gender === "female") femaleCount += 1;
         }
+        expect(maleCount).toBe(4);
+        expect(femaleCount).toBe(6);
 
         const regions = Object.values(NPC_UV_REGIONS);
         for (const [u0, v0, u1, v1] of regions) {
@@ -193,22 +213,42 @@ describe("Los Santos Vehicle Specs & Traffic AI", () => {
 
         const graph = buildRoadGraph();
         const traffic = createTrafficSystem(graph, 2026);
-        const counts = { forelli: 0, swmycr: 0, swmyri: 0, wmybu: 0 };
+        const counts = Object.fromEntries(NPC_ARCHETYPES.map((k) => [k, 0]));
         for (const p of traffic.peds) {
             expect(NPC_ARCHETYPES).toContain(p.archetype);
             counts[p.archetype] += 1;
         }
-        expect(counts).toEqual({ forelli: 5, swmycr: 5, swmyri: 5, wmybu: 5 });
+        expect(counts).toEqual({
+            forelli: 2,
+            swmycr: 2,
+            swmyri: 2,
+            wmybu: 2,
+            bfyri: 2,
+            hfyri: 2,
+            ofyri: 2,
+            wfyri: 2,
+            mecgrl3: 2,
+            swfyri: 2
+        });
 
         const npcMeshSrc = readFileSync("src/lab/gta/gta-npc-meshes.js", "utf8");
         expect(npcMeshSrc).toContain("new THREE.SkinnedMesh");
         expect(npcMeshSrc).toContain("mergeGeometries");
         expect(npcMeshSrc).toContain("createNpcPrototypeLibrary");
         expect(npcMeshSrc).toContain("animateNpcRig");
+        expect(npcMeshSrc).toContain("buildFemaleArchetypeParts");
+
+        const femaleMeshSrc = readFileSync("src/lab/gta/gta-npc-female-meshes.js", "utf8");
+        expect(femaleMeshSrc).toContain("buildFemaleArchetypeParts");
+        expect(femaleMeshSrc).toContain("ankleStrapHeel");
+
+        const femaleTexSrc = readFileSync("src/lab/gta/gta-npc-female-textures.js", "utf8");
+        expect(femaleTexSrc).toContain("drawFemaleAtlasRegions");
 
         const renderSrc = readFileSync("src/lab/gta/gta-traffic-render.js", "utf8");
         expect(renderSrc).toContain("createNpcPrototypeLibrary");
         expect(renderSrc).toContain("animateNpcRig");
+        expect(renderSrc).toContain("MAX_ACTIVE_NPCS");
         expect(renderSrc).not.toContain("SkeletonUtils");
 
         const assetsSrc = readFileSync("src/lab/gta/gta-assets.js", "utf8");

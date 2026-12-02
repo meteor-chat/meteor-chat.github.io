@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { NPC_ARCHETYPES, NPC_SPECS, NPC_UV_REGIONS } from "./gta-npc-specs.js";
 import { createNpcTextureLibrary } from "./gta-npc-textures.js";
+import { buildFemaleArchetypeParts } from "./gta-npc-female-meshes.js";
 
 function normalizeWeights(wList) {
     const out = [0, 0, 0, 0];
@@ -351,15 +352,17 @@ function buildHandAndShoeParts(spec) {
 }
 
 function buildArchetypeGeometry(spec) {
-    const parts = [
-        buildTorsoPart(spec),
-        ...buildCollarParts(spec),
-        buildSleevePart(spec, false),
-        buildSleevePart(spec, true),
-        ...buildPantsParts(spec),
-        ...buildHeadAndHairParts(spec),
-        ...buildHandAndShoeParts(spec)
-    ];
+    const parts = spec.gender === "female"
+        ? buildFemaleArchetypeParts(spec, createSkinnedLoft, finalizePart)
+        : [
+            buildTorsoPart(spec),
+            ...buildCollarParts(spec),
+            buildSleevePart(spec, false),
+            buildSleevePart(spec, true),
+            ...buildPantsParts(spec),
+            ...buildHeadAndHairParts(spec),
+            ...buildHandAndShoeParts(spec)
+        ];
     const merged = mergeGeometries(parts, false);
     for (let i = 0; i < parts.length; i += 1) parts[i].dispose();
     return merged;
@@ -469,6 +472,7 @@ export function createNpcRigInstance(proto) {
 
     return {
         archetype: proto.key,
+        gender: proto.spec.gender || "male",
         root,
         mesh,
         skeleton,
@@ -479,9 +483,10 @@ export function createNpcRigInstance(proto) {
 
 export function animateNpcRig(slot, phase, speed = 1.6, fleeing = false) {
     const b = slot.bones;
+    const isFemale = slot.gender === "female";
     const sprint = Boolean(fleeing || speed > 3.5);
-    const legAmp = sprint ? 0.62 : 0.38;
-    const armAmp = sprint ? 0.68 : 0.34;
+    const legAmp = sprint ? 0.62 : (isFemale ? 0.34 : 0.38);
+    const armAmp = sprint ? 0.68 : (isFemale ? 0.3 : 0.34);
     const rSwing = Math.sin(phase) * legAmp;
     const lSwing = -rSwing;
 
@@ -494,14 +499,15 @@ export function animateNpcRig(slot, phase, speed = 1.6, fleeing = false) {
 
     b.rArm.rotation.x = -Math.sin(phase) * armAmp;
     b.lArm.rotation.x = Math.sin(phase) * armAmp;
-    b.rArm.rotation.z = -0.14;
-    b.lArm.rotation.z = 0.14;
+    b.rArm.rotation.z = isFemale ? -0.1 : -0.14;
+    b.lArm.rotation.z = isFemale ? 0.1 : 0.14;
     b.rForeArm.rotation.x = -(sprint ? 0.86 : 0.28) - Math.max(0, Math.sin(phase)) * (sprint ? 0.22 : 0.12);
     b.lForeArm.rotation.x = -(sprint ? 0.86 : 0.28) - Math.max(0, -Math.sin(phase)) * (sprint ? 0.22 : 0.12);
 
     const bounce = Math.abs(Math.cos(phase)) * (sprint ? 0.04 : 0.02);
     b.hips.position.y = 0.902 + bounce;
-    b.hips.rotation.y = Math.cos(phase) * (sprint ? 0.06 : 0.035);
+    b.hips.rotation.y = Math.cos(phase) * (sprint ? 0.06 : (isFemale ? 0.055 : 0.035));
+    b.hips.rotation.z = isFemale && !sprint ? Math.sin(phase) * 0.032 : 0;
     b.chest.rotation.y = -Math.cos(phase) * (sprint ? 0.1 : 0.055);
     b.spine.rotation.x = sprint ? 0.14 : 0.03;
     b.head.rotation.x = sprint ? -0.08 : -0.015;

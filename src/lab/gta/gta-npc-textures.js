@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { NPC_ARCHETYPES, NPC_SPECS } from "./gta-npc-specs.js";
+import { drawFemaleAtlasRegions } from "./gta-npc-female-textures.js";
 
 export { NPC_ARCHETYPES, NPC_SPECS };
 
@@ -572,6 +573,10 @@ function buildArchetypeAtlas(key) {
 
     ctx.fillStyle = "#202226";
     ctx.fillRect(0, 0, 512, 512);
+    if (spec.gender === "female") {
+        drawFemaleAtlasRegions(ctx, key, spec, drawHandRegion);
+        return finalizeAtlas(c, true);
+    }
     drawTorsoRegion(ctx, key);
     drawPantsRegion(ctx, key);
     drawSleeveRegion(ctx, key, spec);

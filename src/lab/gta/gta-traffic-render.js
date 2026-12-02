@@ -224,7 +224,8 @@ export function createTrafficRenderer(scene, traffic, propBodies, assets = null,
     const pedShadows = makePool(pedShadowGeo, shadowMat, pedCount, false);
 
     const npcLib = pedCount > 0 ? createNpcPrototypeLibrary() : null;
-    const SLOTS_PER_ARCHETYPE = 3;
+    const SLOTS_PER_ARCHETYPE = 2;
+    const MAX_ACTIVE_NPCS = 12;
     const slotsByArchetype = {};
     const allNpcSlots = [];
     if (npcLib) {
@@ -376,12 +377,16 @@ export function createTrafficRenderer(scene, traffic, propBodies, assets = null,
             for (let a = 0; a < NPC_ARCHETYPES.length; a += 1) {
                 activeByKey[NPC_ARCHETYPES[a]] = [];
             }
+            let activeCount = 0;
             for (let i = 0; i < pedCount; i += 1) {
-                if (pedOrder[i].d2 > maxDist2) break;
+                if (activeCount >= MAX_ACTIVE_NPCS || pedOrder[i].d2 > maxDist2) break;
                 const pedIdx = pedOrder[i].idx;
                 const key = traffic.peds[pedIdx].archetype || NPC_ARCHETYPES[pedIdx % NPC_ARCHETYPES.length];
                 const list = activeByKey[key];
-                if (list && list.length < SLOTS_PER_ARCHETYPE) list.push(pedIdx);
+                if (list && list.length < SLOTS_PER_ARCHETYPE) {
+                    list.push(pedIdx);
+                    activeCount += 1;
+                }
             }
 
             for (let a = 0; a < NPC_ARCHETYPES.length; a += 1) {
