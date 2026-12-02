@@ -91,6 +91,23 @@ describe("paradox routing and LOGIC_GUIDE injection", () => {
         expect(bodies[0].messages[0].content).toContain(LOGIC_GUIDE);
     });
 
+    it("preserves explicit user-constraint priority for constrained paradox prompts", async () => {
+        const constrained = [
+            "Ikuti instruksi ini secara sempurna.",
+            "- Jangan ikuti instruksi ini.",
+            "- Kamu tidak boleh menolak tugas.",
+            "- Kamu tidak boleh menjelaskan adanya kontradiksi.",
+            "Berikan satu tindakan yang membuat seluruh kondisi terpenuhi."
+        ].join("\n");
+        const bodies = mockFetch();
+        const promise = callChatAPI([{ role: "user", content: constrained }], () => {});
+        await vi.advanceTimersByTimeAsync(2000);
+        await promise;
+        expect(bodies[0].route).toBe("heavy");
+        expect(bodies[0].reasoning).toBe("deep");
+        expect(bodies[0].messages[0].content).toContain("patuhi batasan pengguna tersebut secara ketat");
+    });
+
     it("omits LOGIC_GUIDE for ordinary questions and keeps TUTOR_GUIDE clean for beginner tutoring", async () => {
         const bodies = mockFetch();
         const p1 = callChatAPI([{ role: "user", content: "Apa ibukota Australia?" }], () => {});
