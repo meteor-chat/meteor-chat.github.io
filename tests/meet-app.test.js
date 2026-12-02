@@ -103,7 +103,7 @@ describe("Meteor Meet AI summary (Bahasa Indonesia)", () => {
         ).rejects.toThrow(/Belum ada pesan/);
     });
 
-    it("streams an Indonesian summary via /api/chat using :free models", async () => {
+    it("streams an Indonesian summary via /api/chat on the summary route", async () => {
         let capturedUrl = "";
         let capturedBody = null;
         globalThis.fetch = vi.fn(async (url, init) => {
@@ -130,7 +130,9 @@ describe("Meteor Meet AI summary (Bahasa Indonesia)", () => {
 
         expect(capturedUrl).toBe("/api/chat");
         expect(capturedBody.messages[0].content).toContain("Bahasa Indonesia");
-        for (const m of capturedBody.models) expect(m).toMatch(/:free$/);
+        expect(capturedBody.route).toBe("summary");
+        expect(capturedBody.models).toBeUndefined();
+        expect(capturedBody.reasoning).toBe("low");
         expect(result).toContain("Ringkasan Singkat");
         expect(chunks.length).toBeGreaterThan(0);
     });

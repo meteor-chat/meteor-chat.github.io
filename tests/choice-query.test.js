@@ -121,7 +121,7 @@ describe("choice guide injection", () => {
         const bodies = mockFetch();
         await ask("python vs javascript untuk backend?");
         const system = systemOf(bodies[0]);
-        expect(system).toContain("Kamu Meteor");
+        expect(system).not.toContain("Kamu Meteor");
         expect(system).toContain("Current time is");
         expect(system.indexOf("Current time is")).toBeLessThan(system.indexOf(CHOICE_GUIDE));
     });

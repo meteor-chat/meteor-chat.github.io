@@ -19,8 +19,10 @@ export function errorBody(code, message) {
     return JSON.stringify({ error: { code, message: message || ERROR_TEXT[code] || ERROR_TEXT.busy } });
 }
 
-export function errorResponse(code, status, originCheck, { message, headers } = {}) {
-    return jsonResponse({ error: { code, message: message || ERROR_TEXT[code] || ERROR_TEXT.busy } }, status, originCheck, headers);
+export function errorResponse(code, status, originCheck, { message, headers, avoid } = {}) {
+    const error = { code, message: message || ERROR_TEXT[code] || ERROR_TEXT.busy };
+    if (Array.isArray(avoid) && avoid.length > 0) error.avoid = avoid;
+    return jsonResponse({ error }, status, originCheck, headers);
 }
 
 export function classifyUpstream(status, body = "") {

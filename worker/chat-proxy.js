@@ -43,9 +43,10 @@ function modelCooldownFor(status) {
     return 0;
 }
 
-function upstreamErrorResponse(status, body, retryAfter, originCheck) {
+function upstreamErrorResponse(status, body, retryAfter, originCheck, failed = []) {
     const headers = retryAfter ? { "Retry-After": retryAfter } : {};
-    return errorResponse(classifyUpstream(status, body), publicStatus(status), originCheck, { headers });
+    const avoid = failed.map(workerPool.aliasFor).filter(Boolean);
+    return errorResponse(classifyUpstream(status, body), publicStatus(status), originCheck, { headers, avoid });
 }
 
 async function readJsonBody(request, originCheck) {
@@ -91,7 +92,7 @@ export async function handleChatRequest(request, env, fetchImpl = fetch) {
     if (error) {
         return errorResponse("bad_request", 400, originCheck, { message: error });
     }
-    const payload = legacy ? clean : { ...clean, messages: withMeteorPrompt(clean.messages) };
+    const payload = legacy ? clean : { ...clean, messages: withMeteorPrompt(clean.messages, route) };
 
     const geminiKeys = parseGeminiKeys(env);
     const keys = parseApiKeys(env);
@@ -153,7 +154,7 @@ export async function handleChatRequest(request, env, fetchImpl = fetch) {
 
         const modelCooldown = modelCooldownFor(upstream.status);
         if (modelCooldown > 0) workerPool.markFailed(selected, modelCooldown);
-        return upstreamErrorResponse(upstream.status, errText, retryAfter, originCheck);
+        return upstreamErrorResponse(upstream.status, errText, retryAfter, originCheck, modelCooldown > 0 ? selected : []);
     }
 
     if (geminiKeys.length > 0) {

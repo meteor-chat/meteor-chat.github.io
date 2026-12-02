@@ -51,6 +51,12 @@ export function createSseScrubber({ aliasFor = () => null } = {}) {
     const send = (controller, text) => controller.enqueue(encoder.encode(text));
     const sendData = (controller, obj) => send(controller, `data: ${JSON.stringify(obj)}\n\n`);
 
+    const thinkingEvent = () => {
+        const event = { meteor: { thinking: { chars: lastChars, stage: lastStage } } };
+        if (route) event.route = route;
+        return event;
+    };
+
     const noteThinking = (controller, text) => {
         if (!text) return;
         const stage = tracker.feed(text);
@@ -58,7 +64,7 @@ export function createSseScrubber({ aliasFor = () => null } = {}) {
         if (stage !== lastStage || chars - lastChars >= THINKING_STEP_CHARS) {
             lastStage = stage;
             lastChars = chars;
-            sendData(controller, { meteor: { thinking: { chars, stage } } });
+            sendData(controller, thinkingEvent());
         }
     };
 
@@ -66,7 +72,7 @@ export function createSseScrubber({ aliasFor = () => null } = {}) {
         if (tracker.chars === lastChars) return;
         lastChars = tracker.chars;
         lastStage = tracker.stage;
-        sendData(controller, { meteor: { thinking: { chars: lastChars, stage: lastStage } } });
+        sendData(controller, thinkingEvent());
     };
 
     const sendChunk = (controller, content, finishReason, usage) => {

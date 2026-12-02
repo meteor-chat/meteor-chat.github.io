@@ -84,11 +84,6 @@ export function showThinking() {
     scrollToBottom();
 }
 
-export function updateThinkingLabel(text) {
-    const el = document.getElementById("thinking-indicator");
-    if (el && text) el.textContent = text;
-}
-
 export function removeThinking() {
     const el = document.getElementById("thinking-indicator");
     if (el) el.remove();

@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { classifyError } from "../src/chat/api/api-client.js";
+import { CLIENT_ERROR_TEXT, streamError } from "../src/chat/api/api-errors.js";
 import { MODEL_COOLDOWN, createModelHealth } from "../src/chat/api/api-dispatch.js";
 
 function makeClock(start = 1000) {
@@ -7,42 +8,39 @@ function makeClock(start = 1000) {
     return { now: () => value, advance: (ms) => { value += ms; } };
 }
 
-describe("model health", () => {
-    it("starts empty", () => {
+const body = (code, extra = {}) => JSON.stringify({ error: { code, message: "server text", ...extra } });
+const LEAK = /openrouter|provider|cloudflare|secret|api key|model|gemini|nvidia|\(\d{3}\)/i;
+
+describe("route health", () => {
+    it("starts empty and ignores missing routes", () => {
         const health = createModelHealth(makeClock().now);
+        health.markFailed([null, undefined, ""], 60000);
         expect(health.excluded()).toEqual([]);
-        expect(health.isCooling("a/b:free")).toBe(false);
+        expect(health.isCooling("r1")).toBe(false);
     });
 
-    it("marks models as cooling until the cooldown expires", () => {
+    it("marks routes as cooling until the cooldown expires", () => {
         const clock = makeClock();
         const health = createModelHealth(clock.now);
-        health.markFailed(["a/one:free", "b/two:free"], 60000);
-        expect(health.excluded().sort()).toEqual(["a/one:free", "b/two:free"]);
-        expect(health.isCooling("a/one:free")).toBe(true);
+        health.markFailed(["r1", "r2"], 60000);
+        expect(health.excluded().sort()).toEqual(["r1", "r2"]);
         clock.advance(59999);
-        expect(health.isCooling("a/one:free")).toBe(true);
+        expect(health.isCooling("r1")).toBe(true);
         clock.advance(1);
         expect(health.excluded()).toEqual([]);
-        expect(health.isCooling("a/one:free")).toBe(false);
     });
 
-    it("tracks different cooldown lengths per model and refreshes a repeated failure", () => {
+    it("tracks different cooldown lengths and refreshes a repeated failure", () => {
         const clock = makeClock();
         const health = createModelHealth(clock.now);
-        health.markFailed(["a/one:free"], MODEL_COOLDOWN.server_error);
-        health.markFailed(["b/two:free"], MODEL_COOLDOWN.rate_limit);
+        health.markFailed(["r1"], MODEL_COOLDOWN.server_error);
+        health.markFailed(["r2"], MODEL_COOLDOWN.rate_limit);
         clock.advance(MODEL_COOLDOWN.server_error);
-        expect(health.excluded()).toEqual(["b/two:free"]);
+        expect(health.excluded()).toEqual(["r2"]);
         clock.advance(20000);
-        health.markFailed(["b/two:free"], MODEL_COOLDOWN.rate_limit);
+        health.markFailed(["r2"], MODEL_COOLDOWN.rate_limit);
         clock.advance(MODEL_COOLDOWN.rate_limit - 1);
-        expect(health.isCooling("b/two:free")).toBe(true);
-    });
-
-    it("clears every failure on demand", () => {
-        const health = createModelHealth(makeClock().now);
-        health.markFailed(["a/one:free"], 60000);
+        expect(health.isCooling("r2")).toBe(true);
         health.clear();
         expect(health.excluded()).toEqual([]);
     });
@@ -53,31 +51,44 @@ describe("model health", () => {
     });
 });
 
-describe("error scope classification", () => {
-    it("treats free-model platform limits as platform scope", () => {
-        const day = classifyError(429, null, "Rate limit exceeded: free-models-per-day");
-        expect(day.type).toBe("RATE_LIMIT");
-        expect(day.scope).toBe("platform");
-        expect(day.cooldown).toBe(3600000);
-        const minute = classifyError(429, null, "Rate limit exceeded: free-models-per-min");
-        expect(minute.scope).toBe("platform");
-        expect(minute.cooldown).toBe(10000);
-        expect(classifyError(429, null, "limit of 20 requests per minute").scope).toBe("platform");
+describe("generic error classification", () => {
+    it("reads coded worker errors and keeps the avoid aliases", () => {
+        const day = classifyError(429, null, body("daily_limit"));
+        expect(day).toMatchObject({ type: "RATE_LIMIT", scope: "platform", cooldown: 3600000 });
+        const minute = classifyError(429, "7", body("rate_limited", { avoid: ["r1", 5, "r2"] }));
+        expect(minute).toMatchObject({ type: "RATE_LIMIT", scope: "upstream", cooldown: 7000, avoid: ["r1", "r2"] });
+        expect(classifyError(429, "500", body("rate_limited")).cooldown).toBe(60000);
+        expect(classifyError(503, null, body("busy")).type).toBe("SERVER");
+        expect(classifyError(404, null, body("unavailable")).type).toBe("MODEL_UNAVAILABLE");
+        expect(classifyError(400, null, body("reasoning_unsupported")).type).toBe("REASONING");
+        for (const code of ["bad_request", "not_configured", "forbidden", "payload_too_large", "method_not_allowed"]) {
+            expect(classifyError(400, null, body(code)).type).toBe("FATAL");
+        }
     });
 
-    it("treats provider side limits as upstream scope and honors retry-after", () => {
-        const err = classifyError(429, "7", "Provider returned error");
-        expect(err.scope).toBe("upstream");
-        expect(err.cooldown).toBe(7000);
-        expect(classifyError(429, "500", "").cooldown).toBe(60000);
-        expect(classifyError(429, null, "").cooldown).toBe(10000);
+    it("falls back to the status code for older or uncoded responses", () => {
+        expect(classifyError(429, null, "").type).toBe("RATE_LIMIT");
+        expect(classifyError(401, null, "").type).toBe("SERVER");
+        expect(classifyError(502, null, "{bad json").type).toBe("SERVER");
+        expect(classifyError(404, null, '{"error":{"message":"No endpoints"}}').type).toBe("MODEL_UNAVAILABLE");
+        expect(classifyError(404, null, "<html>")).toMatchObject({ type: "FATAL", message: CLIENT_ERROR_TEXT.no_endpoint });
+        expect(classifyError(413, null, "").message).toBe(CLIENT_ERROR_TEXT.payload_too_large);
+        expect(classifyError(418, null, "").type).toBe("FATAL");
     });
 
-    it("keeps other error types intact and defaults them to upstream scope", () => {
-        expect(classifyError(401, null, "").type).toBe("AUTH");
-        expect(classifyError(402, null, "").type).toBe("AUTH");
-        expect(classifyError(503, null, "").type).toBe("SERVER");
-        expect(classifyError(400, null, "").type).toBe("FATAL");
-        expect(classifyError(503, null, "").scope).toBe("upstream");
+    it("never shows the server text or any vendor detail", () => {
+        const samples = [
+            classifyError(503, null, '{"error":{"message":"API key OpenRouter belum dikonfigurasi (OPENROUTER_API_KEYS)"}}'),
+            classifyError(400, null, '{"error":{"code":"bad_request","message":"Hanya model :free yang diizinkan."}}'),
+            classifyError(500, null, "Provider returned error"),
+            classifyError(404, null, ""),
+            streamError("rate_limited"),
+            streamError("nonsense")
+        ];
+        for (const err of samples) {
+            expect(err.message).not.toMatch(LEAK);
+            expect(Object.values(CLIENT_ERROR_TEXT)).toContain(err.message);
+        }
+        for (const text of Object.values(CLIENT_ERROR_TEXT)) expect(text).not.toMatch(LEAK);
     });
 });

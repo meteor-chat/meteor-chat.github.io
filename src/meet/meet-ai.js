@@ -1,4 +1,5 @@
-import { PROVIDERS } from "../core/config.js";
+import { CHAT_ENDPOINT } from "../core/config.js";
+import { classifyError } from "../chat/api/api-errors.js";
 import { parseStream } from "../chat/api/api-stream.js";
 import { stripThinkTags } from "../core/text-utils.js";
 import { formatDuration, formatTimeClock } from "./meet-utils.js";
@@ -29,12 +30,11 @@ export async function summarizeMeetingChat({ roomCode, durationSec, participants
         `Peserta: ${participantNames}\n\n` +
         `Transkrip Chat Rapat:\n${transcript}`;
 
-    const models = PROVIDERS.openrouter.models.slice(0, 3);
-    const res = await fetch(PROVIDERS.openrouter.url, {
+    const res = await fetch(CHAT_ENDPOINT, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-            models,
+            route: "summary",
             messages: [
                 { role: "system", content: systemPrompt },
                 { role: "user", content: userPrompt }
@@ -43,18 +43,13 @@ export async function summarizeMeetingChat({ roomCode, durationSec, participants
             max_tokens: 1024,
             temperature: 0.4,
             top_p: 0.9,
-            reasoning: { effort: "low" }
+            reasoning: "low"
         })
     });
 
     if (!res.ok) {
         const errText = await res.text().catch(() => "");
-        if (res.status === 404 || res.status === 405) {
-            throw new Error("Layanan AI rangkuman hanya tersedia di versi Cloudflare Workers.");
-        }
-        throw new Error(errText.includes("OPENROUTER_API_KEYS")
-            ? "Secret API key OpenRouter belum dikonfigurasi di Cloudflare."
-            : `Gagal merangkum rapat (${res.status}). Coba lagi sebentar.`);
+        throw new Error(classifyError(res.status, res.headers.get("Retry-After"), errText).message);
     }
 
     let fullText = "";

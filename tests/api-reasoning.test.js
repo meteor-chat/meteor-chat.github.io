@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { callChatAPI, getModelCooldowns, resetApiHealth } from "../src/chat/api/api-client.js";
+import { callChatAPI, getRouteCooldowns, resetApiHealth } from "../src/chat/api/api-client.js";
 import { state } from "../src/core/app-state.js";
 
 const { Response, ReadableStream, TextEncoder } = globalThis;
@@ -7,10 +7,10 @@ const encoder = new TextEncoder();
 
 const words = (n) => Array.from({ length: n }, (_, i) => `kata${i}`).join(" ");
 
-function streamResponse(text, finish = "stop", model = "vendor/model-a") {
+function streamResponse(text, finish = "stop", route = "r1") {
     const body = new ReadableStream({
         start(controller) {
-            const chunk = { model, choices: [{ delta: { content: text }, finish_reason: finish }] };
+            const chunk = { route, choices: [{ delta: { content: text }, finish_reason: finish }] };
             controller.enqueue(encoder.encode(`data: ${JSON.stringify(chunk)}\n\ndata: [DONE]\n\n`));
             controller.close();
         }
@@ -18,8 +18,8 @@ function streamResponse(text, finish = "stop", model = "vendor/model-a") {
     return new Response(body, { status: 200 });
 }
 
-function errorResponse(status, message) {
-    return new Response(JSON.stringify({ error: { message, code: status } }), { status });
+function errorResponse(status, code) {
+    return new Response(JSON.stringify({ error: { code, message: "x" } }), { status });
 }
 
 function installFetch(responses) {
@@ -57,7 +57,7 @@ describe("reasoning budget", () => {
         const bodies = installFetch([() => streamResponse("Halo")]);
         await ask("halo");
         await ask("untuk urusan backend, lebih baik pakai javascript atau pakai python?");
-        for (const body of bodies) expect(body.reasoning).toEqual({ effort: "low" });
+        for (const body of bodies) expect(body.reasoning).toBe("low");
     });
 
     it("leaves heavy coding requests on the model default reasoning", async () => {
@@ -70,23 +70,23 @@ describe("reasoning budget", () => {
         const bodies = installFetch([() => streamResponse("Switch B is ON, Switch A is OFF and warm.")]);
         await ask("Outside the room there are 3 switches and 3 light bulbs. Your mission: identify which switch controls each bulb.");
         expect(bodies[0].reasoning).toBeUndefined();
-        expect(bodies[0].models[0]).toBe("baidu/ernie-5.5-flash-preview:free");
+        expect(bodies[0].route).toBe("standard");
     });
 
     it("retries once without the reasoning parameter when a provider rejects it", async () => {
         const bodies = installFetch([
-            () => errorResponse(400, "Unsupported parameter: reasoning"),
+            () => errorResponse(400, "reasoning_unsupported"),
             () => streamResponse("Halo")
         ]);
         const result = await ask("halo");
         expect(result.text).toBe("Halo");
         expect(bodies).toHaveLength(2);
-        expect(bodies[0].reasoning).toEqual({ effort: "low" });
+        expect(bodies[0].reasoning).toBe("low");
         expect(bodies[1].reasoning).toBeUndefined();
     });
 
     it("still fails fast on other bad requests", async () => {
-        installFetch([() => errorResponse(400, "Invalid messages")]);
+        installFetch([() => errorResponse(400, "bad_request")]);
         const promise = callChatAPI([{ role: "user", content: "halo" }], () => {});
         const assertion = expect(promise).rejects.toMatchObject({ status: 400, type: "FATAL" });
         await vi.advanceTimersByTimeAsync(5000);
@@ -111,24 +111,24 @@ describe("truncated answers", () => {
 
     it("tries another model when a very short answer was cut off by the token limit", async () => {
         const bodies = installFetch([
-            () => streamResponse("Python biasanya lebih", "length", "vendor/slow-thinker"),
-            () => streamResponse(words(120), "stop", "vendor/model-b")
+            () => streamResponse("Python biasanya lebih", "length", "r7"),
+            () => streamResponse(words(120), "stop", "r8")
         ]);
         const result = await ask("untuk urusan backend, lebih baik pakai javascript atau pakai python?");
         expect(bodies).toHaveLength(2);
-        expect(result.model).toBe("vendor/model-b");
+        expect(result.route).toBe("r8");
         expect(result.finishReason).toBe("stop");
-        expect(getModelCooldowns()).toContain("vendor/slow-thinker");
+        expect(getRouteCooldowns()).toContain("r7");
     });
 
     it("also retries a cut off answer of a few dozen words", async () => {
         const bodies = installFetch([
-            () => streamResponse(words(47), "length", "vendor/slow-thinker"),
-            () => streamResponse(words(200), "stop", "vendor/model-b")
+            () => streamResponse(words(47), "length", "r7"),
+            () => streamResponse(words(200), "stop", "r8")
         ]);
         const result = await ask("untuk urusan backend, lebih baik pakai javascript atau pakai python?");
         expect(bodies).toHaveLength(2);
-        expect(result.model).toBe("vendor/model-b");
+        expect(result.route).toBe("r8");
         expect(result.text.split(" ")).toHaveLength(200);
     });
 
@@ -165,46 +165,46 @@ describe("truncated answers", () => {
     });
 
     it("cools down a model that burns all tokens on hidden reasoning and escalates max_tokens on failover", async () => {
-        const reasoningOnly = (model, reasoningText) => {
+        const reasoningOnly = (route, chars) => {
             const body = new ReadableStream({
                 start(controller) {
-                    const chunk = { model, choices: [{ delta: { reasoning: reasoningText }, finish_reason: "length" }] };
-                    controller.enqueue(encoder.encode(`data: ${JSON.stringify(chunk)}\n\ndata: [DONE]\n\n`));
+                    const thinking = { route, meteor: { thinking: { chars, stage: "explore" } } };
+                    const chunk = { route, choices: [{ delta: {}, finish_reason: "length" }] };
+                    controller.enqueue(encoder.encode(`data: ${JSON.stringify(thinking)}\n\ndata: ${JSON.stringify(chunk)}\n\ndata: [DONE]\n\n`));
                     controller.close();
                 }
             });
             return new Response(body, { status: 200 });
         };
 
-        const statuses = [];
         const bodies = installFetch([
-            () => reasoningOnly("vendor/looping-thinker", "checking x=1, x=2..."),
-            () => streamResponse("No solution exists for positive integers.", "stop", "baidu/ernie-5.5-flash-preview:free")
+            () => reasoningOnly("r5", 20),
+            () => streamResponse("No solution exists for positive integers.", "stop", "r2")
         ]);
-        const promise = callChatAPI([{ role: "user", content: "Three positive whole numbers sum to 30" }], () => {}, (s) => statuses.push(s));
+        const promise = callChatAPI([{ role: "user", content: "Three positive whole numbers sum to 30" }], () => {});
         await vi.advanceTimersByTimeAsync(5000);
         const result = await promise;
         expect(bodies).toHaveLength(2);
         expect(bodies[1].max_tokens).toBe(3584);
         expect(result.text).toContain("No solution");
-        expect(getModelCooldowns()).toContain("vendor/looping-thinker");
-        expect(statuses).toContain("Mencoba model lain...");
+        expect(getRouteCooldowns()).toContain("r5");
+        expect(bodies[1].avoid).toContain("r5");
     });
 
     it("aborts and fails over immediately when hidden reasoning exceeds character budget without visible content", async () => {
         const hugeReasoning = new ReadableStream({
             start(controller) {
-                const chunk = { model: "vendor/endless-thinker", choices: [{ delta: { reasoning: "a".repeat(6200) } }] };
+                const chunk = { route: "r6", meteor: { thinking: { chars: 6200, stage: "explore" } } };
                 controller.enqueue(encoder.encode(`data: ${JSON.stringify(chunk)}\n\n`));
             }
         });
         const bodies = installFetch([
             () => new Response(hugeReasoning, { status: 200 }),
-            () => streamResponse("Jawaban cepat dari model kedua.", "stop", "vendor/fast-answer")
+            () => streamResponse("Jawaban cepat dari model kedua.", "stop", "r3")
         ]);
         const result = await ask("soal logika rumit");
         expect(bodies).toHaveLength(2);
         expect(result.text).toBe("Jawaban cepat dari model kedua.");
-        expect(getModelCooldowns()).toContain("vendor/endless-thinker");
+        expect(getRouteCooldowns()).toContain("r6");
     });
 });

@@ -1,14 +1,14 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { callChatAPI, getModelCooldowns, resetApiHealth } from "../src/chat/api/api-client.js";
+import { callChatAPI, getRouteCooldowns, resetApiHealth } from "../src/chat/api/api-client.js";
 import { state } from "../src/core/app-state.js";
 
 const { Response, ReadableStream, TextEncoder } = globalThis;
 const encoder = new TextEncoder();
 
-function streamResponse(text = "Halo") {
+function streamResponse(text = "Halo", route = "r2") {
     const body = new ReadableStream({
         start(controller) {
-            const chunk = { choices: [{ delta: { content: text }, finish_reason: "stop" }] };
+            const chunk = { route, choices: [{ delta: { content: text }, finish_reason: "stop" }] };
             controller.enqueue(encoder.encode(`data: ${JSON.stringify(chunk)}\n\ndata: [DONE]\n\n`));
             controller.close();
         }
@@ -16,19 +16,20 @@ function streamResponse(text = "Halo") {
     return new Response(body, { status: 200 });
 }
 
-function errorResponse(status, message = "Provider returned error") {
-    return new Response(JSON.stringify({ error: { message, code: status } }), { status });
+function errorResponse(status, code, avoid = []) {
+    return new Response(JSON.stringify({ error: { code, message: "x", avoid } }), { status });
 }
 
 function installFetch(responses) {
     const bodies = [];
-    const mock = vi.fn(async (url, init) => {
+    const urls = [];
+    globalThis.fetch = vi.fn(async (url, init) => {
+        urls.push(url);
         bodies.push(JSON.parse(init.body));
         const next = responses.shift();
         return typeof next === "function" ? next() : next;
     });
-    globalThis.fetch = mock;
-    return { bodies, mock };
+    return { bodies, urls };
 }
 
 async function run(messages = [{ role: "user", content: "halo" }]) {
@@ -37,7 +38,7 @@ async function run(messages = [{ role: "user", content: "halo" }]) {
     return promise;
 }
 
-describe("chat api model pool", () => {
+describe("chat api routing contract", () => {
     const originalFetch = globalThis.fetch;
 
     beforeEach(() => {
@@ -53,77 +54,96 @@ describe("chat api model pool", () => {
         globalThis.fetch = originalFetch;
     });
 
-    it("sends three distinct free models per request", async () => {
-        const { bodies } = installFetch([() => streamResponse()]);
+    it("sends a route instead of model ids and no base system prompt", async () => {
+        const { bodies, urls } = installFetch([() => streamResponse()]);
         const result = await run();
         expect(result.text).toBe("Halo");
-        expect(bodies[0].models).toHaveLength(3);
-        expect(new Set(bodies[0].models).size).toBe(3);
-        for (const m of bodies[0].models) expect(m).toMatch(/:free$/);
-        expect(getModelCooldowns()).toEqual([]);
+        expect(result.route).toBe("r2");
+        expect(urls[0]).toBe("/api/chat");
+        expect(bodies[0].route).toBe("micro");
+        expect(bodies[0].avoid).toEqual([]);
+        expect(bodies[0].models).toBeUndefined();
+        expect(bodies[0].model).toBeUndefined();
+        expect(bodies[0].messages[0].role).toBe("system");
+        expect(bodies[0].messages[0].content.startsWith("[System Note: Current time is")).toBe(true);
+        expect(bodies[0].messages[0].content).not.toContain("Kamu Meteor");
+        expect(JSON.stringify(bodies[0])).not.toMatch(/:free|openrouter|provider/i);
     });
 
-    it("skips the models that just hit an upstream 429 on the next attempt", async () => {
-        const { bodies } = installFetch([() => errorResponse(429), () => streamResponse()]);
-        const result = await run();
-        expect(result.text).toBe("Halo");
-        expect(bodies).toHaveLength(2);
-        const overlap = bodies[0].models.filter((m) => bodies[1].models.includes(m));
-        expect(overlap).toHaveLength(0);
-        expect(getModelCooldowns().sort()).toEqual([...bodies[0].models].sort());
-    });
-
-    it("keeps model cooldowns out of platform wide free limits", async () => {
-        const { bodies } = installFetch([
-            () => errorResponse(429, "Rate limit exceeded: free-models-per-day"),
-            () => streamResponse()
-        ]);
-        await run();
-        expect(bodies).toHaveLength(2);
-        expect(getModelCooldowns()).toEqual([]);
-    });
-
-    it("cools down models after a server error for a shorter time", async () => {
-        const { bodies } = installFetch([() => errorResponse(503), () => streamResponse()]);
-        await run();
-        expect(getModelCooldowns().sort()).toEqual([...bodies[0].models].sort());
-        await vi.advanceTimersByTimeAsync(24000);
-        expect(getModelCooldowns()).toHaveLength(3);
-        await vi.advanceTimersByTimeAsync(2000);
-        expect(getModelCooldowns()).toEqual([]);
-    });
-
-    it("releases rate limited models after a minute", async () => {
-        installFetch([() => errorResponse(429), () => streamResponse()]);
-        await run();
-        expect(getModelCooldowns()).toHaveLength(3);
-        await vi.advanceTimersByTimeAsync(54000);
-        expect(getModelCooldowns()).toHaveLength(3);
-        await vi.advanceTimersByTimeAsync(2000);
-        expect(getModelCooldowns()).toEqual([]);
-    });
-
-    it("walks through different models while several requests keep failing", async () => {
-        const { bodies } = installFetch([
-            () => errorResponse(429),
-            () => errorResponse(429),
-            () => streamResponse()
-        ]);
-        await run();
-        expect(bodies).toHaveLength(3);
-        const seen = new Set(bodies.flatMap((b) => b.models));
-        expect(seen.size).toBeGreaterThan(5);
-        expect(bodies[0].models.filter((m) => bodies[1].models.includes(m))).toHaveLength(0);
-    });
-
-    it("prefers the heavy tier for code questions and the fast tier for small talk", async () => {
-        const heavy = installFetch([() => streamResponse()]);
-        await run([{ role: "user", content: "Buatkan fungsi javascript untuk mengurutkan array dengan quicksort dan jelaskan kompleksitasnya" }]);
-        const heavyFirst = heavy.bodies[0].models[0];
-        resetApiHealth();
-        const light = installFetch([() => streamResponse()]);
+    it("maps query types to routes", async () => {
+        const { bodies } = installFetch([() => streamResponse(), () => streamResponse(), () => streamResponse()]);
         await run([{ role: "user", content: "hai" }]);
-        const lightFirst = light.bodies[0].models[0];
-        expect(heavyFirst).not.toBe(lightFirst);
+        await run([{ role: "user", content: "jelaskan cara kerja fotosintesis secara singkat" }]);
+        await run([{ role: "user", content: "buatkan kode python untuk sorting" }]);
+        expect(bodies.map((b) => b.route)).toEqual(["micro", "standard", "heavy"]);
+    });
+
+    it("avoids the aliases the server reported as failing on the next attempt", async () => {
+        const { bodies } = installFetch([() => errorResponse(429, "rate_limited", ["r1", "r2", "r3"]), () => streamResponse()]);
+        const result = await run();
+        expect(result.text).toBe("Halo");
+        expect(bodies).toHaveLength(2);
+        expect(bodies[1].avoid.sort()).toEqual(["r1", "r2", "r3"]);
+        expect(getRouteCooldowns().sort()).toEqual(["r1", "r2", "r3"]);
+    });
+
+    it("does not cool routes down for platform wide daily limits", async () => {
+        const { bodies } = installFetch([() => errorResponse(429, "daily_limit", ["r1"]), () => streamResponse()]);
+        await run();
+        expect(bodies).toHaveLength(2);
+        expect(getRouteCooldowns()).toEqual([]);
+    });
+
+    it("releases server error cooldowns after half a minute and rate limits after a minute", async () => {
+        installFetch([() => errorResponse(503, "busy", ["r4"]), () => errorResponse(429, "rate_limited", ["r5"]), () => streamResponse()]);
+        await run();
+        expect(getRouteCooldowns().sort()).toEqual(["r4", "r5"]);
+        await vi.advanceTimersByTimeAsync(26000);
+        expect(getRouteCooldowns()).toEqual(["r5"]);
+        await vi.advanceTimersByTimeAsync(30000);
+        expect(getRouteCooldowns()).toEqual([]);
+    });
+
+    it("fails fast with a generic message on bad requests", async () => {
+        installFetch([() => errorResponse(400, "bad_request")]);
+        const promise = callChatAPI([{ role: "user", content: "halo" }], () => {});
+        const assertion = expect(promise).rejects.toMatchObject({ status: 400, type: "FATAL", message: "Permintaan tidak valid." });
+        await vi.advanceTimersByTimeAsync(5000);
+        await assertion;
+    });
+
+    it("reports a generic connection message when the network fails every attempt", async () => {
+        globalThis.fetch = vi.fn(async () => { throw new TypeError("Failed to fetch"); });
+        const promise = callChatAPI([{ role: "user", content: "halo" }], () => {});
+        const assertion = expect(promise).rejects.toMatchObject({ message: "Koneksi terputus. Periksa internet lalu coba lagi." });
+        await vi.advanceTimersByTimeAsync(60000);
+        await assertion;
+        expect(globalThis.fetch).toHaveBeenCalledTimes(6);
+    });
+
+    it("never surfaces raw server text from a mid-stream error", async () => {
+        const broken = () => new Response(new ReadableStream({
+            start(controller) {
+                controller.enqueue(encoder.encode(`data: ${JSON.stringify({ error: { code: "busy", message: "vendor/model exploded at provider" } })}\n\n`));
+                controller.close();
+            }
+        }), { status: 200 });
+        installFetch([broken, broken, broken, broken, broken, broken]);
+        const promise = callChatAPI([{ role: "user", content: "halo" }], () => {});
+        const assertion = expect(promise).rejects.toMatchObject({ message: "Meteor sedang mengalami gangguan. Coba lagi sebentar." });
+        await vi.advanceTimersByTimeAsync(60000);
+        await assertion;
+    });
+
+    it("keeps partial text when the stream breaks after the answer started", async () => {
+        const partial = () => new Response(new ReadableStream({
+            start(controller) {
+                controller.enqueue(encoder.encode(`data: ${JSON.stringify({ route: "r3", choices: [{ delta: { content: "Sebagian jawaban" } }] })}\n\ndata: ${JSON.stringify({ error: { code: "busy" } })}\n\n`));
+                controller.close();
+            }
+        }), { status: 200 });
+        installFetch([partial]);
+        const result = await run();
+        expect(result).toMatchObject({ text: "Sebagian jawaban", finishReason: "interrupted", route: "r3" });
     });
 });

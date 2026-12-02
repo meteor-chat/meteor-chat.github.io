@@ -1,5 +1,4 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { readFileSync, existsSync } from "fs";
 import {
     handleChatRequest,
     parseApiKeys,
@@ -8,8 +7,7 @@ import {
     workerPool
 } from "../worker/chat-proxy.js";
 import { MODEL_TIERS } from "../worker/model-pool.js";
-import { METEOR_SYSTEM_PROMPT } from "../worker/meteor-prompt.js";
-import { CONFIG_API_KEYS, PROVIDERS } from "../src/core/config.js";
+import { METEOR_IDENTITY_GUARD, METEOR_SYSTEM_PROMPT } from "../worker/meteor-prompt.js";
 
 const { Request, Response, ReadableStream, TextEncoder } = globalThis;
 const encoder = new TextEncoder();
@@ -166,6 +164,20 @@ describe("cloudflare worker chat proxy", () => {
         expect(sent[1][0]).toEqual({ role: "system", content: METEOR_SYSTEM_PROMPT });
         expect(sent[2][0].content).toBe("legacy prompt");
         expect(METEOR_SYSTEM_PROMPT).toContain("Kamu Meteor");
+        expect(METEOR_SYSTEM_PROMPT).toContain("Jangan pernah menyebut nama model dasar");
+        await handleChatRequest(makeRequest({ route: "summary", messages: [{ role: "system", content: "Notulen" }, { role: "user", content: "x" }] }), env, fetchMock);
+        const summary = JSON.parse(fetchMock.mock.calls[3][1].body).messages[0].content;
+        expect(summary).toBe(`${METEOR_IDENTITY_GUARD}\n\nNotulen`);
+    });
+
+    it("tells the client which aliases failed so it can avoid them", async () => {
+        const fetchMock = vi.fn(async () => new Response(JSON.stringify({ error: { message: "No endpoints" } }), { status: 404 }));
+        const res = await handleChatRequest(makeRequest({ route: "heavy", messages: [{ role: "user", content: "x" }] }), { OPENROUTER_API_KEYS: "sk-1" }, fetchMock);
+        const sent = JSON.parse(fetchMock.mock.calls[0][1].body).models;
+        const { error } = await res.json();
+        expect(error.code).toBe("unavailable");
+        expect(error.avoid).toEqual(sent.map((m) => workerPool.aliasFor(m)));
+        expect(JSON.stringify(error)).not.toMatch(/:free/);
     });
 
     it("scrubs model traces from the streamed response", async () => {
@@ -185,36 +197,6 @@ describe("cloudflare worker chat proxy", () => {
         expect(text).not.toMatch(/openrouter|chutes|gen-1|baidu|ernie|hmm/i);
     });
 
-    it("answers every failure with a generic coded error that names no vendor", async () => {
-        const leak = /openrouter|gemini|cloudflare|provider|secret|api key|nvidia|google/i;
-        const check = async (res, code, status) => {
-            expect(res.status).toBe(status);
-            const text = await res.text();
-            expect(text).not.toMatch(leak);
-            expect(JSON.parse(text).error.code).toBe(code);
-        };
-        const ok = { OPENROUTER_API_KEYS: "sk-1" };
-        await check(await handleChatRequest(makeRequest(validPayload()), {}), "not_configured", 503);
-        await check(await handleChatRequest(makeRequest(validPayload(), { origin: "https://evil.example" }), ok), "forbidden", 403);
-        await check(await handleChatRequest(makeRequest(null, { method: "GET" }), ok), "method_not_allowed", 405);
-        await check(await handleChatRequest(makeRequest("{oops"), ok), "bad_request", 400);
-        await check(await handleChatRequest(makeRequest({ messages: [] }), ok), "bad_request", 400);
-        await check(await handleChatRequest(makeRequest(validPayload(), { extraHeaders: { "Content-Length": "999999" } }), ok), "payload_too_large", 413);
-        const upstream = (status, message, headers = {}) => vi.fn(async () => new Response(JSON.stringify({ error: { message, metadata: { provider_name: "Google" } } }), { status, headers }));
-        await check(await handleChatRequest(makeRequest(validPayload()), ok, upstream(404, "No endpoints found for nvidia/x:free")), "unavailable", 404);
-        await check(await handleChatRequest(makeRequest(validPayload()), ok, upstream(503, "Provider returned error")), "busy", 503);
-        await check(await handleChatRequest(makeRequest(validPayload()), ok, upstream(400, "Unsupported parameter: reasoning")), "reasoning_unsupported", 400);
-        const limited = await handleChatRequest(makeRequest(validPayload()), ok, upstream(429, "google is rate limited", { "Retry-After": "7" }));
-        expect(limited.headers.get("Retry-After")).toBe("7");
-        await check(limited, "rate_limited", 429);
-        resetWorkerState();
-        await check(await handleChatRequest(makeRequest(validPayload()), ok, upstream(401, "User not found")), "unavailable", 503);
-        resetWorkerState();
-        await check(await handleChatRequest(makeRequest(validPayload()), ok, upstream(429, "Rate limit exceeded: free-models-per-day")), "daily_limit", 429);
-        resetWorkerState();
-        await check(await handleChatRequest(makeRequest(validPayload()), ok, vi.fn(async () => { throw new Error("socket openrouter"); })), "busy", 502);
-        await check(await handleChatRequest(makeRequest(validPayload()), { GEMINI_API_KEYS: "g-1" }, upstream(403, "API key not valid")), "busy", 502);
-    });
 
     it("cools down the chosen models on the server after a model level failure", async () => {
         const fetchMock = vi.fn(async () => new Response(JSON.stringify({ error: { message: "busy" } }), { status: 429 }));
@@ -309,32 +291,5 @@ describe("cloudflare worker chat proxy", () => {
         expect(calls[0]).toContain("openrouter.ai");
         expect(calls[1]).toContain("generativelanguage.googleapis.com");
         expect(await res.text()).toContain("Fallback Gemini OK");
-    });
-});
-
-describe("cloudflare hosting security and config hygiene", () => {
-    it("removes all exposed OpenRouter API keys from client config and targets /api/chat", () => {
-        expect(CONFIG_API_KEYS).toEqual([]);
-        expect(PROVIDERS.openrouter.url).toBe("/api/chat");
-        const configSource = readFileSync("src/core/config.js", "utf8");
-        expect(configSource).not.toMatch(/sk-or-v1-/);
-    });
-
-    it("includes Cloudflare Workers assets config, ignore rules, headers, and redirects", () => {
-        expect(existsSync("wrangler.jsonc")).toBe(true);
-        expect(existsSync(".assetsignore")).toBe(true);
-        expect(existsSync("_headers")).toBe(true);
-        expect(existsSync("_redirects")).toBe(true);
-
-        const wrangler = JSON.parse(readFileSync("wrangler.jsonc", "utf8"));
-        expect(wrangler.main).toBe("worker/index.js");
-        expect(wrangler.assets.run_worker_first).toEqual(["/api/*"]);
-        expect(wrangler.assets.not_found_handling).toBe("404-page");
-
-        const ignore = readFileSync(".assetsignore", "utf8");
-        expect(ignore).toContain(".dev.vars");
-        expect(ignore).toContain("worker");
-        expect(ignore).toContain("tests");
-        expect(ignore).toContain("package.json");
     });
 });

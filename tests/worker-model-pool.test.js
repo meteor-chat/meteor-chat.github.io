@@ -23,6 +23,18 @@ describe("worker model pool", () => {
         expect(ROUTES).toEqual(["micro", "standard", "heavy", "summary"]);
     });
 
+    it("keeps the twelve model pool with the degraded models only in the last tier", () => {
+        const pool = createModelPool();
+        expect(pool.models).toHaveLength(12);
+        expect(MODEL_TIERS.last).toEqual(["liquid/lfm-3-1.7b:free", "dots-studio/dots-3-note-preview:free"]);
+        expect(pool.models.slice(-2)).toEqual([...MODEL_TIERS.last]);
+        const all = [...MODEL_TIERS.heavy, ...MODEL_TIERS.fast, ...MODEL_TIERS.last];
+        expect(new Set(all).size).toBe(all.length);
+        expect(MODEL_TIERS.heavy.length).toBeGreaterThanOrEqual(3);
+        expect(MODEL_TIERS.fast.length).toBeGreaterThanOrEqual(3);
+        for (const removed of ["poolside/laguna-xs-2.1:free", "inclusionai/ling-3.2-flash:free"]) expect(pool.models).not.toContain(removed);
+    });
+
     it("always returns three distinct pool models for every route", () => {
         const pool = createModelPool();
         for (const route of ROUTES) {
