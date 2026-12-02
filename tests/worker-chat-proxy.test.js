@@ -144,7 +144,7 @@ describe("cloudflare worker chat proxy", () => {
         expect(sanitizePayload({ ...base, reasoning: "low" }).payload.reasoning).toEqual({ effort: "low" });
         expect(sanitizePayload({ ...base, reasoning: { effort: "low" } }).payload.reasoning).toEqual({ effort: "low" });
         expect(sanitizePayload({ ...base, reasoning: "full" }).payload.reasoning).toBeUndefined();
-        expect(sanitizePayload({ ...base, reasoning: "deep", max_tokens: 8192 }).payload.reasoning).toEqual({ max_tokens: 6144 });
+        expect(sanitizePayload({ ...base, reasoning: "deep", max_tokens: 8192 }).payload.reasoning).toEqual({ max_tokens: 5120 });
         expect(sanitizePayload({ ...base, reasoning: "deep", max_tokens: 2048 }).payload.reasoning).toEqual({ max_tokens: 1024 });
         expect(sanitizePayload({ ...base, max_tokens: 9000 }).payload.max_tokens).toBe(8192);
         expect(sanitizePayload({ ...base, max_tokens: 8192 }).payload.max_tokens).toBe(8192);
