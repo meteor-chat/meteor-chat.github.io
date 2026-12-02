@@ -72,7 +72,8 @@ textarea::placeholder { font-size: 16px; color: var(--text-muted); }
 <source media="(max-width: 768px)" srcset="./assets/images/banner-768.png">
 <img src="./assets/images/banner.png" alt="Meteor Banner" width="768" height="256" fetchpriority="high">
 </picture>
-<div class="tagline"><h1>Minimalist. No Login. Meteor</h1></div>
+<div class="tagline"><h1 id="tagline">Minimalist. No Login. Meteor.</h1></div>
+<script>(function(){var s=["Subscription? No, this is Meteor.","Minimalist. No Login. Meteor.","No login. No pay. Just build.","Your open AI and STEM playground.","Many Labs. One Place. Zero Login.","Chat, build, and experiment. Free.","Instant. Open. Meteor.","Free, and it stays that way."];var el=document.getElementById("tagline");if(el)el.textContent=s[Math.floor(Math.random()*s.length)];})();</script>
 <div class="input-wrap">
 <textarea id="message-landing" placeholder="Ask Meteor" rows="1"></textarea>
 <button id="send-landing" class="send-landing" aria-label="Send"><img src="./assets/svg/send-inactive.svg" alt="Send" width="36" height="36"></button>
