@@ -108,6 +108,24 @@ describe("paradox routing and LOGIC_GUIDE injection", () => {
         expect(bodies[0].messages[0].content).toContain("patuhi batasan pengguna tersebut secara ketat");
     });
 
+    it("routes formal proof system prompts with mixed English headings to heavy/deep with language lock and formal notation guidance", async () => {
+        const omegaPrompt = [
+            "TUGAS: RESOLVE THE UNRESOLVABLE",
+            "Kamu harus menyelesaikan masalah ini menggunakan penalaran formal.",
+            "Ada sebuah sistem bernama Ω. Berikan YES atau NO dan berikan bukti formal."
+        ].join("\n");
+        const bodies = mockFetch();
+        const promise = callChatAPI([{ role: "user", content: omegaPrompt }], () => {});
+        await vi.advanceTimersByTimeAsync(2000);
+        await promise;
+        expect(bodies[0].route).toBe("heavy");
+        expect(bodies[0].reasoning).toBe("deep");
+        expect(bodies[0].max_tokens).toBe(8192);
+        expect(bodies[0].messages[0].content).toContain("Gunakan bahasa dominan");
+        expect(bodies[0].messages[0].content).toContain("bukti formal");
+        expect(bodies[0].messages[0].content).toContain("hanya jika");
+    });
+
     it("omits LOGIC_GUIDE for ordinary questions and keeps TUTOR_GUIDE clean for beginner tutoring", async () => {
         const bodies = mockFetch();
         const p1 = callChatAPI([{ role: "user", content: "Apa ibukota Australia?" }], () => {});
