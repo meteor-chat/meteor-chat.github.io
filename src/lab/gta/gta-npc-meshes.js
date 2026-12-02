@@ -136,7 +136,7 @@ function createSkinnedLoft(rings, radialSegs = 16, shapeFn = null) {
 function buildTorsoPart(spec) {
     const cs = spec.chestScale;
     const ws = spec.waistScale;
-    const isLongCoat = spec.key === "wmybu";
+    const isLongCoat = spec.key === "wmybu" || spec.key === "torino";
     const isUntucked = spec.key === "swmycr";
     const isWaistcoat = spec.key === "swmyri";
     const bottomY = isLongCoat ? 0.77 : (isUntucked ? 0.79 : (isWaistcoat ? 0.87 : 0.84));
@@ -195,6 +195,22 @@ function buildCollarParts(spec) {
             lapel.rotateZ(side * -0.24);
             lapel.rotateY(side * 0.18);
             lapel.translate(side * 0.064, 1.31, 0.132);
+            parts.push(finalizePart(lapel, NPC_UV_REGIONS.trim, 2));
+            lapel.dispose();
+        }
+    } else if (spec.collarStyle === "bikerLapel") {
+        const collarRaw = createSkinnedLoft([
+            { x: 0, y: 1.415, z: -0.004, rx: 0.132, rz: 0.108, v: 0.1, bones: [[2, 0.9], [3, 0.1]] },
+            { x: 0, y: 1.49, z: -0.008, rx: 0.136, rz: 0.114, v: 0.9, bones: [[2, 0.65], [3, 0.35]] }
+        ], 16, (_r, ring, sx, sz) => (sz > 0.5 ? { dy: -0.036 * Math.exp(-sx * sx * 9), rz: ring.rz } : null));
+        parts.push(finalizePart(collarRaw, NPC_UV_REGIONS.trim));
+        collarRaw.dispose();
+
+        for (const side of [-1, 1]) {
+            const lapel = new THREE.BoxGeometry(0.064, 0.22, 0.02);
+            lapel.rotateZ(side * -0.28);
+            lapel.rotateY(side * 0.22);
+            lapel.translate(side * 0.088, 1.33, 0.138);
             parts.push(finalizePart(lapel, NPC_UV_REGIONS.trim, 2));
             lapel.dispose();
         }
@@ -258,6 +274,13 @@ function buildPantsParts(spec) {
         const legRaw = createSkinnedLoft(legRings, 14);
         parts.push(finalizePart(legRaw, NPC_UV_REGIONS.pants));
         legRaw.dispose();
+
+        if (spec.key === "claude") {
+            const pocket = new THREE.BoxGeometry(0.036, 0.145, 0.108);
+            pocket.translate(xPos + s * (0.098 * ls), 0.56, 0.002);
+            parts.push(finalizePart(pocket, NPC_UV_REGIONS.pants, thighBone));
+            pocket.dispose();
+        }
     }
     return parts;
 }
@@ -299,7 +322,8 @@ function buildHeadAndHairParts(spec) {
 
     const isBuzz = spec.hairStyle === "buzzCut";
     const isThick = spec.hairStyle === "combedThick";
-    const isSlick = spec.hairStyle === "slickBack";
+    const isSlick = spec.hairStyle === "slickBack" || spec.hairStyle === "combedBack";
+    const isSpiky = spec.hairStyle === "spikyFront";
     const crownRadius = isBuzz ? 0.094 : (isThick ? 0.104 : 0.1);
     const crownPhiEnd = isBuzz ? Math.PI * 0.52 : Math.PI * 0.62;
     const hairCrown = new THREE.SphereGeometry(crownRadius, 16, 10, 0, Math.PI * 2, 0, crownPhiEnd);
@@ -308,7 +332,15 @@ function buildHeadAndHairParts(spec) {
     parts.push(finalizePart(hairCrown, NPC_UV_REGIONS.hair, 3));
     hairCrown.dispose();
 
-    const nape = new THREE.CylinderGeometry(0.088, 0.078, isBuzz ? 0.08 : 0.105, 12, 1, false, Math.PI * 0.55, Math.PI * 0.9);
+    if (isSpiky) {
+        const crest = new THREE.BoxGeometry(0.112, 0.056, 0.092);
+        crest.rotateX(-0.24);
+        crest.translate(0, 1.748, 0.028);
+        parts.push(finalizePart(crest, NPC_UV_REGIONS.hair, 3));
+        crest.dispose();
+    }
+
+    const nape = new THREE.CylinderGeometry(0.088, 0.078, isBuzz ? 0.08 : 0.105, 12, 1, true, Math.PI * 0.55, Math.PI * 0.9);
     nape.translate(0, isBuzz ? 1.63 : 1.615, -0.006);
     parts.push(finalizePart(nape, NPC_UV_REGIONS.hair, 3));
     nape.dispose();

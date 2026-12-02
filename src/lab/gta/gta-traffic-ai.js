@@ -76,7 +76,7 @@ export function createTrafficSystem(graph, seed = 2026) {
         });
     }
 
-    const pedCount = 20;
+    const pedCount = 24;
     const pedShirts = [0x2a4d7a, 0x9e2b2b, 0x2f6b47, 0xb38226, 0xc8ccd2, 0x5c3c82, 0x374151, 0x9a4a2a];
     const pedPants = [0x1e293b, 0x2d3a4b, 0x3f3a34, 0x242830, 0x5c5346];
     const pedSkins = [0xe0b494, 0xc8956e, 0x9e6d4b, 0xead0b7, 0x7a5036];

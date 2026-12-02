@@ -66,7 +66,7 @@ describe("Los Santos Vehicle Specs & Traffic AI", () => {
         const graph = buildRoadGraph();
         const traffic = createTrafficSystem(graph, 2026);
         expect(traffic.cars.length).toBe(22);
-        expect(traffic.peds.length).toBe(20);
+        expect(traffic.peds.length).toBe(24);
 
         const car0Start = { x: traffic.cars[0].pos.x, z: traffic.cars[0].pos.z };
         for (let step = 0; step < 30; step += 1) {
@@ -162,9 +162,9 @@ describe("Los Santos Vehicle Specs & Traffic AI", () => {
         expect(physSrc).toContain("ExtendedUpdate");
     });
 
-    it("provides 10 custom GTA-style single-mesh NPC archetypes distributed evenly across pedestrians", () => {
+    it("provides 12 custom GTA-style single-mesh NPC archetypes distributed evenly 50/50 across pedestrians", () => {
         expect(NPC_ARCHETYPES).toEqual([
-            "forelli", "swmycr", "swmyri", "wmybu",
+            "forelli", "swmycr", "swmyri", "wmybu", "torino", "claude",
             "bfyri", "hfyri", "ofyri", "wfyri", "mecgrl3", "swfyri"
         ]);
         const expectedIds = {
@@ -172,6 +172,8 @@ describe("Los Santos Vehicle Specs & Traffic AI", () => {
             swmycr: 250,
             swmyri: 240,
             wmybu: 147,
+            torino: 295,
+            claude: 299,
             bfyri: 12,
             hfyri: 40,
             ofyri: 55,
@@ -186,11 +188,11 @@ describe("Los Santos Vehicle Specs & Traffic AI", () => {
             expect(spec).toBeDefined();
             expect(spec.id).toBe(expectedIds[key]);
             expect(spec.height).toBeGreaterThanOrEqual(1.7);
-            expect(spec.height).toBeLessThanOrEqual(1.88);
+            expect(spec.height).toBeLessThanOrEqual(1.9);
             if (spec.gender === "male") maleCount += 1;
             else if (spec.gender === "female") femaleCount += 1;
         }
-        expect(maleCount).toBe(4);
+        expect(maleCount).toBe(6);
         expect(femaleCount).toBe(6);
 
         const regions = Object.values(NPC_UV_REGIONS);
@@ -223,6 +225,8 @@ describe("Los Santos Vehicle Specs & Traffic AI", () => {
             swmycr: 2,
             swmyri: 2,
             wmybu: 2,
+            torino: 2,
+            claude: 2,
             bfyri: 2,
             hfyri: 2,
             ofyri: 2,

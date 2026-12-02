@@ -173,6 +173,154 @@ function drawTorsoRegion(ctx, key) {
         return;
     }
 
+    if (key === "torino") {
+        const blazerGrad = ctx.createLinearGradient(0, y0, 0, y0 + h);
+        blazerGrad.addColorStop(0, "#1a202b");
+        blazerGrad.addColorStop(0.6, "#131720");
+        blazerGrad.addColorStop(1, "#0d1017");
+        ctx.fillStyle = blazerGrad;
+        ctx.fillRect(x0, y0, w, h);
+        addFabricNoise(ctx, x0, y0, w, h, 2800, 24, 30, 40, 9, 0.2);
+
+        ctx.fillStyle = "#6e89ac";
+        ctx.beginPath();
+        ctx.moveTo(96, 0);
+        ctx.lineTo(160, 0);
+        ctx.lineTo(128, 122);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = "#7a171e";
+        ctx.beginPath();
+        ctx.moveTo(122, 6);
+        ctx.lineTo(134, 6);
+        ctx.lineTo(138, 104);
+        ctx.lineTo(128, 124);
+        ctx.lineTo(118, 104);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = "#152034";
+        ctx.lineWidth = 3;
+        for (let ty = 18; ty <= 108; ty += 14) {
+            ctx.beginPath();
+            ctx.moveTo(119, ty);
+            ctx.lineTo(137, ty + 8);
+            ctx.stroke();
+        }
+
+        ctx.fillStyle = "#0f131b";
+        ctx.beginPath();
+        ctx.moveTo(92, 0);
+        ctx.lineTo(72, 54);
+        ctx.lineTo(128, 130);
+        ctx.lineTo(98, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(164, 0);
+        ctx.lineTo(184, 54);
+        ctx.lineTo(128, 130);
+        ctx.lineTo(158, 0);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = "rgba(8,10,14,0.78)";
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(128, 126);
+        ctx.lineTo(128, 252);
+        ctx.moveTo(148, 84);
+        ctx.lineTo(176, 80);
+        ctx.moveTo(74, 190);
+        ctx.lineTo(108, 190);
+        ctx.moveTo(148, 190);
+        ctx.lineTo(182, 190);
+        ctx.moveTo(2, 16);
+        ctx.lineTo(2, 252);
+        ctx.moveTo(254, 16);
+        ctx.lineTo(254, 252);
+        ctx.stroke();
+
+        ctx.fillStyle = "#c8a750";
+        for (const by of [146, 188]) {
+            ctx.beginPath();
+            ctx.arc(128, by, 3.8, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        return;
+    }
+
+    if (key === "claude") {
+        const leatherGrad = ctx.createLinearGradient(0, y0, 0, y0 + h);
+        leatherGrad.addColorStop(0, "#1f2227");
+        leatherGrad.addColorStop(0.55, "#15171b");
+        leatherGrad.addColorStop(1, "#0f1114");
+        ctx.fillStyle = leatherGrad;
+        ctx.fillRect(x0, y0, w, h);
+        addFabricNoise(ctx, x0, y0, w, h, 3200, 34, 37, 42, 12, 0.22);
+
+        const sheenFolds = [36, 76, 180, 220];
+        for (let i = 0; i < sheenFolds.length; i += 1) {
+            const fx = sheenFolds[i];
+            const sg = ctx.createLinearGradient(fx - 12, 0, fx + 12, 0);
+            sg.addColorStop(0, "rgba(255,255,255,0)");
+            sg.addColorStop(0.5, "rgba(130,138,148,0.16)");
+            sg.addColorStop(1, "rgba(255,255,255,0)");
+            ctx.fillStyle = sg;
+            ctx.fillRect(fx - 12, 24, 24, 212);
+        }
+
+        ctx.fillStyle = "#0b0c0e";
+        ctx.fillRect(96, 10, 64, 244);
+
+        ctx.fillStyle = "#252930";
+        ctx.beginPath();
+        ctx.moveTo(96, 0);
+        ctx.lineTo(66, 48);
+        ctx.lineTo(96, 114);
+        ctx.closePath();
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(160, 0);
+        ctx.lineTo(190, 48);
+        ctx.lineTo(160, 114);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = "#b8bec8";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(168, 92);
+        ctx.lineTo(188, 124);
+        ctx.stroke();
+
+        ctx.fillStyle = "#cfd5dd";
+        for (const [sx, sy] of [[74, 46], [182, 46], [88, 232], [168, 232]]) {
+            ctx.beginPath();
+            ctx.arc(sx, sy, 2.5, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        ctx.strokeStyle = "rgba(8,9,11,0.82)";
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.moveTo(96, 10);
+        ctx.lineTo(96, 254);
+        ctx.moveTo(160, 10);
+        ctx.lineTo(160, 254);
+        ctx.moveTo(0, 56);
+        ctx.lineTo(58, 56);
+        ctx.moveTo(198, 56);
+        ctx.lineTo(256, 56);
+        ctx.moveTo(0, 226);
+        ctx.lineTo(64, 226);
+        ctx.moveTo(192, 226);
+        ctx.lineTo(256, 226);
+        ctx.stroke();
+        return;
+    }
+
     const suitGrad = ctx.createLinearGradient(0, y0, 0, y0 + h);
     suitGrad.addColorStop(0, "#3b3e3b");
     suitGrad.addColorStop(0.6, "#323532");
@@ -291,6 +439,50 @@ function drawPantsRegion(ctx, key) {
         ctx.fillRect(x0 + 116, y0 + 4, 24, 16);
         ctx.fillStyle = "#0c0e11";
         ctx.fillRect(x0 + 121, y0 + 8, 14, 8);
+    } else if (key === "torino") {
+        const bg = ctx.createLinearGradient(0, y0, 0, y0 + h);
+        bg.addColorStop(0, "#5e6268");
+        bg.addColorStop(0.6, "#52565c");
+        bg.addColorStop(1, "#44484e");
+        ctx.fillStyle = bg;
+        ctx.fillRect(x0, y0, w, h);
+        addFabricNoise(ctx, x0, y0, w, h, 2400, 86, 90, 96, 10, 0.2);
+
+        ctx.strokeStyle = "rgba(130,136,144,0.34)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(x0 + 128, y0 + 16);
+        ctx.lineTo(x0 + 128, y0 + h);
+        ctx.stroke();
+    } else if (key === "claude") {
+        const bg = ctx.createLinearGradient(0, y0, 0, y0 + h);
+        bg.addColorStop(0, "#636546");
+        bg.addColorStop(0.55, "#55573a");
+        bg.addColorStop(1, "#45472f");
+        ctx.fillStyle = bg;
+        ctx.fillRect(x0, y0, w, h);
+        addFabricNoise(ctx, x0, y0, w, h, 3600, 92, 94, 64, 16, 0.24);
+
+        ctx.fillStyle = "#16171a";
+        ctx.fillRect(x0, y0, w, 22);
+        ctx.fillStyle = "#cfd5dc";
+        ctx.fillRect(x0 + 116, y0 + 4, 24, 15);
+        ctx.fillStyle = "#16171a";
+        ctx.fillRect(x0 + 121, y0 + 8, 14, 7);
+
+        ctx.fillStyle = "rgba(44,46,28,0.35)";
+        ctx.fillRect(x0 + 14, y0 + 96, 44, 52);
+        ctx.fillRect(x0 + 198, y0 + 96, 44, 52);
+        ctx.strokeStyle = "rgba(30,32,20,0.6)";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x0 + 14, y0 + 96, 44, 52);
+        ctx.strokeRect(x0 + 198, y0 + 96, 44, 52);
+        ctx.beginPath();
+        ctx.moveTo(x0 + 14, y0 + 110);
+        ctx.lineTo(x0 + 58, y0 + 110);
+        ctx.moveTo(x0 + 198, y0 + 110);
+        ctx.lineTo(x0 + 242, y0 + 110);
+        ctx.stroke();
     } else {
         ctx.fillStyle = "#1d1f21";
         ctx.fillRect(x0, y0, w, h);
@@ -360,6 +552,36 @@ function drawSleeveRegion(ctx, key, spec) {
         armShade.addColorStop(1, "rgba(80,48,30,0.06)");
         ctx.fillStyle = armShade;
         ctx.fillRect(x0, y0 + 82, w, h - 82);
+        return;
+    }
+
+    if (key === "torino") {
+        ctx.fillStyle = "#141923";
+        ctx.fillRect(x0, y0, w, h - 10);
+        addFabricNoise(ctx, x0, y0, w, h - 10, 1200, 24, 30, 40, 8, 0.2);
+        ctx.fillStyle = "#c8a750";
+        for (let cy = y0 + h - 42; cy <= y0 + h - 18; cy += 8) {
+            ctx.beginPath();
+            ctx.arc(x0 + 26, cy, 2.2, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.fillStyle = "#7691b4";
+        ctx.fillRect(x0, y0 + h - 10, w, 10);
+        return;
+    }
+
+    if (key === "claude") {
+        ctx.fillStyle = "#15171b";
+        ctx.fillRect(x0, y0, w, h);
+        addFabricNoise(ctx, x0, y0, w, h, 1400, 34, 37, 42, 12, 0.22);
+        const fold = ctx.createLinearGradient(x0 + 48, 0, x0 + 118, 0);
+        fold.addColorStop(0, "rgba(255,255,255,0)");
+        fold.addColorStop(0.5, "rgba(130,138,148,0.18)");
+        fold.addColorStop(1, "rgba(255,255,255,0)");
+        ctx.fillStyle = fold;
+        ctx.fillRect(x0 + 48, y0, 70, h);
+        ctx.fillStyle = "#b8bec8";
+        ctx.fillRect(x0 + 24, y0 + h - 34, 3, 28);
         return;
     }
 
@@ -521,6 +743,21 @@ function drawShoeRegion(ctx, key) {
     const x0 = 340;
     const y0 = 384;
     const w = 172;
+
+    if (key === "claude") {
+        ctx.fillStyle = "#181a1e";
+        ctx.fillRect(x0, y0, w, 86);
+        ctx.fillStyle = "#e6e9ee";
+        ctx.fillRect(x0 + 54, y0 + 54, 64, 32);
+        for (let y = y0 + 14; y <= y0 + 50; y += 11) {
+            ctx.fillRect(x0 + 66, y, 40, 4);
+        }
+        ctx.fillStyle = "#dfe3e8";
+        ctx.fillRect(x0, y0 + 86, w, 30);
+        ctx.fillStyle = "#24272c";
+        ctx.fillRect(x0, y0 + 116, w, 12);
+        return;
+    }
 
     if (key === "swmycr") {
         ctx.fillStyle = "#22252b";
