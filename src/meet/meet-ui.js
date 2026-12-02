@@ -27,6 +27,7 @@ export class MeetUI {
             connStatus: doc.getElementById("meet-conn-status"),
             roomBadge: doc.getElementById("meet-room-badge"),
             copyLinkBtn: doc.getElementById("meet-copy-link-btn"),
+            netBadge: doc.getElementById("meet-net-badge"),
             timer: doc.getElementById("meet-timer"),
             countBadge: doc.getElementById("meet-count-badge"),
             spotlight: doc.getElementById("meet-spotlight"),
@@ -58,6 +59,7 @@ export class MeetUI {
             ctrlChatBtn: doc.getElementById("ctrl-chat-btn"),
             ctrlChatBadge: doc.getElementById("ctrl-chat-badge"),
             ctrlPeopleBtn: doc.getElementById("ctrl-people-btn"),
+            ctrlSaverBtn: doc.getElementById("ctrl-saver-btn"),
             ctrlLeaveBtn: doc.getElementById("ctrl-leave-btn")
         };
         this.tileMap = new Map();
@@ -147,7 +149,36 @@ export class MeetUI {
         this.el.connDot.className = `meet-conn-dot ${info.cls}`.trim();
     }
 
-    updateControlButtons({ mic, cam, screen, hand }) {
+    setNetworkQuality({ tier, rttMs, lossPct, dataSaver } = {}) {
+        const badge = this.el.netBadge;
+        if (!badge) return;
+        if (!tier || tier === "idle") {
+            if (dataSaver) {
+                badge.textContent = "Hemat Sinyal";
+                badge.className = "meet-net-pill saver";
+                return;
+            }
+            badge.classList.add("hidden");
+            return;
+        }
+        const rttPart = typeof rttMs === "number" && rttMs > 0 ? ` ${rttMs}ms` : "";
+        const lossPart = typeof lossPct === "number" && lossPct >= 3 ? ` (${Math.round(lossPct)}%)` : "";
+        if (dataSaver) {
+            badge.textContent = `Hemat${rttPart}`;
+            badge.className = "meet-net-pill saver";
+        } else if (tier === "high") {
+            badge.textContent = `Baik${rttPart}`;
+            badge.className = "meet-net-pill good";
+        } else if (tier === "medium") {
+            badge.textContent = `Sedang${rttPart}${lossPart}`;
+            badge.className = "meet-net-pill fair";
+        } else {
+            badge.textContent = `Lemah${rttPart}${lossPart}`;
+            badge.className = "meet-net-pill poor";
+        }
+    }
+
+    updateControlButtons({ mic, cam, screen, hand, saver }) {
         this.el.ctrlMicBtn.classList.toggle("off", !mic);
         this.el.ctrlMicBtn.setAttribute("aria-pressed", String(mic));
         this.el.ctrlCamBtn.classList.toggle("off", !cam);
@@ -156,6 +187,10 @@ export class MeetUI {
         this.el.ctrlScreenBtn.setAttribute("aria-pressed", String(screen));
         this.el.ctrlHandBtn.classList.toggle("highlight", hand);
         this.el.ctrlHandBtn.setAttribute("aria-pressed", String(hand));
+        if (this.el.ctrlSaverBtn && typeof saver === "boolean") {
+            this.el.ctrlSaverBtn.classList.toggle("highlight", saver);
+            this.el.ctrlSaverBtn.setAttribute("aria-pressed", String(saver));
+        }
     }
 
     renderParticipants({ participants, streams, peerStates, turnConfigured, selfId, pinnedId, maxParticipants, onTogglePin, onReconnect }) {
@@ -190,21 +225,27 @@ export class MeetUI {
             const liveAudioTracks = audioStream ? audioStream.getAudioTracks().filter((t) => t.readyState !== "ended") : [];
 
             if (!isSelf && tile.audio && audioStream && liveAudioTracks.length > 0) {
-                if (tile.audio.srcObject !== audioStream) {
+                const audioChanged = tile.audio.srcObject !== audioStream;
+                if (audioChanged) {
                     tile.audio.srcObject = audioStream;
                 }
-                const playRes = tile.audio.play?.();
-                if (playRes && typeof playRes.catch === "function") {
-                    playRes.catch(() => this.showAudioUnlockBanner());
+                if (audioChanged || tile.audio.paused) {
+                    const playRes = tile.audio.play?.();
+                    if (playRes && typeof playRes.catch === "function") {
+                        playRes.catch(() => this.showAudioUnlockBanner());
+                    }
                 }
             }
 
             if (videoStream && liveVideoTracks.length > 0) {
-                if (tile.video.srcObject !== videoStream) {
+                const videoChanged = tile.video.srcObject !== videoStream;
+                if (videoChanged) {
                     tile.hasFrame = false;
                     tile.video.srcObject = videoStream;
                 }
-                tile.video.play?.().catch?.(() => {});
+                if (videoChanged || tile.video.paused) {
+                    tile.video.play?.().catch?.(() => {});
+                }
             } else {
                 tile.hasFrame = false;
             }
@@ -310,7 +351,7 @@ export class MeetUI {
         footer.appendChild(nameEl);
 
         root.append(video, avatar, badges, footer);
-        const tile = { root, video, audio, avatar, initials, camLabel, retryBtn, handBadge, pinBtn, nameEl, hasFrame: isSelf };
+        const tile = { root, video, audio, avatar, initials, camLabel, retryBtn, handBadge, pinBtn, nameEl, hasFrame: isSelf, isSpeaking: false };
 
         const markFrame = () => {
             if (video.videoWidth > 0) {
@@ -354,7 +395,11 @@ export class MeetUI {
 
     setSpeaking(peerId, isSpeaking) {
         const tile = this.tileMap.get(peerId);
-        if (tile) tile.root.classList.toggle("speaking", Boolean(isSpeaking));
+        const next = Boolean(isSpeaking);
+        if (tile && tile.isSpeaking !== next) {
+            tile.isSpeaking = next;
+            tile.root.classList.toggle("speaking", next);
+        }
     }
 
     renderPeopleList(participants, selfId) {

@@ -1,4 +1,8 @@
 const TAB_SESSION_KEY = "meteor_meet_tab_sid";
+const HEARTBEAT_MS = 12000;
+const PONG_TIMEOUT_MS = 6000;
+const MAX_RECONNECT_ATTEMPTS = 24;
+const RECONNECT_DELAYS_MS = [400, 800, 1500, 2500, 4000, 5000];
 
 function getTabSessionId() {
     try {
@@ -26,6 +30,7 @@ export class MeetSignalClient {
         this.reconnectAttempts = 0;
         this.reconnectTimer = null;
         this.heartbeatTimer = null;
+        this.pongTimer = null;
     }
 
     connect({ roomCode, name, mic, cam }) {
@@ -44,7 +49,12 @@ export class MeetSignalClient {
 
     openSocket() {
         this.clearTimers();
-        this.onStatus?.("connecting");
+        if (this.ws && this.ws.readyState <= WebSocket.OPEN) {
+            try {
+                this.ws.close(1000, "Reopening");
+            } catch {}
+        }
+        this.onStatus?.(this.reconnectAttempts > 0 ? "reconnecting" : "connecting");
         let ws;
         try {
             ws = new WebSocket(this.url);
@@ -55,16 +65,28 @@ export class MeetSignalClient {
         this.ws = ws;
 
         ws.addEventListener("open", () => {
+            if (this.ws !== ws) return;
             this.reconnectAttempts = 0;
             this.onStatus?.("online");
             this.heartbeatTimer = setInterval(() => {
-                if (this.ws && this.ws.readyState === WebSocket.OPEN) {
-                    this.ws.send(JSON.stringify({ type: "hb" }));
-                }
-            }, 20000);
+                if (this.ws !== ws || ws.readyState !== WebSocket.OPEN) return;
+                try {
+                    ws.send(JSON.stringify({ type: "hb" }));
+                    this.clearPongTimer();
+                    this.pongTimer = setTimeout(() => {
+                        if (this.ws === ws && !this.closedByUser) {
+                            try {
+                                ws.close(4002, "Heartbeat timeout");
+                            } catch {}
+                        }
+                    }, PONG_TIMEOUT_MS);
+                } catch {}
+            }, HEARTBEAT_MS);
         });
 
         ws.addEventListener("message", (event) => {
+            if (this.ws !== ws) return;
+            this.clearPongTimer();
             if (event.data === "pong") return;
             let parsed;
             try {
@@ -82,6 +104,7 @@ export class MeetSignalClient {
         });
 
         ws.addEventListener("close", (event) => {
+            if (this.ws !== ws) return;
             this.clearTimers();
             if (this.closedByUser || event.code === 4001) {
                 this.onStatus?.("closed");
@@ -96,16 +119,24 @@ export class MeetSignalClient {
     scheduleReconnect() {
         if (this.closedByUser) return;
         this.reconnectAttempts++;
-        if (this.reconnectAttempts > 6) {
+        if (this.reconnectAttempts > MAX_RECONNECT_ATTEMPTS) {
             this.onStatus?.("error");
-            this.onFatalError?.("Koneksi ke server rapat terputus. Pastikan membuka Meteor melalui Cloudflare Workers.");
+            this.onFatalError?.("Koneksi ke server rapat terputus terlalu lama. Silakan cek internet lalu gabung kembali.");
             return;
         }
-        const delay = Math.min(1000 * Math.pow(2, this.reconnectAttempts - 1), 10000);
+        const baseDelay = RECONNECT_DELAYS_MS[Math.min(this.reconnectAttempts - 1, RECONNECT_DELAYS_MS.length - 1)];
+        const jitter = Math.floor(Math.random() * 250);
         this.onStatus?.("reconnecting");
         this.reconnectTimer = setTimeout(() => {
             if (!this.closedByUser) this.openSocket();
-        }, delay);
+        }, baseDelay + jitter);
+    }
+
+    reconnectNow() {
+        if (this.closedByUser || !this.url) return;
+        if (this.ws && this.ws.readyState === WebSocket.OPEN) return;
+        this.reconnectAttempts = 0;
+        this.openSocket();
     }
 
     send(payload) {
@@ -122,19 +153,28 @@ export class MeetSignalClient {
         this.closedByUser = true;
         this.clearTimers();
         if (this.ws) {
+            const closing = this.ws;
+            this.ws = null;
             try {
-                if (this.ws.readyState === WebSocket.OPEN) {
-                    this.ws.send(JSON.stringify({ type: "leave" }));
+                if (closing.readyState === WebSocket.OPEN) {
+                    closing.send(JSON.stringify({ type: "leave" }));
                 }
             } catch {}
             try {
-                this.ws.close(1000, "User left");
+                closing.close(1000, "User left");
             } catch {}
-            this.ws = null;
+        }
+    }
+
+    clearPongTimer() {
+        if (this.pongTimer) {
+            clearTimeout(this.pongTimer);
+            this.pongTimer = null;
         }
     }
 
     clearTimers() {
+        this.clearPongTimer();
         if (this.reconnectTimer) {
             clearTimeout(this.reconnectTimer);
             this.reconnectTimer = null;

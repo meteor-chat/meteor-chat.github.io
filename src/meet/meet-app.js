@@ -25,10 +25,12 @@ export function createMeetApp(doc = document) {
         maxParticipants: 8,
         pinnedId: null,
         handRaised: false,
+        dataSaver: false,
         drawerTab: null,
         unreadChat: 0,
         startedAt: 0,
         timerHandle: null,
+        netChangeTimer: null,
         peers: new Map(),
         streams: new Map(),
         peerStates: new Map(),
@@ -48,6 +50,8 @@ export function createMeetApp(doc = document) {
         const vals = [...state.peerStates.values()];
         if (vals.some((s) => s === "connected" || s === "completed")) {
             ui.setConnectionStatus("online");
+        } else if (vals.some((s) => s === "reconnecting")) {
+            ui.setConnectionStatus("reconnecting");
         } else if (vals.length > 0 && vals.every((s) => s === "failed" || s === "stalled")) {
             ui.setConnectionStatus("stalled");
         } else {
@@ -89,6 +93,9 @@ export function createMeetApp(doc = document) {
             state.peerStates.set(peerId, connState);
             updateHeaderStatus();
             refreshGrid();
+        },
+        onNetworkStats: (stats) => {
+            ui.setNetworkQuality(stats);
         }
     });
 
@@ -136,7 +143,8 @@ export function createMeetApp(doc = document) {
             mic: media.micEnabled,
             cam: media.camEnabled,
             screen: media.screenActive,
-            hand: state.handRaised
+            hand: state.handRaised,
+            saver: state.dataSaver
         });
         if (state.inCall) {
             signal.send({
@@ -166,6 +174,14 @@ export function createMeetApp(doc = document) {
             if (oldSelf !== state.selfId) {
                 state.streams.delete(oldSelf);
             }
+            const incomingIds = new Set((msg.peers || []).map((p) => p.id));
+            for (const existingId of [...state.peers.keys()]) {
+                if (!incomingIds.has(existingId)) {
+                    state.streams.delete(existingId);
+                    media.stopMeter(existingId);
+                    rtc.removePeer(existingId);
+                }
+            }
             state.peers.clear();
             state.peerStates.clear();
             for (const peer of msg.peers || []) {
@@ -175,7 +191,7 @@ export function createMeetApp(doc = document) {
             updateHeaderStatus();
             refreshGrid();
             for (const peer of msg.peers || []) {
-                await rtc.initiatePeer(peer.id);
+                await rtc.initiatePeer(peer.id, { forceIceRestart: true });
             }
             return;
         }
@@ -324,6 +340,14 @@ export function createMeetApp(doc = document) {
             clearInterval(state.timerHandle);
             state.timerHandle = null;
         }
+        if (state.netChangeTimer) {
+            clearTimeout(state.netChangeTimer);
+            state.netChangeTimer = null;
+        }
+        state.dataSaver = false;
+        rtc.setDataSaver(false);
+        rtc.setScreenShareActive(false);
+        media.dataSaver = false;
         signal.disconnect();
         rtc.closeAll();
         media.stopScreenShare();
@@ -336,6 +360,7 @@ export function createMeetApp(doc = document) {
         state.pinnedId = null;
         state.handRaised = false;
         ui.clearTiles();
+        ui.setNetworkQuality({ tier: "idle", dataSaver: false });
         ui.closeDrawer();
         state.drawerTab = null;
         ui.showLobby();
@@ -382,17 +407,20 @@ export function createMeetApp(doc = document) {
     async function handleToggleScreen() {
         if (media.screenActive) {
             media.stopScreenShare();
+            rtc.setScreenShareActive(false);
             await rtc.replaceVideoTrack(media.getActiveVideoTrack(), media.cameraStream);
             syncLocalMediaState();
             return;
         }
         try {
             const screenStream = await media.startScreenShare(async () => {
+                rtc.setScreenShareActive(false);
                 await rtc.replaceVideoTrack(media.getActiveVideoTrack(), media.cameraStream);
                 syncLocalMediaState();
             });
             const screenTrack = screenStream.getVideoTracks()[0];
             if (screenTrack) {
+                rtc.setScreenShareActive(true);
                 await rtc.replaceVideoTrack(screenTrack, screenStream);
             }
             syncLocalMediaState();
@@ -401,6 +429,35 @@ export function createMeetApp(doc = document) {
                 ui.showToast(err?.message || "Gagal memulai berbagi layar.");
             }
         }
+    }
+
+    async function handleToggleSaver() {
+        state.dataSaver = !state.dataSaver;
+        rtc.setDataSaver(state.dataSaver);
+        await media.applyDataSaverConstraints(state.dataSaver, getAllParticipants().length);
+        ui.updateControlButtons({
+            mic: media.micEnabled,
+            cam: media.camEnabled,
+            screen: media.screenActive,
+            hand: state.handRaised,
+            saver: state.dataSaver
+        });
+        ui.showToast(
+            state.dataSaver
+                ? "Mode Hemat Sinyal aktif: suara diprioritaskan, video disesuaikan agar tetap lancar."
+                : "Mode Hemat Sinyal dimatikan: kualitas video otomatis mengikuti jaringan."
+        );
+    }
+
+    function scheduleNetworkRecovery(forceAll = false) {
+        if (!state.inCall) return;
+        if (state.netChangeTimer) clearTimeout(state.netChangeTimer);
+        state.netChangeTimer = setTimeout(async () => {
+            state.netChangeTimer = null;
+            if (!state.inCall) return;
+            signal.reconnectNow();
+            await rtc.restartUnhealthyPeers(forceAll);
+        }, 400);
     }
 
     function handleToggleHand() {
@@ -533,6 +590,9 @@ export function createMeetApp(doc = document) {
 
         ui.el.ctrlChatBtn.addEventListener("click", () => toggleDrawerTab("chat"));
         ui.el.ctrlPeopleBtn.addEventListener("click", () => toggleDrawerTab("people"));
+        if (ui.el.ctrlSaverBtn) {
+            ui.el.ctrlSaverBtn.addEventListener("click", handleToggleSaver);
+        }
         ui.el.tabChat.addEventListener("click", () => {
             state.drawerTab = "chat";
             ui.openDrawer("chat");
@@ -581,6 +641,23 @@ export function createMeetApp(doc = document) {
             rtc.closeAll();
             media.stopAll();
         };
+        window.addEventListener("online", () => {
+            if (state.inCall) {
+                ui.showToast("Jaringan kembali tersambung, memulihkan panggilan...");
+                scheduleNetworkRecovery(false);
+            }
+        });
+        window.addEventListener("offline", () => {
+            if (state.inCall) {
+                ui.setConnectionStatus("reconnecting");
+                ui.showToast("Sinyal terputus sementara, menunggu koneksi kembali...");
+            }
+        });
+        if (navigator?.connection && typeof navigator.connection.addEventListener === "function") {
+            navigator.connection.addEventListener("change", () => {
+                if (state.inCall) scheduleNetworkRecovery(true);
+            });
+        }
         window.addEventListener("pagehide", cleanupOnExit);
         window.addEventListener("beforeunload", cleanupOnExit);
     }

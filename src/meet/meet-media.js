@@ -1,4 +1,24 @@
-import { getAdaptiveVideoPreset } from "./meet-utils.js";
+import { getCapturePreset } from "./meet-utils.js";
+
+function getDeviceNetworkHints() {
+    const isMobile = typeof window !== "undefined"
+        && (window.innerWidth <= 820 || Boolean(window.matchMedia?.("(pointer: coarse)")?.matches));
+    const conn = typeof navigator !== "undefined" ? navigator.connection : null;
+    return {
+        isMobile,
+        saveData: Boolean(conn?.saveData),
+        effectiveType: conn?.effectiveType || ""
+    };
+}
+
+function applyContentHint(track, hint) {
+    if (!track) return;
+    try {
+        if ("contentHint" in track) {
+            track.contentHint = hint;
+        }
+    } catch {}
+}
 
 export class MeetMediaManager {
     constructor() {
@@ -7,11 +27,25 @@ export class MeetMediaManager {
         this.micEnabled = true;
         this.camEnabled = true;
         this.screenActive = false;
+        this.dataSaver = false;
         this.selectedCamId = "";
         this.selectedMicId = "";
         this.audioContext = null;
         this.analyserMap = new Map();
         this.meterTimer = null;
+    }
+
+    getVideoConstraints(participantCount = 2, deviceId = "") {
+        const preset = this.dataSaver
+            ? { width: 320, height: 240, frameRate: 15 }
+            : getCapturePreset(participantCount, getDeviceNetworkHints());
+        const constraints = {
+            width: { ideal: preset.width },
+            height: { ideal: preset.height },
+            frameRate: { ideal: preset.frameRate, max: preset.frameRate }
+        };
+        if (deviceId) constraints.deviceId = { exact: deviceId };
+        return constraints;
     }
 
     async initPreview(onLevel) {
@@ -27,14 +61,13 @@ export class MeetMediaManager {
             };
         }
 
-        const preset = getAdaptiveVideoPreset(2);
         let stream = null;
         let hint = "Kamera dan mikrofon siap digunakan.";
 
         try {
             stream = await mediaDevices.getUserMedia({
                 audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-                video: { width: { ideal: preset.width }, height: { ideal: preset.height }, frameRate: { ideal: preset.frameRate } }
+                video: this.getVideoConstraints(2)
             });
         } catch {
             try {
@@ -55,7 +88,10 @@ export class MeetMediaManager {
         const audioTrack = stream?.getAudioTracks?.()[0] || null;
         const videoTrack = stream?.getVideoTracks?.()[0] || null;
         if (audioTrack) this.selectedMicId = audioTrack.getSettings?.().deviceId || "";
-        if (videoTrack) this.selectedCamId = videoTrack.getSettings?.().deviceId || "";
+        if (videoTrack) {
+            this.selectedCamId = videoTrack.getSettings?.().deviceId || "";
+            applyContentHint(videoTrack, "motion");
+        }
 
         this.micEnabled = Boolean(audioTrack);
         this.camEnabled = Boolean(videoTrack);
@@ -70,6 +106,16 @@ export class MeetMediaManager {
             camAvailable: Boolean(videoTrack),
             hint
         };
+    }
+
+    async applyDataSaverConstraints(enabled, participantCount = 2) {
+        this.dataSaver = Boolean(enabled);
+        const videoTrack = this.cameraStream?.getVideoTracks?.()[0];
+        if (!videoTrack || typeof videoTrack.applyConstraints !== "function") return;
+        const constraints = this.getVideoConstraints(participantCount);
+        try {
+            await videoTrack.applyConstraints(constraints);
+        } catch {}
     }
 
     async listDevices() {
@@ -91,17 +137,12 @@ export class MeetMediaManager {
     async switchCamera(deviceId, participantCount = 2) {
         if (!navigator?.mediaDevices?.getUserMedia) return null;
         this.selectedCamId = deviceId || "";
-        const preset = getAdaptiveVideoPreset(participantCount);
-        const videoConstraints = {
-            width: { ideal: preset.width },
-            height: { ideal: preset.height },
-            frameRate: { ideal: preset.frameRate }
-        };
-        if (deviceId) videoConstraints.deviceId = { exact: deviceId };
+        const videoConstraints = this.getVideoConstraints(participantCount, deviceId);
 
         const newStream = await navigator.mediaDevices.getUserMedia({ video: videoConstraints, audio: false });
         const newTrack = newStream.getVideoTracks()[0];
         if (!newTrack) return null;
+        applyContentHint(newTrack, "motion");
 
         if (!this.cameraStream) {
             this.cameraStream = new MediaStream();
@@ -188,6 +229,7 @@ export class MeetMediaManager {
         this.screenActive = true;
         const videoTrack = stream.getVideoTracks()[0];
         if (videoTrack) {
+            applyContentHint(videoTrack, "detail");
             videoTrack.onended = () => {
                 this.stopScreenShare();
                 if (typeof onEnded === "function") onEnded();

@@ -110,6 +110,166 @@ export function getAdaptiveVideoPreset(participantCount) {
     return { width: 640, height: 360, frameRate: 20, maxBitrate: 280000 };
 }
 
+export function getCapturePreset(participantCount = 2, opts = {}) {
+    const isMobile = Boolean(opts.isMobile);
+    const saveData = Boolean(opts.saveData);
+    const effectiveType = String(opts.effectiveType || "").toLowerCase();
+    const slowNet = saveData || effectiveType === "slow-2g" || effectiveType === "2g" || effectiveType === "3g";
+
+    if (slowNet) {
+        return { width: 480, height: 360, frameRate: 20, maxBitrate: 240000 };
+    }
+    if (isMobile) {
+        const count = Math.max(1, Number(participantCount) || 1);
+        if (count <= 2) {
+            return { width: 640, height: 480, frameRate: 24, maxBitrate: 650000 };
+        }
+        return { width: 480, height: 360, frameRate: 20, maxBitrate: 320000 };
+    }
+    return getAdaptiveVideoPreset(participantCount);
+}
+
+const QUALITY_TIER_ORDER = ["ultralow", "low", "medium", "high"];
+
+export function getNetworkQualityProfile(tier = "high", participantCount = 2, isScreenShare = false) {
+    const base = getAdaptiveVideoPreset(participantCount);
+    const screenScale = isScreenShare ? 1 : null;
+    const degradationPreference = isScreenShare ? "maintain-resolution" : "maintain-framerate";
+
+    if (tier === "ultralow") {
+        return {
+            tier: "ultralow",
+            scaleResolutionDownBy: screenScale || 3,
+            maxBitrate: isScreenShare ? 220000 : 95000,
+            maxFramerate: isScreenShare ? 8 : 12,
+            audioBitrate: 24000,
+            videoPriority: "very-low",
+            degradationPreference
+        };
+    }
+    if (tier === "low") {
+        return {
+            tier: "low",
+            scaleResolutionDownBy: screenScale || 2.25,
+            maxBitrate: Math.min(base.maxBitrate, isScreenShare ? 420000 : 180000),
+            maxFramerate: isScreenShare ? 12 : 18,
+            audioBitrate: 28000,
+            videoPriority: "low",
+            degradationPreference
+        };
+    }
+    if (tier === "medium") {
+        return {
+            tier: "medium",
+            scaleResolutionDownBy: screenScale || 1.5,
+            maxBitrate: Math.min(base.maxBitrate, isScreenShare ? 800000 : 420000),
+            maxFramerate: isScreenShare ? 15 : 24,
+            audioBitrate: 32000,
+            videoPriority: "medium",
+            degradationPreference
+        };
+    }
+    return {
+        tier: "high",
+        scaleResolutionDownBy: 1,
+        maxBitrate: isScreenShare ? Math.max(base.maxBitrate, 1400000) : Math.min(base.maxBitrate, 1000000),
+        maxFramerate: isScreenShare ? 20 : base.frameRate,
+        audioBitrate: 32000,
+        videoPriority: "medium",
+        degradationPreference
+    };
+}
+
+export function evaluateNetworkTier(currentTier = "high", metrics = {}, counters = { badStreak: 0, goodStreak: 0 }) {
+    const idx = Math.max(0, QUALITY_TIER_ORDER.indexOf(currentTier));
+    const rttMs = Number.isFinite(metrics.rttMs) ? metrics.rttMs : 0;
+    const lossPct = Number.isFinite(metrics.lossPct) ? metrics.lossPct : 0;
+    const bwLimited = metrics.qualityLimitationReason === "bandwidth";
+
+    const severe = rttMs > 480 || lossPct > 10;
+    const degraded = rttMs > 260 || lossPct > 4 || (bwLimited && (rttMs > 160 || lossPct > 2));
+    const healthy = rttMs < 140 && lossPct < 1.5 && !bwLimited;
+
+    let badStreak = Number(counters.badStreak) || 0;
+    let goodStreak = Number(counters.goodStreak) || 0;
+    let nextIdx = idx;
+
+    if (severe) {
+        badStreak += 2;
+        goodStreak = 0;
+    } else if (degraded) {
+        badStreak += 1;
+        goodStreak = 0;
+    } else if (healthy) {
+        goodStreak += 1;
+        badStreak = 0;
+    } else {
+        badStreak = Math.max(0, badStreak - 1);
+        goodStreak = 0;
+    }
+
+    if (badStreak >= 2 && nextIdx > 0) {
+        nextIdx = severe && nextIdx > 1 ? nextIdx - 2 : nextIdx - 1;
+        badStreak = 0;
+    } else if (goodStreak >= 4 && nextIdx < QUALITY_TIER_ORDER.length - 1) {
+        nextIdx += 1;
+        goodStreak = 0;
+    }
+
+    return {
+        tier: QUALITY_TIER_ORDER[nextIdx],
+        badStreak,
+        goodStreak
+    };
+}
+
+export function tuneOpusSdp(sdp) {
+    if (typeof sdp !== "string" || !sdp) return sdp;
+    const lines = sdp.split(/\r?\n/);
+    let opusPt = "";
+    for (const line of lines) {
+        const match = /^a=rtpmap:(\d+)\s+opus\/48000/i.exec(line);
+        if (match) {
+            opusPt = match[1];
+            break;
+        }
+    }
+    if (!opusPt) return sdp;
+
+    const desired = [
+        ["useinbandfec", "1"],
+        ["usedtx", "1"],
+        ["stereo", "0"],
+        ["maxaveragebitrate", "32000"]
+    ];
+    const fmtpPrefix = `a=fmtp:${opusPt} `;
+    let foundFmtp = false;
+
+    const updated = lines.map((line) => {
+        if (!line.startsWith(fmtpPrefix)) return line;
+        foundFmtp = true;
+        let result = line;
+        for (const [key, val] of desired) {
+            const re = new RegExp(`([;\\s])${key}=[^;\\s]+`, "i");
+            if (re.test(result)) {
+                result = result.replace(re, `$1${key}=${val}`);
+            } else {
+                result = `${result};${key}=${val}`;
+            }
+        }
+        return result;
+    });
+
+    if (!foundFmtp) {
+        const idx = updated.findIndex((l) => l.startsWith(`a=rtpmap:${opusPt} `));
+        if (idx >= 0) {
+            const params = desired.map(([k, v]) => `${k}=${v}`).join(";");
+            updated.splice(idx + 1, 0, `a=fmtp:${opusPt} ${params}`);
+        }
+    }
+    return updated.join("\r\n");
+}
+
 export function appendSafeLinkedText(container, text) {
     container.textContent = "";
     const parts = String(text || "").split(URL_SPLIT_RE);

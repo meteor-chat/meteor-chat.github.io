@@ -7,6 +7,10 @@ import {
     getInitials,
     formatDuration,
     getAdaptiveVideoPreset,
+    getCapturePreset,
+    getNetworkQualityProfile,
+    evaluateNetworkTier,
+    tuneOpusSdp,
     appendSafeLinkedText
 } from "../src/meet/meet-utils.js";
 import { summarizeMeetingChat } from "../src/meet/meet-ai.js";
@@ -33,6 +37,45 @@ describe("Meteor Meet utilities", () => {
         expect(getAdaptiveVideoPreset(2).height).toBe(720);
         expect(getAdaptiveVideoPreset(4).height).toBe(480);
         expect(getAdaptiveVideoPreset(7).height).toBe(360);
+    });
+
+    it("adapts capture presets, network quality hysteresis, and Opus SDP tuning for unstable networks", () => {
+        expect(getCapturePreset(2, { isMobile: true }).height).toBe(480);
+        expect(getCapturePreset(2, { isMobile: false, effectiveType: "3g" }).height).toBe(360);
+        expect(getCapturePreset(2, { isMobile: false, saveData: true }).height).toBe(360);
+        expect(getCapturePreset(2, { isMobile: false }).height).toBe(720);
+
+        const camLow = getNetworkQualityProfile("low", 2, false);
+        expect(camLow.degradationPreference).toBe("maintain-framerate");
+        expect(camLow.scaleResolutionDownBy).toBeGreaterThan(1);
+        const scrLow = getNetworkQualityProfile("low", 2, true);
+        expect(scrLow.degradationPreference).toBe("maintain-resolution");
+
+        let state = { tier: "high", badStreak: 0, goodStreak: 0 };
+        state = evaluateNetworkTier(state.tier, { rttMs: 320, lossPct: 6 }, state);
+        expect(state.tier).toBe("high");
+        state = evaluateNetworkTier(state.tier, { rttMs: 340, lossPct: 7 }, state);
+        expect(state.tier).toBe("medium");
+
+        state = evaluateNetworkTier(state.tier, { rttMs: 550, lossPct: 14 }, state);
+        expect(state.tier).toBe("ultralow");
+
+        for (let i = 0; i < 3; i++) {
+            state = evaluateNetworkTier(state.tier, { rttMs: 60, lossPct: 0.2 }, state);
+            expect(state.tier).toBe("ultralow");
+        }
+        state = evaluateNetworkTier(state.tier, { rttMs: 55, lossPct: 0.1 }, state);
+        expect(state.tier).toBe("low");
+
+        const sampleSdp = [
+            "v=0",
+            "a=rtpmap:111 opus/48000/2",
+            "a=fmtp:111 minptime=10;useinbandfec=0",
+            "a=rtpmap:96 VP8/90000"
+        ].join("\r\n");
+        const tuned = tuneOpusSdp(sampleSdp);
+        expect(tuned).toContain("a=fmtp:111 minptime=10;useinbandfec=1;usedtx=1;stereo=0;maxaveragebitrate=32000");
+        expect(tuned).toContain("a=rtpmap:96 VP8/90000");
     });
 
     it("renders clickable links safely without interpreting HTML tags", () => {
@@ -103,7 +146,13 @@ describe("Meteor Meet pages, Lab integration, routing, and Cloudflare config", (
         expect(meetHtml).toContain('id="meet-lobby"');
         expect(meetHtml).toContain('id="meet-stage"');
         expect(meetHtml).toContain('id="meet-ai-summary-btn"');
+        expect(meetHtml).toContain('id="meet-net-badge"');
+        expect(meetHtml).toContain('id="ctrl-saver-btn"');
         expect(meetHtml).toContain('href="/lab"');
+
+        const meetSubHtml = readFileSync("meet/index.html", "utf8");
+        expect(meetSubHtml).toContain('id="meet-net-badge"');
+        expect(meetSubHtml).toContain('id="ctrl-saver-btn"');
 
         const labHtml = readFileSync("lab.html", "utf8");
         expect(labHtml).toContain('href="/meet"');

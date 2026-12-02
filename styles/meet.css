@@ -16,8 +16,8 @@ html, body { height: 100%; background: var(--meet-bg); color: var(--meet-text); 
 .meet-lobby-grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 24px; align-items: stretch; }
 .meet-preview-card, .meet-join-card { background: var(--meet-surface); border: 1px solid var(--meet-border); border-radius: 20px; padding: 20px; display: flex; flex-direction: column; gap: 16px; }
 .meet-preview-frame { position: relative; width: 100%; aspect-ratio: 16 / 10; border-radius: 14px; overflow: hidden; background: #020408; border: 1px solid rgba(148, 163, 184, 0.15); display: flex; align-items: center; justify-content: center; }
-.meet-video { width: 100%; height: 100%; object-fit: cover; display: block; background: #000; }
-.meet-video.mirrored { transform: scaleX(-1); }
+.meet-video { width: 100%; height: 100%; object-fit: cover; display: block; background: #000; transform: translateZ(0); }
+.meet-video.mirrored { transform: scaleX(-1) translateZ(0); }
 .meet-video.contain { object-fit: contain; }
 .meet-avatar-placeholder { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: radial-gradient(circle at center, #111c2f, #060911); }
 .meet-avatar-placeholder span { width: 78px; height: 78px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 30px; font-weight: 600; color: #fff; background: linear-gradient(135deg, #0284c7, #2563eb); box-shadow: 0 8px 24px rgba(37, 99, 235, 0.35); }
@@ -152,3 +152,8 @@ html, body { height: 100%; background: var(--meet-bg); color: var(--meet-text); 
 .meet-unlock-btn { pointer-events: auto; min-height: 44px; padding: 10px 18px; border-radius: 999px; border: 1px solid #38bdf8; background: #0284c7; color: #fff; font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; box-shadow: 0 8px 24px rgba(2, 132, 199, 0.45); }
 .meet-retry-btn { margin-top: 8px; min-height: 44px; padding: 8px 16px; border-radius: 10px; border: 1px solid #38bdf8; background: rgba(56, 189, 248, 0.16); color: #e0f2fe; font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
 .meet-retry-btn:hover { background: rgba(56, 189, 248, 0.28); }
+.meet-net-pill { font-family: var(--font-mono); font-size: 11px; font-weight: 500; padding: 4px 9px; border-radius: 999px; border: 1px solid var(--meet-border); background: var(--meet-surface-2); color: #cbd5e1; white-space: nowrap; }
+.meet-net-pill.good { color: #4ade80; border-color: rgba(34, 197, 94, 0.35); background: rgba(34, 197, 94, 0.12); }
+.meet-net-pill.fair { color: #fbbf24; border-color: rgba(245, 158, 11, 0.4); background: rgba(245, 158, 11, 0.14); }
+.meet-net-pill.poor { color: #fca5a5; border-color: rgba(239, 68, 68, 0.45); background: rgba(239, 68, 68, 0.16); }
+.meet-net-pill.saver { color: #7dd3fc; border-color: rgba(56, 189, 248, 0.45); background: rgba(56, 189, 248, 0.14); }
