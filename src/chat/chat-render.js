@@ -3,6 +3,7 @@ import { refs } from "../core/dom-refs.js";
 import { buildUserMsg, buildAssistantMsg, buildTyping, buildThinking } from "./message-view.js";
 import { formatContent } from "./markdown-render.js";
 import { showChatView, showLanding } from "../core/view-switch.js";
+import { createThinkingTracker, updateThinkingPanel } from "./thinking-view.js";
 
 function isAtBottom() {
     if (state.currentView !== "chat") return false;
@@ -93,4 +94,35 @@ export function scrollToBottom() {
     if (state.currentView === "chat") {
         refs.chatMessagesEl.scrollTop = refs.chatMessagesEl.scrollHeight;
     }
+}
+
+export function startLiveThinking(tracker = createThinkingTracker()) {
+    tracker.start();
+    showThinking();
+    let stopped = false;
+    const paint = () => {
+        if (!stopped) updateThinkingPanel(document.getElementById("thinking-indicator"), tracker.snapshot(), true);
+    };
+    paint();
+    const timer = setInterval(paint, 1000);
+    const stop = () => {
+        if (stopped) return;
+        stopped = true;
+        clearInterval(timer);
+        removeThinking();
+    };
+    return {
+        onProgress(event) {
+            if (stopped || !event) return;
+            if (event.type === "thinking") tracker.progress(event.stage);
+            else if (event.type === "retry") tracker.retry(event.simplified);
+            paint();
+        },
+        finish() {
+            const summary = tracker.finish();
+            stop();
+            return summary;
+        },
+        stop
+    };
 }

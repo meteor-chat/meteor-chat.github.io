@@ -1,7 +1,7 @@
 import { state } from "../core/app-state.js";
 import { refs, getActiveSendBtn } from "../core/dom-refs.js";
 import { callChatAPI } from "./api/api-client.js";
-import { renderChat, showTypingIndicator, removeTypingIndicator, showThinking, removeThinking, updateStreamingMessage, flushStreamingMessage, scrollToBottom } from "./chat-render.js";
+import { renderChat, showTypingIndicator, removeTypingIndicator, removeThinking, startLiveThinking, updateStreamingMessage, flushStreamingMessage, scrollToBottom } from "./chat-render.js";
 import { showError, hideError } from "../core/error-view.js";
 import { exitEditMode } from "./edit-mode.js";
 import { stripThinkTags } from "../core/text-utils.js";
@@ -88,27 +88,30 @@ export async function sendMessage(text) {
     renderChat();
     showTypingIndicator();
     refs.msgChat.readOnly = true;
+    let live = null;
     try {
         let firstChunk = true;
         removeTypingIndicator();
-        showThinking();
+        live = startLiveThinking();
+        const assistantMessage = (text) => {
+            const thinking = live.finish();
+            return thinking ? { role: "assistant", content: text, thinking } : { role: "assistant", content: text };
+        };
         const result = await callChatAPI(state.messages, (currentText) => {
             if (firstChunk && currentText) {
                 firstChunk = false;
-                removeThinking();
-                state.messages.push({ role: "assistant", content: "" });
+                state.messages.push(assistantMessage(""));
                 renderChat();
             }
             if (!firstChunk) {
                 state.messages[state.messages.length - 1].content = currentText;
                 updateStreamingMessage(currentText);
             }
-        });
+        }, live.onProgress);
         flushStreamingMessage();
         if (firstChunk) {
-            removeThinking();
             if (!result.text) throw new Error("Meteor belum berhasil menyusun jawaban. Coba lagi.");
-            state.messages.push({ role: "assistant", content: result.text });
+            state.messages.push(assistantMessage(result.text));
         } else {
             state.messages[state.messages.length - 1].content = result.text;
         }
@@ -120,6 +123,7 @@ export async function sendMessage(text) {
         }
     } catch (err) {
         flushStreamingMessage();
+        if (live) live.stop();
         removeThinking();
         const restoreState = () => {
             if (backupMessages) {

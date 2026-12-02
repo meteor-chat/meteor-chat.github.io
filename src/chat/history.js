@@ -73,7 +73,12 @@ export function trimMessages(messages) {
     while (all.length > 0 && all[0].role !== "user") {
         all.shift();
     }
-    return all;
+    return all.map((msg) => {
+        if (!msg || !Object.prototype.hasOwnProperty.call(msg, "thinking")) return msg;
+        const copy = { ...msg };
+        delete copy.thinking;
+        return copy;
+    });
 }
 export function formatScheduleCompact(jadwalData, days) {
     const lines = [];

@@ -5,6 +5,16 @@
 .assistant-msg .btn-copy { padding-left: 1px; margin-top: 14px; }
 .thinking-indicator { color: var(--text-muted); padding: var(--space-sm) 0; animation: thinking-pulse 1.5s ease-in-out infinite; }
 @keyframes thinking-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+.thinking-panel { color: var(--text-muted); font-size: 14px; padding: var(--space-sm) 0; margin-bottom: var(--space-xs); max-width: 100%; }
+.thinking-summary { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; list-style: none; user-select: none; }
+.thinking-summary::-webkit-details-marker { display: none; }
+.thinking-summary::before { content: ""; width: 0; height: 0; border-left: 5px solid currentColor; border-top: 4px solid transparent; border-bottom: 4px solid transparent; transition: transform 0.15s ease; }
+.thinking-panel[open] > .thinking-summary::before { transform: rotate(90deg); }
+.thinking-summary:focus-visible { outline: 1px solid var(--border-input); outline-offset: 2px; border-radius: 4px; }
+.thinking-time { font-variant-numeric: tabular-nums; opacity: 0.8; }
+.thinking-panel.is-live .thinking-label { animation: thinking-pulse 1.5s ease-in-out infinite; }
+.thinking-steps { margin: 6px 0 0 18px; padding: 0 0 0 4px; font-size: 13px; line-height: 1.7; }
+.thinking-steps li.is-current { color: var(--text-assist); }
 .msg-assistant-content { line-height: 1.7; font-size: 16px; color: var(--text-assist); }
 .msg-assistant-content p { margin-bottom: var(--space-md); }
 .msg-assistant-content p:last-child { margin-bottom: 0; }
