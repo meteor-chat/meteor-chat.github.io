@@ -54,6 +54,12 @@ if (route) {
 } else if (p.startsWith("/meet/")) {
     const code = p.slice(6).replace(/[^a-zA-Z0-9-]/g, "");
     window.location.replace(code ? `/meet.html?room=${encodeURIComponent(code)}` : "/meet.html");
+} else if (p === "/tools") {
+    window.location.replace("/tools.html");
+} else if (p === "/learn") {
+    window.location.replace("/learn.html");
+} else if (p === "/explore") {
+    window.location.replace("/explore.html");
 } else if (p === "/scan" || p === "/lab/scan") {
     window.location.replace("/scan.html");
 } else if (p === "/doc" || p === "/lab/doc") {
