@@ -66,6 +66,7 @@ export default [
                 localStorage: "readonly",
                 navigator: "readonly",
                 Blob: "readonly",
+                ImageData: "readonly",
                 Worker: "readonly",
                 self: "readonly",
                 marked: "readonly",
