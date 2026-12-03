@@ -44,6 +44,11 @@ export async function getPdfJs() {
         const pdfjs = await import(modUrl);
         if (pdfjs?.GlobalWorkerOptions) {
             pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
+            if (typeof Worker === "function") {
+                try {
+                    pdfjs.GlobalWorkerOptions.workerPort = new Worker(workerUrl, { type: "module" });
+                } catch {}
+            }
         }
         return pdfjs;
     })();

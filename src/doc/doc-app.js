@@ -777,7 +777,30 @@ export function createDocApp(doc = document) {
         activateTab(initialTab);
     }
 
+    scheduleDocPrewarm(prewarmDocEngine);
+
     return { activateTab };
+}
+
+async function prewarmDocEngine() {
+    try {
+        const pdf = await import("./doc-pdf.js");
+        const lib = await pdf.getPdfLib();
+        const probe = await lib.PDFDocument.create();
+        probe.addPage([120, 160]);
+        const bytes = new Uint8Array(await probe.save());
+        const canvas = document.createElement("canvas");
+        await pdf.renderPdfPageToCanvas(bytes, 1, canvas, 0.5);
+    } catch {}
+}
+
+function scheduleDocPrewarm(run) {
+    if (typeof window === "undefined") return;
+    if (typeof window.requestIdleCallback === "function") {
+        window.requestIdleCallback(run, { timeout: 2500 });
+    } else {
+        setTimeout(run, 900);
+    }
 }
 
 if (typeof document !== "undefined" && document.getElementById("doc-app")) {
