@@ -6,6 +6,7 @@
 /obstacle-paradox /crowd 301
 /lab/multiwindow /multiwindow 301
 /multiple-window /multiwindow 301
+/lab/scan /scan 301
 /lab/doc /doc 301
 /lab/meet /meet 301
 /meet/:code /meet?room=:code 302

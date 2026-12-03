@@ -82,7 +82,7 @@ body { background: var(--bg-main); }
     <div class="lab-controls">
         <div class="lab-search-wrap">
             <input type="search" id="lab-search-input" class="lab-search-input" placeholder="Cari alat, simulasi, atau eksperimen... (tekan /)" aria-label="Cari di Meteor Lab" autocomplete="off">
-            <span id="lab-search-count" class="lab-search-count">16/16</span>
+            <span id="lab-search-count" class="lab-search-count">17/17</span>
         </div>
         <div class="lab-filter-row" role="tablist" aria-label="Filter kategori Lab">
             <button type="button" class="lab-filter-btn active" data-category="all" role="tab" aria-selected="true">Semua</button>
@@ -94,6 +94,19 @@ body { background: var(--bg-main); }
     </div>
     <div id="lab-empty-state" class="lab-empty-state hidden">Tidak ada eksperimen yang cocok dengan pencarian Anda.</div>
     <div id="lab-grid" class="lab-grid">
+        <a href="/scan" class="lab-card" data-category="p2p">
+            <div class="lab-card-header">
+                <div class="lab-card-title">Meteor Scan &amp; Sensor <span class="arrow">→</span></div>
+                <span class="lab-badge lab-badge-lean">Fotokopi • Sensor • 100% Lokal</span>
+            </div>
+            <p class="lab-card-desc">Luruskan foto dokumen miring dan hapus bayangan jadi hasil fotokopi putih bersih (homography + Sauvola), lalu jahit banyak screenshot dan sensor area sensitif secara permanen. Semua 100% lokal di browser, 0 byte upload.</p>
+            <div class="lab-card-tags">
+                <span class="lab-tag">Perspective Warp</span>
+                <span class="lab-tag">Hapus Bayangan</span>
+                <span class="lab-tag">Jahit Screenshot</span>
+                <span class="lab-tag">Sensor Permanen</span>
+            </div>
+        </a>
         <a href="/doc" class="lab-card" data-category="p2p">
             <div class="lab-card-header">
                 <div class="lab-card-title">Meteor Doc <span class="arrow">→</span></div>
