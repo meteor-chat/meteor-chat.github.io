@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<base href="/">
+<meta name="description" content="Meteor Scan & Sensor - Fotokopian ajaib luruskan dokumen miring dan hapus bayangan, plus jahit screenshot dan sensor bukti chat permanen, 100% lokal di browser tanpa upload server.">
+<title>Meteor Scan & Sensor - Fotokopian & Sensor Bukti Lokal</title>
+<link rel="icon" href="./assets/icons/icon-48.png" type="image/png" sizes="48x48">
+<link rel="stylesheet" href="./styles/scan.css">
+</head>
+<body>
+<main id="scan-app" class="scan-app">
+    <header class="scan-header">
+        <div class="scan-header-left">
+            <a href="/lab" class="scan-back-link" aria-label="Kembali ke Lab">
+                <img src="./assets/svg/back.svg" alt="Kembali" width="36" height="36">
+            </a>
+            <div class="scan-brand">
+                <h1>Meteor Scan &amp; Sensor</h1>
+                <p>Luruskan dokumen miring, hapus bayangan, jahit screenshot, dan sensor bukti chat tanpa login.</p>
+            </div>
+        </div>
+        <span class="scan-privacy-pill">🔒 100% Lokal di Browser - 0 Byte Upload</span>
+    </header>
+
+    <nav class="scan-tabs" role="tablist" aria-label="Alat Meteor Scan">
+        <button type="button" class="scan-tab-btn active" data-tab="copy" role="tab" aria-selected="true">📄 Fotokopian Ajaib</button>
+        <button type="button" class="scan-tab-btn" data-tab="redact" role="tab" aria-selected="false">🧵 Jahit &amp; Sensor</button>
+    </nav>
+
+    <section id="tab-copy" class="scan-panel" aria-label="Fotokopian Ajaib">
+        <div class="scan-split">
+            <div class="scan-card scan-sticky-mobile">
+                <div class="scan-card-head">
+                    <h2>Tarik 4 Sudut Dokumen</h2>
+                    <span class="scan-note">Aman: 0 byte keluar dari perangkat</span>
+                </div>
+                <div class="scan-preview-box">
+                    <div id="copy-stage" class="scan-stage">
+                        <canvas id="copy-canvas"></canvas>
+                        <span class="scan-corner" data-corner="0"></span>
+                        <span class="scan-corner" data-corner="1"></span>
+                        <span class="scan-corner" data-corner="2"></span>
+                        <span class="scan-corner" data-corner="3"></span>
+                    </div>
+                    <div id="copy-loupe" class="scan-loupe"><canvas id="copy-loupe-canvas" width="256" height="256"></canvas></div>
+                    <p id="copy-empty" class="scan-note">Pilih atau foto dokumen untuk mulai meluruskan.</p>
+                </div>
+                <div class="scan-actions-row">
+                    <button type="button" id="copy-pick-btn" class="scan-btn">Pilih Foto</button>
+                    <button type="button" id="copy-camera-btn" class="scan-btn">Kamera</button>
+                    <input type="file" id="copy-file-input" class="hidden" accept="image/jpeg,image/png,image/webp">
+                    <input type="file" id="copy-camera-input" class="hidden" accept="image/*" capture="environment">
+                    <button type="button" id="copy-warp-btn" class="scan-btn primary" disabled>Luruskan &amp; Terapkan Filter</button>
+                </div>
+            </div>
+
+            <div class="scan-card">
+                <div class="scan-card-head">
+                    <h2>Hasil &amp; Filter Dokumen</h2>
+                    <span id="copy-result-note" class="scan-note">Belum ada hasil</span>
+                </div>
+                <div class="scan-preview-box">
+                    <canvas id="copy-result-canvas"></canvas>
+                    <p id="copy-result-empty" class="scan-note">Hasil lurus akan muncul di sini.</p>
+                </div>
+                <div class="scan-field">
+                    <span>Mode Filter</span>
+                    <div id="copy-filter-chips" class="scan-chip-row">
+                        <button type="button" class="scan-chip active" data-filter="original">Asli</button>
+                        <button type="button" class="scan-chip" data-filter="magic">Magic Color</button>
+                        <button type="button" class="scan-chip" data-filter="grayscale">Abu Bersih</button>
+                        <button type="button" class="scan-chip" data-filter="bw">Fotokopian B&amp;W</button>
+                    </div>
+                </div>
+                <label class="scan-field">
+                    <span>Ketebalan Tinta B&amp;W: <strong id="copy-k-val">0.28</strong></span>
+                    <input type="range" id="copy-k" class="scan-range" min="10" max="50" value="28">
+                </label>
+                <div class="scan-actions-row">
+                    <button type="button" id="copy-dl-jpg" class="scan-btn primary" disabled>Unduh JPG</button>
+                    <button type="button" id="copy-dl-png" class="scan-btn" disabled>Unduh PNG</button>
+                    <button type="button" id="copy-dl-pdf" class="scan-btn" disabled>Unduh PDF</button>
+                </div>
+                <p class="scan-note">Tip: filter Fotokopian B&amp;W memakai adaptive thresholding Sauvola untuk menghapus bayangan tangan dan meja, menyisakan teks hitam tajam di kertas putih bersih.</p>
+            </div>
+        </div>
+    </section>
+
+    <section id="tab-redact" class="scan-panel hidden" aria-label="Jahit dan Sensor">
+        <div class="scan-split">
+            <div class="scan-card scan-sticky-mobile">
+                <div class="scan-card-head">
+                    <h2>Pratinjau &amp; Sensor</h2>
+                    <span id="redact-dim-note" class="scan-note">Belum ada gambar gabungan</span>
+                </div>
+                <div class="scan-preview-box">
+                    <div id="redact-stage" class="scan-stage hidden">
+                        <canvas id="redact-canvas"></canvas>
+                        <canvas id="redact-overlay" class="scan-redact-overlay"></canvas>
+                    </div>
+                    <p id="redact-empty" class="scan-note">Unggah lalu gabungkan screenshot untuk mulai menyensor.</p>
+                </div>
+                <div class="scan-field">
+                    <span>Mode Sensor</span>
+                    <div id="redact-mode-chips" class="scan-chip-row">
+                        <button type="button" class="scan-chip active" data-mode="solid">Blok Solid (teks)</button>
+                        <button type="button" class="scan-chip" data-mode="pixelate">Pixelate (wajah)</button>
+                    </div>
+                </div>
+                <div class="scan-field">
+                    <span>Alat</span>
+                    <div id="redact-tool-chips" class="scan-chip-row">
+                        <button type="button" class="scan-chip active" data-tool="rect">Kotak</button>
+                        <button type="button" class="scan-chip" data-tool="brush">Kuas</button>
+                    </div>
+                </div>
+                <div class="scan-actions-row">
+                    <button type="button" id="redact-undo" class="scan-btn" disabled>Undo</button>
+                    <button type="button" id="redact-reset" class="scan-btn danger" disabled>Reset</button>
+                    <button type="button" id="redact-dl-png" class="scan-btn primary" disabled>Unduh PNG</button>
+                    <button type="button" id="redact-dl-jpg" class="scan-btn" disabled>Unduh JPG</button>
+                    <button type="button" id="redact-dl-pdf" class="scan-btn" disabled>Unduh PDF</button>
+                </div>
+                <p class="scan-note">Sensor menimpa piksel secara permanen (tidak bisa diterangkan kembali) dan metadata EXIF dihapus saat ekspor. Pakai Blok Solid untuk teks karena pixelate bisa dipulihkan.</p>
+            </div>
+
+            <div class="scan-card">
+                <div class="scan-card-head">
+                    <h2>Susun Screenshot (2 - 15)</h2>
+                    <span id="redact-count-note" class="scan-note">0 gambar</span>
+                </div>
+                <div id="redact-dropzone" class="scan-dropzone" tabindex="0" role="button" aria-label="Pilih atau seret screenshot">
+                    <strong>Seret &amp; Lepas atau Ketuk Pilih Screenshot</strong>
+                    <span>Urutkan dari atas ke bawah, lalu potong status bar atau navigasi berulang bila perlu.</span>
+                    <input type="file" id="redact-file-input" class="hidden" multiple accept="image/jpeg,image/png,image/webp">
+                </div>
+                <div id="redact-thumb-list" class="scan-thumb-list"></div>
+                <div class="scan-field-row">
+                    <label class="scan-field">
+                        <span>Potong Atas: <strong id="redact-trim-top-val">0%</strong></span>
+                        <input type="range" id="redact-trim-top" class="scan-range" min="0" max="40" value="0">
+                    </label>
+                    <label class="scan-field">
+                        <span>Potong Bawah: <strong id="redact-trim-bottom-val">0%</strong></span>
+                        <input type="range" id="redact-trim-bottom" class="scan-range" min="0" max="40" value="0">
+                    </label>
+                </div>
+                <div class="scan-actions-row">
+                    <button type="button" id="redact-stitch-btn" class="scan-btn primary" disabled>Buat Gambar Gabungan</button>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+<div id="scan-toast-layer" class="scan-toast-layer" role="status" aria-live="polite"></div>
+<script type="module" src="./src/scan/scan-app.js"></script>
+</body>
+</html>
