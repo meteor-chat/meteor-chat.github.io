@@ -189,7 +189,7 @@ describe("Meteor Doc pages, routing, and Nov 22 standards", () => {
         const labHtml = readFileSync("lab.html", "utf8");
         expect(labHtml).toContain('href="/doc"');
         expect(labHtml).toContain("Meteor Doc");
-        expect(labHtml).toContain("16/16");
+        expect(labHtml).toContain("17/17");
 
         const redirects = readFileSync("_redirects", "utf8");
         expect(redirects).toContain("/lab/doc /doc 301");
