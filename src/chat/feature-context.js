@@ -44,11 +44,23 @@ const MANIFESTS = {
         "- Arahkan pengguna dengan tautan markdown: [Buka Meteor Drop](/drop)"
     ].join("\n"),
 
+    doc: [
+        "Fitur: Meteor Doc (/doc)",
+        "- Penyelamat berkas 100% lokal di browser (0 byte upload ke server, Rp 0, tanpa login, tetap jalan offline).",
+        "- PDF Studio: gabung, pisah, putar, hapus, urutkan, dan foto-ke-PDF.",
+        "- Kompres Target Ukuran KB (PDF & foto) dengan preset portal nyata (< 100 KB, < 200 KB, < 300 KB, < 500 KB, < 1 MB, atau custom).",
+        "- Watermark KTP & Dokumen Sensitif anti-pinjol (pola diagonal penuh anti-crop + tanggal otomatis).",
+        "- Tanda Tangan Digital (e-Sign) di PDF: pad coretan atau ubah foto TTD kertas jadi PNG transparan, lalu geser di atas halaman.",
+        "- Pas Foto presisi 2x3, 3x4, 4x6 + ganti warna latar + lembar cetak 4R/A4, cocok untuk CPNS dan lamaran kerja.",
+        "- Arahkan pengguna dengan tautan markdown: [Buka Meteor Doc](/doc)"
+    ].join("\n"),
+
     ecosystem: [
         "Ekosistem Web Meteor:",
         "- [Math Lab](/math): 25 kalkulator STEM interaktif & simulasi 3D.",
         "- [Sort Visualizer](/sort): Visualisasi 6 algoritma sorting (Bar & Lingkaran 360 derajat).",
         "- [Pathfinding Arena](/search): Simulasi interaktif pencarian rute BFS, DFS, Dijkstra pada arena labirin.",
+        "- [Meteor Doc](/doc): Gabung/pisah PDF, kompres target KB, watermark KTP, tanda tangan PDF, dan pas foto 100% lokal.",
         "- [Lab](/lab): Eksperimen komputasi, Meteor Drop (/drop), Meteor Meet (/meet), Boids, Caesar Cipher, Number Patterns, Centrality, dan LCG (/lcg).",
         "- Arahkan pengguna dengan tautan markdown ke halaman yang relevan."
     ].join("\n")
@@ -60,6 +72,7 @@ const PATTERNS = {
     logistic: /\b(logistic\s*regression|regresi\s*logistik|sigmoid|log\s*loss|binary\s*cross[\s-]*entropy|decision\s*boundary|gradient\s*descent)\b/i,
     math: /\b(math|matematika|kalkulator|rumus|bayes|riemann|integral|determinan|matriks|vektor|kubus|kerucut|genetika|kromosom|manajemen\s*proyek|performance)\b/i,
     meet: /\b(meet|meeting|rapat|video\s*call|vidcall|teleconference|zoom|google\s*meet|screen\s*share|panggilan\s*video)\b/i,
+    doc: /\b(pdf|gabung\s*pdf|merge\s*pdf|pisah\s*pdf|split\s*pdf|kompres\s*(pdf|foto|file|dokumen|gambar)|compress\s*pdf|perkecil\s*(ukuran|pdf|foto)|watermark|tanda\s*tangan|ttd|e-?sign|tandatangan|pas\s*foto|pasfoto|2x3|3x4|4x6|cpns)\b/i,
     drop: /\b(meteor\s*drop|airdrop|kirim\s*file|transfer\s*file|share\s*file|p2p\s*file|kirim\s*video|pindah\s*file|pairdrop|toffeeshare)\b/i,
     ecosystem: /\b(fitur|menu|halaman|bisa\s+apa|kemampuan|fasilitas|website\s+ini|web\s+ini|aplikasi\s+ini|navigation|navigasi)\b/i
 };
@@ -112,6 +125,12 @@ export function getFeatureContext(userText, messages = []) {
     if (PATTERNS.drop.test(userText)) {
         if (!hasRecentContext(messages, "drop")) {
             return MANIFESTS.drop;
+        }
+    }
+
+    if (PATTERNS.doc.test(userText)) {
+        if (!hasRecentContext(messages, "doc")) {
+            return MANIFESTS.doc;
         }
     }
 

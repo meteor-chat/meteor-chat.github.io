@@ -33,6 +33,7 @@ export default [
             globals: {
                 process: "readonly",
                 global: "readonly",
+                Buffer: "readonly",
                 __dirname: "readonly"
             }
         }

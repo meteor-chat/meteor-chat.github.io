@@ -70,7 +70,8 @@ describe("chat aurora end to end with the real aurora module", () => {
         window.cancelAnimationFrame = vi.fn((id) => {
             rafQueue.delete(id);
         });
-        const bodyHtml = indexHtml.slice(indexHtml.indexOf("<body>") + 6, indexHtml.indexOf("<script"));
+        const rawBody = indexHtml.slice(indexHtml.indexOf("<body>") + 6, indexHtml.indexOf("</body>"));
+        const bodyHtml = rawBody.replace(/<script[\s\S]*?<\/script>/gi, "");
         document.body.innerHTML = bodyHtml;
     });
 

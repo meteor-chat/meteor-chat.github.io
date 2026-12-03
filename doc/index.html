@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<base href="/">
+<meta name="description" content="Meteor Doc - Penyelamat berkas 100% lokal di browser: Gabung & Pisah PDF, Kompres Target KB, Watermark KTP Anti-Pinjol, Tanda Tangan Digital PDF, dan Pas Foto 3x4/4x6 tanpa upload server.">
+<title>Meteor Doc - Penyelamat PDF, KTP, e-Sign &amp; Pas Foto Lokal</title>
+<link rel="icon" href="./assets/icons/icon-48.png" type="image/png" sizes="48x48">
+<link rel="stylesheet" href="./styles/doc.css">
+</head>
+<body>
+<main id="doc-app" class="doc-app">
+    <header class="doc-header">
+        <div class="doc-header-left">
+            <a href="/lab" class="doc-back-link" aria-label="Kembali ke Lab">
+                <img src="./assets/svg/back.svg" alt="Kembali" width="36" height="36">
+            </a>
+            <div class="doc-brand">
+                <h1>Meteor Doc</h1>
+                <p>Gabung PDF, Kompres Target KB, Watermark KTP, e-Sign PDF, &amp; Pas Foto tanpa login dan tanpa batas.</p>
+            </div>
+        </div>
+        <span class="doc-privacy-pill">🔒 100% Lokal di Browser • 0 Byte Upload</span>
+    </header>
+
+    <nav class="doc-tabs" role="tablist" aria-label="Alat Meteor Doc">
+        <button type="button" class="doc-tab-btn active" data-tab="pdf" role="tab" aria-selected="true">📑 PDF Studio</button>
+        <button type="button" class="doc-tab-btn" data-tab="compress" role="tab" aria-selected="false">🗜️ Kompres Target KB</button>
+        <button type="button" class="doc-tab-btn" data-tab="ktp" role="tab" aria-selected="false">🛡️ Watermark KTP</button>
+        <button type="button" class="doc-tab-btn" data-tab="sign" role="tab" aria-selected="false">✍️ Tanda Tangan PDF</button>
+        <button type="button" class="doc-tab-btn" data-tab="pasfoto" role="tab" aria-selected="false">🪪 Pas Foto &amp; Cetak</button>
+    </nav>
+
+    <section id="tab-pdf" class="doc-panel" aria-label="PDF Studio">
+        <div class="doc-card">
+            <div class="doc-card-head">
+                <h2>Gabung, Pisah, Putar, &amp; Foto-ke-PDF</h2>
+                <span id="pdf-summary-count" class="doc-note">0 halaman siap</span>
+            </div>
+            <div id="pdf-dropzone" class="doc-dropzone" tabindex="0" role="button" aria-label="Pilih atau seret file PDF atau gambar">
+                <strong>Seret &amp; Lepas Banyak PDF atau Foto (JPG/PNG), atau Ketuk Pilih File</strong>
+                <span>Gabungkan Ijazah, KTP, CV, dan foto dokumen jadi 1 PDF rapi. Urutkan, putar, hapus, atau pisah halaman.</span>
+                <input type="file" id="pdf-file-input" class="hidden" multiple accept="application/pdf,image/jpeg,image/png,image/webp">
+            </div>
+            <div class="doc-field-row">
+                <label class="doc-field">
+                    <span>Ukuran Halaman Foto</span>
+                    <select id="pdf-page-size" class="doc-select">
+                        <option value="A4">Standar A4 (Rapi untuk Lamaran)</option>
+                        <option value="auto">Sesuai Ukuran Asli Gambar</option>
+                    </select>
+                </label>
+                <label class="doc-field">
+                    <span>Filter / Pisah Halaman (Opsional, misal: 1-3, 5)</span>
+                    <input type="text" id="pdf-range-input" class="doc-input" placeholder="Kosongkan untuk gabung semua halaman">
+                </label>
+            </div>
+            <div class="doc-actions-row">
+                <button type="button" id="pdf-build-btn" class="doc-btn primary" disabled>Unduh PDF Gabungan / Pilihan</button>
+                <button type="button" id="pdf-clear-btn" class="doc-btn danger" disabled>Bersihkan Semua</button>
+            </div>
+            <div id="pdf-page-grid" class="doc-page-grid"></div>
+        </div>
+    </section>
+
+    <section id="tab-compress" class="doc-panel hidden" aria-label="Kompres Target KB">
+        <div class="doc-card">
+            <div class="doc-card-head">
+                <h2>Kompres PDF &amp; Foto ke Target Ukuran KB</h2>
+                <span class="doc-note">Cocok untuk batas portal CPNS, Beasiswa, &amp; Kampus</span>
+            </div>
+            <div id="cmp-dropzone" class="doc-dropzone" tabindex="0" role="button" aria-label="Pilih PDF atau foto untuk dikompres">
+                <strong>Pilih 1 File PDF atau Foto (JPG/PNG/WebP)</strong>
+                <span>Mesin binary-search lokal menekan ukuran tepat di bawah target KB dengan ketajaman maksimal.</span>
+                <input type="file" id="cmp-file-input" class="hidden" accept="application/pdf,image/jpeg,image/png,image/webp">
+            </div>
+            <div class="doc-field">
+                <span>Pilih Batas Maksimal Ukuran</span>
+                <div id="cmp-presets" class="doc-chip-row">
+                    <button type="button" class="doc-chip" data-kb="100">&lt; 100 KB</button>
+                    <button type="button" class="doc-chip active" data-kb="200">&lt; 200 KB (Pas Foto)</button>
+                    <button type="button" class="doc-chip" data-kb="300">&lt; 300 KB</button>
+                    <button type="button" class="doc-chip" data-kb="500">&lt; 500 KB (Lamaran)</button>
+                    <button type="button" class="doc-chip" data-kb="1024">&lt; 1 MB (Portal)</button>
+                </div>
+            </div>
+            <div class="doc-field-row">
+                <label class="doc-field">
+                    <span>Target Custom (KB)</span>
+                    <input type="number" id="cmp-kb-input" class="doc-input" min="25" max="20480" value="200">
+                </label>
+                <div class="doc-field">
+                    <span>Aksi</span>
+                    <button type="button" id="cmp-run-btn" class="doc-btn primary" disabled>Kompres Sekarang</button>
+                </div>
+            </div>
+            <div id="cmp-status" class="doc-stat-banner hidden" role="status" aria-live="polite"></div>
+            <p class="doc-note">Catatan jujur: untuk PDF besar, kompresi Target KB merender ulang halaman ke gambar JPEG adaptif agar ukuran benar-benar turun drastis sesuai syarat unggah portal.</p>
+        </div>
+    </section>
+
+    <section id="tab-ktp" class="doc-panel hidden" aria-label="Watermark KTP Anti-Pinjol">
+        <div class="doc-split">
+            <div class="doc-card doc-sticky-mobile">
+                <div class="doc-card-head">
+                    <h2>Pratinjau Langsung</h2>
+                    <span class="doc-note">Aman: 0 byte keluar dari perangkat</span>
+                </div>
+                <div class="doc-preview-box">
+                    <canvas id="ktp-canvas"></canvas>
+                </div>
+                <div class="doc-actions-row">
+                    <button type="button" id="ktp-pick-btn" class="doc-btn">Pilih Foto KTP / Dokumen</button>
+                    <button type="button" id="ktp-dl-jpg" class="doc-btn primary" disabled>Unduh JPG (Tanpa EXIF)</button>
+                    <button type="button" id="ktp-dl-png" class="doc-btn" disabled>Unduh PNG</button>
+                    <input type="file" id="ktp-file-input" class="hidden" accept="image/jpeg,image/png,image/webp">
+                </div>
+            </div>
+
+            <div class="doc-card">
+                <div class="doc-card-head">
+                    <h2>Pengaturan Watermark Anti-Penyalahgunaan</h2>
+                </div>
+                <div class="doc-field">
+                    <span>Preset Keperluan Cepat (Otomatis Tanggal Hari Ini)</span>
+                    <div id="ktp-presets" class="doc-chip-row"></div>
+                </div>
+                <label class="doc-field">
+                    <span>Teks Watermark</span>
+                    <input type="text" id="ktp-text-input" class="doc-input" maxlength="120" value="">
+                </label>
+                <div class="doc-field-row">
+                    <label class="doc-field">
+                        <span>Mode Pola</span>
+                        <select id="ktp-mode-select" class="doc-select">
+                            <option value="tiled">Diagonal Penuh (Anti-Crop)</option>
+                            <option value="single">1 Teks (Geser di Gambar)</option>
+                        </select>
+                    </label>
+                    <label class="doc-field">
+                        <span>Warna Teks</span>
+                        <select id="ktp-color-select" class="doc-select">
+                            <option value="#ffffff">Putih (Jelas di KTP)</option>
+                            <option value="#000000">Hitam</option>
+                            <option value="#ef4444">Merah</option>
+                            <option value="#0ea5e9">Biru Sian</option>
+                        </select>
+                    </label>
+                </div>
+                <div class="doc-field-row">
+                    <label class="doc-field">
+                        <span>Transparansi: <strong id="ktp-opacity-val">38%</strong></span>
+                        <input type="range" id="ktp-opacity" class="doc-range" min="10" max="80" value="38">
+                    </label>
+                    <label class="doc-field">
+                        <span>Sudut Kemiringan: <strong id="ktp-angle-val">-32°</strong></span>
+                        <input type="range" id="ktp-angle" class="doc-range" min="-60" max="60" value="-32">
+                    </label>
+                </div>
+                <div class="doc-field-row">
+                    <label class="doc-field">
+                        <span>Ukuran Teks</span>
+                        <input type="range" id="ktp-size" class="doc-range" min="60" max="180" value="100">
+                    </label>
+                    <label class="doc-field">
+                        <span>Kerapatan Pola</span>
+                        <input type="range" id="ktp-density" class="doc-range" min="60" max="170" value="100">
+                    </label>
+                </div>
+                <p class="doc-note">Tip: jaga transparansi sekitar 30% sampai 45% agar NIK &amp; foto tetap terbaca untuk verifikasi resmi, namun tidak bisa disalahgunakan pihak lain.</p>
+            </div>
+        </div>
+    </section>
+
+    <section id="tab-sign" class="doc-panel hidden" aria-label="Tanda Tangan Digital PDF">
+        <div class="doc-split">
+            <div class="doc-card doc-sticky-mobile">
+                <div class="doc-card-head">
+                    <h2>Halaman PDF (Geser Tanda Tangan)</h2>
+                    <div class="doc-actions-row">
+                        <button type="button" id="sign-prev-page" class="doc-btn mini" disabled>◀</button>
+                        <span id="sign-page-info" class="doc-note">Belum ada PDF</span>
+                        <button type="button" id="sign-next-page" class="doc-btn mini" disabled>▶</button>
+                    </div>
+                </div>
+                <div class="doc-preview-box" id="sign-pdf-viewport">
+                    <div id="sign-pdf-stage" class="doc-pdf-stage-wrap hidden">
+                        <canvas id="sign-pdf-canvas"></canvas>
+                        <div id="sign-overlay" class="doc-sig-overlay hidden">
+                            <img id="sign-overlay-img" alt="Pratinjau tanda tangan">
+                            <span id="sign-resize-handle" class="doc-sig-handle" title="Tarik untuk ubah ukuran"></span>
+                        </div>
+                    </div>
+                    <p id="sign-pdf-empty" class="doc-note">Unggah file PDF surat/kontrak untuk menempelkan tanda tangan langsung di halamannya.</p>
+                </div>
+                <div class="doc-nudge-row">
+                    <button type="button" id="sign-pick-pdf" class="doc-btn">Pilih File PDF</button>
+                    <input type="file" id="sign-pdf-input" class="hidden" accept="application/pdf">
+                    <button type="button" id="sign-nudge-left" class="doc-btn mini" title="Geser kiri">←</button>
+                    <button type="button" id="sign-nudge-up" class="doc-btn mini" title="Geser atas">↑</button>
+                    <button type="button" id="sign-nudge-down" class="doc-btn mini" title="Geser bawah">↓</button>
+                    <button type="button" id="sign-nudge-right" class="doc-btn mini" title="Geser kanan">→</button>
+                    <button type="button" id="sign-export-btn" class="doc-btn primary" disabled>Unduh PDF Bertanda Tangan</button>
+                </div>
+            </div>
+
+            <div class="doc-card">
+                <div class="doc-card-head">
+                    <h2>Buat atau Unggah Tanda Tangan</h2>
+                </div>
+                <div class="doc-chip-row">
+                    <button type="button" id="sign-src-draw" class="doc-chip active">✏️ Gambar Langsung</button>
+                    <button type="button" id="sign-src-photo" class="doc-chip">📷 Foto TTD Kertas (Auto Transparan)</button>
+                </div>
+
+                <div id="sign-draw-box" class="doc-panel">
+                    <div class="doc-sign-pad-wrap">
+                        <canvas id="sign-pad-canvas" class="doc-sign-pad" width="560" height="200"></canvas>
+                    </div>
+                    <div class="doc-actions-row">
+                        <select id="sign-ink-color" class="doc-select" style="max-width:150px" aria-label="Warna tinta">
+                            <option value="#0f172a">Tinta Hitam</option>
+                            <option value="#1d4ed8">Tinta Biru</option>
+                            <option value="#1e3a8a">Biru Tua</option>
+                        </select>
+                        <button type="button" id="sign-undo-btn" class="doc-btn">Undo</button>
+                        <button type="button" id="sign-clear-btn" class="doc-btn danger">Hapus</button>
+                        <button type="button" id="sign-use-draw-btn" class="doc-btn primary">Pakai TTD Ini</button>
+                    </div>
+                </div>
+
+                <div id="sign-photo-box" class="doc-panel hidden">
+                    <div class="doc-actions-row">
+                        <button type="button" id="sign-pick-photo" class="doc-btn">Pilih Foto TTD di Kertas Putih</button>
+                        <input type="file" id="sign-photo-input" class="hidden" accept="image/jpeg,image/png,image/webp">
+                    </div>
+                    <label class="doc-field">
+                        <span>Ambang Hapus Kertas Putih: <strong id="sign-thresh-val">185</strong></span>
+                        <input type="range" id="sign-thresh" class="doc-range" min="110" max="240" value="185">
+                    </label>
+                </div>
+
+                <label class="doc-field">
+                    <span>Catatan Tanggal / Nama di Bawah TTD (Opsional)</span>
+                    <input type="text" id="sign-caption-input" class="doc-input" maxlength="80" placeholder="Contoh: Jakarta, 02-12-2026">
+                </label>
+                <div class="doc-actions-row">
+                    <button type="button" id="sign-dl-png-btn" class="doc-btn" disabled>Simpan PNG Transparan Saja</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="tab-pasfoto" class="doc-panel hidden" aria-label="Pas Foto Presisi dan Lembar Cetak">
+        <div class="doc-split">
+            <div class="doc-card doc-sticky-mobile">
+                <div class="doc-card-head">
+                    <h2>Pratinjau Pas Foto (300 DPI)</h2>
+                    <span id="pf-dim-info" class="doc-note">3 x 4 cm (354 x 472 px)</span>
+                </div>
+                <div class="doc-preview-box">
+                    <canvas id="pf-canvas"></canvas>
+                </div>
+                <div class="doc-actions-row">
+                    <button type="button" id="pf-pick-btn" class="doc-btn">Pilih Foto</button>
+                    <input type="file" id="pf-file-input" class="hidden" accept="image/jpeg,image/png,image/webp">
+                    <button type="button" id="pf-dl-single" class="doc-btn primary" disabled>Unduh JPG (&lt; 200 KB)</button>
+                    <button type="button" id="pf-dl-4r" class="doc-btn" disabled>Lembar Cetak 4R</button>
+                    <button type="button" id="pf-dl-a4" class="doc-btn" disabled>Lembar Cetak A4</button>
+                </div>
+            </div>
+
+            <div class="doc-card">
+                <div class="doc-card-head">
+                    <h2>Ukuran, Bingkai, &amp; Warna Latar</h2>
+                </div>
+                <div class="doc-field">
+                    <span>Ukuran Standar Indonesia</span>
+                    <div id="pf-size-chips" class="doc-chip-row">
+                        <button type="button" class="doc-chip" data-size="2x3">2 x 3 cm</button>
+                        <button type="button" class="doc-chip active" data-size="3x4">3 x 4 cm</button>
+                        <button type="button" class="doc-chip" data-size="4x6">4 x 6 cm</button>
+                    </div>
+                </div>
+                <div class="doc-field">
+                    <span>Ganti Latar Polos (Opsional)</span>
+                    <div id="pf-bg-chips" class="doc-chip-row">
+                        <button type="button" class="doc-chip active" data-bg="original">Latar Asli</button>
+                        <button type="button" class="doc-chip" data-bg="#db1514">Merah</button>
+                        <button type="button" class="doc-chip" data-bg="#0b5ed7">Biru</button>
+                        <button type="button" class="doc-chip" data-bg="#ffffff">Putih</button>
+                    </div>
+                </div>
+                <div class="doc-field-row">
+                    <label class="doc-field">
+                        <span>Perbesar (Zoom)</span>
+                        <input type="range" id="pf-zoom" class="doc-range" min="100" max="260" value="100">
+                    </label>
+                    <label class="doc-field">
+                        <span>Toleransi Latar</span>
+                        <input type="range" id="pf-tol" class="doc-range" min="15" max="110" value="46">
+                    </label>
+                </div>
+                <div class="doc-field-row">
+                    <label class="doc-field">
+                        <span>Geser Horizontal</span>
+                        <input type="range" id="pf-ox" class="doc-range" min="-100" max="100" value="0">
+                    </label>
+                    <label class="doc-field">
+                        <span>Geser Vertikal</span>
+                        <input type="range" id="pf-oy" class="doc-range" min="-100" max="100" value="0">
+                    </label>
+                </div>
+                <div class="doc-field-row">
+                    <label class="doc-field">
+                        <span>Kecerahan</span>
+                        <input type="range" id="pf-bright" class="doc-range" min="80" max="125" value="100">
+                    </label>
+                    <label class="doc-field">
+                        <span>Kontras</span>
+                        <input type="range" id="pf-contrast" class="doc-range" min="80" max="125" value="100">
+                    </label>
+                </div>
+                <p class="doc-note">Garis biru putus-putus hanya panduan posisi wajah &amp; bahu di pratinjau (tidak ikut terunduh). Hasil JPG otomatis dioptimalkan di bawah 200 KB untuk portal SSCASN/CPNS/Kampus.</p>
+            </div>
+        </div>
+    </section>
+</main>
+<div id="doc-toast-layer" class="doc-toast-layer" role="status" aria-live="polite"></div>
+<script type="module" src="./src/doc/doc-app.js"></script>
+</body>
+</html>
