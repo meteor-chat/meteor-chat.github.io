@@ -33,9 +33,9 @@ describe("Voxel World 3D Routing, Compliance & DOM App", () => {
     });
 
     it("wires /lab card, standalone HTML pages, back link to /lab, and 404 SPA routes", () => {
-        const labHtml = readFileSync("lab.html", "utf8");
-        expect(labHtml).toContain('href="/voxel"');
-        expect(labHtml).toContain("Voxel World Engine");
+        const catalog = readFileSync("src/core/catalog.js", "utf8");
+        expect(catalog).toContain('href: "/voxel"');
+        expect(catalog).toContain("Voxel World");
 
         const notFoundHtml = readFileSync("404.html", "utf8");
         expect(notFoundHtml).toContain('"/voxel"');

@@ -3,10 +3,10 @@ import { readFileSync, existsSync, readdirSync } from "fs";
 
 describe("Los Santos 3D Routing, Importmap & Compliance", () => {
     it("wires /lab featured card, standalone HTML pages, back link to /lab, and 404 SPA routes", () => {
-        const labHtml = readFileSync("lab.html", "utf8");
-        expect(labHtml).toContain('href="/gta"');
-        expect(labHtml).toContain("Los Santos 3D");
-        expect(labHtml).toContain("GTA V Engine");
+        const catalog = readFileSync("src/core/catalog.js", "utf8");
+        expect(catalog).toContain('href: "/gta"');
+        expect(catalog).toContain("Los Santos 3D");
+        expect(catalog).toContain('hub: "explore"');
 
         const notFoundHtml = readFileSync("404.html", "utf8");
         expect(notFoundHtml).toContain('"/gta"');

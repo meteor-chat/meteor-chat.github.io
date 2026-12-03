@@ -60,9 +60,9 @@ describe("Obstacle Paradox Crowd Dynamics Routing, DOM & Compliance", () => {
     });
 
     it("verifies routing and page parity", () => {
-        const labHtml = readFileSync("lab.html", "utf8");
-        expect(labHtml).toContain('href="/crowd"');
-        expect(labHtml).toContain("The Obstacle Paradox");
+        const catalog = readFileSync("src/core/catalog.js", "utf8");
+        expect(catalog).toContain('href: "/crowd"');
+        expect(catalog).toContain('hub: "explore"');
 
         const notFoundHtml = readFileSync("404.html", "utf8");
         expect(notFoundHtml).toContain('"/crowd"');

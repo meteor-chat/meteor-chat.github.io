@@ -47,9 +47,9 @@ describe("Multiple Window DOM, Routing & Compliance", () => {
     });
 
     it("verifies lab routing and page parity", () => {
-        const labHtml = readFileSync("lab.html", "utf8");
-        expect(labHtml).toContain('href="/multiwindow"');
-        expect(labHtml).toContain("Multiple Window 3D Scene");
+        const catalog = readFileSync("src/core/catalog.js", "utf8");
+        expect(catalog).toContain('href: "/multiwindow"');
+        expect(catalog).toContain("Multiple Window 3D");
 
         const notFoundHtml = readFileSync("404.html", "utf8");
         expect(notFoundHtml).toContain('"/multiwindow"');

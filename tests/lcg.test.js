@@ -134,9 +134,9 @@ describe("lcg markup and routing", () => {
     });
 
     it("ensures lab.html links to /lcg", () => {
-        const labHtml = fs.readFileSync(path.resolve(process.cwd(), "lab.html"), "utf-8");
-        expect(labHtml).toContain("href=\"/lcg\"");
-        expect(labHtml).toContain("Linear Congruential Generator");
+        const catalog = fs.readFileSync(path.resolve(process.cwd(), "src/core/catalog.js"), "utf-8");
+        expect(catalog).toContain("href: \"/lcg\"");
+        expect(catalog).toContain("Linear Congruential Generator");
     });
 
     it("ensures 404.html includes redirect for /lcg", () => {

@@ -1,367 +1,45 @@
 <!doctype html>
-<html lang="id">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Interactive Labs on Meteor - Explore Meteor Drop P2P file transfer, Meteor Meet, Solar System 3D, GTA V JoltPhysics, Voxel WebGL 2.0, Boids, and ML labs.">
-<title>Lab - Meteor</title>
+<base href="/">
+<meta name="theme-color" content="#000000">
+<meta name="description" content="All Meteor features in one place - search tools, learning labs, and 3D explorables, all 100% in your browser with no login.">
+<title>All Features - Meteor</title>
 <link rel="icon" href="./assets/icons/icon-48.png" type="image/png" sizes="48x48">
-<style>
-@font-face {
-    font-family: "Google Sans";
-    font-style: normal;
-    font-weight: 400 600;
-    font-display: swap;
-    src: url("./fonts/google-sans-latin.woff2") format("woff2");
-    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-:root { --bg-main: black; --text-main: white; --font-stack: 'Google Sans', sans-serif; --space-lg: 20px; }
-@media (prefers-reduced-motion) { * { transition: none !important; animation: none !important; } }
-* { letter-spacing: 0.25%; padding: 0; margin: 0; box-sizing: border-box; outline: none; }
-body, a, input, button { font-family: var(--font-stack); color: var(--text-main); }
-body { background: var(--bg-main); }
-.hidden { display: none !important; }
-#lab-menu-view { display: flex; flex-direction: column; align-items: center; min-height: 100dvh; padding: 32px var(--space-lg) 56px; width: 100%; }
-.lab-top-nav { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; width: 100%; max-width: 620px; margin-bottom: 24px; }
-.lab-nav-pill { display: inline-flex; align-items: center; justify-content: center; min-height: 38px; padding: 7px 14px; border-radius: 999px; background: #0c0f14; border: 1px solid #1e293b; color: #cbd5e1; text-decoration: none; font-size: 13px; font-weight: 500; transition: border-color 0.15s, color 0.15s; }
-.lab-nav-pill:hover { border-color: #38bdf8; color: #fff; }
-.lab-header { text-align: center; margin-bottom: 24px; }
-.lab-title { font-size: 32px; font-weight: 400; margin-bottom: 8px; }
-.lab-desc { font-size: 14px; color: #888; max-width: 500px; line-height: 1.5; }
-.lab-controls { width: 100%; max-width: 620px; display: flex; flex-direction: column; gap: 12px; margin-bottom: 22px; }
-.lab-search-wrap { position: relative; display: flex; align-items: center; }
-.lab-search-input { width: 100%; min-height: 44px; padding: 10px 64px 10px 16px; border-radius: 12px; border: 1px solid #1e293b; background: #0c0f14; color: #f8fafc; font-size: 14px; transition: border-color 0.15s; }
-.lab-search-input:focus { border-color: #38bdf8; }
-.lab-search-input::placeholder { color: #64748b; }
-.lab-search-count { position: absolute; right: 12px; font-size: 12px; color: #64748b; pointer-events: none; }
-.lab-filter-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
-.lab-filter-btn { min-height: 44px; padding: 8px 14px; border-radius: 999px; border: 1px solid #1e293b; background: #0c0f14; color: #94a3b8; font-size: 13px; font-weight: 500; cursor: pointer; transition: border-color 0.15s, background-color 0.15s, color 0.15s; }
-.lab-filter-btn:hover { border-color: #38bdf8; color: #f8fafc; }
-.lab-filter-btn.active { background: rgba(56, 189, 248, 0.16); border-color: #38bdf8; color: #e0f2fe; font-weight: 600; }
-.lab-empty-state { width: 100%; max-width: 620px; text-align: center; padding: 32px 16px; color: #94a3b8; font-size: 14px; border: 1px dashed #1e293b; border-radius: 16px; margin-bottom: 24px; }
-.lab-grid { display: flex; flex-direction: column; gap: 16px; width: 100%; max-width: 620px; margin-bottom: 40px; }
-.lab-card { display: flex; flex-direction: column; gap: 8px; background: #0c0f14; border: 1px solid #1e293b; border-radius: 16px; padding: 20px 24px; text-decoration: none; transition: all 0.2s ease; position: relative; overflow: hidden; }
-.lab-card:hover { border-color: #38bdf8; transform: translateY(-2px); background: #111827; box-shadow: 0 10px 25px rgba(56, 189, 248, 0.1); }
-.lab-card-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
-.lab-card-title { font-size: 18px; font-weight: 600; color: #fff; display: flex; align-items: center; gap: 10px; }
-.lab-card-title span.arrow { color: #38bdf8; font-size: 16px; transition: transform 0.2s ease; }
-.lab-card:hover .lab-card-title span.arrow { transform: translateX(4px); }
-.lab-badge { font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 6px; }
-.lab-badge-lean { background: rgba(34, 197, 94, 0.15); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.3); }
-.lab-badge-sim { background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.3); }
-.lab-badge-pattern { background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3); }
-.lab-badge-graph { background: rgba(168, 85, 247, 0.15); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.3); }
-.lab-badge-ml { background: rgba(236, 72, 153, 0.15); color: #f472b6; border: 1px solid rgba(236, 72, 153, 0.3); }
-.lab-badge-cosmos { background: rgba(251, 146, 60, 0.16); color: #fbbf24; border: 1px solid rgba(251, 146, 60, 0.34); }
-.lab-card-desc { font-size: 13px; color: #94a3b8; line-height: 1.45; }
-.lab-card-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
-.lab-tag { font-size: 11px; color: #64748b; background: rgba(255, 255, 255, 0.03); border: 1px solid #1e293b; padding: 2px 8px; border-radius: 4px; }
-.lab-back-link { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: none; background: transparent; cursor: pointer; text-decoration: none; border-radius: 50%; }
-.lab-back-link:hover img { transform: scale(1.08); }
-.lab-back-link img { display: block; width: 36px; height: 36px; border-radius: 50%; transition: transform 0.15s ease; }
-@media (max-width: 480px) {
-    .lab-title { font-size: 26px; }
-    .lab-card { padding: 16px 18px; }
-    .lab-card-title { font-size: 16px; }
-}
-</style>
+<link rel="stylesheet" href="./styles/hub.css">
 </head>
 <body>
-<main id="lab-menu-view">
-    <nav class="lab-top-nav" aria-label="Navigasi Cepat Meteor">
-        <a href="/" class="lab-nav-pill">Beranda</a>
-        <a href="/ai" class="lab-nav-pill">AI</a>
-        <a href="/math" class="lab-nav-pill">Math</a>
-        <a href="/dsa" class="lab-nav-pill">DSA</a>
-        <a href="/plot" class="lab-nav-pill">Plot</a>
+<a href="#hub-main" class="hub-skip">Skip to content</a>
+<main id="hub-main" class="hub-view">
+    <nav class="hub-top-nav" aria-label="Meteor sections">
+        <a href="/" class="hub-nav-pill">Home</a>
+        <a href="/tools" class="hub-nav-pill">Tools</a>
+        <a href="/learn" class="hub-nav-pill">Learn</a>
+        <a href="/explore" class="hub-nav-pill">Explore</a>
+        <a href="/lab" class="hub-nav-pill active" aria-current="page">All</a>
     </nav>
-    <div class="lab-header">
-        <h1 class="lab-title">Lab</h1>
-        <p class="lab-desc">Eksperimen komputasi, alat P2P tanpa login, simulasi 3D, kecerdasan kolektif, dan laboratorium STEM interaktif.</p>
-    </div>
-    <div class="lab-controls">
-        <div class="lab-search-wrap">
-            <input type="search" id="lab-search-input" class="lab-search-input" placeholder="Cari alat, simulasi, atau eksperimen... (tekan /)" aria-label="Cari di Meteor Lab" autocomplete="off">
-            <span id="lab-search-count" class="lab-search-count">17/17</span>
+    <header class="hub-header">
+        <h1 class="hub-title">All Features</h1>
+        <p class="hub-desc">Every Meteor tool, lab, and explorable in one searchable place.</p>
+    </header>
+    <div class="hub-controls">
+        <div class="hub-search-wrap">
+            <input type="search" id="hub-search" class="hub-search-input" placeholder="Search features, press /…" aria-label="Search Meteor features" autocomplete="off" spellcheck="false">
+            <span id="hub-search-count" class="hub-search-count" aria-live="polite"></span>
         </div>
-        <div class="lab-filter-row" role="tablist" aria-label="Filter kategori Lab">
-            <button type="button" class="lab-filter-btn active" data-category="all" role="tab" aria-selected="true">Semua</button>
-            <button type="button" class="lab-filter-btn" data-category="p2p" role="tab" aria-selected="false">P2P &amp; Alat</button>
-            <button type="button" class="lab-filter-btn" data-category="3d" role="tab" aria-selected="false">3D &amp; Fisika</button>
-            <button type="button" class="lab-filter-btn" data-category="math" role="tab" aria-selected="false">Math &amp; Kripto</button>
-            <button type="button" class="lab-filter-btn" data-category="ml" role="tab" aria-selected="false">AI &amp; ML</button>
+        <div class="hub-filter-row" role="tablist" aria-label="Filter by section">
+            <button type="button" class="hub-filter-btn active" data-hub="all" role="tab" aria-selected="true">All</button>
+            <button type="button" class="hub-filter-btn" data-hub="tools" role="tab" aria-selected="false">Tools</button>
+            <button type="button" class="hub-filter-btn" data-hub="learn" role="tab" aria-selected="false">Learn</button>
+            <button type="button" class="hub-filter-btn" data-hub="explore" role="tab" aria-selected="false">Explore</button>
         </div>
     </div>
-    <div id="lab-empty-state" class="lab-empty-state hidden">Tidak ada eksperimen yang cocok dengan pencarian Anda.</div>
-    <div id="lab-grid" class="lab-grid">
-        <a href="/scan" class="lab-card" data-category="p2p">
-            <div class="lab-card-header">
-                <div class="lab-card-title">Meteor Scan &amp; Sensor <span class="arrow">→</span></div>
-                <span class="lab-badge lab-badge-lean">Fotokopi • Sensor • 100% Lokal</span>
-            </div>
-            <p class="lab-card-desc">Luruskan foto dokumen miring dan hapus bayangan jadi hasil fotokopi putih bersih (homography + Sauvola), lalu jahit banyak screenshot dan sensor area sensitif secara permanen. Semua 100% lokal di browser, 0 byte upload.</p>
-            <div class="lab-card-tags">
-                <span class="lab-tag">Perspective Warp</span>
-                <span class="lab-tag">Hapus Bayangan</span>
-                <span class="lab-tag">Jahit Screenshot</span>
-                <span class="lab-tag">Sensor Permanen</span>
-            </div>
-        </a>
-        <a href="/doc" class="lab-card" data-category="p2p">
-            <div class="lab-card-header">
-                <div class="lab-card-title">Meteor Doc <span class="arrow">→</span></div>
-                <span class="lab-badge lab-badge-lean">PDF • KTP • e-Sign • 100% Lokal</span>
-            </div>
-            <p class="lab-card-desc">Penyelamat berkas sehari-hari 100% lokal di browser (0 byte upload): gabung &amp; pisah PDF, kompres tepat ke target KB untuk portal, watermark KTP anti-pinjol, tanda tangan digital di PDF, serta pas foto 2x3/3x4/4x6 dan lembar cetak 4R/A4.</p>
-            <div class="lab-card-tags">
-                <span class="lab-tag">Gabung / Pisah PDF</span>
-                <span class="lab-tag">Kompres Target KB</span>
-                <span class="lab-tag">Watermark KTP</span>
-                <span class="lab-tag">e-Sign &amp; Pas Foto</span>
-            </div>
-        </a>
-        <a href="/drop" class="lab-card" data-category="p2p">
-            <div class="lab-card-header">
-                <div class="lab-card-title">Meteor Drop <span class="arrow">→</span></div>
-                <span class="lab-badge lab-badge-lean">AirDrop P2P • Tanpa Batas</span>
-            </div>
-            <p class="lab-card-desc">Kirim file multi-GB dan clipboard instan antar HP dan laptop tanpa login, tanpa upload server, terenkripsi E2EE via WebRTC DataChannel dengan radar Wi-Fi otomatis dan QR Code.</p>
-            <div class="lab-card-tags">
-                <span class="lab-tag">File Transfer</span>
-                <span class="lab-tag">Radar Wi-Fi</span>
-                <span class="lab-tag">QR Code</span>
-                <span class="lab-tag">WebRTC E2EE</span>
-            </div>
-        </a>
-        <a href="/meet" class="lab-card" data-category="p2p">
-            <div class="lab-card-header">
-                <div class="lab-card-title">Meteor Meet <span class="arrow">→</span></div>
-                <span class="lab-badge lab-badge-lean">WebRTC P2P • Tanpa Login</span>
-            </div>
-            <p class="lab-card-desc">Ruang rapat video &amp; audio online minimalis tanpa login: buat ruang 1 klik, bagikan link undangan, berbagi layar, chat rapat real-time, reaksi emoji, dan rangkuman rapat Meteor AI Bahasa Indonesia.</p>
-            <div class="lab-card-tags">
-                <span class="lab-tag">Video &amp; Audio</span>
-                <span class="lab-tag">Screen Share</span>
-                <span class="lab-tag">WebRTC P2P</span>
-                <span class="lab-tag">Rangkuman AI</span>
-            </div>
-        </a>
-        <a href="/reader" class="lab-card" data-category="p2p">
-            <div class="lab-card-header">
-                <div class="lab-card-title">Web to Markdown Studio <span class="arrow">→</span></div>
-                <span class="lab-badge lab-badge-lean">Content Engine</span>
-            </div>
-            <p class="lab-card-desc">Ekstraksi konten artikel web menjadi Markdown bersih: bebas iklan dan navigasi, split-pane live preview, preset Obsidian/Notion, dan integrasi rangkuman AI.</p>
-            <div class="lab-card-tags">
-                <span class="lab-tag">Reader Mode</span>
-                <span class="lab-tag">Markdown GFM</span>
-                <span class="lab-tag">Obsidian / PKM</span>
-                <span class="lab-tag">Web Extractor</span>
-            </div>
-        </a>
-        <a href="/multiwindow" class="lab-card" data-category="3d">
-            <div class="lab-card-header">
-                <div class="lab-card-title">Multiple Window 3D Scene <span class="arrow">→</span></div>
-                <span class="lab-badge lab-badge-sim">Cross-Window 3D</span>
-            </div>
-            <p class="lab-card-desc">Sinkronisasi semesta 3D lintas jendela peramban: proyeksi layar 1:1, koordinat desktop real-time, berkas laser inter-window, dan kawanan partikel kosmik.</p>
-            <div class="lab-card-tags">
-                <span class="lab-tag">WebGL 3D</span>
-                <span class="lab-tag">BroadcastChannel</span>
-                <span class="lab-tag">Multi-Screen</span>
-            </div>
-        </a>
-        <a href="/crowd" class="lab-card" data-category="3d">
-            <div class="lab-card-header">
-                <div class="lab-card-title">The Obstacle Paradox <span class="arrow">→</span></div>
-                <span class="lab-badge lab-badge-sim">Crowd Dynamics</span>
-            </div>
-            <p class="lab-card-desc">Simulasi fisika Social Force Model (Helbing): fenomena Faster-is-Slower, penguncian arch deadlock saat panik, dan peningkatan evakuasi dengan pilar asimetris.</p>
-            <div class="lab-card-tags">
-                <span class="lab-tag">Social Force</span>
-                <span class="lab-tag">Deadlock</span>
-                <span class="lab-tag">Arching</span>
-                <span class="lab-tag">Crowd Flow</span>
-            </div>
-        </a>
-        <a href="/gta" class="lab-card" data-category="3d">
-            <div class="lab-card-header">
-                <div class="lab-card-title">Los Santos 3D (GTA V Engine) <span class="arrow">→</span></div>
-                <span class="lab-badge lab-badge-cosmos">Three.js + Jolt</span>
-            </div>
-            <p class="lab-card-desc">Simulasi kota terbuka GTA V berbasis Three.js WebGL 2.0 &amp; JoltPhysics WASM: suspensi 4 roda sphere-cast, drift aspal basah reflektif HDRI, karakter jalan kaki, dan keluar-masuk mobil bebas.</p>
-            <div class="lab-card-tags">
-                <span class="lab-tag">Three.js PBR</span>
-                <span class="lab-tag">Jolt WASM</span>
-                <span class="lab-tag">Open World</span>
-                <span class="lab-tag">HDRI &amp; Wet Roads</span>
-            </div>
-        </a>
-        <a href="/voxel" class="lab-card" data-category="3d">
-            <div class="lab-card-header">
-                <div class="lab-card-title">Voxel World Engine <span class="arrow">→</span></div>
-                <span class="lab-badge lab-badge-sim">WebGL 2.0</span>
-            </div>
-            <p class="lab-card-desc">Mesin dunia voxel prosedural Pure WebGL 2.0: Greedy Meshing 64-bit, Ambient Occlusion, Flood-Fill Lighting, Gua 3D, Air Fresnel, dan Bloom FBO.</p>
-            <div class="lab-card-tags">
-                <span class="lab-tag">WebGL 2.0</span>
-                <span class="lab-tag">Greedy Meshing</span>
-                <span class="lab-tag">3D DDA</span>
-            </div>
-        </a>
-        <a href="/solar-system" class="lab-card" data-category="3d">
-            <div class="lab-card-header">
-                <div class="lab-card-title">Solar System 3D <span class="arrow">→</span></div>
-                <span class="lab-badge lab-badge-cosmos">Kepler 3D</span>
-            </div>
-            <p class="lab-card-desc">Simulasi tata surya 3D interaktif bergerak infinity: solver Kepler analitik Float64, sabuk asteroid, komet Finson-Probstein, dan kamera bebas.</p>
-            <div class="lab-card-tags">
-                <span class="lab-tag">Astrodynamics</span>
-                <span class="lab-tag">WebGL 3D</span>
-                <span class="lab-tag">Kepler</span>
-            </div>
-        </a>
-        <a href="/boids" class="lab-card" data-category="3d">
-            <div class="lab-card-header">
-                <div class="lab-card-title">Boids Simulation <span class="arrow">→</span></div>
-                <span class="lab-badge lab-badge-sim">Swarm Intelligence</span>
-            </div>
-            <p class="lab-card-desc">Simulasi kecerdasan kolektif dan perilaku munculan (emergent intelligence) berbasis 3 aturan Reynolds 60 FPS.</p>
-            <div class="lab-card-tags">
-                <span class="lab-tag">Flocking</span>
-                <span class="lab-tag">Emergence</span>
-                <span class="lab-tag">Swarm</span>
-            </div>
-        </a>
-        <a href="/cipher" class="lab-card" data-category="math">
-            <div class="lab-card-header">
-                <div class="lab-card-title">Caesar Cipher <span class="arrow">→</span></div>
-                <span class="lab-badge lab-badge-lean">Lean 4 Verified ✓</span>
-            </div>
-            <p class="lab-card-desc">Laboratorium kriptografi interaktif dengan roda sandi 60 FPS, brute-force rotor, dan pembuktian aritmatika modular.</p>
-            <div class="lab-card-tags">
-                <span class="lab-tag">Cryptography</span>
-                <span class="lab-tag">Modular Math</span>
-                <span class="lab-tag">Brute-force</span>
-                <span class="lab-tag">Lean 4</span>
-            </div>
-        </a>
-        <a href="/patterns" class="lab-card" data-category="math">
-            <div class="lab-card-header">
-                <div class="lab-card-title">Number Patterns <span class="arrow">→</span></div>
-                <span class="lab-badge lab-badge-pattern">100-Grid Explorer</span>
-            </div>
-            <p class="lab-card-desc">Visualisasi interaktif pola bilangan 1-100 dengan filter highlight real-time: Bilangan Prima, Fibonacci, Kelipatan, Genap/Ganjil, dan Kuadrat.</p>
-            <div class="lab-card-tags">
-                <span class="lab-tag">Number Grid</span>
-                <span class="lab-tag">Primes</span>
-                <span class="lab-tag">Fibonacci</span>
-                <span class="lab-tag">Multiples</span>
-            </div>
-        </a>
-        <a href="/centrality" class="lab-card" data-category="math">
-            <div class="lab-card-header">
-                <div class="lab-card-title">Betweenness Centrality <span class="arrow">→</span></div>
-                <span class="lab-badge lab-badge-graph">Network Gatekeepers</span>
-            </div>
-            <p class="lab-card-desc">Visualisasi algoritma teori graf &amp; deteksi jembatan informasi (gatekeepers) dengan peta panas Brandes pada jejaring sosial kompleks dan graf Zachary.</p>
-            <div class="lab-card-tags">
-                <span class="lab-tag">Graph Theory</span>
-                <span class="lab-tag">Gatekeepers</span>
-                <span class="lab-tag">Centrality</span>
-                <span class="lab-tag">Zachary Club</span>
-            </div>
-        </a>
-        <a href="/lcg" class="lab-card" data-category="math">
-            <div class="lab-card-header">
-                <div class="lab-card-title">Linear Congruential Generator <span class="arrow">→</span></div>
-                <span class="lab-badge lab-badge-sim">PRNG Simulator</span>
-            </div>
-            <p class="lab-card-desc">Simulasi visual algoritma pembangkit bilangan acak semu klasik: X<sub>n+1</sub> = (a·X<sub>n</sub> + c) mod m, uji Teorema Hull-Dobell, dan visualisasi siklus modular.</p>
-            <div class="lab-card-tags">
-                <span class="lab-tag">PRNG</span>
-                <span class="lab-tag">Hull-Dobell</span>
-                <span class="lab-tag">Modular Math</span>
-                <span class="lab-tag">Randomness</span>
-            </div>
-        </a>
-        <a href="/linear" class="lab-card" data-category="ml">
-            <div class="lab-card-header">
-                <div class="lab-card-title">Linear Regression <span class="arrow">→</span></div>
-                <span class="lab-badge lab-badge-ml">Machine Learning</span>
-            </div>
-            <p class="lab-card-desc">Laboratorium interaktif 60 FPS: OLS analitik, visualisasi kotak error kuadrat terkecil (Least Squares), simulasi Gradient Descent, dan metrik R².</p>
-            <div class="lab-card-tags">
-                <span class="lab-tag">Regression</span>
-                <span class="lab-tag">OLS</span>
-                <span class="lab-tag">Least Squares</span>
-                <span class="lab-tag">Gradient Descent</span>
-            </div>
-        </a>
-        <a href="/logistic" class="lab-card" data-category="ml">
-            <div class="lab-card-header">
-                <div class="lab-card-title">Logistic Regression <span class="arrow">→</span></div>
-                <span class="lab-badge lab-badge-ml">Machine Learning</span>
-            </div>
-            <p class="lab-card-desc">Laboratorium klasifikasi biner interaktif 60 FPS: medan probabilitas sigmoid, kurva konvergensi BCE loss, batas keputusan, dan confusion matrix dinamis.</p>
-            <div class="lab-card-tags">
-                <span class="lab-tag">Classification</span>
-                <span class="lab-tag">Sigmoid</span>
-                <span class="lab-tag">Gradient Descent</span>
-                <span class="lab-tag">BCE Loss</span>
-            </div>
-        </a>
-    </div>
-    <a href="/" class="lab-back-link" aria-label="Kembali ke Beranda"><img src="./assets/svg/back.svg" alt="Kembali" width="36" height="36"></a>
+    <div id="hub-empty" class="hub-empty hidden">No features match your search.</div>
+    <div id="hub-grid"></div>
+    <a href="/" class="hub-back-link" aria-label="Back to Home"><img src="./assets/svg/back.svg" alt="" width="36" height="36"></a>
 </main>
-<script type="module">
-const searchInput = document.getElementById("lab-search-input");
-const countEl = document.getElementById("lab-search-count");
-const emptyEl = document.getElementById("lab-empty-state");
-const filterBtns = [...document.querySelectorAll(".lab-filter-btn")];
-const cards = [...document.querySelectorAll("#lab-grid .lab-card")];
-let activeCategory = "all";
-
-function applyFilters() {
-    const q = (searchInput.value || "").trim().toLowerCase();
-    let visible = 0;
-    for (const card of cards) {
-        const cat = card.dataset.category || "";
-        const matchCat = activeCategory === "all" || cat === activeCategory;
-        const text = card.textContent.toLowerCase();
-        const matchQuery = !q || text.includes(q);
-        const show = matchCat && matchQuery;
-        card.classList.toggle("hidden", !show);
-        if (show) visible++;
-    }
-    countEl.textContent = `${visible}/${cards.length}`;
-    emptyEl.classList.toggle("hidden", visible > 0);
-}
-
-for (const btn of filterBtns) {
-    btn.addEventListener("click", () => {
-        activeCategory = btn.dataset.category || "all";
-        for (const b of filterBtns) {
-            const on = b === btn;
-            b.classList.toggle("active", on);
-            b.setAttribute("aria-selected", String(on));
-        }
-        applyFilters();
-    });
-}
-
-searchInput.addEventListener("input", applyFilters);
-document.addEventListener("keydown", (e) => {
-    if (e.key === "/" && document.activeElement !== searchInput) {
-        e.preventDefault();
-        searchInput.focus();
-    } else if (e.key === "Escape" && document.activeElement === searchInput) {
-        searchInput.value = "";
-        searchInput.blur();
-        applyFilters();
-    }
-});
-applyFilters();
-</script>
+<script type="module" src="./src/core/all-features.js"></script>
 </body>
 </html>

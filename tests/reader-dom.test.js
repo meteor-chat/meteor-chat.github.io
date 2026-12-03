@@ -26,9 +26,9 @@ describe("Reader DOM, Routing & Compliance", () => {
         const subPage = fs.readFileSync(path.resolve(process.cwd(), "reader/index.html"), "utf8");
         expect(rootPage).toBe(subPage);
 
-        const labPage = fs.readFileSync(path.resolve(process.cwd(), "lab.html"), "utf8");
-        expect(labPage).toContain('href="/reader"');
-        expect(labPage).toContain("Web to Markdown Studio");
+        const catalog = fs.readFileSync(path.resolve(process.cwd(), "src/core/catalog.js"), "utf8");
+        expect(catalog).toContain('href: "/reader"');
+        expect(catalog).toContain("Web to Markdown");
     });
 
     it("initializes app with default custom preset and handles tab switches", () => {

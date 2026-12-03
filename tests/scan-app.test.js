@@ -252,10 +252,10 @@ describe("Meteor Scan pages, routing, and Nov 22 standards", () => {
         expect(existsSync("scan/index.html")).toBe(true);
         expect(existsSync("styles/scan.css")).toBe(true);
 
-        const labHtml = readFileSync("lab.html", "utf8");
-        expect(labHtml).toContain('href="/scan"');
-        expect(labHtml).toContain("Meteor Scan");
-        expect(labHtml).toContain("17/17");
+        const catalog = readFileSync("src/core/catalog.js", "utf8");
+        expect(catalog).toContain('href: "/scan"');
+        expect(catalog).toContain("Meteor Scan");
+        expect(catalog).toContain('hub: "tools"');
 
         const redirects = readFileSync("_redirects", "utf8");
         expect(redirects).toContain("/lab/scan /scan 301");

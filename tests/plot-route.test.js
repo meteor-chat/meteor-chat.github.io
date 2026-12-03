@@ -17,8 +17,8 @@ describe("Plot Route & Navigation", () => {
 
         const plotHtml = readFileSync("plot.html", "utf8");
         expect(plotHtml).toContain('<h1 class="plot-title">Plot</h1>');
-        expect(plotHtml).toContain('<img src="./assets/svg/back.svg" alt="Kembali" width="36" height="36">');
-        expect(plotHtml).toContain('href="/"');
+        expect(plotHtml).toContain('<img src="./assets/svg/back.svg" alt="" width="36" height="36">');
+        expect(plotHtml).toContain('href="/tools"');
         expect(plotHtml).toContain("Word Cloud");
         expect(plotHtml).toContain("Bar Chart");
         expect(plotHtml).toContain("Line Chart");
@@ -26,7 +26,7 @@ describe("Plot Route & Navigation", () => {
 
         const plotDirHtml = readFileSync("plot/index.html", "utf8");
         expect(plotDirHtml).toContain('<base href="/">');
-        expect(plotDirHtml).toContain('<img src="./assets/svg/back.svg" alt="Kembali" width="36" height="36">');
+        expect(plotDirHtml).toContain('<img src="./assets/svg/back.svg" alt="" width="36" height="36">');
     });
 
     it("verifies 404.html contains redirection for /plot", () => {

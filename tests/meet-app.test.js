@@ -156,9 +156,9 @@ describe("Meteor Meet pages, Lab integration, routing, and Cloudflare config", (
         expect(meetSubHtml).toContain('id="meet-net-badge"');
         expect(meetSubHtml).toContain('id="ctrl-saver-btn"');
 
-        const labHtml = readFileSync("lab.html", "utf8");
-        expect(labHtml).toContain('href="/meet"');
-        expect(labHtml).toContain("Meteor Meet");
+        const catalog = readFileSync("src/core/catalog.js", "utf8");
+        expect(catalog).toContain('href: "/meet"');
+        expect(catalog).toContain("Meteor Meet");
     });
 
     it("verifies routing, Permissions-Policy headers, Durable Object SQLite config, and AI feature context", () => {

@@ -276,11 +276,12 @@ describe("Meteor Drop edge routing, Lab upgrade, and Nov 22 standards", () => {
         expect(existsSync("drop/index.html")).toBe(true);
         expect(existsSync("styles/drop.css")).toBe(true);
 
+        const catalog = readFileSync("src/core/catalog.js", "utf8");
+        expect(catalog).toContain('href: "/drop"');
+        expect(catalog).toContain("Meteor Drop");
+        expect(catalog).toContain('hub: "tools"');
         const labHtml = readFileSync("lab.html", "utf8");
-        expect(labHtml).toContain('href="/drop"');
-        expect(labHtml).toContain("Meteor Drop");
-        expect(labHtml).toContain('id="lab-search-input"');
-        expect(labHtml).toContain('data-category="p2p"');
+        expect(labHtml).toContain('id="hub-search"');
 
         const redirects = readFileSync("_redirects", "utf8");
         expect(redirects).toContain("/drop/:code /drop?room=:code 302");

@@ -186,10 +186,10 @@ describe("Meteor Doc pages, routing, and Nov 22 standards", () => {
         expect(existsSync("vendor/pdfjs/pdf.min.mjs")).toBe(true);
         expect(existsSync("vendor/pdfjs/pdf.worker.min.mjs")).toBe(true);
 
-        const labHtml = readFileSync("lab.html", "utf8");
-        expect(labHtml).toContain('href="/doc"');
-        expect(labHtml).toContain("Meteor Doc");
-        expect(labHtml).toContain("17/17");
+        const catalog = readFileSync("src/core/catalog.js", "utf8");
+        expect(catalog).toContain('href: "/doc"');
+        expect(catalog).toContain("Meteor Doc");
+        expect(catalog).toContain('hub: "tools"');
 
         const redirects = readFileSync("_redirects", "utf8");
         expect(redirects).toContain("/lab/doc /doc 301");
