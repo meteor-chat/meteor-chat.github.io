@@ -64,7 +64,11 @@ const MANIFESTS = {
     ].join("\n"),
 
     ecosystem: [
-        "Ekosistem Web Meteor:",
+        "Ekosistem Web Meteor dikelompokkan menjadi tiga pintu berbasis tujuan:",
+        "- [Tools](/tools): alat kerja sehari-hari (Doc, Scan, Drop, Meet, Web to Markdown, Plot).",
+        "- [Learn](/learn): lab STEM dan algoritma (Math, DSA, regresi, cipher, pola bilangan, centrality, LCG).",
+        "- [Explore](/explore): dunia 3D, simulasi, dan benchmark (Voxel, Los Santos 3D, Solar System, Boids, Obstacle Paradox, Multiple Window, AI Benchmarks).",
+        "- [All Features](/lab): semua fitur dalam satu halaman yang bisa dicari.",
         "- [Math Lab](/math): 25 kalkulator STEM interaktif & simulasi 3D.",
         "- [Sort Visualizer](/sort): Visualisasi 6 algoritma sorting (Bar & Lingkaran 360 derajat).",
         "- [Pathfinding Arena](/search): Simulasi interaktif pencarian rute BFS, DFS, Dijkstra pada arena labirin.",

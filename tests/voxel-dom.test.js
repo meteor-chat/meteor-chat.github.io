@@ -264,13 +264,13 @@ describe("Voxel World 3D Routing, Compliance & DOM App", () => {
             "[data-voxel-rain]",
             "[data-voxel-audio]",
             "[data-voxel-catalog-open]",
-            'a[href=\"/explore\"]'
+            'a[href="/explore"]'
         ];
         for (const selector of inPanel) {
             expect(panel.querySelector(selector), selector).not.toBeNull();
             expect(header.querySelector(selector), selector).toBeNull();
         }
-        expect(panel.querySelector('a[href=\"/explore\"] img').getAttribute("src")).toContain("back.svg");
+        expect(panel.querySelector('a[href="/explore"] img').getAttribute("src")).toContain("back.svg");
     });
 
     it("still drives fly mode, click mode, catalog, and time presets from inside the panel", () => {
