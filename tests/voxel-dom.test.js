@@ -45,7 +45,7 @@ describe("Voxel World 3D Routing, Compliance & DOM App", () => {
         expect(existsSync("voxel.html")).toBe(true);
         expect(existsSync("voxel/index.html")).toBe(true);
         const pageHtml = readFileSync("voxel.html", "utf8");
-        expect(pageHtml).toContain('href="/lab"');
+        expect(pageHtml).toContain('href="/explore"');
         expect(pageHtml).toContain("assets/svg/back.svg");
         expect(pageHtml).toContain("VOXEL WORLD");
     });
@@ -264,13 +264,13 @@ describe("Voxel World 3D Routing, Compliance & DOM App", () => {
             "[data-voxel-rain]",
             "[data-voxel-audio]",
             "[data-voxel-catalog-open]",
-            'a[href="/lab"]'
+            'a[href=\"/explore\"]'
         ];
         for (const selector of inPanel) {
             expect(panel.querySelector(selector), selector).not.toBeNull();
             expect(header.querySelector(selector), selector).toBeNull();
         }
-        expect(panel.querySelector('a[href="/lab"] img').getAttribute("src")).toContain("back.svg");
+        expect(panel.querySelector('a[href=\"/explore\"] img').getAttribute("src")).toContain("back.svg");
     });
 
     it("still drives fly mode, click mode, catalog, and time presets from inside the panel", () => {

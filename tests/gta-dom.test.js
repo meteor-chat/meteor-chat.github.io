@@ -18,7 +18,7 @@ describe("Los Santos 3D Routing, Importmap & Compliance", () => {
         expect(existsSync("gta/index.html")).toBe(true);
         const pageHtml = readFileSync("gta.html", "utf8");
         expect(pageHtml).toBe(readFileSync("gta/index.html", "utf8"));
-        expect(pageHtml).toContain('href="/lab"');
+        expect(pageHtml).toContain('href="/explore"');
         expect(pageHtml).toContain("assets/svg/back.svg");
         expect(pageHtml).toContain("LOS SANTOS");
     });

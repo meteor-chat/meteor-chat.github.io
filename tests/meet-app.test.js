@@ -150,7 +150,7 @@ describe("Meteor Meet pages, Lab integration, routing, and Cloudflare config", (
         expect(meetHtml).toContain('id="meet-ai-summary-btn"');
         expect(meetHtml).toContain('id="meet-net-badge"');
         expect(meetHtml).toContain('id="ctrl-saver-btn"');
-        expect(meetHtml).toContain('href="/lab"');
+        expect(meetHtml).toContain('href="/tools"');
 
         const meetSubHtml = readFileSync("meet/index.html", "utf8");
         expect(meetSubHtml).toContain('id="meet-net-badge"');

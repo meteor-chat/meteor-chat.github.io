@@ -62,7 +62,7 @@ describe("Solar System 3D Routing, Compliance & DOM App", () => {
         expect(existsSync("solar-system.html")).toBe(true);
         expect(existsSync("solar-system/index.html")).toBe(true);
         const pageHtml = readFileSync("solar-system.html", "utf8");
-        expect(pageHtml).toContain('href="/lab"');
+        expect(pageHtml).toContain('href="/explore"');
         expect(pageHtml).toContain("assets/svg/back.svg");
         expect(pageHtml).toContain("SOLAR SYSTEM");
     });

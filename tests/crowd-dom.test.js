@@ -75,8 +75,8 @@ describe("Obstacle Paradox Crowd Dynamics Routing, DOM & Compliance", () => {
         const htmlA = readFileSync("crowd.html", "utf8");
         const htmlB = readFileSync("crowd/index.html", "utf8");
         expect(htmlA).toBe(htmlB);
-        expect(htmlA).toContain('href="/lab"');
-        expect(htmlA).toContain("Back to Lab");
+        expect(htmlA).toContain('href="/explore"');
+        expect(htmlA).toContain("Back to Explore");
     });
 
     it("initializes crowd controller and handles interactions", () => {
