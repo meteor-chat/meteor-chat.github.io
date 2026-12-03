@@ -2,10 +2,13 @@ import { describe, it, expect } from "vitest";
 import { readFileSync, existsSync } from "fs";
 
 describe("Plot Route & Navigation", () => {
-    it("verifies home page has Plot button", () => {
+    it("verifies home page exposes the three goal-based doors", () => {
         const html = readFileSync("index.html", "utf8");
-        expect(html).toContain('href="/plot"');
-        expect(html).toContain('class="btn-home-nav">Plot</a>');
+        expect(html).toContain('href="/tools"');
+        expect(html).toContain('href="/learn"');
+        expect(html).toContain('href="/explore"');
+        expect(html).toContain('class="btn-home-nav">Tools</a>');
+        expect(html).not.toContain('class="btn-home-nav">Plot</a>');
     });
 
     it("verifies plot.html and plot/index.html exist and contain uniform back button", () => {
