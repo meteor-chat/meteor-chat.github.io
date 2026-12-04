@@ -10,12 +10,11 @@ export const MODEL_TIERS = Object.freeze({
     fast: Object.freeze([
         "baidu/ernie-5.5-flash-preview:free",
         "google/gemma-4-26b-a4b-it:free",
-        "nvidia/nemotron-3.5-lightning:free",
-        "recursive/flint-v1.1:free"
+        "nvidia/nemotron-3.5-lightning:free"
     ]),
     last: Object.freeze([
         "liquid/lfm-3-1.7b:free",
-        "scaledown/toolcall:free"
+        "recursive/flint-v1.1:free"
     ])
 });
 

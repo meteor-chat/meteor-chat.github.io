@@ -23,10 +23,10 @@ describe("worker model pool", () => {
         expect(ROUTES).toEqual(["micro", "standard", "heavy", "summary"]);
     });
 
-    it("keeps the twelve model pool with the degraded models only in the last tier", () => {
+    it("keeps the active free model pool with slow or small models only in the last tier", () => {
         const pool = createModelPool();
-        expect(pool.models).toHaveLength(12);
-        expect(MODEL_TIERS.last).toEqual(["liquid/lfm-3-1.7b:free", "dots-studio/dots-3-note-preview:free"]);
+        expect(pool.models).toHaveLength(11);
+        expect(MODEL_TIERS.last).toEqual(["liquid/lfm-3-1.7b:free", "recursive/flint-v1.1:free"]);
         expect(pool.models.slice(-2)).toEqual([...MODEL_TIERS.last]);
         const all = [...MODEL_TIERS.heavy, ...MODEL_TIERS.fast, ...MODEL_TIERS.last];
         expect(new Set(all).size).toBe(all.length);
