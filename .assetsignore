@@ -17,3 +17,4 @@ eslint.config.js
 vitest.config.js
 wrangler.jsonc
 .agents
+skills-lock.json

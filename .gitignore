@@ -4,3 +4,4 @@ Thumbs.db
 .wrangler/
 .dev.vars
 .agents/
+skills-lock.json

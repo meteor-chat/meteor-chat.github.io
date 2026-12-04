@@ -226,6 +226,22 @@ describe("Meteor Pro billing (Midtrans QRIS/GoPay + D1 + License Key)", () => {
         expect(actJson.active).toBe(true);
     });
 
+    it("answers Midtrans test notification ping with 200 without touching the database", async () => {
+        const testPing = makeReq("/api/billing/webhook", {
+            method: "POST",
+            origin: null,
+            body: { order_id: "payment_notif_test_12345", status_code: "200", gross_amount: "100000.00", transaction_status: "settlement", signature_key: "unsigned" }
+        });
+        const res = await handleBillingRequest(testPing, env, new URL(testPing.url));
+        expect(res.status).toBe(200);
+        expect(db.licenses.size).toBe(0);
+
+        const emptyPing = makeReq("/api/billing/webhook", { method: "POST", origin: null, body: {} });
+        const emptyRes = await handleBillingRequest(emptyPing, env, new URL(emptyPing.url));
+        expect(emptyRes.status).toBe(200);
+        expect(db.licenses.size).toBe(0);
+    });
+
     it("enforces daily fair-use quota on active Pro sessions", async () => {
         const now = Date.now();
         db.licenses.set("lic-1", {

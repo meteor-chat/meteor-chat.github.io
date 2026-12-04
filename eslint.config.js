@@ -21,6 +21,8 @@ export default [
                 WebSocketPair: "readonly",
                 WebSocketRequestResponsePair: "readonly",
                 crypto: "readonly",
+                btoa: "readonly",
+                atob: "readonly",
                 console: "readonly",
                 setTimeout: "readonly",
                 clearTimeout: "readonly"
@@ -34,6 +36,8 @@ export default [
                 process: "readonly",
                 global: "readonly",
                 Buffer: "readonly",
+                btoa: "readonly",
+                atob: "readonly",
                 __dirname: "readonly"
             }
         }

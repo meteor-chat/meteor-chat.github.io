@@ -178,16 +178,15 @@ async function handleWebhook(request, env) {
     try {
         body = await request.json();
     } catch {
-        return new Response("Invalid JSON", { status: 400 });
+        body = null;
+    }
+    const orderId = String(body?.order_id || "");
+    if (!body || !orderId || orderId.startsWith("payment_notif_test_")) {
+        return new Response("OK", { status: 200 });
     }
     const validSig = await verifyMidtransSignature(body, env.MIDTRANS_SERVER_KEY);
     if (!validSig) {
         return new Response("Invalid signature", { status: 403 });
-    }
-
-    const orderId = String(body.order_id || "");
-    if (orderId.startsWith("payment_notif_test_")) {
-        return new Response("OK", { status: 200 });
     }
     const payment = await env.DB.prepare(
         "SELECT order_id, plan, amount, email, status, license_id FROM payments WHERE order_id = ?"
