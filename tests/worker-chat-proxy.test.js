@@ -175,7 +175,8 @@ describe("cloudflare worker chat proxy", () => {
     it("tells the client which aliases failed so it can avoid them", async () => {
         const fetchMock = vi.fn(async () => new Response(JSON.stringify({ error: { message: "No endpoints" } }), { status: 404 }));
         const res = await handleChatRequest(makeRequest({ route: "heavy", messages: [{ role: "user", content: "x" }] }), { OPENROUTER_API_KEYS: "sk-1" }, fetchMock);
-        const sent = JSON.parse(fetchMock.mock.calls[0][1].body).models;
+        const lastCall = fetchMock.mock.calls[fetchMock.mock.calls.length - 1];
+        const sent = JSON.parse(lastCall[1].body).models;
         const { error } = await res.json();
         expect(error.code).toBe("unavailable");
         expect(error.avoid).toEqual(sent.map((m) => workerPool.aliasFor(m)));
@@ -293,5 +294,31 @@ describe("cloudflare worker chat proxy", () => {
         expect(calls[0]).toContain("openrouter.ai");
         expect(calls[1]).toContain("generativelanguage.googleapis.com");
         expect(await res.text()).toContain("Fallback Gemini OK");
+    });
+
+    it("rotates to the next OpenRouter key on 403 and retries once on 404 model error", async () => {
+        const usedAuth = [];
+        const usedModels = [];
+        const fetchMock = vi.fn(async (_url, init) => {
+            usedAuth.push(init.headers.Authorization);
+            usedModels.push(JSON.parse(init.body).models);
+            if (usedAuth.length === 1) {
+                return new Response(JSON.stringify({ error: { message: "Key disabled" } }), { status: 403 });
+            }
+            if (usedAuth.length === 2) {
+                return new Response(JSON.stringify({ error: { message: "No endpoints found" } }), { status: 404 });
+            }
+            return sseOk("Pulih");
+        });
+
+        const res = await handleChatRequest(
+            makeRequest(validPayload()),
+            { OPENROUTER_API_KEYS: "sk-bad-403,sk-good" },
+            fetchMock
+        );
+        expect(res.status).toBe(200);
+        expect(usedAuth).toEqual(["Bearer sk-bad-403", "Bearer sk-good", "Bearer sk-good"]);
+        expect(usedModels[2]).not.toEqual(usedModels[1]);
+        expect(await res.text()).toContain("Pulih");
     });
 });

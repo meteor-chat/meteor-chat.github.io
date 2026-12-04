@@ -106,16 +106,18 @@ export async function handleChatRequest(request, env, fetchImpl = fetch) {
         return errorResponse("busy", 502, originCheck);
     }
 
-    const selected = workerPool.select(route, avoid);
+    let selected = workerPool.select(route, avoid);
     const activeKeys = getOrderedActiveKeys(keys, Date.now());
     const referer = `${originCheck.origin || new URL(request.url).origin}/`;
-    const serialized = JSON.stringify({ models: selected, ...payload });
+    let serialized = JSON.stringify({ models: selected, ...payload });
+    let retried404 = false;
 
     let lastStatus = 502;
     let lastBody = errorBody("busy");
     let lastRetryAfter = null;
 
-    for (const key of activeKeys) {
+    for (let i = 0; i < activeKeys.length; i++) {
+        const key = activeKeys[i];
         let upstream;
         try {
             upstream = await fetchImpl(OPENROUTER_URL, {
@@ -154,6 +156,14 @@ export async function handleChatRequest(request, env, fetchImpl = fetch) {
 
         const modelCooldown = modelCooldownFor(upstream.status);
         if (modelCooldown > 0) workerPool.markFailed(selected, modelCooldown);
+        if (upstream.status === 404 && !retried404) {
+            retried404 = true;
+            const failedAliases = selected.map(workerPool.aliasFor).filter(Boolean);
+            selected = workerPool.select(route, [...avoid, ...failedAliases]);
+            serialized = JSON.stringify({ models: selected, ...payload });
+            i--;
+            continue;
+        }
         return upstreamErrorResponse(upstream.status, errText, retryAfter, originCheck, modelCooldown > 0 ? selected : []);
     }
 

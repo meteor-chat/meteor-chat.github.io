@@ -84,7 +84,7 @@ export function getOrderedActiveKeys(keys, now) {
 }
 
 export function computeKeyCooldown(status, retryAfterHeader, errBody) {
-    if (status === 401 || status === 402) return KEY_COOLDOWN.auth;
+    if (status === 401 || status === 402 || status === 403) return KEY_COOLDOWN.auth;
     if (status === 429 && PLATFORM_LIMIT_PATTERN.test(errBody)) {
         if (DAILY_LIMIT_PATTERN.test(errBody)) return KEY_COOLDOWN.daily;
         const parsed = parseInt(retryAfterHeader || "", 10);
