@@ -2,6 +2,20 @@
   "name": "meteor",
   "main": "worker/index.js",
   "compatibility_date": "2026-12-01",
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "meteor-db",
+      "database_id": "abe43eaa-244b-41d0-b8a4-d669d3c4bad5",
+      "migrations_dir": "migrations"
+    }
+  ],
   "durable_objects": {
     "bindings": [
       {

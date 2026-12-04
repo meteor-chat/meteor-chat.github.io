@@ -2,6 +2,7 @@ import { DurableObject } from "cloudflare:workers";
 import { handleChatRequest, isAllowedOrigin } from "./chat-proxy.js";
 import { MeetRoomCore, handleIceRequest, normalizeRoomCode } from "./meet-room-core.js";
 import { handleDropRoomRequest } from "./drop-route.js";
+import { handleBillingRequest } from "./billing-route.js";
 
 function jsonError(message, status) {
     return new Response(JSON.stringify({ error: { message } }), {
@@ -58,6 +59,10 @@ export default {
 
         if (url.pathname === "/api/drop/nearby" || url.pathname.startsWith("/api/drop/room/")) {
             return await handleDropRoomRequest(request, env, url);
+        }
+
+        if (url.pathname.startsWith("/api/billing/")) {
+            return await handleBillingRequest(request, env, url);
         }
 
         if (url.pathname.startsWith("/api/")) {

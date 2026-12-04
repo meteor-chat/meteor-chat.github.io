@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<base href="/">
+<meta name="theme-color" content="#000000">
+<meta name="description" content="Meteor Pro - Akses AI Fast-Lane tanpa antrean mulai Rp 1.500/hari via QRIS & GoPay tanpa perlu buat akun.">
+<title>Meteor Pro - Paket Harian, Mingguan &amp; Bulanan</title>
+<link rel="icon" href="./assets/icons/icon-48.png" type="image/png" sizes="48x48">
+<link rel="stylesheet" href="./styles/pro.css">
+</head>
+<body>
+<main class="pro-app">
+    <header class="pro-header">
+        <div class="pro-header-left">
+            <a href="/" class="pro-back" aria-label="Kembali ke Beranda">
+                <img src="./assets/svg/back.svg" alt="Kembali" width="36" height="36">
+            </a>
+            <div class="pro-brand">
+                <h1>Meteor Pro</h1>
+                <p>Bayar instan pakai QRIS / GoPay. Tanpa daftar akun, cukup simpan kode akses.</p>
+            </div>
+        </div>
+        <span id="pro-status-pill" class="pro-status-pill" role="status" aria-live="polite">Memeriksa status...</span>
+    </header>
+
+    <section class="pro-plans-grid" aria-label="Pilihan Paket Meteor Pro">
+        <button type="button" class="pro-plan-card" data-plan="daily" aria-pressed="false">
+            <div class="pro-plan-top">
+                <span class="pro-plan-name">Harian (24 Jam)</span>
+                <span class="pro-plan-badge">Coba Cepat</span>
+            </div>
+            <div class="pro-plan-price">Rp 1.500</div>
+            <p class="pro-plan-sub">Aktif 24 jam penuh. Cocok untuk kebut tugas atau riset 1 hari.</p>
+        </button>
+
+        <button type="button" class="pro-plan-card is-selected" data-plan="weekly" aria-pressed="true">
+            <div class="pro-plan-top">
+                <span class="pro-plan-name">Mingguan (7 Hari)</span>
+                <span class="pro-plan-badge">Populer</span>
+            </div>
+            <div class="pro-plan-price">Rp 5.000</div>
+            <p class="pro-plan-sub">Setara Rp 714/hari (hemat 52%). Bebas antrean `:free` sepanjang minggu.</p>
+        </button>
+
+        <button type="button" class="pro-plan-card" data-plan="monthly" aria-pressed="false">
+            <div class="pro-plan-top">
+                <span class="pro-plan-name">Bulanan (30 Hari)</span>
+                <span class="pro-plan-badge">Paling Hemat</span>
+            </div>
+            <div class="pro-plan-price">Rp 15.000</div>
+            <p class="pro-plan-sub">Setara Rp 500/hari (hemat 67%). Ideal untuk pemakaian rutin harian.</p>
+        </button>
+    </section>
+
+    <div class="pro-split">
+        <section class="pro-card" aria-label="Checkout QRIS dan GoPay">
+            <h2>Checkout Instan (QRIS &amp; GoPay)</h2>
+            <ul class="pro-list">
+                <li>Rute AI Pro Fast-Lane (Gemini Flash Lite, GPT-4o Mini, DeepSeek) tanpa antrean limit `:free`.</li>
+                <li>Kuota fair-use hingga 100 pesan Pro per hari + fallback otomatis jika upstream sibuk.</li>
+                <li>Semua tools lokal (/doc, /scan, /drop, /math, /lab) tetap 100% gratis untuk semua orang.</li>
+            </ul>
+            <form id="pro-checkout-form" class="pro-field" novalidate>
+                <label class="pro-field">
+                    <span>Email (opsional, untuk catatan transaksi)</span>
+                    <input type="email" id="pro-email-input" class="pro-input" placeholder="nama@email.com" autocomplete="email">
+                </label>
+                <button type="submit" id="pro-pay-btn" class="pro-btn primary">Bayar via QRIS / GoPay</button>
+                <button type="button" id="pro-check-order-btn" class="pro-btn hidden">Cek Status Order</button>
+            </form>
+            <div id="pro-checkout-msg" class="pro-banner hidden" role="status" aria-live="polite"></div>
+            <div id="pro-issued-box" class="pro-code-box hidden">
+                <span id="pro-issued-code">MTR-XXXX-XXXX-XXXX</span>
+                <button type="button" id="pro-copy-code" class="pro-btn">Salin Kode</button>
+            </div>
+        </section>
+
+        <section class="pro-card" aria-label="Aktivasi Kode Lisensi">
+            <h2>Sudah Punya Kode Pro?</h2>
+            <p class="pro-faq">Tempel kode lisensi <strong>MTR-...</strong> yang kamu dapat setelah pembayaran untuk mengaktifkan Pro di browser atau perangkat ini.</p>
+            <form id="pro-activate-form" class="pro-field" novalidate>
+                <label class="pro-field">
+                    <span>Kode Lisensi</span>
+                    <input type="text" id="pro-code-input" class="pro-input mono" maxlength="24" placeholder="MTR-XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false">
+                </label>
+                <button type="submit" class="pro-btn">Aktifkan Kode</button>
+            </form>
+            <div id="pro-activate-msg" class="pro-banner hidden" role="status" aria-live="polite"></div>
+            <p class="pro-faq">Pembayaran diproses aman melalui Midtrans (QRIS / GoPay). Masa aktif dihitung sejak pembayaran terkonfirmasi.</p>
+        </section>
+    </div>
+</main>
+<script type="module" src="./src/pro/pro-app.js"></script>
+</body>
+</html>

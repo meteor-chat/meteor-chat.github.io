@@ -14,6 +14,7 @@ import {
     resetKeyHealth
 } from "./proxy-keys.js";
 import { tryGeminiKeys } from "./proxy-gemini.js";
+import { checkProEntitlement, incrementProUsage } from "./billing-route.js";
 
 export { isAllowedOrigin, parseApiKeys, parseGeminiKeys, sanitizePayload };
 
@@ -106,7 +107,9 @@ export async function handleChatRequest(request, env, fetchImpl = fetch) {
         return errorResponse("busy", 502, originCheck);
     }
 
-    let selected = workerPool.select(route, avoid);
+    const proStatus = await checkProEntitlement(request, env);
+    const effectiveRoute = proStatus.active && proStatus.withinQuota ? "pro" : route;
+    let selected = workerPool.select(effectiveRoute, avoid);
     const activeKeys = getOrderedActiveKeys(keys, Date.now());
     const referer = `${originCheck.origin || new URL(request.url).origin}/`;
     let serialized = JSON.stringify({ models: selected, ...payload });
@@ -139,6 +142,9 @@ export async function handleChatRequest(request, env, fetchImpl = fetch) {
 
         if (upstream.ok) {
             markKeyHealthy(key);
+            if (proStatus.active && proStatus.withinQuota) {
+                await incrementProUsage(env, proStatus.licenseId);
+            }
             return streamResponse(upstream.body, upstream.status, originCheck);
         }
 
@@ -159,7 +165,7 @@ export async function handleChatRequest(request, env, fetchImpl = fetch) {
         if (upstream.status === 404 && !retried404) {
             retried404 = true;
             const failedAliases = selected.map(workerPool.aliasFor).filter(Boolean);
-            selected = workerPool.select(route, [...avoid, ...failedAliases]);
+            selected = workerPool.select(effectiveRoute, [...avoid, ...failedAliases]);
             serialized = JSON.stringify({ models: selected, ...payload });
             i--;
             continue;
