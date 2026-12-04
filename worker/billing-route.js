@@ -186,6 +186,9 @@ async function handleWebhook(request, env) {
     }
 
     const orderId = String(body.order_id || "");
+    if (orderId.startsWith("payment_notif_test_")) {
+        return new Response("OK", { status: 200 });
+    }
     const payment = await env.DB.prepare(
         "SELECT order_id, plan, amount, email, status, license_id FROM payments WHERE order_id = ?"
     ).bind(orderId).first();
