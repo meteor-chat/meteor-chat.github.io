@@ -45,8 +45,17 @@ button { cursor: pointer; background: transparent; border: none; display: flex; 
 .banner img { width: 100%; height: auto; display: block; }
 .tagline h1 { font-weight: 400; font-size: 32px; }
 .home-nav-buttons { display: flex; gap: 15px; justify-content: center; margin-top: 30px; flex-wrap: wrap; }
-.btn-home-nav { background-color: #333; color: var(--text-main); text-decoration: none; padding: 10px 24px; border-radius: 24px; font-size: 14px; font-weight: 500; font-family: inherit; transition: opacity 0.2s; }
-.btn-home-nav:hover { opacity: 0.8; }
+.btn-home-nav { background-color: #161b26; border: 1px solid #263042; color: var(--text-main); text-decoration: none; padding: 10px 20px; border-radius: 24px; font-size: 14px; font-weight: 500; font-family: inherit; min-height: 44px; display: inline-flex; align-items: center; gap: 6px; transition: border-color 0.2s, background-color 0.2s; }
+.btn-home-nav:hover { border-color: #38bdf8; background-color: #1e293b; }
+.home-starter-chips { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; max-width: 768px; padding: 0 16px; margin-top: -12px; }
+.starter-chip { background: rgba(15, 23, 42, 0.72); border: 1px solid #1e293b; color: #cbd5e1; padding: 7px 13px; border-radius: 999px; font-size: 12.5px; font-weight: 500; min-height: 36px; transition: border-color 0.15s, color 0.15s, background-color 0.15s; }
+.starter-chip:hover { border-color: #38bdf8; color: #fff; background: rgba(56, 189, 248, 0.12); }
+.intent-hint { display: flex; align-items: center; justify-content: space-between; gap: 10px; max-width: 768px; width: calc(100% - var(--space-xxl)); margin: -18px auto 0; padding: 9px 14px; border-radius: 12px; background: rgba(14, 165, 233, 0.12); border: 1px solid rgba(56, 189, 248, 0.4); color: #e0f2fe; text-decoration: none; font-size: 13px; font-weight: 500; }
+.intent-hint:hover { background: rgba(14, 165, 233, 0.2); }
+.chat-topbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 14px; border-bottom: 1px solid #1e293b; background: rgba(5, 7, 12, 0.9); position: sticky; top: 0; z-index: 15; }
+.chat-topbar-links { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.chat-top-btn { display: inline-flex; align-items: center; gap: 5px; min-height: 34px; padding: 5px 11px; border-radius: 999px; border: 1px solid #1e293b; background: #0c111b; color: #cbd5e1; font-size: 12px; font-weight: 500; text-decoration: none; cursor: pointer; }
+.chat-top-btn:hover { border-color: #38bdf8; color: #fff; }
 .input-wrap { display: flex; flex-direction: column; position: relative; border: solid 1px var(--border-input); border-radius: var(--radius-xl); width: calc(100% - var(--space-xxl)); max-width: 768px; margin: 0 auto; z-index: 1; }
 textarea { width: 100%; height: 52px; resize: none; background: transparent; padding: 17px 52px 15px 26px; line-height: 20px; font-size: 16px; border: none; overflow-y: auto; scrollbar-width: none; }
 textarea::-webkit-scrollbar { display: none; }
@@ -75,12 +84,29 @@ textarea::placeholder { font-size: 16px; color: var(--text-muted); }
 <div class="tagline"><h1 id="tagline">Minimalist. No Login. Meteor.</h1></div>
 <script>(function(){var s=["Subscription? No, this is Meteor.","Minimalist. No Login. Meteor.","No login. No pay. Just build.","Your open AI and STEM playground.","Many Labs. One Place. Zero Login.","Chat, build, and experiment. Free.","Instant. Open. Meteor.","Free, and it stays that way."];var el=document.getElementById("tagline");if(el)el.textContent=s[Math.floor(Math.random()*s.length)];})();</script>
 <div class="input-wrap">
-<textarea id="message-landing" placeholder="Ask Meteor" rows="1"></textarea>
+<textarea id="message-landing" placeholder="Ask Meteor or type a tool (e.g. merge pdf)..." rows="1"></textarea>
 <button id="send-landing" class="send-landing" aria-label="Send"><img src="./assets/svg/send-inactive.svg" alt="Send" width="36" height="36"></button>
 </div>
-<div class="home-nav-buttons"><a href="/tools" class="btn-home-nav">Tools</a><a href="/learn" class="btn-home-nav">Learn</a><a href="/explore" class="btn-home-nav">Explore</a></div>
+<a id="landing-intent-hint" class="intent-hint hidden" href="/doc"></a>
+<div class="home-starter-chips" aria-label="Quick starters">
+<button type="button" class="starter-chip" data-href="/doc?tab=pdf">Merge &amp; compress PDF</button>
+<button type="button" class="starter-chip" data-href="/scan">Scan &amp; redact photo</button>
+<button type="button" class="starter-chip" data-href="/drop">Send multi-GB P2P</button>
+<button type="button" class="starter-chip" data-prompt="Explain Dijkstra shortest path simply">Explain Dijkstra</button>
+</div>
+<div class="home-nav-buttons"><a href="/tools" class="btn-home-nav">Tools</a><a href="/learn" class="btn-home-nav">Learn</a><a href="/explore" class="btn-home-nav">Explore</a><a href="/lab" class="btn-home-nav">All (21)</a><button type="button" id="home-cmdk-btn" class="btn-home-nav" aria-label="Open quick launcher">Ctrl+K</button></div>
 </div>
 <div id="chat-view" class="hidden">
+<div class="chat-topbar">
+<div class="chat-topbar-links">
+<button type="button" id="chat-new-btn" class="chat-top-btn">+ New Chat</button>
+<a href="/tools" class="chat-top-btn">Tools</a>
+<a href="/learn" class="chat-top-btn">Learn</a>
+<a href="/explore" class="chat-top-btn">Explore</a>
+<a href="/lab" class="chat-top-btn">All</a>
+</div>
+<button type="button" id="chat-cmdk-btn" class="chat-top-btn">Ctrl+K</button>
+</div>
 <div id="chat-messages" aria-live="polite">
 <div id="conversation"></div>
 </div>

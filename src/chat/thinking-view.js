@@ -1,8 +1,8 @@
 export const STEP_LABELS = Object.freeze({
-    understand: "Memahami soal",
-    explore: "Mencoba beberapa kemungkinan",
-    verify: "Memeriksa ulang langkah",
-    conclude: "Menyusun jawaban akhir",
+    understand: "Memahami permintaan",
+    explore: "Mengeksplorasi opsi",
+    verify: "Memeriksa kembali",
+    conclude: "Menyusun jawaban",
     retry: "Mencari pendekatan lain",
     simplify: "Menyederhanakan jawaban"
 });

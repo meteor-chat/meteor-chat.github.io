@@ -58,6 +58,9 @@ button { cursor: pointer; background: transparent; border: none; display: flex; 
 .brute-shift-badge { font-size: 11px; font-weight: 600; color: #38bdf8; background: rgba(56, 189, 248, 0.1); padding: 2px 8px; border-radius: 6px; min-width: 60px; text-align: center; }
 .brute-text { font-size: 13px; color: #cbd5e1; word-break: break-all; }
 .cipher-empty-msg { font-size: 13px; color: #666; text-align: center; padding: 30px; }
+.cipher-back-link { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%; margin-top: 18px; }
+.cipher-back-link:hover img { transform: scale(1.08); }
+.cipher-back-link img { display: block; width: 36px; height: 36px; border-radius: 50%; transition: transform 0.15s ease; }
 .cipher-lean-container { display: flex; justify-content: center; padding-bottom: 40px; width: 100%; }
 .btn-lean-verify { display: inline-flex; align-items: center; gap: 8px; background: rgba(34, 197, 94, 0.08); border: 1px solid rgba(34, 197, 94, 0.3); color: #4ade80; padding: 7px 18px; border-radius: 20px; font-size: 13px; cursor: pointer; transition: all 0.2s; text-decoration: none; }
 .btn-lean-verify:hover { background: rgba(34, 197, 94, 0.18); border-color: #4ade80; transform: translateY(-1px); }
@@ -142,6 +145,7 @@ button { cursor: pointer; background: transparent; border: none; display: flex; 
             <span>Caesar Cipher: Formally Verified in Lean 4</span>
         </button>
     </div>
+    <a href="/learn" class="cipher-back-link" aria-label="Back to Learn"><img src="./assets/svg/back.svg" alt="Back" width="36" height="36"></a>
 </main>
 <script type="module" src="./src/lab/cipher/cipher-controller.js?v=1"></script>
 </body>
