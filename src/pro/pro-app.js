@@ -51,7 +51,7 @@ async function refreshProStatus() {
             pill.textContent = `Pro Aktif (${data.codeHint || "MTR"}) • ${data.usedToday}/${data.dailyLimit} hari ini • s/d ${formatExpiry(data.proUntil)}`;
         } else {
             pill.classList.remove("is-active");
-            pill.textContent = "Mode Gratis (:free pool)";
+            pill.textContent = "Mode Gratis";
         }
     } catch {
         pill.textContent = "Status Pro: Offline / Lokal";

@@ -15,19 +15,41 @@ function simulate(pool, route, requests, avoid = []) {
 }
 
 describe("worker model pool", () => {
-    it("holds every tier once, only free variants, and the known routes", () => {
+    it("holds every tier once, free variants in the free tiers, and the known routes", () => {
         const pool = createModelPool();
+        const freeTiers = [...MODEL_TIERS.heavy, ...MODEL_TIERS.fast, ...MODEL_TIERS.last];
         expect(new Set(pool.models).size).toBe(pool.models.length);
-        expect(pool.models).toHaveLength(MODEL_TIERS.heavy.length + MODEL_TIERS.fast.length + MODEL_TIERS.last.length);
-        for (const m of pool.models) expect(m).toMatch(/^[\w.-]+\/[\w.-]+:free$/);
+        expect(pool.models).toHaveLength(freeTiers.length + MODEL_TIERS.pro.length);
+        for (const m of freeTiers) expect(m).toMatch(/^[\w.-]+\/[\w.-]+:free$/);
+        for (const m of MODEL_TIERS.pro) expect(m).not.toMatch(/:free$/);
         expect(ROUTES).toEqual(["micro", "standard", "heavy", "summary"]);
+    });
+
+    it("keeps the paid Pro tier separate, aliased, and used only by the pro route", () => {
+        const pool = createModelPool();
+        expect(MODEL_TIERS.pro.length).toBeGreaterThanOrEqual(3);
+        expect(pool.models.slice(-MODEL_TIERS.pro.length)).toEqual([...MODEL_TIERS.pro]);
+        for (const m of MODEL_TIERS.pro) {
+            expect(pool.aliasFor(m)).toMatch(/^r\d+$/);
+            expect(pool.modelForAlias(pool.aliasFor(m))).toBe(m);
+        }
+        for (const batch of simulate(pool, "pro", 12).batches) {
+            expect(batch).toHaveLength(3);
+            for (const m of batch) expect(MODEL_TIERS.pro).toContain(m);
+        }
+        for (const route of ROUTES) {
+            for (const batch of simulate(createModelPool(), route, 30).batches) {
+                for (const m of batch) expect(MODEL_TIERS.pro).not.toContain(m);
+            }
+        }
     });
 
     it("keeps the active free model pool with slow or small models only in the last tier", () => {
         const pool = createModelPool();
-        expect(pool.models).toHaveLength(11);
+        const freeModels = pool.models.filter((m) => !MODEL_TIERS.pro.includes(m));
+        expect(freeModels).toHaveLength(11);
         expect(MODEL_TIERS.last).toEqual(["liquid/lfm-3-1.7b:free", "recursive/flint-v1.1:free"]);
-        expect(pool.models.slice(-2)).toEqual([...MODEL_TIERS.last]);
+        expect(freeModels.slice(-2)).toEqual([...MODEL_TIERS.last]);
         const all = [...MODEL_TIERS.heavy, ...MODEL_TIERS.fast, ...MODEL_TIERS.last];
         expect(new Set(all).size).toBe(all.length);
         expect(MODEL_TIERS.heavy.length).toBeGreaterThanOrEqual(3);
