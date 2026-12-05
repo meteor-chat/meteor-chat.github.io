@@ -125,10 +125,13 @@ const rtc = new ControlRtcPeer({
     onRemoteStream: (_peerId, stream) => {
         el.rtcDot.classList.add("online");
         el.rtcText.textContent = "HP Terhubung (Live)";
-        if (isCleanView) {
-            el.cleanVideo.srcObject = stream;
-        } else {
-            el.remoteVideo.srcObject = stream;
+        const targetVideo = isCleanView ? el.cleanVideo : el.remoteVideo;
+        if (targetVideo && targetVideo.srcObject !== stream) {
+            targetVideo.srcObject = stream;
+            targetVideo.play?.().catch(() => {
+                targetVideo.muted = true;
+                targetVideo.play?.().catch(() => {});
+            });
         }
     },
     onChannelOpen: () => {
