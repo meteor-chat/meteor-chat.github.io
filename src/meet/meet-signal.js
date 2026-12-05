@@ -95,7 +95,7 @@ export class MeetSignalClient {
                 return;
             }
             if (parsed.type === "pong") return;
-            if (parsed.type === "error" && (parsed.code === "ROOM_FULL" || parsed.code === "RATE_LIMITED" || parsed.code === "WEAK_CODE" || parsed.code === "PIN_LOCKED")) {
+            if (parsed.type === "error" && (parsed.code === "ROOM_FULL" || parsed.code === "RATE_LIMITED" || parsed.code === "WEAK_CODE" || parsed.code === "PIN_LOCKED" || parsed.code === "DENIED")) {
                 this.closedByUser = true;
                 this.onFatalError?.(parsed.message || "Tidak dapat bergabung ke ruang rapat.");
                 return;

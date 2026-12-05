@@ -1,5 +1,4 @@
 import { describe, it, expect } from "vitest";
-import { MeetRoomCore } from "../worker/meet-room-core.js";
 import {
     PENDING_TTL_MS,
     applyAccess,
@@ -10,86 +9,8 @@ import {
     verifyPin
 } from "../worker/meet-access.js";
 
-const { Request } = globalThis;
-
-function createMockState(storageMap = null) {
-    const sockets = [];
-    const tagMap = new Map();
-    const state = {
-        acceptWebSocket(ws, tags = []) {
-            sockets.push(ws);
-            for (const tag of tags) {
-                if (!tagMap.has(tag)) tagMap.set(tag, []);
-                tagMap.get(tag).push(ws);
-            }
-        },
-        getWebSockets(tag) {
-            if (tag) return (tagMap.get(tag) || []).filter((s) => !s.closed);
-            return sockets.filter((s) => !s.closed);
-        },
-        setWebSocketAutoResponse() {}
-    };
-    if (storageMap) {
-        state.storage = {
-            async get(key) {
-                return storageMap.get(key);
-            },
-            async put(key, value) {
-                storageMap.set(key, JSON.parse(JSON.stringify(value)));
-            }
-        };
-    }
-    return state;
-}
-
-function createFakeSocketPair() {
-    const server = {
-        sent: [],
-        closed: false,
-        closeCode: null,
-        attachment: null,
-        send(data) {
-            this.sent.push(typeof data === "string" && data.startsWith("{") ? JSON.parse(data) : data);
-        },
-        close(code = 1000) {
-            this.closed = true;
-            this.closeCode = code;
-        },
-        serializeAttachment(obj) {
-            this.attachment = JSON.parse(JSON.stringify(obj));
-        },
-        deserializeAttachment() {
-            return this.attachment;
-        }
-    };
-    return [{ peer: server }, server];
-}
-
-const fakeUpgrade = (client) => ({ status: 101, webSocket: client });
-
-function makeRoom(storageMap = null) {
-    const state = createMockState(storageMap);
-    const pairs = [];
-    const room = new MeetRoomCore(state, {}, () => {
-        const p = createFakeSocketPair();
-        pairs.push(p);
-        return p;
-    }, fakeUpgrade);
-    return { state, pairs, room };
-}
-
-let sidCounter = 0;
-async function join(ctx, name, sid) {
-    const useSid = sid || `sid-${name}-${++sidCounter}`;
-    await ctx.room.fetch(new Request(
-        `https://meteor.fqh.workers.dev/api/meet/room/K7M-4PX?name=${encodeURIComponent(name)}&sid=${useSid}`,
-        { headers: { Upgrade: "websocket" } }
-    ));
-    const ws = ctx.pairs[ctx.pairs.length - 1][1];
-    return { ws, sid: useSid, id: ws.sent[0]?.selfId };
-}
-
-const msg = (ws, ctx, payload) => ctx.room.webSocketMessage(ws, JSON.stringify(payload));
+import { createFakeSocketPair, fakeUpgrade, join, makeRoom, msg } from "./helpers/meet-mocks.js";
+import { MeetRoomCore } from "../worker/meet-room-core.js";
 
 describe("meet-access helpers", () => {
     it("validates PIN format as 4 to 8 digits", () => {

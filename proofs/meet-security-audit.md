@@ -24,6 +24,15 @@ The DVWA vulnerability catalogue is used only as a mapping framework to decide w
 - When the host leaves, the longest present peer is promoted. When the room empties, access resets to `open`.
 - A PIN only gates new joiners. Peers already inside stay.
 
+## Waiting room (Task 7)
+
+- The host can set access to `approval`. A joiner then receives `waiting` and stays pending, and only the host receives a `knock` with the joiner id, sanitized name, and device.
+- The host answers with `admit` or `deny`. Only the host may decide. A pending socket cannot admit itself, and an `auth` message is ignored in approval mode.
+- `deny` sends `DENIED` and closes with 4004. A knocker who leaves or times out after 60 seconds triggers `knock-cancel` to the host.
+- Switching modes re-gates everyone waiting: `open` admits them, `pin` asks them for a PIN, and `approval` turns PIN prompts into knocks.
+- A host who refreshes, or a newly promoted host, receives every outstanding knock again.
+- Meteor Control and TableSync share the `MeetRoom` Durable Object but never send `set-access`, so their rooms stay open.
+
 ## Excluded DVWA classes and why
 
 - SQL Injection and Blind SQL Injection: the Meet path issues no SQL. State lives in WebSocket attachments, not a relational database.

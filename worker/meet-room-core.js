@@ -259,14 +259,59 @@ export class MeetRoomCore {
         }
     }
 
-    hostId() {
+    hostSocket() {
         const key = this.roomState?.hostKey;
-        if (!key) return "";
+        if (!key) return null;
         for (const ws of this.ctx.getWebSockets()) {
             const meta = ws.deserializeAttachment?.();
-            if (isActivePeer(meta) && meta.hk === key) return meta.id;
+            if (isActivePeer(meta) && meta.hk === key) return ws;
         }
-        return "";
+        return null;
+    }
+
+    hostId() {
+        const host = this.hostSocket();
+        return host ? host.deserializeAttachment().id : "";
+    }
+
+    findPendingSocket(peerId) {
+        if (typeof peerId !== "string" || !peerId) return null;
+        for (const ws of this.ctx.getWebSockets()) {
+            const meta = ws.deserializeAttachment?.();
+            if (meta?.pending && !meta.evicted && meta.id === peerId) return ws;
+        }
+        return null;
+    }
+
+    sendGate(ws) {
+        const mode = this.roomState?.access;
+        if (mode === "pin") safeSend(ws, { type: "auth-required", mode: "pin" });
+        else if (mode === "approval") safeSend(ws, { type: "waiting", mode: "approval" });
+    }
+
+    notifyHostOfKnocks(onlyId = null) {
+        const host = this.hostSocket();
+        if (!host) return;
+        for (const ws of this.ctx.getWebSockets()) {
+            const meta = ws.deserializeAttachment?.();
+            if (!meta?.pending || meta.evicted) continue;
+            if (onlyId && meta.id !== onlyId) continue;
+            safeSend(host, {
+                type: "knock",
+                peer: { id: meta.id, name: meta.name, device: meta.device || "desktop" }
+            });
+        }
+    }
+
+    async refreshPending() {
+        const room = this.roomState;
+        for (const ws of this.ctx.getWebSockets()) {
+            const meta = ws.deserializeAttachment?.();
+            if (!meta?.pending || meta.evicted) continue;
+            if (room.access === "open") await this.admitPending(ws, meta);
+            else this.sendGate(ws);
+        }
+        if (room.access === "approval") this.notifyHostOfKnocks();
     }
 
     roomSnapshot() {
@@ -294,7 +339,10 @@ export class MeetRoomCore {
         }
         room.hostKey = next ? next.hk || next.id : "";
         this.persistRoom();
-        if (next) this.broadcastRaw({ type: "room-state", ...this.roomSnapshot() });
+        if (next) {
+            this.broadcastRaw({ type: "room-state", ...this.roomSnapshot() });
+            if (room.access === "approval") this.notifyHostOfKnocks();
+        }
     }
 
     sendWelcome(ws, meta, peers, roomCode) {
@@ -323,6 +371,9 @@ export class MeetRoomCore {
         if (meta?.id && !meta.pending) {
             this.broadcastRaw({ type: "peer-left", peerId: meta.id }, ws);
             if (reason !== "Replaced by reconnect") this.promoteHostIfNeeded(meta);
+        } else if (meta?.id && meta.pending && this.roomState?.access === "approval") {
+            const host = this.hostSocket();
+            if (host) safeSend(host, { type: "knock-cancel", id: meta.id });
         }
     }
 
@@ -508,9 +559,9 @@ export class MeetRoomCore {
             resetRoomAccess(room, hostKey);
             await this.persistRoom();
         }
-        const needsPin = room.access === "pin" && !isEmpty && room.hostKey !== hostKey;
+        const gated = room.access !== "open" && !isEmpty && room.hostKey !== hostKey;
 
-        if (needsPin) {
+        if (gated) {
             if (this.countPending() >= MAX_PENDING_SOCKETS) {
                 this.ctx.acceptWebSocket(server);
                 safeSend(server, {
@@ -525,7 +576,8 @@ export class MeetRoomCore {
             }
             this.ctx.acceptWebSocket(server, [peerId]);
             server.serializeAttachment({ ...storedMeta, pending: true, attempts: 0 });
-            safeSend(server, { type: "auth-required", mode: "pin" });
+            this.sendGate(server);
+            if (room.access === "approval") this.notifyHostOfKnocks(peerId);
             return this.createUpgradeResponse(client);
         }
 
@@ -533,6 +585,7 @@ export class MeetRoomCore {
         server.serializeAttachment(storedMeta);
         this.sendWelcome(server, storedMeta, existingPeers, roomCode);
         this.broadcast({ type: "peer-joined", peer: publicMeta }, server);
+        if (room.access === "approval" && room.hostKey === hostKey) this.notifyHostOfKnocks();
         return this.createUpgradeResponse(client);
     }
 
@@ -559,6 +612,7 @@ export class MeetRoomCore {
             await this.admitPending(ws, sender);
             return;
         }
+        if (room.access !== "pin") return;
         const recent = recentFailures(room, now);
         if (recent.length >= MAX_PIN_FAILURES) {
             safeSend(ws, {
@@ -596,6 +650,24 @@ export class MeetRoomCore {
         }
         await this.persistRoom();
         this.broadcastRaw({ type: "room-state", ...this.roomSnapshot() });
+        await this.refreshPending();
+    }
+
+    async handleDecision(ws, sender, msg) {
+        const room = this.roomState;
+        if (!room.hostKey || sender.hk !== room.hostKey) {
+            safeSend(ws, { type: "error", code: "NOT_HOST", message: "Hanya host yang dapat menyetujui peserta." });
+            return;
+        }
+        const target = this.findPendingSocket(msg.id);
+        if (!target) return;
+        const targetMeta = target.deserializeAttachment();
+        if (msg.type === "admit") {
+            await this.admitPending(target, targetMeta);
+            return;
+        }
+        safeSend(target, { type: "error", code: "DENIED", message: "Host menolak permintaan masuk Anda." });
+        this.evictSocket(target, 4004, "Denied by host");
     }
 
     async webSocketMessage(ws, rawMessage) {
@@ -647,6 +719,11 @@ export class MeetRoomCore {
 
         if (msg.type === "set-access") {
             await this.handleSetAccess(ws, sender, msg);
+            return;
+        }
+
+        if (msg.type === "admit" || msg.type === "deny") {
+            await this.handleDecision(ws, sender, msg);
             return;
         }
 

@@ -1,6 +1,6 @@
 import { sha256Hex, timingSafeEqualStr } from "./billing-crypto.js";
 
-export const ACCESS_MODES = Object.freeze(["open", "pin"]);
+export const ACCESS_MODES = Object.freeze(["open", "pin", "approval"]);
 export const PIN_PATTERN = /^\d{4,8}$/;
 export const MAX_PIN_FAILURES = 10;
 export const PIN_FAILURE_WINDOW_MS = 60000;
@@ -61,8 +61,8 @@ export async function applyAccess(room, mode, pin) {
     if (!ACCESS_MODES.includes(mode)) {
         return { ok: false, code: "BAD_MODE", message: "Mode akses tidak dikenal." };
     }
-    if (mode === "open") {
-        room.access = "open";
+    if (mode === "open" || mode === "approval") {
+        room.access = mode;
         room.pinSalt = "";
         room.pinHash = "";
         room.failures = [];
