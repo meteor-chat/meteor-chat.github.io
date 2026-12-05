@@ -104,6 +104,10 @@ function showToast(msg) {
 
 const docEngine = new TableSyncDocEngine(el.docCanvas);
 const overlay = new TableSyncOverlay(el.overlayCanvas, {
+    onStrokeProgress: (stroke) => {
+        if (!state.canDraw) return;
+        broadcastSyncAll({ type: "STROKE_PROGRESS", page: docEngine.currentPage, stroke });
+    },
     onStrokeCommit: (stroke) => {
         if (!state.canDraw) return;
         const page = docEngine.currentPage;
@@ -284,8 +288,17 @@ function handleSyncMessage(peerId, msg) {
         return;
     }
 
+    if (msg.type === "STROKE_PROGRESS") {
+        if ((msg.page || 1) === docEngine.currentPage) {
+            overlay.applyRemoteStrokeProgress(msg.stroke);
+        }
+        if (isHost) rtc.broadcastSync(msg, peerId);
+        return;
+    }
+
     if (msg.type === "STROKE_COMMIT") {
         const page = msg.page || 1;
+        overlay.clearRemoteActiveStroke(msg.stroke?.id);
         const list = state.strokesByPage.get(page) || [];
         list.push(msg.stroke);
         state.strokesByPage.set(page, list);

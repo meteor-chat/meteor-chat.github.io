@@ -3,10 +3,11 @@ import { screenToNormalized, normalizedToScreen, clamp01 } from "./tablesync-pro
 const LASER_FADE_MS = 550;
 
 export class TableSyncOverlay {
-    constructor(canvasEl, { onStrokeCommit, onLaserPoint, onLaserEnd, onCursorMove, onManualCamera }) {
+    constructor(canvasEl, { onStrokeCommit, onStrokeProgress, onLaserPoint, onLaserEnd, onCursorMove, onManualCamera }) {
         this.canvas = canvasEl;
         this.ctx = canvasEl.getContext("2d");
         this.onStrokeCommit = onStrokeCommit;
+        this.onStrokeProgress = onStrokeProgress;
         this.onLaserPoint = onLaserPoint;
         this.onLaserEnd = onLaserEnd;
         this.onCursorMove = onCursorMove;
@@ -18,6 +19,9 @@ export class TableSyncOverlay {
         this.pageRect = { left: 0, top: 0, width: 1, height: 1 };
         this.strokes = [];
         this.activeStroke = null;
+        this.remoteActiveStrokes = new Map();
+        this.lastStrokeEmitIdx = 0;
+        this.lastStrokeEmitTs = 0;
         this.laserTrails = new Map();
         this.remoteCursors = new Map();
         this.activePointers = new Map();
@@ -88,6 +92,28 @@ export class TableSyncOverlay {
         this.remoteCursors.delete(peerId);
     }
 
+    applyRemoteStrokeProgress(data) {
+        if (!data || !data.id || !Array.isArray(data.points)) return;
+        let existing = this.remoteActiveStrokes.get(data.id);
+        if (!existing) {
+            existing = {
+                id: data.id,
+                tool: data.tool || "pen",
+                color: data.color || "#38bdf8",
+                width: data.width || 0.004,
+                points: []
+            };
+            this.remoteActiveStrokes.set(data.id, existing);
+        }
+        for (const pt of data.points) {
+            existing.points.push(pt);
+        }
+    }
+
+    clearRemoteActiveStroke(strokeId) {
+        if (strokeId) this.remoteActiveStrokes.delete(strokeId);
+    }
+
     bindEvents() {
         this.canvas.addEventListener("pointerdown", (e) => {
             this.canvas.setPointerCapture?.(e.pointerId);
@@ -123,6 +149,8 @@ export class TableSyncOverlay {
                     width: this.tool === "highlight" ? 0.018 : 0.004,
                     points: [{ nx, ny }]
                 };
+                this.lastStrokeEmitIdx = 0;
+                this.lastStrokeEmitTs = performance.now();
             }
         });
 
@@ -176,6 +204,18 @@ export class TableSyncOverlay {
                         this.activeStroke.points.push(pt);
                     }
                 }
+                if (now - this.lastStrokeEmitTs >= 24 && this.activeStroke.points.length > this.lastStrokeEmitIdx) {
+                    const delta = this.activeStroke.points.slice(this.lastStrokeEmitIdx);
+                    this.lastStrokeEmitIdx = this.activeStroke.points.length;
+                    this.lastStrokeEmitTs = now;
+                    this.onStrokeProgress?.({
+                        id: this.activeStroke.id,
+                        tool: this.activeStroke.tool,
+                        color: this.activeStroke.color,
+                        width: this.activeStroke.width,
+                        points: delta
+                    });
+                }
             }
         });
 
@@ -224,6 +264,9 @@ export class TableSyncOverlay {
         const localRect = { left: 0, top: 0, width: w, height: h };
 
         for (const st of this.strokes) {
+            this.drawStroke(ctx, st, localRect);
+        }
+        for (const st of this.remoteActiveStrokes.values()) {
             this.drawStroke(ctx, st, localRect);
         }
         if (this.activeStroke) {
