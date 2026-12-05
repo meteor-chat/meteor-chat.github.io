@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { MeetRoomCore } from "../worker/meet-room-core.js";
-import { applyAccess, defaultRoomState, PENDING_TTL_MS } from "../worker/meet-access.js";
+import { APPROVAL_TTL_MS, applyAccess, defaultRoomState, PENDING_TTL_MS } from "../worker/meet-access.js";
 import { createFakeSocketPair, fakeUpgrade, join, makeRoom, msg } from "./helpers/meet-mocks.js";
 
 async function approvalRoom() {
@@ -117,10 +117,62 @@ describe("waiting room knock flow", () => {
         expect(ofType(host.ws, "knock-cancel")).toEqual([{ type: "knock-cancel", id: quitter.id }]);
 
         const slow = await join(ctx, "Slow");
-        slow.ws.serializeAttachment({ ...slow.ws.deserializeAttachment(), joinedAt: Date.now() - PENDING_TTL_MS - 1000 });
+        slow.ws.serializeAttachment({ ...slow.ws.deserializeAttachment(), joinedAt: Date.now() - APPROVAL_TTL_MS - 1000 });
         ctx.room.pruneStalePeers(Date.now());
         expect(slow.ws.closeCode).toBe(4004);
         expect(ofType(host.ws, "knock-cancel").map((m) => m.id)).toContain(slow.id);
+    });
+
+    it("gives a knocker longer to wait than a PIN prompt", async () => {
+        const { ctx } = await approvalRoom();
+        const patient = await join(ctx, "Patient");
+        patient.ws.serializeAttachment({ ...patient.ws.deserializeAttachment(), joinedAt: Date.now() - PENDING_TTL_MS - 1000 });
+        ctx.room.pruneStalePeers(Date.now());
+        expect(patient.ws.closed).toBe(false);
+        expect(APPROVAL_TTL_MS).toBeGreaterThan(PENDING_TTL_MS);
+    });
+
+    it("lets an approved guest rejoin after a refresh without knocking again", async () => {
+        const { ctx, host } = await approvalRoom();
+        const guest = await join(ctx, "Guest", "guest-sid-refresh");
+        await msg(host.ws, ctx, { type: "admit", id: guest.id });
+        const knocksBefore = ofType(host.ws, "knock").length;
+        const back = await join(ctx, "Guest", "guest-sid-refresh");
+        expect(back.ws.sent[0].type).toBe("welcome");
+        expect(ofType(host.ws, "knock")).toHaveLength(knocksBefore);
+        const stranger = await join(ctx, "Stranger", "other-sid");
+        expect(stranger.ws.sent[0]).toEqual({ type: "waiting", mode: "approval" });
+    });
+
+    it("forgets approvals when the host changes access but keeps people inside", async () => {
+        const { ctx, host } = await approvalRoom();
+        const inside = await join(ctx, "Inside", "inside-sid");
+        await msg(host.ws, ctx, { type: "admit", id: inside.id });
+        const gone = await join(ctx, "Gone", "gone-sid");
+        await msg(host.ws, ctx, { type: "admit", id: gone.id });
+        await msg(gone.ws, ctx, { type: "leave" });
+
+        await msg(host.ws, ctx, { type: "set-access", mode: "pin", pin: "9753" });
+
+        const goneBack = await join(ctx, "Gone", "gone-sid");
+        expect(goneBack.ws.sent[0]).toEqual({ type: "auth-required", mode: "pin" });
+        const insideBack = await join(ctx, "Inside", "inside-sid");
+        expect(insideBack.ws.sent[0].type).toBe("welcome");
+    });
+
+    it("forgets approvals when the room empties", async () => {
+        const storage = new Map();
+        const ctx = makeRoom(storage);
+        const host = await join(ctx, "Host", "host-a");
+        await msg(host.ws, ctx, { type: "set-access", mode: "approval" });
+        const guest = await join(ctx, "Guest", "guest-a");
+        await msg(host.ws, ctx, { type: "admit", id: guest.id });
+        expect(storage.get("room").admitted).toContain("guest-a");
+        await msg(guest.ws, ctx, { type: "leave" });
+        await msg(host.ws, ctx, { type: "leave" });
+        const next = await join(ctx, "NextHost", "host-b");
+        expect(next.ws.sent[0].room).toEqual({ access: "open", hostId: next.id });
+        expect(storage.get("room").admitted).toEqual([]);
     });
 
     it("lets the host back in after a refresh without a knock and replays waiting knockers", async () => {

@@ -10,11 +10,14 @@ import { MeetSignalClient } from "./meet-signal.js";
 import { MeetRtcMesh } from "./meet-rtc.js";
 import { summarizeMeetingChat } from "./meet-ai.js";
 import { MeetUI } from "./meet-ui.js";
+import { MeetAccessUI } from "./meet-access-ui.js";
 
 const STORAGE_NAME_KEY = "meteor_meet_display_name";
+const ACCESS_ERROR_CODES = new Set(["NOT_HOST", "BAD_PIN_FORMAT", "BAD_MODE"]);
 
 export function createMeetApp(doc = document) {
     const ui = new MeetUI(doc);
+    const access = new MeetAccessUI(doc);
     const media = new MeetMediaManager();
 
     const state = {
@@ -35,8 +38,33 @@ export function createMeetApp(doc = document) {
         streams: new Map(),
         peerStates: new Map(),
         signalStatus: "connecting",
-        chatMessages: []
+        chatMessages: [],
+        room: { access: "open", hostId: "" },
+        knocks: new Map()
     };
+
+    function isSelfHost() {
+        return Boolean(state.room.hostId) && state.room.hostId === state.selfId;
+    }
+
+    function hostName() {
+        if (isSelfHost()) return state.displayName;
+        return state.peers.get(state.room.hostId)?.name || "";
+    }
+
+    function syncAccessUi() {
+        ui.hostId = state.room.hostId;
+        if (!isSelfHost() || state.room.access !== "approval") state.knocks.clear();
+        access.setAccess({ access: state.room.access, isHost: isSelfHost(), hostName: hostName() });
+        access.renderKnocks([...state.knocks.values()]);
+    }
+
+    function setRoomState(room) {
+        state.room = {
+            access: typeof room?.access === "string" ? room.access : "open",
+            hostId: typeof room?.hostId === "string" ? room.hostId : ""
+        };
+    }
 
     function updateHeaderStatus() {
         if (state.signalStatus !== "online") {
@@ -188,6 +216,15 @@ export function createMeetApp(doc = document) {
                 state.peers.set(peer.id, peer);
                 state.peerStates.set(peer.id, "checking");
             }
+            const wasGated = access.isGateOpen();
+            access.hideGate();
+            if (wasGated) {
+                state.startedAt = Date.now();
+                ui.showToast("Anda diizinkan masuk ke ruang rapat.");
+            }
+            state.knocks.clear();
+            setRoomState(msg.room);
+            syncAccessUi();
             updateHeaderStatus();
             refreshGrid();
             for (const peer of msg.peers || []) {
@@ -262,6 +299,53 @@ export function createMeetApp(doc = document) {
                 state.unreadChat++;
                 ui.setUnreadCount(state.unreadChat);
             }
+            return;
+        }
+
+        handleAccessMessage(msg);
+    }
+
+    function handleAccessMessage(msg) {
+        if (msg.type === "auth-required" || msg.type === "waiting") {
+            access.showGate(msg.type === "auth-required" ? "pin" : "approval", state.roomCode);
+            return;
+        }
+
+        if (msg.type === "room-state") {
+            const wasHost = isSelfHost();
+            setRoomState(msg);
+            syncAccessUi();
+            refreshGrid();
+            if (!wasHost && isSelfHost()) ui.showToast("Anda sekarang host ruang ini.");
+            return;
+        }
+
+        if (msg.type === "knock" && msg.peer?.id) {
+            if (!isSelfHost()) return;
+            const isNew = !state.knocks.has(msg.peer.id);
+            state.knocks.set(msg.peer.id, { id: msg.peer.id, name: msg.peer.name, device: msg.peer.device });
+            syncAccessUi();
+            if (isNew && state.drawerTab !== "people") {
+                ui.showToast(`${msg.peer.name || "Tamu"} menunggu di ruang tunggu. Buka Peserta untuk mengizinkan.`);
+            }
+            return;
+        }
+
+        if (msg.type === "knock-cancel" && msg.id) {
+            if (state.knocks.delete(msg.id)) syncAccessUi();
+            return;
+        }
+
+        if (msg.type === "error") {
+            const text = msg.message || "Permintaan ditolak server.";
+            if (msg.code === "BAD_PIN" && access.isGateOpen()) {
+                access.showGateError(`${text} Coba lagi.`);
+            } else if (ACCESS_ERROR_CODES.has(msg.code)) {
+                access.setAccessStatus(text, true);
+                ui.showToast(text);
+            } else {
+                ui.showToast(text);
+            }
         }
     }
 
@@ -298,6 +382,9 @@ export function createMeetApp(doc = document) {
         state.pinnedId = null;
         state.unreadChat = 0;
         state.chatMessages = [];
+        state.knocks.clear();
+        setRoomState(null);
+        syncAccessUi();
         ui.clearChat();
         ui.setUnreadCount(0);
         ui.setLobbyStatus("");
@@ -359,6 +446,10 @@ export function createMeetApp(doc = document) {
         state.peerStates.clear();
         state.pinnedId = null;
         state.handRaised = false;
+        access.hideGate();
+        state.knocks.clear();
+        setRoomState(null);
+        syncAccessUi();
         ui.clearTiles();
         ui.setNetworkQuality({ tier: "idle", dataSaver: false });
         ui.closeDrawer();
@@ -510,7 +601,34 @@ export function createMeetApp(doc = document) {
         }
     }
 
+    function bindAccessEvents() {
+        access.bind({
+            onSubmitPin: (pin) => {
+                if (!signal.send({ type: "auth", pin })) access.showGateError("Koneksi belum siap. Coba lagi.");
+            },
+            onCancel: () => {
+                leaveCall();
+                ui.setLobbyStatus("Permintaan masuk dibatalkan.", false);
+            },
+            onSetMode: (mode, pin) => {
+                const payload = mode === "pin" ? { type: "set-access", mode, pin } : { type: "set-access", mode };
+                if (!signal.send(payload)) ui.showToast("Koneksi belum siap. Coba lagi.");
+            },
+            onAdmit: (id) => {
+                if (!signal.send({ type: "admit", id })) return;
+                state.knocks.delete(id);
+                syncAccessUi();
+            },
+            onDeny: (id) => {
+                if (!signal.send({ type: "deny", id })) return;
+                state.knocks.delete(id);
+                syncAccessUi();
+            }
+        });
+    }
+
     function bindEvents() {
+        bindAccessEvents();
         ui.el.nameInput.addEventListener("input", () => {
             ui.updatePreview({
                 stream: media.cameraStream,

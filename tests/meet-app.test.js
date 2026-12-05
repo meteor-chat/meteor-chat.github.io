@@ -197,6 +197,7 @@ describe("Meteor Meet pages, Lab integration, routing, and Cloudflare config", (
             "src/meet/meet-rtc.js",
             "src/meet/meet-ai.js",
             "src/meet/meet-ui.js",
+            "src/meet/meet-access-ui.js",
             "src/meet/meet-app.js"
         ];
         for (const file of files) {

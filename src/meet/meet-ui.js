@@ -63,6 +63,7 @@ export class MeetUI {
             ctrlLeaveBtn: doc.getElementById("ctrl-leave-btn")
         };
         this.tileMap = new Map();
+        this.hostId = "";
     }
 
     showLobby() {
@@ -429,7 +430,11 @@ export class MeetUI {
             av.textContent = getInitials(p.name);
             const nm = this.doc.createElement("span");
             nm.className = "meet-person-name";
-            nm.textContent = p.id === selfId ? `${p.name} (Anda)` : p.name;
+            const isHost = Boolean(this.hostId) && p.id === this.hostId;
+            const tags = [];
+            if (p.id === selfId) tags.push("Anda");
+            if (isHost) tags.push("Host");
+            nm.textContent = tags.length > 0 ? `${p.name} (${tags.join(", ")})` : p.name;
             left.append(av, nm);
 
             const icons = this.doc.createElement("div");
@@ -440,6 +445,7 @@ export class MeetUI {
                 i.setAttribute("aria-hidden", "true");
                 icons.appendChild(i);
             };
+            if (isHost) addRi("ri-vip-crown-line");
             if (p.hand) addRi("ri-hand");
             if (p.screen) addRi("ri-computer-line");
             addRi(p.mic ? "ri-mic-line" : "ri-mic-off-line");

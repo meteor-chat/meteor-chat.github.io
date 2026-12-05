@@ -105,6 +105,7 @@
                 <button type="button" id="meet-copy-link-btn" class="meet-btn-chip">Salin Link</button>
             </div>
             <div class="meet-stage-right">
+                <span id="meet-access-badge" class="meet-access-pill hidden"></span>
                 <span id="meet-net-badge" class="meet-net-pill hidden" aria-live="polite">Sinyal Baik</span>
                 <span id="meet-timer" class="meet-timer">00:00</span>
                 <span id="meet-count-badge" class="meet-count-pill">1/8</span>
@@ -153,6 +154,29 @@
                     <div class="meet-people-invite">
                         <button type="button" id="meet-people-copy-btn" class="meet-btn-secondary meet-full-btn">Salin Link Undangan</button>
                     </div>
+                    <section id="meet-knock-panel" class="meet-knock-panel hidden" aria-label="Ruang tunggu">
+                        <div class="meet-section-head">
+                            <strong>Ruang Tunggu</strong>
+                            <span id="meet-knock-count" class="meet-count-pill">0</span>
+                        </div>
+                        <ul id="meet-knock-list" class="meet-knock-list" aria-live="polite"></ul>
+                    </section>
+                    <section id="meet-access-panel" class="meet-access-panel" aria-label="Akses ruang">
+                        <div class="meet-section-head">
+                            <strong>Akses Ruang</strong>
+                            <span id="meet-access-hint" class="meet-access-hint">Diatur oleh host.</span>
+                        </div>
+                        <div class="meet-access-modes" role="group" aria-label="Pilih mode akses ruang">
+                            <button type="button" class="meet-access-mode active" data-mode="open" aria-pressed="true" disabled>Terbuka</button>
+                            <button type="button" class="meet-access-mode" data-mode="approval" aria-pressed="false" disabled>Persetujuan</button>
+                            <button type="button" class="meet-access-mode" data-mode="pin" aria-pressed="false" disabled>PIN</button>
+                        </div>
+                        <form id="meet-access-pin-form" class="meet-access-pin-form hidden" novalidate>
+                            <input type="password" id="meet-access-pin-input" inputmode="numeric" maxlength="8" placeholder="PIN 4 sampai 8 digit" autocomplete="new-password" aria-label="PIN ruang baru">
+                            <button type="submit" class="meet-btn-chip">Kunci</button>
+                        </form>
+                        <p id="meet-access-status" class="meet-access-status" aria-live="polite">Siapa pun yang punya link dapat langsung masuk.</p>
+                    </section>
                     <ul id="meet-people-list" class="meet-people-list"></ul>
                 </div>
             </aside>
@@ -196,6 +220,7 @@
                 <button type="button" id="ctrl-people-btn" class="meet-ctrl-btn" aria-pressed="false" title="Daftar Peserta">
                     <span class="ctrl-icon" aria-hidden="true"><i class="ri-group-line"></i></span>
                     <span class="ctrl-text">Peserta</span>
+                    <span id="ctrl-people-badge" class="meet-badge-dot hidden">0</span>
                 </button>
                 <button type="button" id="ctrl-saver-btn" class="meet-ctrl-btn" aria-pressed="false" title="Mode Hemat Sinyal (Prioritas Suara)">
                     <span class="ctrl-icon" aria-hidden="true"><i class="ri-signal-tower-line"></i></span>
@@ -207,6 +232,21 @@
                 </button>
             </div>
         </footer>
+
+        <div id="meet-gate" class="meet-gate hidden" role="dialog" aria-modal="true" aria-labelledby="meet-gate-title">
+            <div class="meet-gate-card">
+                <span id="meet-gate-icon" class="meet-gate-icon" aria-hidden="true"></span>
+                <h2 id="meet-gate-title">Menunggu izin host</h2>
+                <p id="meet-gate-text" class="meet-gate-text"></p>
+                <code id="meet-gate-room" class="meet-room-code">---</code>
+                <form id="meet-gate-pin-form" class="meet-gate-pin-form hidden" novalidate>
+                    <input type="password" id="meet-gate-pin-input" inputmode="numeric" maxlength="8" placeholder="PIN ruang" autocomplete="off" aria-label="PIN ruang">
+                    <button type="submit" id="meet-gate-pin-btn" class="meet-btn-primary">Masuk</button>
+                </form>
+                <p id="meet-gate-error" class="meet-status-banner error hidden" role="alert"></p>
+                <button type="button" id="meet-gate-cancel-btn" class="meet-btn-secondary">Batal</button>
+            </div>
+        </div>
     </section>
 </div>
 <script type="module" src="./src/meet/meet-app.js"></script>

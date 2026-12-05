@@ -157,3 +157,39 @@ html, body { height: 100%; background: var(--meet-bg); color: var(--meet-text); 
 .meet-net-pill.fair { color: #fbbf24; border-color: rgba(245, 158, 11, 0.4); background: rgba(245, 158, 11, 0.14); }
 .meet-net-pill.poor { color: #fca5a5; border-color: rgba(239, 68, 68, 0.45); background: rgba(239, 68, 68, 0.16); }
 .meet-net-pill.saver { color: #7dd3fc; border-color: rgba(56, 189, 248, 0.45); background: rgba(56, 189, 248, 0.14); }
+.meet-access-pill { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.4); color: #fcd34d; white-space: nowrap; }
+.meet-section-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; }
+.meet-section-head strong { font-weight: 600; color: #e2e8f0; }
+.meet-access-panel, .meet-knock-panel { padding: 12px; border-bottom: 1px solid var(--meet-border); display: flex; flex-direction: column; gap: 10px; }
+.meet-knock-panel { background: rgba(245, 158, 11, 0.06); }
+.meet-access-hint { font-size: 11px; color: var(--meet-muted); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.meet-access-modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.meet-access-mode { min-height: 40px; padding: 8px 6px; border-radius: 10px; border: 1px solid var(--meet-border); background: var(--meet-surface-2); color: #cbd5e1; font-family: inherit; font-size: 12.5px; font-weight: 500; cursor: pointer; transition: border-color 0.15s, background-color 0.15s; }
+.meet-access-mode:hover:not(:disabled) { border-color: var(--meet-accent); }
+.meet-access-mode.active { background: var(--meet-accent-bg); border-color: var(--meet-accent); color: #e0f2fe; font-weight: 600; }
+.meet-access-mode:disabled { cursor: default; }
+.meet-access-mode:disabled:not(.active) { opacity: 0.5; }
+.meet-access-pin-form, .meet-gate-pin-form { display: flex; gap: 8px; width: 100%; }
+.meet-access-pin-form input, .meet-gate-pin-form input { flex: 1; min-width: 0; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--meet-border); background: var(--meet-surface-2); color: var(--meet-text); font-family: var(--font-mono); font-size: 14px; letter-spacing: 2px; outline: none; }
+.meet-access-pin-form input:focus, .meet-gate-pin-form input:focus { border-color: var(--meet-accent); }
+.meet-access-status { font-size: 12px; color: var(--meet-muted); line-height: 1.45; }
+.meet-access-status.error { color: #fca5a5; }
+.meet-knock-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.meet-knock-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border-radius: 10px; background: var(--meet-surface-2); border: 1px solid rgba(245, 158, 11, 0.35); font-size: 13px; }
+.meet-knock-name { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.meet-knock-name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.meet-knock-actions { display: flex; gap: 6px; flex-shrink: 0; }
+.meet-knock-btn { min-height: 36px; padding: 6px 12px; border-radius: 8px; font-family: inherit; font-size: 12px; font-weight: 600; cursor: pointer; border: 1px solid transparent; }
+.meet-knock-btn.admit { background: var(--meet-green); color: #052e16; }
+.meet-knock-btn.admit:hover { background: #16a34a; }
+.meet-knock-btn.deny { background: transparent; border-color: var(--meet-border); color: #fecaca; }
+.meet-knock-btn.deny:hover { border-color: var(--meet-danger); }
+.meet-gate { position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(2, 4, 8, 0.86); backdrop-filter: blur(6px); }
+.meet-gate-card { width: 100%; max-width: 380px; padding: 26px 22px; border-radius: 20px; background: var(--meet-surface); border: 1px solid var(--meet-border); display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55); }
+.meet-gate-card h2 { font-size: 19px; font-weight: 600; }
+.meet-gate-icon { width: 56px; height: 56px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 26px; background: var(--meet-accent-bg); color: var(--meet-accent); }
+.meet-gate-icon.waiting i { display: inline-block; animation: meetSpin 1.1s linear infinite; }
+@keyframes meetSpin { to { transform: rotate(360deg); } }
+.meet-gate-text { font-size: 13px; color: var(--meet-muted); line-height: 1.5; }
+.meet-gate-card .meet-status-banner, .meet-gate-card > .meet-btn-secondary { width: 100%; }
+@media (prefers-reduced-motion: reduce) { .meet-gate-icon.waiting i { animation: none; } }

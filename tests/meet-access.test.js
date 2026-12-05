@@ -53,8 +53,9 @@ describe("meet-access helpers", () => {
     it("normalizes corrupt stored state to safe defaults and trims old failures", () => {
         expect(normalizeRoomState(null)).toEqual(defaultRoomState());
         expect(normalizeRoomState({ access: "bogus", failures: "x" }).access).toBe("open");
-        const room = normalizeRoomState({ access: "pin", pinHash: "h", pinSalt: "s", failures: [1, 2, "x", 5000] });
+        const room = normalizeRoomState({ access: "pin", pinHash: "h", pinSalt: "s", failures: [1, 2, "x", 5000], admitted: ["ok", 7, "", "y".repeat(65)] });
         expect(room.failures).toEqual([1, 2, 5000]);
+        expect(room.admitted).toEqual(["ok"]);
         expect(recentFailures({ failures: [0, 30000, 70000] }, 100000)).toEqual([70000]);
         expect(recentFailures({ failures: [40000, 40001] }, 100000)).toEqual([40001]);
     });
@@ -158,6 +159,18 @@ describe("room host and PIN access flow", () => {
         expect(victim.ws.sent.some((m) => m.code === "PIN_LOCKED")).toBe(true);
         expect(victim.ws.closeCode).toBe(4006);
         expect(victim.ws.sent.some((m) => m.type === "welcome")).toBe(false);
+    });
+
+    it("does not ask a guest who already entered the right PIN again after a refresh", async () => {
+        const ctx = makeRoom();
+        const host = await join(ctx, "Host");
+        await msg(host.ws, ctx, { type: "set-access", mode: "pin", pin: "4321" });
+        const guest = await join(ctx, "Guest", "guest-pin-sid");
+        await msg(guest.ws, ctx, { type: "auth", pin: "4321" });
+        const back = await join(ctx, "Guest", "guest-pin-sid");
+        expect(back.ws.sent[0].type).toBe("welcome");
+        const fresh = await join(ctx, "Fresh", "fresh-sid");
+        expect(fresh.ws.sent[0].type).toBe("auth-required");
     });
 
     it("lets the host reconnect with the same session id without a PIN", async () => {

@@ -1,11 +1,14 @@
 import {
+    APPROVAL_TTL_MS,
     MAX_PENDING_SOCKETS,
     MAX_PIN_ATTEMPTS_PER_SOCKET,
     MAX_PIN_FAILURES,
     PENDING_TTL_MS,
     applyAccess,
+    isAdmitted,
     normalizeRoomState,
     recentFailures,
+    rememberAdmitted,
     resetRoomAccess,
     verifyPin
 } from "./meet-access.js";
@@ -387,7 +390,8 @@ export class MeetRoomCore {
                 continue;
             }
             const isClosed = typeof ws.readyState === "number" && ws.readyState > 1;
-            if (meta.pending && now - (meta.joinedAt || now) > PENDING_TTL_MS) {
+            const pendingTtl = this.roomState?.access === "approval" ? APPROVAL_TTL_MS : PENDING_TTL_MS;
+            if (meta.pending && now - (meta.joinedAt || now) > pendingTtl) {
                 stale.push({ ws, code: 4004, reason: "Auth timeout" });
                 continue;
             }
@@ -559,7 +563,7 @@ export class MeetRoomCore {
             resetRoomAccess(room, hostKey);
             await this.persistRoom();
         }
-        const gated = room.access !== "open" && !isEmpty && room.hostKey !== hostKey;
+        const gated = room.access !== "open" && !isEmpty && room.hostKey !== hostKey && !isAdmitted(room, sessionId);
 
         if (gated) {
             if (this.countPending() >= MAX_PENDING_SOCKETS) {
@@ -602,6 +606,7 @@ export class MeetRoomCore {
         }
         const meta = { ...sender, pending: false, attempts: 0, joinedAt: Date.now() };
         ws.serializeAttachment(meta);
+        if (rememberAdmitted(this.roomState, meta.sid)) await this.persistRoom();
         this.sendWelcome(ws, meta, peers, meta.roomCode);
         this.broadcast({ type: "peer-joined", peer: toPublicPeer(meta) }, ws);
     }
@@ -647,6 +652,11 @@ export class MeetRoomCore {
         if (!result.ok) {
             safeSend(ws, { type: "error", code: result.code, message: result.message });
             return;
+        }
+        room.admitted = [];
+        for (const peerWs of this.ctx.getWebSockets()) {
+            const meta = peerWs.deserializeAttachment?.();
+            if (isActivePeer(meta)) rememberAdmitted(room, meta.sid);
         }
         await this.persistRoom();
         this.broadcastRaw({ type: "room-state", ...this.roomSnapshot() });

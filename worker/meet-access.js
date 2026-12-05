@@ -6,10 +6,12 @@ export const MAX_PIN_FAILURES = 10;
 export const PIN_FAILURE_WINDOW_MS = 60000;
 export const MAX_PIN_ATTEMPTS_PER_SOCKET = 3;
 export const PENDING_TTL_MS = 60000;
+export const APPROVAL_TTL_MS = 120000;
 export const MAX_PENDING_SOCKETS = 8;
+export const MAX_ADMITTED = 64;
 
 export function defaultRoomState() {
-    return { access: "open", pinSalt: "", pinHash: "", hostKey: "", failures: [] };
+    return { access: "open", pinSalt: "", pinHash: "", hostKey: "", failures: [], admitted: [] };
 }
 
 export function normalizeRoomState(raw) {
@@ -19,8 +21,21 @@ export function normalizeRoomState(raw) {
         pinSalt: typeof raw.pinSalt === "string" ? raw.pinSalt : "",
         pinHash: typeof raw.pinHash === "string" ? raw.pinHash : "",
         hostKey: typeof raw.hostKey === "string" ? raw.hostKey : "",
-        failures: Array.isArray(raw.failures) ? raw.failures.filter((n) => Number.isFinite(n)).slice(-50) : []
+        failures: Array.isArray(raw.failures) ? raw.failures.filter((n) => Number.isFinite(n)).slice(-50) : [],
+        admitted: Array.isArray(raw.admitted)
+            ? raw.admitted.filter((s) => typeof s === "string" && s.length > 0 && s.length <= 64).slice(-MAX_ADMITTED)
+            : []
     };
+}
+
+export function isAdmitted(room, sid) {
+    return Boolean(sid) && Array.isArray(room.admitted) && room.admitted.includes(sid);
+}
+
+export function rememberAdmitted(room, sid) {
+    if (!sid || isAdmitted(room, sid)) return false;
+    room.admitted = [...(room.admitted || []), sid].slice(-MAX_ADMITTED);
+    return true;
 }
 
 export function isValidPin(pin) {
@@ -54,6 +69,7 @@ export function resetRoomAccess(room, hostKey) {
     room.pinSalt = "";
     room.pinHash = "";
     room.failures = [];
+    room.admitted = [];
     room.hostKey = hostKey;
 }
 

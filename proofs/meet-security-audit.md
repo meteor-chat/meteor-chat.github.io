@@ -32,6 +32,16 @@ The DVWA vulnerability catalogue is used only as a mapping framework to decide w
 - Switching modes re-gates everyone waiting: `open` admits them, `pin` asks them for a PIN, and `approval` turns PIN prompts into knocks.
 - A host who refreshes, or a newly promoted host, receives every outstanding knock again.
 - Meteor Control and TableSync share the `MeetRoom` Durable Object but never send `set-access`, so their rooms stay open.
+- A knocker may wait 120 seconds. A PIN prompt still times out after 60 seconds.
+- A guest who was admitted by PIN or by the host is remembered by session id, so a page refresh does not ask again. The list is cleared when the host changes access or when the room empties. Only peers who are still inside at the moment of the change keep their pass.
+
+## Client UI (Task 8)
+
+- A full screen gate covers the call while a joiner waits. In PIN mode it shows a PIN field, validates 4 to 8 digits locally, and reports a wrong PIN without closing. In approval mode it shows a waiting state. Both have a cancel button.
+- The People panel has an access section with three modes: open, approval, and PIN. Only the host can press them. Other peers see the current mode and the host name.
+- The host sees a waiting list with admit and deny buttons, and the People button shows the number of people waiting.
+- The header shows a badge when the room is not open. The people list marks the host.
+- All peer supplied text in these views is set with `textContent`. Tests confirm that a name like `<img onerror>` renders as text.
 
 ## Excluded DVWA classes and why
 
