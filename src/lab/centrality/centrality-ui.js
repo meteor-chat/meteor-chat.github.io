@@ -103,7 +103,7 @@ export function renderBanner(bannerEl, mode, state, onClearPath) {
             const best = inters.reduce((max, c) => (state.scores[c] > state.scores[max] ? c : max), inters[0]);
             note = ` (Melewati Gatekeeper <strong>Node ${best}</strong>)`;
         }
-        const str = path.map((n, i) => `<span class="${i === 0 ? "p-start" : (i === path.length - 1 ? "p-end" : "p-mid")}">${n}</span>`).join(" → ");
+        const str = path.map((n, i) => `<span class="${i === 0 ? "p-start" : (i === path.length - 1 ? "p-end" : "p-mid")}">${n}</span>`).join(" -> ");
         bannerEl.innerHTML = `<div class="path-result"><div>Rute (${path.length - 1} langkah): ${str}${note}</div><button id="btn-clear-path" class="btn-clear-path" type="button">Reset</button></div>`;
     }
 

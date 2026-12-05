@@ -5,11 +5,11 @@ def emptyStack {α : Type} : Stack α := []
 def push {α : Type} (x : α) (s : Stack α) : Stack α :=
   x :: s
 
-def pop {α : Type} : Stack α → Option α × Stack α
+def pop {α : Type} : Stack α -> Option α × Stack α
   | [] => (none, [])
   | x :: xs => (some x, xs)
 
-def peek {α : Type} : Stack α → Option α
+def peek {α : Type} : Stack α -> Option α
   | [] => none
   | x :: _ => some x
 

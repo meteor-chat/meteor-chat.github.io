@@ -120,7 +120,7 @@ export function createDocApp(doc = document) {
             const rightBtn = doc.createElement("button");
             rightBtn.type = "button";
             rightBtn.className = "doc-btn mini";
-            rightBtn.textContent = "→";
+            rightBtn.textContent = ">";
             rightBtn.disabled = idx === count - 1;
             rightBtn.addEventListener("click", () => {
                 [pdfState.items[idx + 1], pdfState.items[idx]] = [pdfState.items[idx], pdfState.items[idx + 1]];

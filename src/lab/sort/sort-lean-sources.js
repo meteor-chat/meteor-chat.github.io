@@ -1,4 +1,4 @@
-export const LEAN_BUBBLE_CODE = `def bubblePass : List Nat → List Nat
+export const LEAN_BUBBLE_CODE = `def bubblePass : List Nat -> List Nat
   | [] => []
   | [x] => [x]
   | x :: y :: ys =>
@@ -7,7 +7,7 @@ export const LEAN_BUBBLE_CODE = `def bubblePass : List Nat → List Nat
     else
       y :: bubblePass (x :: ys)
 
-def bubbleSortAux : Nat → List Nat → List Nat
+def bubbleSortAux : Nat -> List Nat -> List Nat
   | 0, xs => xs
   | n + 1, xs => bubbleSortAux n (bubblePass xs)
 
