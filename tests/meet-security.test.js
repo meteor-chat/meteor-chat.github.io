@@ -3,11 +3,13 @@ import {
     MeetRoomCore,
     normalizeRoomCode,
     getIceServers,
+    handleIceRequest,
     resetTurnCache,
     sanitizeDisplayName
 } from "../worker/meet-room-core.js";
 import { isAllowedOrigin } from "../worker/proxy-http.js";
 import { appendSafeLinkedText } from "../src/meet/meet-utils.js";
+import { readFileSync } from "fs";
 
 const { Request } = globalThis;
 
@@ -75,12 +77,36 @@ describe("Meet security baseline (F1 TURN credential exposure)", () => {
         expect(turn.credential).toBe("static-pass");
     });
 
-    it("documents that cross origin callers can read the ICE response before Task 2", () => {
+    it("gates the ICE endpoint by origin so cross origin callers are rejected (Task 2)", () => {
         const foreign = new Request("https://meteor.fqh.workers.dev/api/meet/ice", {
             headers: { Origin: "https://evil.example.com" }
         });
-        const check = isAllowedOrigin(foreign, {});
-        expect(check.allowed).toBe(false);
+        expect(isAllowedOrigin(foreign, {}).allowed).toBe(false);
+
+        const sameOrigin = new Request("https://meteor.fqh.workers.dev/api/meet/ice", {
+            headers: { Origin: "https://meteor.fqh.workers.dev" }
+        });
+        expect(isAllowedOrigin(sameOrigin, {}).allowed).toBe(true);
+
+        const sameSite = new Request("https://meteor.fqh.workers.dev/api/meet/ice", {
+            headers: { "Sec-Fetch-Site": "same-origin" }
+        });
+        expect(isAllowedOrigin(sameSite, {}).allowed).toBe(true);
+    });
+
+    it("keeps serving ICE data to allowed same origin callers", async () => {
+        resetTurnCache();
+        const res = await handleIceRequest(new Request("https://meteor.fqh.workers.dev/api/meet/ice"), {});
+        expect(res.status).toBe(200);
+        const body = await res.json();
+        expect(Array.isArray(body.iceServers)).toBe(true);
+    });
+
+    it("wires the origin check into the ICE route in the worker router", () => {
+        const src = readFileSync("worker/index.js", "utf8");
+        const iceBlock = src.slice(src.indexOf("/api/meet/ice"), src.indexOf("handleIceRequest(request, env)"));
+        expect(iceBlock).toContain("isAllowedOrigin");
+        expect(iceBlock).toContain("Origin tidak diizinkan.");
     });
 });
 

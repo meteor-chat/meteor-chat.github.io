@@ -43,6 +43,8 @@ export default {
         }
 
         if (url.pathname === "/api/meet/ice" || url.pathname === "/api/drop/ice") {
+            const iceOrigin = isAllowedOrigin(request, env);
+            if (!iceOrigin.allowed) return jsonError("Origin tidak diizinkan.", 403);
             return await handleIceRequest(request, env);
         }
 
