@@ -66,6 +66,16 @@ export const CATALOG = Object.freeze([
         keywords: ["plot", "chart", "word cloud", "bar", "line", "pie", "visualization"]
     },
     {
+        id: "tablesync",
+        title: "Meteor TableSync",
+        href: "/tablesync",
+        hub: "tools",
+        section: "Share",
+        badge: "QR • Live Sync",
+        summary: "1 QR, all screens at the table sync live P2P for PDFs, laser pointers, and shared ink with no login.",
+        keywords: ["tablesync", "qr", "sync", "proyektor", "laser", "presentasi", "kolaborasi"]
+    },
+    {
         id: "math",
         title: "Math Lab",
         href: "/math",

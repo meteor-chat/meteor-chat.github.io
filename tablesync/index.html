@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<base href="/">
+<meta name="theme-color" content="#000000">
+<meta name="description" content="Meteor TableSync - 1 QR, semua layar di meja langsung nyambung P2P untuk PDF, slide, laser pointer, dan coretan langsung tanpa login.">
+<title>Meteor TableSync - Sinkronisasi Layar QR P2P</title>
+<link rel="icon" href="./assets/icons/icon-48.png" type="image/png" sizes="48x48">
+<link rel="stylesheet" href="./styles/meteor-ui.css">
+<link rel="stylesheet" href="./styles/tablesync.css">
+</head>
+<body data-hub="tools">
+<main id="ts-app" class="ts-app">
+    <div class="ts-topbar">
+        <div class="ts-topbar-group">
+            <label class="ts-pill primary" for="ts-file-input">Buka PDF / Gambar</label>
+            <input id="ts-file-input" type="file" accept="application/pdf,image/*" hidden>
+            <button type="button" id="ts-qr-btn" class="ts-pill">QR &amp; Kode</button>
+            <button type="button" id="ts-peers-btn" class="ts-pill">
+                <span id="ts-conn-dot" class="ts-dot"></span>
+                <span id="ts-peer-count">1 Perangkat</span>
+            </button>
+        </div>
+        <div class="ts-topbar-group">
+            <button type="button" id="ts-prev-page" class="ts-pill" aria-label="Halaman sebelumnya">&lt;</button>
+            <span id="ts-page-label" class="ts-pill">Hal 1 / 1</span>
+            <button type="button" id="ts-next-page" class="ts-pill" aria-label="Halaman berikutnya">&gt;</button>
+            <button type="button" id="ts-spotlight-btn" class="ts-pill">Spotlight Semua</button>
+            <button type="button" id="ts-request-follow-btn" class="ts-pill">Minta Host Ikuti Saya</button>
+            <button type="button" id="ts-export-btn" class="ts-pill">Simpan PDF</button>
+        </div>
+    </div>
+
+    <div id="ts-stage" class="ts-stage">
+        <div id="ts-follow-banner" class="ts-follow-banner hidden">
+            <span id="ts-follow-text">Mengikuti Host</span>
+            <button type="button" id="ts-rejoin-follow-btn" class="ts-pill">Kembali Ikuti Host</button>
+        </div>
+        <div id="ts-canvas-wrap" class="ts-canvas-wrap">
+            <canvas id="ts-doc-canvas" class="ts-doc-canvas"></canvas>
+            <canvas id="ts-overlay-canvas" class="ts-overlay-canvas"></canvas>
+        </div>
+    </div>
+
+    <div class="ts-toolbar" role="toolbar" aria-label="Alat TableSync">
+        <button type="button" class="ts-tool-btn active" data-tool="laser">Laser</button>
+        <button type="button" class="ts-tool-btn" data-tool="pen">Pena</button>
+        <button type="button" class="ts-tool-btn" data-tool="highlight">Stabilo</button>
+        <button type="button" class="ts-tool-btn" data-tool="pan">Geser</button>
+        <button type="button" id="ts-undo-btn" class="ts-tool-btn">Undo</button>
+        <button type="button" id="ts-clear-btn" class="ts-tool-btn">Bersihkan</button>
+        <button type="button" id="ts-name-btn" class="ts-tool-btn">Nama</button>
+    </div>
+</main>
+
+<div id="ts-qr-modal" class="ts-modal hidden" role="dialog" aria-modal="true" aria-labelledby="ts-qr-title">
+    <div class="ts-modal-card">
+        <div class="ts-modal-head">
+            <h2 id="ts-qr-title" class="ts-modal-title">Scan QR untuk Gabung</h2>
+            <button type="button" id="ts-qr-close" class="ts-pill">Tutup</button>
+        </div>
+        <div id="ts-qr-box" class="ts-qr-box"></div>
+        <div id="ts-room-code" class="ts-code-badge">------</div>
+        <button type="button" id="ts-copy-link" class="ts-pill primary">Salin Link Ruang</button>
+    </div>
+</div>
+
+<div id="ts-peers-modal" class="ts-modal hidden" role="dialog" aria-modal="true" aria-labelledby="ts-peers-title">
+    <div class="ts-modal-card">
+        <div class="ts-modal-head">
+            <h2 id="ts-peers-title" class="ts-modal-title">Perangkat di Meja</h2>
+            <button type="button" id="ts-peers-close" class="ts-pill">Tutup</button>
+        </div>
+        <div id="ts-peer-list" class="ts-peer-list"></div>
+    </div>
+</div>
+
+<div id="ts-toast" class="ts-toast hidden" role="status" aria-live="polite"></div>
+
+<script type="module" src="./src/tablesync/tablesync-app.js"></script>
+</body>
+</html>

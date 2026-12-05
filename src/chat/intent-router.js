@@ -9,7 +9,8 @@ const INTENT_RULES = [
     { re: /\b(scan|fotokopi|shadow|bayangan|luruskan)\b/i, href: "/scan", title: "Meteor Scan: Fotokopian & Shadow Removal", badge: "Instant Tool" },
     { re: /\b(stitch|jahit|sensor|redact|bukti\s*chat)\b/i, href: "/scan?tab=stitch", title: "Meteor Scan: Stitch & Permanent Redact", badge: "Instant Tool" },
     { re: /\b(airdrop|kirim\s*file|transfer\s*file|meteor\s*drop)\b/i, href: "/drop", title: "Meteor Drop: P2P File Transfer", badge: "Instant Tool" },
-    { re: /\b(video\s*call|meteor\s*meet|rapat\s*online|teleconference)\b/i, href: "/meet", title: "Meteor Meet: P2P Video Room", badge: "Instant Tool" }
+    { re: /\b(video\s*call|meteor\s*meet|rapat\s*online|teleconference)\b/i, href: "/meet", title: "Meteor Meet: P2P Video Room", badge: "Instant Tool" },
+    { re: /\b(tablesync|table\s*sync|sinkronisasi\s*layar|proyektor\s*qr|laser\s*pointer)\b/i, href: "/tablesync", title: "Meteor TableSync: QR Live Sync", badge: "Instant Tool" }
 ];
 
 export function matchToolIntent(query) {
