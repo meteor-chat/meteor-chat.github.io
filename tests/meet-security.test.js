@@ -1,0 +1,150 @@
+import { describe, it, expect } from "vitest";
+import {
+    MeetRoomCore,
+    normalizeRoomCode,
+    getIceServers,
+    resetTurnCache,
+    sanitizeDisplayName
+} from "../worker/meet-room-core.js";
+import { isAllowedOrigin } from "../worker/proxy-http.js";
+import { appendSafeLinkedText } from "../src/meet/meet-utils.js";
+
+const { Request } = globalThis;
+
+function createMockDurableState() {
+    const sockets = [];
+    const tagMap = new Map();
+    return {
+        acceptWebSocket(ws, tags = []) {
+            sockets.push(ws);
+            for (const tag of tags) {
+                if (!tagMap.has(tag)) tagMap.set(tag, []);
+                tagMap.get(tag).push(ws);
+            }
+        },
+        getWebSockets(tag) {
+            if (tag) return (tagMap.get(tag) || []).filter((s) => !s.closed);
+            return sockets.filter((s) => !s.closed);
+        },
+        setWebSocketAutoResponse() {}
+    };
+}
+
+function createFakeSocketPair() {
+    const server = {
+        sent: [],
+        closed: false,
+        closeCode: null,
+        attachment: null,
+        send(data) {
+            this.sent.push(typeof data === "string" && data.startsWith("{") ? JSON.parse(data) : data);
+        },
+        close(code = 1000) {
+            this.closed = true;
+            this.closeCode = code;
+        },
+        serializeAttachment(obj) {
+            this.attachment = obj;
+        },
+        deserializeAttachment() {
+            return this.attachment;
+        }
+    };
+    return [{ peer: server }, server];
+}
+
+const fakeUpgrade = (client) => ({ status: 101, webSocket: client });
+
+function makeWsReq(room = "K7M-4PX", name = "Aarif") {
+    return new Request(
+        `https://meteor.fqh.workers.dev/api/meet/room/${room}?name=${encodeURIComponent(name)}`,
+        { headers: { Upgrade: "websocket" } }
+    );
+}
+
+describe("Meet security baseline (F1 TURN credential exposure)", () => {
+    it("exposes TURN username and credential over the ICE endpoint when configured", async () => {
+        resetTurnCache();
+        const servers = await getIceServers({
+            TURN_URL: "turn:relay.example.com:3478",
+            TURN_USERNAME: "static-user",
+            TURN_CREDENTIAL: "static-pass"
+        });
+        const turn = servers.find((s) => String(s.urls).startsWith("turn:"));
+        expect(turn.username).toBe("static-user");
+        expect(turn.credential).toBe("static-pass");
+    });
+
+    it("documents that cross origin callers can read the ICE response before Task 2", () => {
+        const foreign = new Request("https://meteor.fqh.workers.dev/api/meet/ice", {
+            headers: { Origin: "https://evil.example.com" }
+        });
+        const check = isAllowedOrigin(foreign, {});
+        expect(check.allowed).toBe(false);
+    });
+});
+
+describe("Meet security baseline (F2 room access control)", () => {
+    it("accepts dangerously short room codes before Task 4", () => {
+        expect(normalizeRoomCode("ABC")).toBe("ABC");
+        expect(normalizeRoomCode("A1")).toBeNull();
+    });
+
+    it("lets any peer join a room with only the code, no PIN or approval, before Task 6 and 7", async () => {
+        const state = createMockDurableState();
+        const pairs = [];
+        const room = new MeetRoomCore(state, {}, () => {
+            const p = createFakeSocketPair();
+            pairs.push(p);
+            return p;
+        }, fakeUpgrade);
+        await room.fetch(makeWsReq("K7M-4PX", "First"));
+        await room.fetch(makeWsReq("K7M-4PX", "Second"));
+        expect(pairs[1][1].sent[0].type).toBe("welcome");
+    });
+});
+
+describe("Meet security baseline (F3 and F4 flooding and presence oracle)", () => {
+    it("has no connect rate limit before Task 4", async () => {
+        const state = createMockDurableState();
+        const pairs = [];
+        const room = new MeetRoomCore(state, {}, () => {
+            const p = createFakeSocketPair();
+            pairs.push(p);
+            return p;
+        }, fakeUpgrade);
+        for (let i = 0; i < 5; i++) {
+            await room.fetch(makeWsReq("K7M-4PX", `User ${i}`));
+        }
+        const rateLimited = pairs.some((p) => p[1].sent.some((m) => m && m.code === "RATE_LIMITED"));
+        expect(rateLimited).toBe(false);
+    });
+
+    it("returns a participant count over the plain GET probe", async () => {
+        const state = createMockDurableState();
+        const room = new MeetRoomCore(state, {}, createFakeSocketPair, fakeUpgrade);
+        const res = await room.fetch(new Request("https://meteor.fqh.workers.dev/api/meet/room/K7M-4PX"));
+        const body = await res.json();
+        expect(typeof body.participants).toBe("number");
+    });
+});
+
+describe("Meet security regression (F5 XSS and injection safety)", () => {
+    it("sanitizes display names to plain text with length cap", () => {
+        const name = sanitizeDisplayName("  <script>alert(1)</script>  ");
+        expect(name).toContain("<script>");
+        expect(name.length).toBeLessThanOrEqual(40);
+        expect(sanitizeDisplayName("")).toBe("Tamu");
+    });
+
+    it("renders chat text as literal text and never builds script or javascript hrefs", () => {
+        const container = document.createElement("div");
+        appendSafeLinkedText(container, "hi <script>alert(1)</script> visit https://a.test and javascript:evil()");
+        expect(container.querySelectorAll("script")).toHaveLength(0);
+        const links = container.querySelectorAll("a");
+        expect(links).toHaveLength(1);
+        expect(links[0].getAttribute("href")).toBe("https://a.test");
+        expect(links[0].getAttribute("rel")).toBe("noopener noreferrer");
+        expect(container.textContent).toContain("<script>alert(1)</script>");
+    });
+});
