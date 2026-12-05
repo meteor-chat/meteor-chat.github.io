@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<base href="/">
+<meta name="theme-color" content="#000000">
+<meta name="description" content="Meteor Control - Ubah handphone menjadi webcam HD, mikrofon, teleprompter, trackpad, keyboard, dan remote kendali penuh laptop lewat WebRTC P2P.">
+<title>Meteor Control - HP Jadi Webcam, Mic &amp; Kendali Penuh Laptop</title>
+<link rel="icon" href="./assets/icons/icon-48.png" type="image/png" sizes="48x48">
+<link rel="stylesheet" href="./styles/meteor-ui.css">
+<link rel="stylesheet" href="./styles/control.css">
+</head>
+<body data-hub="tools">
+<main id="ctrl-app" class="ctrl-app">
+    <header class="ctrl-head">
+        <div>
+            <h1 class="ctrl-title">Meteor Control</h1>
+            <p class="ctrl-sub">Ambil alih kamera, mic, mouse, keyboard, &amp; media laptop dari handphone lewat 1 QR.</p>
+        </div>
+        <div class="ctrl-status-row">
+            <span class="ctrl-pill">
+                <span id="ctrl-rtc-dot" class="ctrl-dot"></span>
+                <span id="ctrl-rtc-text">Menunggu HP...</span>
+            </span>
+            <span id="ctrl-bridge-pill" class="ctrl-pill hidden">
+                <span id="ctrl-bridge-dot" class="ctrl-dot"></span>
+                <span id="ctrl-bridge-text">OS Bridge: Offline</span>
+            </span>
+        </div>
+    </header>
+
+    <section id="ctrl-receiver-view" class="ctrl-grid hidden">
+        <div class="ctrl-card">
+            <h2 class="ctrl-card-title">Kamera &amp; Mic HP (Live)</h2>
+            <div class="ctrl-video-wrap">
+                <video id="ctrl-remote-video" class="ctrl-video" autoplay playsinline></video>
+            </div>
+            <div class="ctrl-btn-row">
+                <button type="button" id="ctrl-copy-obs" class="ctrl-pill primary">Salin URL Clean View (OBS)</button>
+                <button type="button" id="ctrl-pip-btn" class="ctrl-pill">Picture-in-Picture</button>
+                <button type="button" id="ctrl-fs-btn" class="ctrl-pill">Fullscreen</button>
+            </div>
+            <label for="ctrl-tele-input" class="ctrl-card-title">Teleprompter (Tampil di Layar HP)</label>
+            <textarea id="ctrl-tele-input" class="ctrl-textarea" rows="3" placeholder="Tulis catatan atau skrip presentasi di sini agar terbaca di layar HP dekat lensa kamera..."></textarea>
+        </div>
+
+        <div class="ctrl-card">
+            <h2 class="ctrl-card-title">Scan QR dari HP</h2>
+            <div id="ctrl-qr-box" class="ctrl-qr-box"></div>
+            <div id="ctrl-room-code" class="ctrl-code">------</div>
+            <button type="button" id="ctrl-copy-link" class="ctrl-pill">Salin Link Controller</button>
+            <p class="ctrl-sub">Untuk kontrol Mouse &amp; Keyboard Windows global (Zoom, PPT, Desktop), jalankan <code>bridge/meteor-control-bridge.ps1</code> di laptop.</p>
+        </div>
+    </section>
+
+    <section id="ctrl-phone-view" class="ctrl-card hidden">
+        <div class="ctrl-tabs" role="tablist">
+            <button type="button" class="ctrl-tab active" data-tab="cam">Kamera &amp; Mic</button>
+            <button type="button" class="ctrl-tab" data-tab="hid">Trackpad &amp; Keyboard</button>
+            <button type="button" class="ctrl-tab" data-tab="media">Media &amp; Clipboard</button>
+        </div>
+
+        <div id="ctrl-tab-cam" class="ctrl-card">
+            <div class="ctrl-video-wrap">
+                <video id="ctrl-local-video" class="ctrl-video" autoplay muted playsinline></video>
+                <div id="ctrl-tele-overlay" class="ctrl-teleprompter hidden"></div>
+            </div>
+            <div class="ctrl-btn-row">
+                <button type="button" id="ctrl-start-cam" class="ctrl-pill primary">Aktifkan Kamera &amp; Mic</button>
+                <button type="button" id="ctrl-flip-cam" class="ctrl-pill">Putar Kamera</button>
+                <button type="button" id="ctrl-mute-mic" class="ctrl-pill">Mute Mic</button>
+            </div>
+        </div>
+
+        <div id="ctrl-tab-hid" class="ctrl-card hidden">
+            <div id="ctrl-trackpad" class="ctrl-trackpad">Geser 1 jari (Mouse) • Tap (Klik) • 2 jari (Scroll)</div>
+            <div class="ctrl-btn-row">
+                <button type="button" id="ctrl-lclick" class="ctrl-pill">Klik Kiri</button>
+                <button type="button" id="ctrl-rclick" class="ctrl-pill">Klik Kanan</button>
+                <button type="button" class="ctrl-pill" data-key="Escape">Esc</button>
+                <button type="button" class="ctrl-pill" data-key=" ">Space</button>
+                <button type="button" class="ctrl-pill" data-key="ArrowLeft">Prev</button>
+                <button type="button" class="ctrl-pill" data-key="ArrowRight">Next</button>
+            </div>
+            <div class="ctrl-btn-row">
+                <input id="ctrl-key-input" class="ctrl-input" type="text" placeholder="Ketik teks untuk dikirim ke laptop...">
+                <button type="button" id="ctrl-send-text" class="ctrl-pill primary">Kirim Teks</button>
+            </div>
+        </div>
+
+        <div id="ctrl-tab-media" class="ctrl-card hidden">
+            <div class="ctrl-btn-row">
+                <button type="button" class="ctrl-pill" data-media="vol_down">Vol -</button>
+                <button type="button" class="ctrl-pill" data-media="vol_up">Vol +</button>
+                <button type="button" class="ctrl-pill" data-media="vol_mute">Mute</button>
+                <button type="button" class="ctrl-pill" data-media="play_pause">Play / Pause</button>
+            </div>
+            <textarea id="ctrl-clip-input" class="ctrl-textarea" rows="3" placeholder="Tempel teks atau link dari HP untuk dikirim ke clipboard laptop..."></textarea>
+            <button type="button" id="ctrl-send-clip" class="ctrl-pill primary">Kirim ke Clipboard Laptop</button>
+        </div>
+    </section>
+</main>
+
+<div id="ctrl-clean-stage" class="ctrl-clean-stage hidden">
+    <video id="ctrl-clean-video" autoplay playsinline></video>
+</div>
+
+<script type="module" src="./src/control/control-app.js"></script>
+</body>
+</html>

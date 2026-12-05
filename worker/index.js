@@ -3,6 +3,7 @@ import { handleChatRequest, isAllowedOrigin } from "./chat-proxy.js";
 import { MeetRoomCore, handleIceRequest, normalizeRoomCode } from "./meet-room-core.js";
 import { handleDropRoomRequest } from "./drop-route.js";
 import { handleTableSyncRoomRequest } from "./tablesync-route.js";
+import { handleControlRoomRequest } from "./control-route.js";
 import { handleBillingRequest } from "./billing-route.js";
 
 function jsonError(message, status) {
@@ -43,7 +44,7 @@ export default {
             return handleChatRequest(request, env);
         }
 
-        if (url.pathname === "/api/meet/ice" || url.pathname === "/api/drop/ice" || url.pathname === "/api/tablesync/ice") {
+        if (url.pathname === "/api/meet/ice" || url.pathname === "/api/drop/ice" || url.pathname === "/api/tablesync/ice" || url.pathname === "/api/control/ice") {
             const iceOrigin = isAllowedOrigin(request, env);
             if (!iceOrigin.allowed) return jsonError("Origin tidak diizinkan.", 403);
             return await handleIceRequest(request, env);
@@ -66,6 +67,10 @@ export default {
 
         if (url.pathname.startsWith("/api/tablesync/room/")) {
             return await handleTableSyncRoomRequest(request, env, url);
+        }
+
+        if (url.pathname.startsWith("/api/control/room/")) {
+            return await handleControlRoomRequest(request, env, url);
         }
 
         if (url.pathname.startsWith("/api/billing/")) {

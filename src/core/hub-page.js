@@ -15,7 +15,8 @@ if (PAGE_HUB === "tools") {
             { label: "Video Meet", href: "/meet" },
             { label: "Reader", href: "/reader" },
             { label: "Charts", href: "/plot" },
-            { label: "TableSync", href: "/tablesync" }
+            { label: "TableSync", href: "/tablesync" },
+            { label: "Control", href: "/control" }
         ]
     });
 }

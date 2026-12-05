@@ -76,6 +76,16 @@ export const CATALOG = Object.freeze([
         keywords: ["tablesync", "qr", "sync", "proyektor", "laser", "presentasi", "kolaborasi"]
     },
     {
+        id: "control",
+        title: "Meteor Control",
+        href: "/control",
+        hub: "tools",
+        section: "Share",
+        badge: "Cam • Mic • HID",
+        summary: "Turn your phone into an HD webcam, microphone, teleprompter, trackpad, keyboard, and full laptop remote.",
+        keywords: ["control", "webcam", "mic", "trackpad", "keyboard", "remote", "hp jadi webcam"]
+    },
+    {
         id: "math",
         title: "Math Lab",
         href: "/math",
