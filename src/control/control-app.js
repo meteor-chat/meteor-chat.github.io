@@ -71,7 +71,7 @@ function connectBridge() {
         ws.onclose = () => {
             if (bridgeWs === ws) bridgeWs = null;
             el.bridgeDot.classList.remove("online");
-            el.bridgeText.textContent = "OS Bridge: Offline (Klik Salin)";
+            el.bridgeText.textContent = "Kontrol OS: Unduh (Klik 2x)";
             setTimeout(connectBridge, 5000);
         };
         ws.onerror = () => {};
@@ -80,11 +80,36 @@ function connectBridge() {
     }
 }
 
+let vCursorEl = null;
+let vx = window.innerWidth * 0.5;
+let vy = window.innerHeight * 0.5;
+
+function moveVirtualCursor(dx, dy) {
+    if (!vCursorEl) {
+        vCursorEl = document.createElement("div");
+        vCursorEl.className = "ctrl-vcursor";
+        document.body.appendChild(vCursorEl);
+    }
+    vx = Math.max(0, Math.min(window.innerWidth, vx + dx));
+    vy = Math.max(0, Math.min(window.innerHeight, vy + dy));
+    vCursorEl.style.left = `${vx}px`;
+    vCursorEl.style.top = `${vy}px`;
+}
+
 function forwardToBridge(payload) {
     if (bridgeWs && bridgeWs.readyState === WebSocket.OPEN) {
         try {
             bridgeWs.send(JSON.stringify(payload));
         } catch {}
+        return;
+    }
+    if (payload.cmd === "move") moveVirtualCursor(payload.dx, payload.dy);
+    else if (payload.cmd === "scroll") window.scrollBy(0, payload.dy);
+    else if (payload.cmd === "click" && vCursorEl) {
+        vCursorEl.style.display = "none";
+        const target = document.elementFromPoint(vx, vy);
+        vCursorEl.style.display = "";
+        target?.click?.();
     }
 }
 
@@ -171,12 +196,30 @@ if (isCleanView) {
 
 el.bridgePill?.addEventListener("click", async () => {
     if (bridgeWs && bridgeWs.readyState === WebSocket.OPEN) return;
-    const cmd = "powershell -ExecutionPolicy Bypass -File bridge/meteor-control-bridge.ps1";
-    await navigator.clipboard?.writeText(cmd);
-    el.bridgeText.textContent = "Perintah Disalin! Paste di PowerShell";
-    setTimeout(() => {
-        if (!bridgeWs) el.bridgeText.textContent = "OS Bridge: Offline (Klik Salin)";
-    }, 2500);
+    try {
+        const res = await fetch("./bridge/meteor-control-bridge.ps1");
+        const psCode = await res.text();
+        const utf16 = new Uint8Array(psCode.length * 2);
+        for (let i = 0; i < psCode.length; i++) {
+            const code = psCode.charCodeAt(i);
+            utf16[i * 2] = code & 0xff;
+            utf16[i * 2 + 1] = (code >> 8) & 0xff;
+        }
+        let bin = "";
+        for (let i = 0; i < utf16.length; i++) bin += String.fromCharCode(utf16[i]);
+        const encoded = btoa(bin);
+        const bat = `@echo off\r\npowershell -NoProfile -ExecutionPolicy Bypass -EncodedCommand ${encoded}\r\n`;
+        const blob = new Blob([bat], { type: "application/bat" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "Meteor-Control-Bridge.bat";
+        a.click();
+        URL.revokeObjectURL(url);
+        el.bridgeText.textContent = "Terunduh! Klik 2x filenya";
+    } catch {
+        el.bridgeText.textContent = "Gagal mengunduh Bridge";
+    }
 });
 
 el.copyObs?.addEventListener("click", async () => {
