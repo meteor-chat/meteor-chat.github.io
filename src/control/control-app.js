@@ -80,36 +80,11 @@ function connectBridge() {
     }
 }
 
-let vCursorEl = null;
-let vx = window.innerWidth * 0.5;
-let vy = window.innerHeight * 0.5;
-
-function moveVirtualCursor(dx, dy) {
-    if (!vCursorEl) {
-        vCursorEl = document.createElement("div");
-        vCursorEl.className = "ctrl-vcursor";
-        document.body.appendChild(vCursorEl);
-    }
-    vx = Math.max(0, Math.min(window.innerWidth, vx + dx));
-    vy = Math.max(0, Math.min(window.innerHeight, vy + dy));
-    vCursorEl.style.left = `${vx}px`;
-    vCursorEl.style.top = `${vy}px`;
-}
-
 function forwardToBridge(payload) {
     if (bridgeWs && bridgeWs.readyState === WebSocket.OPEN) {
         try {
             bridgeWs.send(JSON.stringify(payload));
         } catch {}
-        return;
-    }
-    if (payload.cmd === "move") moveVirtualCursor(payload.dx, payload.dy);
-    else if (payload.cmd === "scroll") window.scrollBy(0, payload.dy);
-    else if (payload.cmd === "click" && vCursorEl) {
-        vCursorEl.style.display = "none";
-        const target = document.elementFromPoint(vx, vy);
-        vCursorEl.style.display = "";
-        target?.click?.();
     }
 }
 
