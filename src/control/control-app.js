@@ -71,7 +71,7 @@ function connectBridge() {
         ws.onclose = () => {
             if (bridgeWs === ws) bridgeWs = null;
             el.bridgeDot.classList.remove("online");
-            el.bridgeText.textContent = "OS Bridge: Offline";
+            el.bridgeText.textContent = "OS Bridge: Offline (Klik Salin)";
             setTimeout(connectBridge, 5000);
         };
         ws.onerror = () => {};
@@ -169,6 +169,16 @@ if (isCleanView) {
     connectBridge();
 }
 
+el.bridgePill?.addEventListener("click", async () => {
+    if (bridgeWs && bridgeWs.readyState === WebSocket.OPEN) return;
+    const cmd = "powershell -ExecutionPolicy Bypass -File bridge/meteor-control-bridge.ps1";
+    await navigator.clipboard?.writeText(cmd);
+    el.bridgeText.textContent = "Perintah Disalin! Paste di PowerShell";
+    setTimeout(() => {
+        if (!bridgeWs) el.bridgeText.textContent = "OS Bridge: Offline (Klik Salin)";
+    }, 2500);
+});
+
 el.copyObs?.addEventListener("click", async () => {
     await navigator.clipboard?.writeText(urls.cleanViewUrl);
     el.copyObs.textContent = "URL Clean View Disalin!";
@@ -247,26 +257,38 @@ el.muteMic?.addEventListener("click", () => {
 const tpPointers = new Map();
 let tpLast = null;
 let tpMoved = false;
+let tpAccX = 0;
+let tpAccY = 0;
 
 el.trackpad?.addEventListener("pointerdown", (e) => {
     el.trackpad.setPointerCapture?.(e.pointerId);
     tpPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     tpLast = { x: e.clientX, y: e.clientY };
     tpMoved = false;
+    tpAccX = 0;
+    tpAccY = 0;
 });
 
 el.trackpad?.addEventListener("pointermove", (e) => {
     if (!tpPointers.has(e.pointerId) || !tpLast) return;
     tpPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    const dx = (e.clientX - tpLast.x) * 1.6;
-    const dy = (e.clientY - tpLast.y) * 1.6;
+    const dx = (e.clientX - tpLast.x) * 1.8;
+    const dy = (e.clientY - tpLast.y) * 1.8;
     tpLast = { x: e.clientX, y: e.clientY };
     if (Math.hypot(dx, dy) > 1) tpMoved = true;
 
+    tpAccX += dx;
+    tpAccY += dy;
+    const sendX = Math.trunc(tpAccX);
+    const sendY = Math.trunc(tpAccY);
+    if (sendX === 0 && sendY === 0) return;
+    tpAccX -= sendX;
+    tpAccY -= sendY;
+
     if (tpPointers.size >= 2) {
-        rtc.sendHidBinary(encodeMouseDelta(HID_TYPE.MOUSE_SCROLL, dx, dy));
+        rtc.sendHidBinary(encodeMouseDelta(HID_TYPE.MOUSE_SCROLL, sendX, sendY));
     } else {
-        rtc.sendHidBinary(encodeMouseDelta(HID_TYPE.MOUSE_MOVE, dx, dy));
+        rtc.sendHidBinary(encodeMouseDelta(HID_TYPE.MOUSE_MOVE, sendX, sendY));
     }
 });
 
@@ -288,11 +310,19 @@ for (const btn of document.querySelectorAll("[data-key]")) {
     btn.addEventListener("click", () => rtc.sendHidJson({ type: "key", key: btn.dataset.key }));
 }
 
-el.sendText?.addEventListener("click", () => {
+function sendKeyboardText() {
     const val = el.keyInput.value;
     if (!val) return;
     rtc.sendHidJson({ type: "text", text: val });
     el.keyInput.value = "";
+}
+
+el.sendText?.addEventListener("click", sendKeyboardText);
+el.keyInput?.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+        e.preventDefault();
+        sendKeyboardText();
+    }
 });
 
 for (const btn of document.querySelectorAll("[data-media]")) {
