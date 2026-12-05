@@ -1,11 +1,13 @@
 import { describe, it, expect } from "vitest";
 import {
     MeetRoomCore,
+    consumeToken,
     getIceServers,
     handleIceRequest,
     makeEphemeralTurnCredential,
     resetTurnCache,
-    sanitizeDisplayName
+    sanitizeDisplayName,
+    toPublicPeer
 } from "../worker/meet-room-core.js";
 import { isAllowedOrigin } from "../worker/proxy-http.js";
 import { appendSafeLinkedText } from "../src/meet/meet-utils.js";
@@ -197,6 +199,89 @@ describe("Meet security hardening (F3 and F4 connect flooding, Task 4)", () => {
         const res = await room.fetch(new Request("https://meteor.fqh.workers.dev/api/meet/room/K7M-4PX"));
         const body = await res.json();
         expect(typeof body.participants).toBe("number");
+    });
+});
+
+async function joinTwo(roomOpts = {}) {
+    const state = createMockDurableState();
+    const pairs = [];
+    const room = new MeetRoomCore(state, roomOpts, () => {
+        const p = createFakeSocketPair();
+        pairs.push(p);
+        return p;
+    }, fakeUpgrade);
+    await room.fetch(new Request("https://meteor.fqh.workers.dev/api/meet/room/K7M-4PX?name=Alice&sid=alice-secret-sid", { headers: { Upgrade: "websocket" } }));
+    await room.fetch(new Request("https://meteor.fqh.workers.dev/api/meet/room/K7M-4PX?name=Bob&sid=bob-secret-sid", { headers: { Upgrade: "websocket" } }));
+    const wsA = pairs[0][1];
+    const wsB = pairs[1][1];
+    return { room, wsA, wsB, idA: wsA.sent[0].selfId, idB: wsB.sent[0].selfId };
+}
+
+describe("Meet security hardening (F3 message flooding, Task 5)", () => {
+    it("drops chat floods past the social bucket while normal chat still goes through", async () => {
+        const { room, wsA, wsB } = await joinTwo();
+        const before = wsB.sent.length;
+        for (let i = 0; i < 60; i++) {
+            await room.webSocketMessage(wsA, JSON.stringify({ type: "chat", text: `spam ${i}` }));
+        }
+        const delivered = wsB.sent.length - before;
+        expect(delivered).toBeGreaterThan(0);
+        expect(delivered).toBeLessThan(30);
+    });
+
+    it("lets a legitimate ICE candidate burst through the signaling bucket", async () => {
+        const { room, wsA, wsB, idB } = await joinTwo();
+        const before = wsB.sent.length;
+        for (let i = 0; i < 120; i++) {
+            await room.webSocketMessage(wsA, JSON.stringify({ type: "ice", to: idB, candidate: { candidate: `cand ${i}` } }));
+        }
+        expect(wsB.sent.length - before).toBe(120);
+    });
+
+    it("drops oversized SDP and ICE candidate payloads", async () => {
+        const { room, wsA, wsB, idB } = await joinTwo();
+        const before = wsB.sent.length;
+        await room.webSocketMessage(wsA, JSON.stringify({ type: "offer", to: idB, sdp: { type: "offer", sdp: "x".repeat(45000) } }));
+        await room.webSocketMessage(wsA, JSON.stringify({ type: "ice", to: idB, candidate: { candidate: "y".repeat(5000) } }));
+        expect(wsB.sent.length).toBe(before);
+        await room.webSocketMessage(wsA, JSON.stringify({ type: "offer", to: idB, sdp: { type: "offer", sdp: "v=0" } }));
+        expect(wsB.sent.length).toBe(before + 1);
+    });
+
+    it("refills tokens as time passes", () => {
+        const limits = { capacity: 2, refillPerSec: 1 };
+        let state = consumeToken(undefined, 0, limits);
+        expect(state.allowed).toBe(true);
+        state = consumeToken(state.bucket, 0, limits);
+        expect(state.allowed).toBe(true);
+        state = consumeToken(state.bucket, 0, limits);
+        expect(state.allowed).toBe(false);
+        state = consumeToken(state.bucket, 1500, limits);
+        expect(state.allowed).toBe(true);
+    });
+});
+
+describe("Meet security hardening (F6 session id leak, Task 5)", () => {
+    it("never broadcasts the private session id or internal fields in peer-updated", async () => {
+        const { room, wsA, wsB } = await joinTwo();
+        await room.webSocketMessage(wsB, JSON.stringify({ type: "media-state", mic: false }));
+        await room.webSocketMessage(wsB, JSON.stringify({ type: "hand", raised: true }));
+        const updates = wsA.sent.filter((m) => m && m.type === "peer-updated");
+        expect(updates.length).toBe(2);
+        for (const u of updates) {
+            expect(u.peer.sid).toBeUndefined();
+            expect(u.peer.lastSeen).toBeUndefined();
+            expect(u.peer.evicted).toBeUndefined();
+            expect(u.peer.rl).toBeUndefined();
+            expect(JSON.stringify(u)).not.toContain("bob-secret-sid");
+        }
+        expect(updates[0].peer.mic).toBe(false);
+        expect(updates[1].peer.hand).toBe(true);
+    });
+
+    it("exposes only public fields through toPublicPeer", () => {
+        const pub = toPublicPeer({ id: "a", name: "A", device: "mobile", mic: true, cam: false, screen: false, hand: false, joinedAt: 5, sid: "secret", lastSeen: 9, evicted: false });
+        expect(Object.keys(pub).sort()).toEqual(["cam", "device", "hand", "id", "joinedAt", "mic", "name", "screen"]);
     });
 });
 

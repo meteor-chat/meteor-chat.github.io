@@ -13,6 +13,7 @@ The DVWA vulnerability catalogue is used only as a mapping framework to decide w
 | F3 | SDP and ICE payloads are relayed verbatim with only a type check and the 65 KB frame cap. No per-message rate limit | Injection in signaling, DoS | Medium | Task 4 connect limit, Task 5 message rate limit plus per field size cap |
 | F4 | The non WebSocket GET on a room returns a live participant count, a presence oracle | Info exposure | Low | Reduced by Task 2 origin scope and Task 4 limits |
 | F5 | XSS surface for peer names and chat | XSS DOM, Reflected, Stored, Open Redirect | Already safe | Regression tests added in Task 1 |
+| F6 | `media-state` and `hand` broadcast the full private attachment, including the session id `sid`. Any peer who learns another peer's `sid` can connect with it and force the victim out of the room through the reconnect dedupe | Weak Session IDs, Authorization Bypass | Medium | Fixed in Task 5: only public fields are broadcast |
 
 ## Excluded DVWA classes and why
 

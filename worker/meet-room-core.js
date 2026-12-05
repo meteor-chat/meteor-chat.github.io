@@ -64,6 +64,34 @@ export async function makeEphemeralTurnCredential(secret, ttlSec = TURN_CREDENTI
     return { username, credential: bufferToBase64(signature), expiry };
 }
 
+const SIGNAL_BUCKET = Object.freeze({ capacity: 400, refillPerSec: 150 });
+const SOCIAL_BUCKET = Object.freeze({ capacity: 12, refillPerSec: 3 });
+const MAX_SDP_CHARS = 40000;
+const MAX_CANDIDATE_CHARS = 4000;
+
+export function consumeToken(bucket, now, limits) {
+    const prev = bucket && typeof bucket.tokens === "number" && typeof bucket.ts === "number"
+        ? bucket
+        : { tokens: limits.capacity, ts: now };
+    const elapsedSec = Math.max(0, (now - prev.ts) / 1000);
+    const tokens = Math.min(limits.capacity, prev.tokens + elapsedSec * limits.refillPerSec);
+    if (tokens < 1) return { allowed: false, bucket: { tokens, ts: now } };
+    return { allowed: true, bucket: { tokens: tokens - 1, ts: now } };
+}
+
+export function toPublicPeer(meta) {
+    return {
+        id: meta.id,
+        name: meta.name,
+        device: meta.device || "desktop",
+        mic: meta.mic,
+        cam: meta.cam,
+        screen: meta.screen,
+        hand: meta.hand,
+        joinedAt: meta.joinedAt
+    };
+}
+
 export function normalizeRoomCode(raw) {
     if (typeof raw !== "string") return null;
     const clean = raw.trim().toUpperCase().replace(/[^A-Z0-9-]/g, "").replace(/-+/g, "-").replace(/^-|-$/g, "");
@@ -239,16 +267,7 @@ export class MeetRoomCore {
             if (typeof ws.readyState === "number" && ws.readyState > 1) continue;
             const meta = ws.deserializeAttachment?.();
             if (meta && meta.id && !meta.evicted) {
-                peers.push({
-                    id: meta.id,
-                    name: meta.name,
-                    device: meta.device || "desktop",
-                    mic: meta.mic,
-                    cam: meta.cam,
-                    screen: meta.screen,
-                    hand: meta.hand,
-                    joinedAt: meta.joinedAt
-                });
+                peers.push(toPublicPeer(meta));
             }
         }
         return peers;
@@ -426,7 +445,7 @@ export class MeetRoomCore {
         if (!msg || typeof msg !== "object" || typeof msg.type !== "string") return;
 
         const now = Date.now();
-        const sender = ws.deserializeAttachment?.();
+        let sender = ws.deserializeAttachment?.();
         if (!sender || !sender.id || sender.evicted) return;
 
         if (msg.type === "leave") {
@@ -441,17 +460,24 @@ export class MeetRoomCore {
             return;
         }
 
-        ws.serializeAttachment({ ...sender, lastSeen: now });
+        const isSignal = msg.type === "offer" || msg.type === "answer" || msg.type === "ice";
+        const bucketKey = isSignal ? "sig" : "soc";
+        const verdict = consumeToken(sender.rl?.[bucketKey], now, isSignal ? SIGNAL_BUCKET : SOCIAL_BUCKET);
+        sender = { ...sender, lastSeen: now, rl: { ...sender.rl, [bucketKey]: verdict.bucket } };
+        ws.serializeAttachment(sender);
+        if (!verdict.allowed) return;
 
-        if (msg.type === "offer" || msg.type === "answer" || msg.type === "ice") {
+        if (isSignal) {
             const target = this.findPeerSocket(msg.to);
             if (!target || target === ws) return;
             const forward = { type: msg.type, from: sender.id };
             if (msg.type === "ice") {
                 if (!msg.candidate || typeof msg.candidate !== "object") return;
+                if (JSON.stringify(msg.candidate).length > MAX_CANDIDATE_CHARS) return;
                 forward.candidate = msg.candidate;
             } else {
                 if (!msg.sdp || typeof msg.sdp !== "object") return;
+                if (JSON.stringify(msg.sdp).length > MAX_SDP_CHARS) return;
                 forward.sdp = msg.sdp;
             }
             safeSend(target, forward);
@@ -467,14 +493,14 @@ export class MeetRoomCore {
                 name: typeof msg.name === "string" ? sanitizeDisplayName(msg.name, sender.name) : sender.name
             };
             ws.serializeAttachment(updated);
-            this.broadcast({ type: "peer-updated", peer: updated }, ws);
+            this.broadcast({ type: "peer-updated", peer: toPublicPeer(updated) }, ws);
             return;
         }
 
         if (msg.type === "hand") {
             const updated = { ...sender, hand: Boolean(msg.raised) };
             ws.serializeAttachment(updated);
-            this.broadcast({ type: "peer-updated", peer: updated });
+            this.broadcast({ type: "peer-updated", peer: toPublicPeer(updated) });
             return;
         }
 
