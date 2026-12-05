@@ -1,3 +1,15 @@
+import {
+    MAX_PENDING_SOCKETS,
+    MAX_PIN_ATTEMPTS_PER_SOCKET,
+    MAX_PIN_FAILURES,
+    PENDING_TTL_MS,
+    applyAccess,
+    normalizeRoomState,
+    recentFailures,
+    resetRoomAccess,
+    verifyPin
+} from "./meet-access.js";
+
 export const MAX_PARTICIPANTS = 8;
 export const ALLOWED_REACTIONS = new Set(["👍", "👏", "❤️", "😂", "🎉", "🔥"]);
 
@@ -203,6 +215,10 @@ function generateId() {
     return Math.random().toString(36).slice(2, 14);
 }
 
+function isActivePeer(meta) {
+    return Boolean(meta && meta.id && !meta.evicted && !meta.pending);
+}
+
 function safeSend(ws, payload) {
     try {
         ws.send(typeof payload === "string" ? payload : JSON.stringify(payload));
@@ -217,11 +233,80 @@ export class MeetRoomCore {
         this.ctx = ctx;
         this.env = env;
         this.connectTimes = [];
+        this.roomState = null;
         this.createSocketPair = createSocketPair || (() => new WebSocketPair());
         this.createUpgradeResponse = createUpgradeResponse || ((client) => new Response(null, { status: 101, webSocket: client }));
         if (typeof this.ctx?.setWebSocketAutoResponse === "function" && typeof WebSocketRequestResponsePair !== "undefined") {
             this.ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
         }
+    }
+
+    async ensureRoom() {
+        if (this.roomState) return this.roomState;
+        let stored = null;
+        try {
+            stored = await this.ctx.storage?.get?.("room");
+        } catch {}
+        this.roomState = normalizeRoomState(stored);
+        return this.roomState;
+    }
+
+    persistRoom() {
+        try {
+            return Promise.resolve(this.ctx.storage?.put?.("room", this.roomState)).catch(() => {});
+        } catch {
+            return Promise.resolve();
+        }
+    }
+
+    hostId() {
+        const key = this.roomState?.hostKey;
+        if (!key) return "";
+        for (const ws of this.ctx.getWebSockets()) {
+            const meta = ws.deserializeAttachment?.();
+            if (isActivePeer(meta) && meta.hk === key) return meta.id;
+        }
+        return "";
+    }
+
+    roomSnapshot() {
+        return { access: this.roomState?.access || "open", hostId: this.hostId() };
+    }
+
+    countPending() {
+        let count = 0;
+        for (const ws of this.ctx.getWebSockets()) {
+            const meta = ws.deserializeAttachment?.();
+            if (meta?.pending && !meta.evicted) count++;
+        }
+        return count;
+    }
+
+    promoteHostIfNeeded(leaving) {
+        const room = this.roomState;
+        if (!room || !room.hostKey || leaving.hk !== room.hostKey) return;
+        let next = null;
+        for (const ws of this.ctx.getWebSockets()) {
+            const meta = ws.deserializeAttachment?.();
+            if (!isActivePeer(meta) || meta.id === leaving.id) continue;
+            if (typeof ws.readyState === "number" && ws.readyState > 1) continue;
+            if (!next || (meta.joinedAt || 0) < (next.joinedAt || 0)) next = meta;
+        }
+        room.hostKey = next ? next.hk || next.id : "";
+        this.persistRoom();
+        if (next) this.broadcastRaw({ type: "room-state", ...this.roomSnapshot() });
+    }
+
+    sendWelcome(ws, meta, peers, roomCode) {
+        safeSend(ws, {
+            type: "welcome",
+            selfId: meta.id,
+            self: toPublicPeer(meta),
+            roomCode,
+            maxParticipants: MAX_PARTICIPANTS,
+            peers,
+            room: this.roomSnapshot()
+        });
     }
 
     evictSocket(ws, code = 1001, reason = "Stale", now = Date.now()) {
@@ -235,8 +320,9 @@ export class MeetRoomCore {
         try {
             ws.close(code, reason);
         } catch {}
-        if (meta?.id) {
+        if (meta?.id && !meta.pending) {
             this.broadcastRaw({ type: "peer-left", peerId: meta.id }, ws);
+            if (reason !== "Replaced by reconnect") this.promoteHostIfNeeded(meta);
         }
     }
 
@@ -246,17 +332,21 @@ export class MeetRoomCore {
             if (ws === excludeWs) continue;
             const meta = ws.deserializeAttachment?.();
             if (!meta || meta.evicted) {
-                stale.push(ws);
+                stale.push({ ws, code: 1001, reason: "Stale" });
                 continue;
             }
             const isClosed = typeof ws.readyState === "number" && ws.readyState > 1;
+            if (meta.pending && now - (meta.joinedAt || now) > PENDING_TTL_MS) {
+                stale.push({ ws, code: 4004, reason: "Auth timeout" });
+                continue;
+            }
             const lastSeen = meta.lastSeen || meta.joinedAt || now;
             if (isClosed || now - lastSeen > STALE_PEER_MS) {
-                stale.push(ws);
+                stale.push({ ws, code: 1001, reason: "Stale" });
             }
         }
-        for (const ws of stale) {
-            this.evictSocket(ws, 1001, "Stale", now);
+        for (const item of stale) {
+            this.evictSocket(item.ws, item.code, item.reason, now);
         }
     }
 
@@ -266,7 +356,7 @@ export class MeetRoomCore {
             if (ws === excludeWs) continue;
             if (typeof ws.readyState === "number" && ws.readyState > 1) continue;
             const meta = ws.deserializeAttachment?.();
-            if (meta && meta.id && !meta.evicted) {
+            if (isActivePeer(meta)) {
                 peers.push(toPublicPeer(meta));
             }
         }
@@ -278,7 +368,7 @@ export class MeetRoomCore {
         for (const ws of this.ctx.getWebSockets()) {
             if (ws === excludeWs) continue;
             const meta = ws.deserializeAttachment?.();
-            if (meta?.evicted) continue;
+            if (meta?.evicted || meta?.pending) continue;
             safeSend(ws, serialized);
         }
     }
@@ -289,7 +379,7 @@ export class MeetRoomCore {
         for (const ws of this.ctx.getWebSockets()) {
             if (ws === excludeWs) continue;
             const meta = ws.deserializeAttachment?.();
-            if (meta?.evicted) continue;
+            if (meta?.evicted || meta?.pending) continue;
             if (!safeSend(ws, serialized)) {
                 broken.push(ws);
             }
@@ -304,16 +394,17 @@ export class MeetRoomCore {
         const tagged = this.ctx.getWebSockets(peerId);
         if (Array.isArray(tagged) && tagged.length > 0) {
             const first = tagged[0];
-            if (!first.deserializeAttachment?.()?.evicted) return first;
+            if (isActivePeer(first.deserializeAttachment?.())) return first;
         }
         for (const ws of this.ctx.getWebSockets()) {
             const meta = ws.deserializeAttachment?.();
-            if (meta?.id === peerId && !meta.evicted) return ws;
+            if (meta?.id === peerId && isActivePeer(meta)) return ws;
         }
         return null;
     }
 
     async fetch(request) {
+        await this.ensureRoom();
         this.pruneStalePeers(Date.now());
         const upgrade = request.headers.get("Upgrade");
         if (!upgrade || upgrade.toLowerCase() !== "websocket") {
@@ -408,22 +499,103 @@ export class MeetRoomCore {
             hand: false,
             joinedAt: now
         };
-        const storedMeta = { ...publicMeta, sid: sessionId, lastSeen: now, evicted: false };
+        const hostKey = sessionId || peerId;
+        const storedMeta = { ...publicMeta, sid: sessionId, hk: hostKey, roomCode, lastSeen: now, evicted: false, pending: false };
+
+        const room = this.roomState;
+        const isEmpty = existingPeers.length === 0;
+        if (isEmpty && room.hostKey !== hostKey) {
+            resetRoomAccess(room, hostKey);
+            await this.persistRoom();
+        }
+        const needsPin = room.access === "pin" && !isEmpty && room.hostKey !== hostKey;
+
+        if (needsPin) {
+            if (this.countPending() >= MAX_PENDING_SOCKETS) {
+                this.ctx.acceptWebSocket(server);
+                safeSend(server, {
+                    type: "error",
+                    code: "RATE_LIMITED",
+                    message: "Terlalu banyak percobaan masuk. Coba lagi beberapa saat."
+                });
+                try {
+                    server.close(4003, "Rate limited");
+                } catch {}
+                return this.createUpgradeResponse(client);
+            }
+            this.ctx.acceptWebSocket(server, [peerId]);
+            server.serializeAttachment({ ...storedMeta, pending: true, attempts: 0 });
+            safeSend(server, { type: "auth-required", mode: "pin" });
+            return this.createUpgradeResponse(client);
+        }
 
         this.ctx.acceptWebSocket(server, [peerId]);
         server.serializeAttachment(storedMeta);
-
-        safeSend(server, {
-            type: "welcome",
-            selfId: peerId,
-            self: publicMeta,
-            roomCode,
-            maxParticipants: MAX_PARTICIPANTS,
-            peers: existingPeers
-        });
-
+        this.sendWelcome(server, storedMeta, existingPeers, roomCode);
         this.broadcast({ type: "peer-joined", peer: publicMeta }, server);
         return this.createUpgradeResponse(client);
+    }
+
+    async admitPending(ws, sender) {
+        const peers = this.getPeers(ws);
+        if (peers.length >= MAX_PARTICIPANTS) {
+            safeSend(ws, {
+                type: "error",
+                code: "ROOM_FULL",
+                message: `Ruang rapat penuh (maksimal ${MAX_PARTICIPANTS} peserta).`
+            });
+            this.evictSocket(ws, 4001, "Room full");
+            return;
+        }
+        const meta = { ...sender, pending: false, attempts: 0, joinedAt: Date.now() };
+        ws.serializeAttachment(meta);
+        this.sendWelcome(ws, meta, peers, meta.roomCode);
+        this.broadcast({ type: "peer-joined", peer: toPublicPeer(meta) }, ws);
+    }
+
+    async handleAuth(ws, sender, msg, now) {
+        const room = this.roomState;
+        if (room.access === "open" || sender.hk === room.hostKey) {
+            await this.admitPending(ws, sender);
+            return;
+        }
+        const recent = recentFailures(room, now);
+        if (recent.length >= MAX_PIN_FAILURES) {
+            safeSend(ws, {
+                type: "error",
+                code: "PIN_LOCKED",
+                message: "Terlalu banyak PIN salah. Coba lagi sebentar lagi."
+            });
+            this.evictSocket(ws, 4006, "PIN locked", now);
+            return;
+        }
+        if (await verifyPin(room, msg.pin)) {
+            await this.admitPending(ws, sender);
+            return;
+        }
+        room.failures = [...recent, now];
+        await this.persistRoom();
+        const attempts = (sender.attempts || 0) + 1;
+        ws.serializeAttachment({ ...sender, attempts });
+        safeSend(ws, { type: "error", code: "BAD_PIN", message: "PIN salah." });
+        if (attempts >= MAX_PIN_ATTEMPTS_PER_SOCKET) {
+            this.evictSocket(ws, 4004, "Access denied", now);
+        }
+    }
+
+    async handleSetAccess(ws, sender, msg) {
+        const room = this.roomState;
+        if (!room.hostKey || sender.hk !== room.hostKey) {
+            safeSend(ws, { type: "error", code: "NOT_HOST", message: "Hanya host yang dapat mengubah akses ruang." });
+            return;
+        }
+        const result = await applyAccess(room, msg.mode, msg.pin);
+        if (!result.ok) {
+            safeSend(ws, { type: "error", code: result.code, message: result.message });
+            return;
+        }
+        await this.persistRoom();
+        this.broadcastRaw({ type: "room-state", ...this.roomSnapshot() });
     }
 
     async webSocketMessage(ws, rawMessage) {
@@ -444,6 +616,7 @@ export class MeetRoomCore {
         }
         if (!msg || typeof msg !== "object" || typeof msg.type !== "string") return;
 
+        await this.ensureRoom();
         const now = Date.now();
         let sender = ws.deserializeAttachment?.();
         if (!sender || !sender.id || sender.evicted) return;
@@ -466,6 +639,16 @@ export class MeetRoomCore {
         sender = { ...sender, lastSeen: now, rl: { ...sender.rl, [bucketKey]: verdict.bucket } };
         ws.serializeAttachment(sender);
         if (!verdict.allowed) return;
+
+        if (sender.pending) {
+            if (msg.type === "auth") await this.handleAuth(ws, sender, msg, now);
+            return;
+        }
+
+        if (msg.type === "set-access") {
+            await this.handleSetAccess(ws, sender, msg);
+            return;
+        }
 
         if (isSignal) {
             const target = this.findPeerSocket(msg.to);
@@ -532,10 +715,12 @@ export class MeetRoomCore {
     }
 
     async webSocketClose(ws, code = 1000, reason = "") {
+        await this.ensureRoom();
         this.evictSocket(ws, code, reason);
     }
 
     async webSocketError(ws) {
+        await this.ensureRoom();
         this.evictSocket(ws, 1011, "WebSocket error");
     }
 }

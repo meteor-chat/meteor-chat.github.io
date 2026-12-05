@@ -15,6 +15,15 @@ The DVWA vulnerability catalogue is used only as a mapping framework to decide w
 | F5 | XSS surface for peer names and chat | XSS DOM, Reflected, Stored, Open Redirect | Already safe | Regression tests added in Task 1 |
 | F6 | `media-state` and `hand` broadcast the full private attachment, including the session id `sid`. Any peer who learns another peer's `sid` can connect with it and force the victim out of the room through the reconnect dedupe | Weak Session IDs, Authorization Bypass | Medium | Fixed in Task 5: only public fields are broadcast |
 
+## Access control model (Task 6)
+
+- The first peer in an empty room becomes host. The host key is the private session id, so the host regains control after a refresh and skips the PIN.
+- The host can switch the room between `open` and `pin` with a `set-access` message. A PIN is 4 to 8 digits and is stored only as a salted SHA-256 hash in Durable Object storage, so it survives hibernation and is never broadcast.
+- A joiner in a PIN room stays pending. A pending socket is hidden from the peer list, receives no broadcast, and cannot relay signaling. It may only send `auth`. The PIN travels in that message and not in the URL, so it stays out of access logs.
+- Limits: 3 wrong PINs close the socket with 4004, 10 wrong PINs per minute lock the whole room with 4006, at most 8 pending sockets, and a pending socket that never authenticates is dropped after 60 seconds.
+- When the host leaves, the longest present peer is promoted. When the room empties, access resets to `open`.
+- A PIN only gates new joiners. Peers already inside stay.
+
 ## Excluded DVWA classes and why
 
 - SQL Injection and Blind SQL Injection: the Meet path issues no SQL. State lives in WebSocket attachments, not a relational database.
