@@ -207,7 +207,7 @@ el.bridgePill?.addEventListener("click", async () => {
         }
         let bin = "";
         for (let i = 0; i < utf16.length; i++) bin += String.fromCharCode(utf16[i]);
-        const encoded = btoa(bin);
+        const encoded = globalThis.btoa(bin);
         const bat = `@echo off\r\npowershell -NoProfile -ExecutionPolicy Bypass -EncodedCommand ${encoded}\r\n`;
         const blob = new Blob([bat], { type: "application/bat" });
         const url = URL.createObjectURL(blob);
