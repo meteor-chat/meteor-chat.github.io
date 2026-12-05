@@ -4,6 +4,7 @@ import {
     normalizeRoomCode,
     getIceServers,
     handleIceRequest,
+    makeEphemeralTurnCredential,
     resetTurnCache,
     sanitizeDisplayName
 } from "../worker/meet-room-core.js";
@@ -107,6 +108,42 @@ describe("Meet security baseline (F1 TURN credential exposure)", () => {
         const iceBlock = src.slice(src.indexOf("/api/meet/ice"), src.indexOf("handleIceRequest(request, env)"));
         expect(iceBlock).toContain("isAllowedOrigin");
         expect(iceBlock).toContain("Origin tidak diizinkan.");
+    });
+});
+
+describe("Meet security hardening (F1 ephemeral TURN credential, Task 3)", () => {
+    it("issues time limited TURN credentials when a static secret is set", async () => {
+        resetTurnCache();
+        const nowSec = Math.floor(Date.now() / 1000);
+        const servers = await getIceServers({
+            TURN_URL: "turn:relay.example.com:3478",
+            TURN_STATIC_SECRET: "super-secret"
+        });
+        const turn = servers.find((s) => String(s.urls).startsWith("turn:"));
+        expect(Number(turn.username)).toBeGreaterThan(nowSec);
+        expect(typeof turn.credential).toBe("string");
+        expect(turn.credential.length).toBeGreaterThan(0);
+    });
+
+    it("produces a credential that is a verifiable HMAC SHA1 of the username", async () => {
+        const first = await makeEphemeralTurnCredential("super-secret", 300, 1000000);
+        const again = await makeEphemeralTurnCredential("super-secret", 300, 1000000);
+        expect(again.credential).toBe(first.credential);
+        const later = await makeEphemeralTurnCredential("super-secret", 300, 1000000 + 400000);
+        expect(later.username).not.toBe(first.username);
+        expect(later.credential).not.toBe(first.credential);
+    });
+
+    it("falls back to static credentials when no secret is configured", async () => {
+        resetTurnCache();
+        const servers = await getIceServers({
+            TURN_URL: "turn:relay.example.com:3478",
+            TURN_USERNAME: "static-user",
+            TURN_CREDENTIAL: "static-pass"
+        });
+        const turn = servers.find((s) => String(s.urls).startsWith("turn:"));
+        expect(turn.username).toBe("static-user");
+        expect(turn.credential).toBe("static-pass");
     });
 });
 

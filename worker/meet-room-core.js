@@ -37,6 +37,29 @@ function hasTurnEntry(servers) {
     });
 }
 
+const TURN_CREDENTIAL_TTL_SEC = 300;
+
+function bufferToBase64(buffer) {
+    const bytes = new Uint8Array(buffer);
+    let binary = "";
+    for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+    return btoa(binary);
+}
+
+export async function makeEphemeralTurnCredential(secret, ttlSec = TURN_CREDENTIAL_TTL_SEC, nowMs = Date.now(), label = "") {
+    const expiry = Math.floor(nowMs / 1000) + Math.max(30, Math.floor(ttlSec));
+    const username = label ? `${expiry}:${label}` : String(expiry);
+    const key = await crypto.subtle.importKey(
+        "raw",
+        new TextEncoder().encode(secret),
+        { name: "HMAC", hash: "SHA-1" },
+        false,
+        ["sign"]
+    );
+    const signature = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(username));
+    return { username, credential: bufferToBase64(signature), expiry };
+}
+
 export function normalizeRoomCode(raw) {
     if (typeof raw !== "string") return null;
     const clean = raw.trim().toUpperCase().replace(/[^A-Z0-9-]/g, "").replace(/-+/g, "-").replace(/^-|-$/g, "");
@@ -86,8 +109,16 @@ export async function getIceServers(env, fetchImpl = fetch) {
     const simpleTurnUrl = typeof env?.TURN_URL === "string" ? env.TURN_URL.trim() : "";
     if (simpleTurnUrl) {
         const urls = simpleTurnUrl.split(/[\n,;]+/).map((u) => u.trim()).filter(Boolean);
-        const username = typeof env?.TURN_USERNAME === "string" ? env.TURN_USERNAME.trim() : "";
-        const credential = typeof env?.TURN_CREDENTIAL === "string" ? env.TURN_CREDENTIAL.trim() : "";
+        const staticSecret = typeof env?.TURN_STATIC_SECRET === "string" ? env.TURN_STATIC_SECRET.trim() : "";
+        let username = typeof env?.TURN_USERNAME === "string" ? env.TURN_USERNAME.trim() : "";
+        let credential = typeof env?.TURN_CREDENTIAL === "string" ? env.TURN_CREDENTIAL.trim() : "";
+        if (staticSecret) {
+            try {
+                const ephemeral = await makeEphemeralTurnCredential(staticSecret);
+                username = ephemeral.username;
+                credential = ephemeral.credential;
+            } catch {}
+        }
         for (const u of urls) {
             const entry = { urls: u };
             if (username) entry.username = username;
