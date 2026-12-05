@@ -7,6 +7,7 @@
 <meta name="description" content="Meteor Meet - Ruang rapat video dan audio online minimalis tanpa login, terenkripsi P2P WebRTC langsung, berbagi layar, chat rapat, dan rangkuman AI Bahasa Indonesia.">
 <title>Meteor Meet - Online Meeting Tanpa Login</title>
 <link rel="icon" href="./assets/icons/icon-48.png" type="image/png" sizes="48x48">
+<link rel="stylesheet" href="./vendor/remixicon/remixicon.css">
 <link rel="stylesheet" href="./styles/meet.css">
 </head>
 <body>
@@ -36,11 +37,11 @@
                     </div>
                     <div class="meet-preview-actions">
                         <button type="button" id="lobby-mic-btn" class="meet-circle-btn active" aria-pressed="true" aria-label="Matikan atau nyalakan mikrofon">
-                            <span class="btn-icon" aria-hidden="true">🎙️</span>
+                            <span class="btn-icon" aria-hidden="true"><i class="ri-mic-line"></i></span>
                             <span class="btn-label">Mikrofon</span>
                         </button>
                         <button type="button" id="lobby-cam-btn" class="meet-circle-btn active" aria-pressed="true" aria-label="Matikan atau nyalakan kamera">
-                            <span class="btn-icon" aria-hidden="true">📹</span>
+                            <span class="btn-icon" aria-hidden="true"><i class="ri-vidicon-line"></i></span>
                             <span class="btn-label">Kamera</span>
                         </button>
                     </div>
@@ -127,7 +128,7 @@
 
                 <div id="meet-panel-chat" class="meet-drawer-body">
                     <div class="meet-ai-bar">
-                        <button type="button" id="meet-ai-summary-btn" class="meet-ai-btn">✨ Rangkum Rapat (AI)</button>
+                        <button type="button" id="meet-ai-summary-btn" class="meet-ai-btn"><i class="ri-sparkling-line" aria-hidden="true"></i> Rangkum Rapat (AI)</button>
                     </div>
                     <div id="meet-ai-summary-box" class="meet-ai-summary hidden">
                         <div class="meet-ai-summary-head">
@@ -168,40 +169,40 @@
             </div>
             <div class="meet-controls">
                 <button type="button" id="ctrl-mic-btn" class="meet-ctrl-btn active" aria-pressed="true" title="Mikrofon (M)">
-                    <span class="ctrl-icon" aria-hidden="true">🎙️</span>
+                    <span class="ctrl-icon" aria-hidden="true"><i class="ri-mic-line"></i></span>
                     <span class="ctrl-text">Mic</span>
                 </button>
                 <button type="button" id="ctrl-cam-btn" class="meet-ctrl-btn active" aria-pressed="true" title="Kamera (V)">
-                    <span class="ctrl-icon" aria-hidden="true">📹</span>
+                    <span class="ctrl-icon" aria-hidden="true"><i class="ri-vidicon-line"></i></span>
                     <span class="ctrl-text">Kamera</span>
                 </button>
                 <button type="button" id="ctrl-screen-btn" class="meet-ctrl-btn" aria-pressed="false" title="Berbagi Layar">
-                    <span class="ctrl-icon" aria-hidden="true">🖥️</span>
+                    <span class="ctrl-icon" aria-hidden="true"><i class="ri-computer-line"></i></span>
                     <span class="ctrl-text">Layar</span>
                 </button>
                 <button type="button" id="ctrl-hand-btn" class="meet-ctrl-btn" aria-pressed="false" title="Angkat Tangan (H)">
-                    <span class="ctrl-icon" aria-hidden="true">✋</span>
+                    <span class="ctrl-icon" aria-hidden="true"><i class="ri-hand"></i></span>
                     <span class="ctrl-text">Tangan</span>
                 </button>
                 <button type="button" id="ctrl-react-btn" class="meet-ctrl-btn" aria-expanded="false" title="Reaksi Emoji">
-                    <span class="ctrl-icon" aria-hidden="true">😊</span>
+                    <span class="ctrl-icon" aria-hidden="true"><i class="ri-emotion-line"></i></span>
                     <span class="ctrl-text">Reaksi</span>
                 </button>
                 <button type="button" id="ctrl-chat-btn" class="meet-ctrl-btn" aria-pressed="false" title="Chat Rapat">
-                    <span class="ctrl-icon" aria-hidden="true">💬</span>
+                    <span class="ctrl-icon" aria-hidden="true"><i class="ri-chat-3-line"></i></span>
                     <span class="ctrl-text">Chat</span>
                     <span id="ctrl-chat-badge" class="meet-badge-dot hidden">0</span>
                 </button>
                 <button type="button" id="ctrl-people-btn" class="meet-ctrl-btn" aria-pressed="false" title="Daftar Peserta">
-                    <span class="ctrl-icon" aria-hidden="true">👥</span>
+                    <span class="ctrl-icon" aria-hidden="true"><i class="ri-group-line"></i></span>
                     <span class="ctrl-text">Peserta</span>
                 </button>
                 <button type="button" id="ctrl-saver-btn" class="meet-ctrl-btn" aria-pressed="false" title="Mode Hemat Sinyal (Prioritas Suara)">
-                    <span class="ctrl-icon" aria-hidden="true">📶</span>
+                    <span class="ctrl-icon" aria-hidden="true"><i class="ri-signal-tower-line"></i></span>
                     <span class="ctrl-text">Hemat</span>
                 </button>
                 <button type="button" id="ctrl-leave-btn" class="meet-ctrl-btn danger" title="Keluar Rapat">
-                    <span class="ctrl-icon" aria-hidden="true">📞</span>
+                    <span class="ctrl-icon" aria-hidden="true"><i class="ri-phone-line"></i></span>
                     <span class="ctrl-text">Keluar</span>
                 </button>
             </div>

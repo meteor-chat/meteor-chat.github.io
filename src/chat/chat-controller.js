@@ -31,7 +31,7 @@ export function stopGeneration() {
         state.abortController.abort();
     }
 }
-function showContinueButton(label = "▶ Lanjutkan") {
+function showContinueButton(label = "Lanjutkan") {
     const btn = document.createElement("button");
     btn.className = "continue-btn";
     btn.id = "continue-btn";
@@ -119,7 +119,7 @@ export async function sendMessage(text) {
         renderChat();
         if (result.finishReason !== "stop") {
             const isLength = result.finishReason === "length";
-            showContinueButton(isLength ? "▶ Lanjutkan (Batas tercapai)" : "▶ Coba Lanjutkan (Terputus)");
+            showContinueButton(isLength ? "Lanjutkan (Batas tercapai)" : "Coba Lanjutkan (Terputus)");
         }
     } catch (err) {
         flushStreamingMessage();

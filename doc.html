@@ -7,6 +7,7 @@
 <meta name="description" content="Meteor Doc - Penyelamat berkas 100% lokal di browser: Gabung & Pisah PDF, Kompres Target KB, Watermark KTP Anti-Pinjol, Tanda Tangan Digital PDF, dan Pas Foto 3x4/4x6 tanpa upload server.">
 <title>Meteor Doc - Penyelamat PDF, KTP, e-Sign &amp; Pas Foto Lokal</title>
 <link rel="icon" href="./assets/icons/icon-48.png" type="image/png" sizes="48x48">
+<link rel="stylesheet" href="./vendor/remixicon/remixicon.css">
 <link rel="stylesheet" href="./styles/doc.css">
 </head>
 <body>
@@ -21,15 +22,15 @@
                 <p>Gabung PDF, Kompres Target KB, Watermark KTP, e-Sign PDF, &amp; Pas Foto tanpa login dan tanpa batas.</p>
             </div>
         </div>
-        <span class="doc-privacy-pill">🔒 100% Lokal di Browser • 0 Byte Upload</span>
+        <span class="doc-privacy-pill"><i class="ri-lock-line" aria-hidden="true"></i> 100% Lokal di Browser • 0 Byte Upload</span>
     </header>
 
     <nav class="doc-tabs" role="tablist" aria-label="Alat Meteor Doc">
-        <button type="button" class="doc-tab-btn active" data-tab="pdf" role="tab" aria-selected="true">📑 PDF Studio</button>
-        <button type="button" class="doc-tab-btn" data-tab="compress" role="tab" aria-selected="false">🗜️ Kompres Target KB</button>
-        <button type="button" class="doc-tab-btn" data-tab="ktp" role="tab" aria-selected="false">🛡️ Watermark KTP</button>
-        <button type="button" class="doc-tab-btn" data-tab="sign" role="tab" aria-selected="false">✍️ Tanda Tangan PDF</button>
-        <button type="button" class="doc-tab-btn" data-tab="pasfoto" role="tab" aria-selected="false">🪪 Pas Foto &amp; Cetak</button>
+        <button type="button" class="doc-tab-btn active" data-tab="pdf" role="tab" aria-selected="true"><i class="ri-file-copy-2-line" aria-hidden="true"></i> PDF Studio</button>
+        <button type="button" class="doc-tab-btn" data-tab="compress" role="tab" aria-selected="false"><i class="ri-file-zip-line" aria-hidden="true"></i> Kompres Target KB</button>
+        <button type="button" class="doc-tab-btn" data-tab="ktp" role="tab" aria-selected="false"><i class="ri-shield-check-line" aria-hidden="true"></i> Watermark KTP</button>
+        <button type="button" class="doc-tab-btn" data-tab="sign" role="tab" aria-selected="false"><i class="ri-quill-pen-line" aria-hidden="true"></i> Tanda Tangan PDF</button>
+        <button type="button" class="doc-tab-btn" data-tab="pasfoto" role="tab" aria-selected="false"><i class="ri-id-card-line" aria-hidden="true"></i> Pas Foto &amp; Cetak</button>
     </nav>
 
     <section id="tab-pdf" class="doc-panel" aria-label="PDF Studio">
@@ -179,9 +180,9 @@
                 <div class="doc-card-head">
                     <h2>Halaman PDF (Geser Tanda Tangan)</h2>
                     <div class="doc-actions-row">
-                        <button type="button" id="sign-prev-page" class="doc-btn mini" disabled>◀</button>
+                        <button type="button" id="sign-prev-page" class="doc-btn mini" aria-label="Halaman sebelumnya" disabled><i class="ri-arrow-left-s-line" aria-hidden="true"></i></button>
                         <span id="sign-page-info" class="doc-note">Belum ada PDF</span>
-                        <button type="button" id="sign-next-page" class="doc-btn mini" disabled>▶</button>
+                        <button type="button" id="sign-next-page" class="doc-btn mini" aria-label="Halaman berikutnya" disabled><i class="ri-arrow-right-s-line" aria-hidden="true"></i></button>
                     </div>
                 </div>
                 <div class="doc-preview-box" id="sign-pdf-viewport">
@@ -210,8 +211,8 @@
                     <h2>Buat atau Unggah Tanda Tangan</h2>
                 </div>
                 <div class="doc-chip-row">
-                    <button type="button" id="sign-src-draw" class="doc-chip active">✏️ Gambar Langsung</button>
-                    <button type="button" id="sign-src-photo" class="doc-chip">📷 Foto TTD Kertas (Auto Transparan)</button>
+                    <button type="button" id="sign-src-draw" class="doc-chip active"><i class="ri-pencil-line" aria-hidden="true"></i> Gambar Langsung</button>
+                    <button type="button" id="sign-src-photo" class="doc-chip"><i class="ri-camera-line" aria-hidden="true"></i> Foto TTD Kertas (Auto Transparan)</button>
                 </div>
 
                 <div id="sign-draw-box" class="doc-panel">

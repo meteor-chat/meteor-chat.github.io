@@ -117,9 +117,9 @@ export function detectDeviceType(ua = typeof navigator !== "undefined" ? navigat
 }
 
 export function getDeviceIcon(deviceType) {
-    if (deviceType === "mobile") return "📱";
-    if (deviceType === "tablet") return "📲";
-    return "💻";
+    if (deviceType === "mobile") return "ri-smartphone-line";
+    if (deviceType === "tablet") return "ri-tablet-line";
+    return "ri-computer-line";
 }
 
 export function getDeviceLabel(deviceType) {

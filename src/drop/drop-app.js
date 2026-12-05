@@ -132,6 +132,13 @@ export function createDropApp(doc = document) {
         state.selectedPeerId = ready || [...state.peers.keys()][0] || null;
     }
 
+    function makeRi(cls) {
+        const i = doc.createElement("i");
+        i.className = cls;
+        i.setAttribute("aria-hidden", "true");
+        return i;
+    }
+
     function updateTargetHint() {
         ensureSelectedPeer();
         if (!state.selectedPeerId) {
@@ -142,11 +149,10 @@ export function createDropApp(doc = document) {
         }
         const peer = state.peers.get(state.selectedPeerId);
         const chState = state.channelStates.get(state.selectedPeerId) || "connecting";
-        if (chState === "open") {
-            el.targetHint.textContent = `Tujuan aktif: ${getDeviceIcon(peer.device)} ${peer.name} (Siap kirim P2P E2EE)`;
-        } else {
-            el.targetHint.textContent = `Tujuan dipilih: ${getDeviceIcon(peer.device)} ${peer.name} (Menyambungkan jalur P2P...)`;
-        }
+        el.targetHint.textContent = "";
+        const prefix = chState === "open" ? "Tujuan aktif: " : "Tujuan dipilih: ";
+        const suffix = chState === "open" ? " (Siap kirim P2P E2EE)" : " (Menyambungkan jalur P2P...)";
+        el.targetHint.append(prefix, makeRi(getDeviceIcon(peer.device)), ` ${peer.name}${suffix}`);
     }
 
     function renderPeers() {
@@ -166,7 +172,7 @@ export function createDropApp(doc = document) {
             top.className = "drop-peer-top";
             const nm = doc.createElement("span");
             nm.className = "drop-peer-name";
-            nm.textContent = `${getDeviceIcon(peer.device)} ${peer.name}`;
+            nm.append(makeRi(getDeviceIcon(peer.device)), ` ${peer.name}`);
             const badge = doc.createElement("span");
             badge.className = `drop-peer-state ${chState === "open" ? "open" : (chState === "failed" ? "failed" : "")}`.trim();
             badge.textContent = chState === "open"
@@ -212,7 +218,7 @@ export function createDropApp(doc = document) {
             const card = doc.createElement("div");
             card.className = "drop-offer-card";
             const title = doc.createElement("h3");
-            title.textContent = `📥 ${offer.peerName} ingin mengirim ${offer.metaFiles.length} file (${formatBytes(offer.totalBytes)})`;
+            title.append(makeRi("ri-download-line"), ` ${offer.peerName} ingin mengirim ${offer.metaFiles.length} file (${formatBytes(offer.totalBytes)})`);
             const names = doc.createElement("div");
             names.className = "drop-offer-files";
             const previewNames = offer.metaFiles.slice(0, 4).map((f) => `${f.name} (${formatBytes(f.size)})`).join(", ");
@@ -301,9 +307,9 @@ export function createDropApp(doc = document) {
             top.className = "drop-transfer-top";
             const name = doc.createElement("span");
             name.className = "drop-transfer-name";
-            const arrow = t.direction === "send" ? "📤" : "📥";
+            const arrow = t.direction === "send" ? "ri-upload-line" : "ri-download-line";
             const countTag = t.fileCount > 1 ? ` [${t.currentFileIndex + 1}/${t.fileCount}]` : "";
-            name.textContent = `${arrow} ${t.currentFileName}${countTag}`;
+            name.append(makeRi(arrow), ` ${t.currentFileName}${countTag}`);
             const st = doc.createElement("span");
             st.textContent = t.error || statusLabels[t.status] || t.status;
             top.append(name, st);
@@ -678,7 +684,8 @@ export function createDropApp(doc = document) {
     }
 
     async function init() {
-        el.selfIcon.textContent = getDeviceIcon(state.deviceType);
+        el.selfIcon.textContent = "";
+        el.selfIcon.appendChild(makeRi(getDeviceIcon(state.deviceType)));
         el.selfName.textContent = state.deviceName;
         bindEvents();
         await rtc.loadIceConfig();

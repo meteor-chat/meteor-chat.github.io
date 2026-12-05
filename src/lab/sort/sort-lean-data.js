@@ -73,7 +73,7 @@ export const LEAN_SORT_DATA = {
 export const LEAN_SHARED_TIPS = [
   {
     name: "1. Tanda Pembuktian Sukses di Lean 4",
-    desc: "Di Lean 4, panel kanan (Infoview) mencetak tipe teorema #check dan hasil komputasi #eval tanpa pesan error merah ('0 errors'). Jika kursor diklik pada kata 'by', Lean menampilkan 'Goals accomplished 🎉'."
+    desc: "Di Lean 4, panel kanan (Infoview) mencetak tipe teorema #check dan hasil komputasi #eval tanpa pesan error merah ('0 errors'). Jika kursor diklik pada kata 'by', Lean menampilkan 'Goals accomplished'."
   },
   {
     name: "2. Verifikasi Independen",

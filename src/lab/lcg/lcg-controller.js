@@ -37,7 +37,9 @@ function updateHullDobell() {
     const result = checkHullDobell(a, c, m);
     if (badgeHull) {
         badgeHull.className = "lcg-badge-period " + (result.isFullPeriod ? "badge-full" : "badge-short");
-        badgeHull.textContent = result.isFullPeriod ? `✓ Periode Penuh Terjamin (${m})` : "⚠ Periode Tidak Maksimal";
+        badgeHull.innerHTML = result.isFullPeriod
+            ? `<i class="ri-checkbox-circle-line" aria-hidden="true"></i> Periode Penuh Terjamin (${m})`
+            : `<i class="ri-alert-line" aria-hidden="true"></i> Periode Tidak Maksimal`;
     }
     if (condGcdEl) {
         condGcdEl.className = "lcg-cond-item " + (result.cond1.passed ? "passed" : "failed");

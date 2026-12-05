@@ -7,13 +7,14 @@
 <meta name="description" content="Meteor Scan & Sensor - Fotokopian ajaib luruskan dokumen miring dan hapus bayangan, plus jahit screenshot dan sensor bukti chat permanen, 100% lokal di browser tanpa upload server.">
 <title>Meteor Scan & Sensor - Fotokopian & Sensor Bukti Lokal</title>
 <link rel="icon" href="./assets/icons/icon-48.png" type="image/png" sizes="48x48">
+<link rel="stylesheet" href="./vendor/remixicon/remixicon.css">
 <link rel="stylesheet" href="./styles/scan.css">
 </head>
 <body>
 <main id="scan-app" class="scan-app">
     <header class="scan-header">
         <div class="scan-header-left">
-            <a href="/lab" class="scan-back-link" aria-label="Kembali ke Lab">
+            <a href="/tools" class="scan-back-link" aria-label="Back to Tools">
                 <img src="./assets/svg/back.svg" alt="Kembali" width="36" height="36">
             </a>
             <div class="scan-brand">
@@ -21,12 +22,12 @@
                 <p>Luruskan dokumen miring, hapus bayangan, jahit screenshot, dan sensor bukti chat tanpa login.</p>
             </div>
         </div>
-        <span class="scan-privacy-pill">🔒 100% Lokal di Browser - 0 Byte Upload</span>
+        <span class="scan-privacy-pill"><i class="ri-lock-line" aria-hidden="true"></i> 100% Lokal di Browser - 0 Byte Upload</span>
     </header>
 
     <nav class="scan-tabs" role="tablist" aria-label="Alat Meteor Scan">
-        <button type="button" class="scan-tab-btn active" data-tab="copy" role="tab" aria-selected="true">📄 Fotokopian Ajaib</button>
-        <button type="button" class="scan-tab-btn" data-tab="redact" role="tab" aria-selected="false">🧵 Jahit &amp; Sensor</button>
+        <button type="button" class="scan-tab-btn active" data-tab="copy" role="tab" aria-selected="true"><i class="ri-file-text-line" aria-hidden="true"></i> Fotokopian Ajaib</button>
+        <button type="button" class="scan-tab-btn" data-tab="redact" role="tab" aria-selected="false"><i class="ri-magic-line" aria-hidden="true"></i> Jahit &amp; Sensor</button>
     </nav>
 
     <section id="tab-copy" class="scan-panel" aria-label="Fotokopian Ajaib">

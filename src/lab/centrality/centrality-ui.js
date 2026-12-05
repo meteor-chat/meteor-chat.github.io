@@ -70,18 +70,18 @@ export function renderBanner(bannerEl, mode, state, onClearPath) {
     }
     if (mode === "connect") {
         bannerEl.innerHTML = !state.connectSource
-            ? `<span class="path-active">Mode <strong>🔗 Sambung Garis</strong>: Klik titik pertama.</span>`
+            ? `<span class="path-active">Mode <strong><i class="ri-link" aria-hidden="true"></i> Sambung Garis</strong>: Klik titik pertama.</span>`
             : `<span class="path-active">Terpilih: <strong>Node ${state.connectSource}</strong>. Klik titik kedua untuk menyambung.</span>`;
         return;
     }
     if (mode === "disconnect") {
         bannerEl.innerHTML = !state.disconnectSource
-            ? `<span class="path-error">Mode <strong>✂️ Putus Garis</strong>: Klik garis di kanvas atau klik titik pertama.</span>`
+            ? `<span class="path-error">Mode <strong><i class="ri-scissors-line" aria-hidden="true"></i> Putus Garis</strong>: Klik garis di kanvas atau klik titik pertama.</span>`
             : `<span class="path-error">Terpilih: <strong>Node ${state.disconnectSource}</strong>. Klik titik pasangan untuk memutus.</span>`;
         return;
     }
     if (mode === "delete_node") {
-        bannerEl.innerHTML = `<span class="path-error">Mode <strong>🗑️ Hapus Titik</strong>: Klik titik mana saja untuk menghapusnya.</span>`;
+        bannerEl.innerHTML = `<span class="path-error">Mode <strong><i class="ri-delete-bin-line" aria-hidden="true"></i> Hapus Titik</strong>: Klik titik mana saja untuk menghapusnya.</span>`;
         return;
     }
 

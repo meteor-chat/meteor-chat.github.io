@@ -7,13 +7,14 @@
 <meta name="description" content="Meteor Drop - Transfer file P2P unlimited dan kirim clipboard instan lintas perangkat tanpa login, terenkripsi WebRTC E2EE langsung tanpa upload ke server.">
 <title>Meteor Drop - Transfer File P2P Tanpa Batas</title>
 <link rel="icon" href="./assets/icons/icon-48.png" type="image/png" sizes="48x48">
+<link rel="stylesheet" href="./vendor/remixicon/remixicon.css">
 <link rel="stylesheet" href="./styles/drop.css">
 </head>
 <body>
 <main id="drop-app" class="drop-app">
     <header class="drop-header">
         <div class="drop-header-left">
-            <a href="/lab" class="drop-back-link" aria-label="Kembali ke Lab">
+            <a href="/tools" class="drop-back-link" aria-label="Back to Tools">
                 <img src="./assets/svg/back.svg" alt="Kembali" width="36" height="36">
             </a>
             <div class="drop-brand">
@@ -27,15 +28,15 @@
                 <span id="drop-conn-text">Menghubungkan...</span>
             </span>
             <button type="button" id="drop-self-btn" class="drop-self-btn" title="Ubah nama perangkat Anda">
-                <span id="drop-self-icon" aria-hidden="true">💻</span>
+                <span id="drop-self-icon" aria-hidden="true"><i class="ri-computer-line"></i></span>
                 <span id="drop-self-name">Meteor</span>
             </button>
         </div>
     </header>
 
     <div class="drop-mode-bar" role="tablist" aria-label="Mode koneksi Meteor Drop">
-        <button type="button" id="drop-mode-nearby" class="drop-mode-btn active" role="tab" aria-selected="true">📡 Wi-Fi Sekitar (Radar Otomatis)</button>
-        <button type="button" id="drop-mode-room" class="drop-mode-btn" role="tab" aria-selected="false">🔗 Ruang Kode &amp; QR (Lintas Jaringan)</button>
+        <button type="button" id="drop-mode-nearby" class="drop-mode-btn active" role="tab" aria-selected="true"><i class="ri-radar-line" aria-hidden="true"></i> Wi-Fi Sekitar (Radar Otomatis)</button>
+        <button type="button" id="drop-mode-room" class="drop-mode-btn" role="tab" aria-selected="false"><i class="ri-link" aria-hidden="true"></i> Ruang Kode &amp; QR (Lintas Jaringan)</button>
     </div>
 
     <div id="drop-offer-stack" class="drop-offer-stack" aria-live="polite"></div>
@@ -96,7 +97,7 @@
             <div id="drop-target-hint" class="drop-target-hint">Pilih perangkat tujuan di sebelah kiri atau tunggu perangkat terhubung.</div>
 
             <div id="drop-zone" class="drop-zone" tabindex="0" role="button" aria-label="Pilih atau seret file untuk dikirim">
-                <span class="drop-zone-icon" aria-hidden="true">📂</span>
+                <span class="drop-zone-icon" aria-hidden="true"><i class="ri-folder-open-line"></i></span>
                 <strong>Seret &amp; Lepas File di Sini, atau Ketuk untuk Memilih</strong>
                 <span>Foto, video 4K, ZIP, PDF multi-GB mengalir langsung antar perangkat tanpa kompresi.</span>
                 <input type="file" id="drop-file-input" class="hidden" multiple>

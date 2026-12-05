@@ -219,7 +219,7 @@ export function createMeetApp(doc = document) {
                 const prev = state.peers.get(msg.peer.id);
                 state.peers.set(msg.peer.id, msg.peer);
                 if (msg.peer.hand && !prev?.hand) {
-                    ui.showToast(`✋ ${msg.peer.name} mengangkat tangan.`);
+                    ui.showToast(`${msg.peer.name} mengangkat tangan.`);
                 }
             }
             refreshGrid();

@@ -282,9 +282,18 @@ export class MeetUI {
             }
 
             const suffix = isSelf ? " (Anda)" : "";
-            const micIcon = peer.mic ? "🎙️" : "🔇";
-            const screenTag = peer.screen ? " • 🖥️ Layar" : "";
-            tile.nameEl.textContent = `${micIcon} ${peer.name}${suffix}${screenTag}`;
+            const micCls = peer.mic ? "ri-mic-line" : "ri-mic-off-line";
+            tile.nameEl.textContent = "";
+            const micEl = this.doc.createElement("i");
+            micEl.className = micCls;
+            micEl.setAttribute("aria-hidden", "true");
+            tile.nameEl.append(micEl, ` ${peer.name}${suffix}`);
+            if (peer.screen) {
+                const scrEl = this.doc.createElement("i");
+                scrEl.className = "ri-computer-line";
+                scrEl.setAttribute("aria-hidden", "true");
+                tile.nameEl.append(" • ", scrEl, " Layar");
+            }
             tile.handBadge.classList.toggle("hidden", !peer.hand);
             tile.pinBtn.textContent = pinnedId === peer.id ? "Lepas Pin" : "Pin";
 
@@ -336,7 +345,10 @@ export class MeetUI {
         badges.className = "meet-tile-badges";
         const handBadge = this.doc.createElement("span");
         handBadge.className = "meet-tile-hand hidden";
-        handBadge.textContent = "✋ Angkat Tangan";
+        const handIcon = this.doc.createElement("i");
+        handIcon.className = "ri-hand";
+        handIcon.setAttribute("aria-hidden", "true");
+        handBadge.append(handIcon, " Angkat Tangan");
         const pinBtn = this.doc.createElement("button");
         pinBtn.type = "button";
         pinBtn.className = "meet-tile-pin";
@@ -374,7 +386,10 @@ export class MeetUI {
         btn.id = "meet-unlock-audio-btn";
         btn.type = "button";
         btn.className = "meet-unlock-btn";
-        btn.textContent = "🔊 Ketuk untuk Aktifkan Suara Peserta";
+        const volIcon = this.doc.createElement("i");
+        volIcon.className = "ri-volume-up-line";
+        volIcon.setAttribute("aria-hidden", "true");
+        btn.append(volIcon, " Ketuk untuk Aktifkan Suara Peserta");
         btn.addEventListener("click", () => {
             this.unlockAllMedia();
             btn.remove();
@@ -419,7 +434,16 @@ export class MeetUI {
 
             const icons = this.doc.createElement("div");
             icons.className = "meet-person-icons";
-            icons.textContent = `${p.hand ? "✋ " : ""}${p.screen ? "🖥️ " : ""}${p.mic ? "🎙️" : "🔇"} ${p.cam ? "📹" : "🚫"}`;
+            const addRi = (cls) => {
+                const i = this.doc.createElement("i");
+                i.className = cls;
+                i.setAttribute("aria-hidden", "true");
+                icons.appendChild(i);
+            };
+            if (p.hand) addRi("ri-hand");
+            if (p.screen) addRi("ri-computer-line");
+            addRi(p.mic ? "ri-mic-line" : "ri-mic-off-line");
+            addRi(p.cam ? "ri-vidicon-line" : "ri-video-off-line");
 
             li.append(left, icons);
             this.el.peopleList.appendChild(li);

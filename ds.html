@@ -6,6 +6,7 @@
 <meta name="description" content="Interactive Data Structures Visualizer on Meteor - Explore FIFO, FILO, LILO, and LIFO with Stacks and Queues formally verified in Lean 4.">
 <title>Data Structures - Meteor</title>
 <link rel="icon" href="./assets/icons/icon-48.png" type="image/png" sizes="48x48">
+<link rel="stylesheet" href="./vendor/remixicon/remixicon.css">
 <style>
 @font-face {
     font-family: "Google Sans";
@@ -129,8 +130,8 @@ button { cursor: pointer; background: transparent; border: none; display: flex; 
         </div>
         <div id="queue-container" class="ds-queue-pipe"></div>
         <div class="ds-queue-labels">
-            <span>◀ Front (Exit / Dequeue)</span>
-            <span>Rear (Enter / Enqueue) ◀</span>
+            <span><i class="ri-arrow-left-s-line" aria-hidden="true"></i> Front (Exit / Dequeue)</span>
+            <span>Rear (Enter / Enqueue) <i class="ri-arrow-left-s-line" aria-hidden="true"></i></span>
         </div>
         <div class="ds-controls-bar" style="margin-top: 20px;">
             <input type="number" id="input-queue-val" class="ds-input-val" placeholder="Nilai" min="1" max="999">

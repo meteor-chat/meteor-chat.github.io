@@ -6,6 +6,7 @@
 <meta name="description" content="Visualisasi interaktif Betweenness Centrality di Lab Meteor - Input titik, sambung garis, dan temukan gatekeeper jaringan sosial kompleks secara real-time.">
 <title>Betweenness Centrality - Meteor Lab</title>
 <link rel="icon" href="./assets/icons/icon-48.png" type="image/png" sizes="48x48">
+<link rel="stylesheet" href="./vendor/remixicon/remixicon.css">
 <style>
 @font-face {
     font-family: "Google Sans";
@@ -118,12 +119,12 @@ body { background: var(--bg-main); min-height: 100dvh; display: flex; flex-direc
     <section class="tool-section">
         <div class="bar-row">
             <span class="bar-lbl">Mode Input:</span>
-            <button class="btn-mode active" data-mode="inspect" type="button">🔍 Inspeksi &amp; Geser</button>
-            <button class="btn-mode" data-mode="add_node" type="button">➕ Tambah Titik</button>
-            <button class="btn-mode" data-mode="connect" type="button">🔗 Sambung Garis</button>
-            <button class="btn-mode" data-mode="disconnect" type="button">✂️ Putus Garis</button>
-            <button class="btn-mode" data-mode="delete_node" type="button">🗑️ Hapus Titik</button>
-            <button id="btn-clear-canvas" class="btn-action btn-danger" type="button">🧹 Kosongkan Graf</button>
+            <button class="btn-mode active" data-mode="inspect" type="button"><i class="ri-search-line" aria-hidden="true"></i> Inspeksi &amp; Geser</button>
+            <button class="btn-mode" data-mode="add_node" type="button"><i class="ri-add-line" aria-hidden="true"></i> Tambah Titik</button>
+            <button class="btn-mode" data-mode="connect" type="button"><i class="ri-link" aria-hidden="true"></i> Sambung Garis</button>
+            <button class="btn-mode" data-mode="disconnect" type="button"><i class="ri-scissors-line" aria-hidden="true"></i> Putus Garis</button>
+            <button class="btn-mode" data-mode="delete_node" type="button"><i class="ri-delete-bin-line" aria-hidden="true"></i> Hapus Titik</button>
+            <button id="btn-clear-canvas" class="btn-action btn-danger" type="button"><i class="ri-brush-line" aria-hidden="true"></i> Kosongkan Graf</button>
         </div>
         <div class="bar-row">
             <span class="bar-lbl">Preset Graf:</span>
