@@ -218,19 +218,23 @@ async function startPhoneMedia() {
     if (localStream) {
         for (const t of localStream.getTracks()) t.stop();
     }
-    localStream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode, width: { ideal: 1280 }, height: { ideal: 720 } },
-        audio: { echoCancellation: true, noiseSuppression: true }
-    });
-    el.localVideo.srcObject = localStream;
-    rtc.setLocalStream(localStream);
-    el.startCam.textContent = "Kamera & Mic Aktif";
+    try {
+        localStream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode, width: { ideal: 1280 }, height: { ideal: 720 } },
+            audio: { echoCancellation: true, noiseSuppression: true }
+        });
+        el.localVideo.srcObject = localStream;
+        rtc.setLocalStream(localStream);
+        el.startCam.textContent = "Kamera & Mic Aktif";
+    } catch (err) {
+        el.rtcText.textContent = `Izin Kamera/Mic ditolak: ${err?.message || "cek izin browser"}`;
+    }
 }
 
-el.startCam?.addEventListener("click", () => startPhoneMedia().catch(() => {}));
+el.startCam?.addEventListener("click", () => startPhoneMedia());
 el.flipCam?.addEventListener("click", () => {
     facingMode = facingMode === "environment" ? "user" : "environment";
-    if (localStream) startPhoneMedia().catch(() => {});
+    if (localStream) startPhoneMedia();
 });
 el.muteMic?.addEventListener("click", () => {
     micMuted = !micMuted;

@@ -166,12 +166,16 @@ export class ControlRtcPeer {
     setLocalStream(stream) {
         this.localStream = stream;
         for (const entry of this.peers.values()) {
-            this.syncTracks(entry);
+            const added = this.syncTracks(entry);
+            if (added) {
+                this.initiatePeer(entry.id);
+            }
         }
     }
 
     syncTracks(entry) {
-        if (!this.localStream) return;
+        if (!this.localStream) return false;
+        let added = false;
         const senders = entry.pc.getSenders();
         for (const track of this.localStream.getTracks()) {
             const existing = senders.find((s) => s.track && s.track.kind === track.kind);
@@ -179,8 +183,10 @@ export class ControlRtcPeer {
                 existing.replaceTrack(track).catch(() => {});
             } else {
                 entry.pc.addTrack(track, this.localStream);
+                added = true;
             }
         }
+        return added;
     }
 
     attachChannel(entry, channel) {
