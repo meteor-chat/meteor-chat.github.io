@@ -89,6 +89,8 @@ function forwardToBridge(payload) {
         try {
             bridgeWs.send(JSON.stringify(payload));
         } catch {}
+    } else if (!bridgeWs && bridgeRetryCount === 0) {
+        connectBridge(2);
     }
 }
 
