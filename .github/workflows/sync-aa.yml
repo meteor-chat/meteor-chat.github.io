@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 jobs:
   sync:
@@ -36,3 +37,6 @@ jobs:
           git add assets/data/aa-snapshot.json
           git commit -m "chore(ai): sync Artificial Analysis free-tier snapshot"
           git push
+          gh workflow run ci.yml --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}

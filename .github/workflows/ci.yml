@@ -34,3 +34,53 @@ jobs:
 
       - name: Test
         run: npx vitest run
+
+  deploy:
+    name: Deploy to Cloudflare
+    needs: verify
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Skip if a newer commit is on main
+        id: latest
+        run: |
+          remote=$(git ls-remote origin refs/heads/main | cut -f1)
+          if [ "$remote" = "$GITHUB_SHA" ]; then echo "deploy=true" >> "$GITHUB_OUTPUT"; else echo "deploy=false" >> "$GITHUB_OUTPUT"; echo "main is now $remote, skipping $GITHUB_SHA"; fi
+
+      - name: Check Cloudflare secrets
+        if: steps.latest.outputs.deploy == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then echo "::error::Add CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in Settings > Secrets and variables > Actions"; exit 1; fi
+
+      - name: Deploy
+        if: steps.latest.outputs.deploy == 'true'
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4.171.0"
+          command: deploy --message "ci ${{ github.sha }}"
+
+      - name: Smoke test production
+        if: steps.latest.outputs.deploy == 'true'
+        run: |
+          base="https://meteor.fqh.workers.dev"
+          fail=0
+          check() { code=$(curl -s -o /dev/null -w "%{http_code}" "$@"); echo "$code ${*: -1}"; [ "$code" = "$expected" ] || fail=1; }
+          sleep 10
+          expected=200; check "$base/"
+          expected=200; check -H "Origin: $base" "$base/api/meet/ice"
+          expected=403; check -H "Origin: https://evil.example.com" "$base/api/meet/ice"
+          expected=200; check -X POST -H "Content-Type: application/json" --data '{"order_id":"payment_notif_test_ci","status_code":"200","gross_amount":"1.00","signature_key":"x"}' "$base/api/billing/webhook"
+          expected=403; check -X POST -H "Content-Type: application/json" --data '{"order_id":"MTR-ci-0000","status_code":"200","gross_amount":"1500.00","signature_key":"bad"}' "$base/api/billing/webhook"
+          if [ "$fail" != "0" ]; then echo "::error::Smoke test failed. Roll back with: npx wrangler rollback"; exit 1; fi
