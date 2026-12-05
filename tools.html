@@ -9,23 +9,47 @@
 <title>Tools - Meteor</title>
 <link rel="icon" href="./assets/icons/icon-48.png" type="image/png" sizes="48x48">
 <link rel="stylesheet" href="./styles/hub.css">
+<link rel="stylesheet" href="./styles/meteor-ui.css">
 </head>
 <body data-hub="tools">
 <a href="#hub-main" class="hub-skip">Skip to content</a>
 <main id="hub-main" class="hub-view">
-    <nav class="hub-top-nav" aria-label="Meteor sections">
-        <a href="/" class="hub-nav-pill">Home</a>
-        <a href="/tools" class="hub-nav-pill active" aria-current="page">Tools</a>
-        <a href="/learn" class="hub-nav-pill">Learn</a>
-        <a href="/explore" class="hub-nav-pill">Explore</a>
-        <a href="/lab" class="hub-nav-pill">All</a>
-    </nav>
-    <header class="hub-header">
-        <h1 class="hub-title">Tools</h1>
-        <p class="hub-desc">Get real work done, 100% in your browser. No login, no upload, no cost.</p>
-    </header>
-    <div id="hub-grid"></div>
-    <a href="/" class="hub-back-link" aria-label="Back to Home"><img src="./assets/svg/back.svg" alt="" width="36" height="36"></a>
+    <section class="tools-hero" aria-labelledby="tools-hero-title">
+        <div>
+            <p class="tools-hero-eyebrow">Local-First Utilities</p>
+            <h1 id="tools-hero-title" class="tools-hero-title">Browser tools, zero friction.</h1>
+            <p class="tools-hero-desc">Get real work done 100% in your browser. No login, no upload, no cost. Every tool runs locally on your device.</p>
+            <div class="tools-hero-actions">
+                <a href="#tools-catalog" class="tools-hero-cta primary">Browse all tools</a>
+                <a href="/doc" class="tools-hero-cta secondary">Open PDF Studio</a>
+            </div>
+        </div>
+        <div class="tools-preview-card" aria-label="Featured tools">
+            <a href="/doc" class="tools-preview-row">
+                <span class="tools-preview-name">PDF Studio</span>
+                <span class="tools-preview-meta">/doc</span>
+            </a>
+            <a href="/scan" class="tools-preview-row">
+                <span class="tools-preview-name">Document Scanner</span>
+                <span class="tools-preview-meta">/scan</span>
+            </a>
+            <a href="/drop" class="tools-preview-row">
+                <span class="tools-preview-name">P2P File Drop</span>
+                <span class="tools-preview-meta">/drop</span>
+            </a>
+            <a href="/meet" class="tools-preview-row">
+                <span class="tools-preview-name">Video Meet</span>
+                <span class="tools-preview-meta">/meet</span>
+            </a>
+        </div>
+    </section>
+    <section id="tools-catalog" aria-labelledby="tools-catalog-title">
+        <div class="tools-section-head">
+            <h2 id="tools-catalog-title" class="tools-section-title">All Tools</h2>
+            <span class="tools-section-count">6 utilities</span>
+        </div>
+        <div id="hub-grid"></div>
+    </section>
 </main>
 <script type="module" src="./src/core/hub-page.js"></script>
 </body>

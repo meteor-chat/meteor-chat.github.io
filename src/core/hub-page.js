@@ -1,9 +1,27 @@
 import { renderHub } from "./hub-render.js";
 import { setupCommandPalette } from "./command-palette.js";
+import { mountMeteorShell } from "./meteor-shell.js";
 
 const PAGE_HUB = document.body?.dataset?.hub;
+
+if (PAGE_HUB === "tools") {
+    mountMeteorShell(document, {
+        activeNav: "tools",
+        subLinks: [
+            { label: "All Tools", href: "#tools-catalog", active: true },
+            { label: "PDF Studio", href: "/doc" },
+            { label: "Scanner", href: "/scan" },
+            { label: "File Drop", href: "/drop" },
+            { label: "Video Meet", href: "/meet" },
+            { label: "Reader", href: "/reader" },
+            { label: "Charts", href: "/plot" }
+        ]
+    });
+}
 
 if (PAGE_HUB) {
     renderHub(document, PAGE_HUB);
 }
-setupCommandPalette(document);
+if (PAGE_HUB !== "tools") {
+    setupCommandPalette(document);
+}
