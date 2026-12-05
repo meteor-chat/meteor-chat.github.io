@@ -43,6 +43,33 @@ The DVWA vulnerability catalogue is used only as a mapping framework to decide w
 - The header shows a badge when the room is not open. The people list marks the host.
 - All peer supplied text in these views is set with `textContent`. Tests confirm that a name like `<img onerror>` renders as text.
 
+## TURN configuration
+
+TURN is optional. Without it, calls use public STUN only and some strict NAT networks cannot connect. Pick one option and set it with `npx.cmd wrangler secret put <NAME>`:
+
+| Option | Secrets | Credential lifetime |
+| --- | --- | --- |
+| Own coturn server (recommended) | `TURN_URL` and `TURN_STATIC_SECRET`. The same secret goes into coturn as `static-auth-secret` with `use-auth-secret` enabled | 300 seconds, minted per ICE request |
+| Metered.ca | `METERED_TURN_URL` | Set by Metered, cached 5 minutes |
+| Fixed account | `TURN_URL`, `TURN_USERNAME`, `TURN_CREDENTIAL` | Never expires, so use it only for testing |
+
+`TURN_STATIC_SECRET` wins over `TURN_USERNAME` and `TURN_CREDENTIAL` when both are set.
+
+The origin check on `/api/meet/ice` stops other websites from reading TURN data through a visitor's browser. It does not stop a script that sends a forged `Origin` header. Short lived credentials are the real protection, which is why the coturn option is recommended.
+
+## Residual risks
+
+- Room codes from the generator have about 30 bits of entropy. Rate limits make guessing slow, but an open room is still reachable by anyone who has or guesses the code. Hosts should use PIN or approval for sensitive meetings.
+- Rate limits are kept per Durable Object in memory and reset when the object hibernates. They slow abuse of one room and do not stop a distributed attacker spreading requests across many rooms.
+- Media is peer to peer and encrypted by WebRTC, but peers see each other's IP addresses unless TURN relay is forced.
+- A peer already inside a room stays when the host switches to PIN or approval. There is no kick yet.
+
+## Verification log
+
+- Unit and DOM tests: `tests/meet-security.test.js`, `tests/meet-access.test.js`, `tests/meet-waiting-room.test.js`, `tests/meet-access-ui.test.js`, plus the existing Meet suites.
+- Production checks ran with real WebSocket clients for origin gating, connect and message flooding, session id leakage, PIN flow, and approval flow.
+- A three browser end to end run on production covered approval, admit, PIN, wrong PIN, refresh rejoin, and host succession with 25 of 25 steps passing and no console errors.
+
 ## Excluded DVWA classes and why
 
 - SQL Injection and Blind SQL Injection: the Meet path issues no SQL. State lives in WebSocket attachments, not a relational database.
