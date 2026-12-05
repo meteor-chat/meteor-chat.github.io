@@ -95,9 +95,9 @@ export class MeetSignalClient {
                 return;
             }
             if (parsed.type === "pong") return;
-            if (parsed.type === "error" && parsed.code === "ROOM_FULL") {
+            if (parsed.type === "error" && (parsed.code === "ROOM_FULL" || parsed.code === "RATE_LIMITED" || parsed.code === "WEAK_CODE")) {
                 this.closedByUser = true;
-                this.onFatalError?.(parsed.message || "Ruang rapat penuh.");
+                this.onFatalError?.(parsed.message || "Tidak dapat bergabung ke ruang rapat.");
                 return;
             }
             this.onMessage?.(parsed);
@@ -106,7 +106,7 @@ export class MeetSignalClient {
         ws.addEventListener("close", (event) => {
             if (this.ws !== ws) return;
             this.clearTimers();
-            if (this.closedByUser || event.code === 4001) {
+            if (this.closedByUser || event.code === 4001 || event.code === 4003 || event.code === 4004 || event.code === 4005) {
                 this.onStatus?.("closed");
                 return;
             }

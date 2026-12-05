@@ -1,7 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
     MeetRoomCore,
-    normalizeRoomCode,
     getIceServers,
     handleIceRequest,
     makeEphemeralTurnCredential,
@@ -147,13 +146,21 @@ describe("Meet security hardening (F1 ephemeral TURN credential, Task 3)", () =>
     });
 });
 
-describe("Meet security baseline (F2 room access control)", () => {
-    it("accepts dangerously short room codes before Task 4", () => {
-        expect(normalizeRoomCode("ABC")).toBe("ABC");
-        expect(normalizeRoomCode("A1")).toBeNull();
+describe("Meet security hardening (F2 room access control, Task 4)", () => {
+    it("rejects joining with a room code shorter than the minimum length", async () => {
+        const state = createMockDurableState();
+        const pairs = [];
+        const room = new MeetRoomCore(state, {}, () => {
+            const p = createFakeSocketPair();
+            pairs.push(p);
+            return p;
+        }, fakeUpgrade);
+        await room.fetch(makeWsReq("ABC", "Short"));
+        expect(pairs[0][1].sent[0]).toMatchObject({ type: "error", code: "WEAK_CODE" });
+        expect(pairs[0][1].closeCode).toBe(4005);
     });
 
-    it("lets any peer join a room with only the code, no PIN or approval, before Task 6 and 7", async () => {
+    it("still admits a peer with a valid length code", async () => {
         const state = createMockDurableState();
         const pairs = [];
         const room = new MeetRoomCore(state, {}, () => {
@@ -167,8 +174,8 @@ describe("Meet security baseline (F2 room access control)", () => {
     });
 });
 
-describe("Meet security baseline (F3 and F4 flooding and presence oracle)", () => {
-    it("has no connect rate limit before Task 4", async () => {
+describe("Meet security hardening (F3 and F4 connect flooding, Task 4)", () => {
+    it("rate limits a burst of connect attempts with RATE_LIMITED and close 4003", async () => {
         const state = createMockDurableState();
         const pairs = [];
         const room = new MeetRoomCore(state, {}, () => {
@@ -176,11 +183,12 @@ describe("Meet security baseline (F3 and F4 flooding and presence oracle)", () =
             pairs.push(p);
             return p;
         }, fakeUpgrade);
-        for (let i = 0; i < 5; i++) {
+        for (let i = 0; i < 20; i++) {
             await room.fetch(makeWsReq("K7M-4PX", `User ${i}`));
         }
-        const rateLimited = pairs.some((p) => p[1].sent.some((m) => m && m.code === "RATE_LIMITED"));
-        expect(rateLimited).toBe(false);
+        const limited = pairs.filter((p) => p[1].sent.some((m) => m && m.code === "RATE_LIMITED"));
+        expect(limited.length).toBeGreaterThan(0);
+        expect(limited[0][1].closeCode).toBe(4003);
     });
 
     it("returns a participant count over the plain GET probe", async () => {

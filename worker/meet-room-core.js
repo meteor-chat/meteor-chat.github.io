@@ -1,6 +1,10 @@
 export const MAX_PARTICIPANTS = 8;
 export const ALLOWED_REACTIONS = new Set(["👍", "👏", "❤️", "😂", "🎉", "🔥"]);
 
+const CONNECT_WINDOW_MS = 10000;
+const MAX_CONNECTS_PER_WINDOW = 12;
+const MIN_JOIN_CODE_LEN = 6;
+
 const MAX_NAME_LEN = 40;
 const MAX_CHAT_LEN = 1000;
 const MAX_MESSAGE_BYTES = 65536;
@@ -184,6 +188,7 @@ export class MeetRoomCore {
     constructor(ctx, env, createSocketPair = null, createUpgradeResponse = null) {
         this.ctx = ctx;
         this.env = env;
+        this.connectTimes = [];
         this.createSocketPair = createSocketPair || (() => new WebSocketPair());
         this.createUpgradeResponse = createUpgradeResponse || ((client) => new Response(null, { status: 101, webSocket: client }));
         if (typeof this.ctx?.setWebSocketAutoResponse === "function" && typeof WebSocketRequestResponsePair !== "undefined") {
@@ -303,8 +308,45 @@ export class MeetRoomCore {
         }
 
         const url = new URL(request.url);
-        const roomCode = normalizeRoomCode(url.searchParams.get("room") || url.pathname.split("/").pop() || "") || "METEOR";
+        const rawCode = normalizeRoomCode(url.searchParams.get("room") || url.pathname.split("/").pop() || "");
+        const roomCode = rawCode || "METEOR";
         const sessionId = (url.searchParams.get("sid") || "").trim().slice(0, 64);
+
+        const nowTs = Date.now();
+        this.connectTimes = this.connectTimes.filter((t) => nowTs - t < CONNECT_WINDOW_MS);
+        if (this.connectTimes.length >= MAX_CONNECTS_PER_WINDOW) {
+            const rl = this.createSocketPair();
+            const rlClient = rl[0] || rl.client;
+            const rlServer = rl[1] || rl.server;
+            this.ctx.acceptWebSocket(rlServer);
+            safeSend(rlServer, {
+                type: "error",
+                code: "RATE_LIMITED",
+                message: "Terlalu banyak percobaan masuk. Coba lagi beberapa saat."
+            });
+            try {
+                rlServer.close(4003, "Rate limited");
+            } catch {}
+            return this.createUpgradeResponse(rlClient);
+        }
+        this.connectTimes.push(nowTs);
+
+        const codeLen = rawCode ? rawCode.replace(/-/g, "").length : 0;
+        if (rawCode && codeLen < MIN_JOIN_CODE_LEN) {
+            const sc = this.createSocketPair();
+            const scClient = sc[0] || sc.client;
+            const scServer = sc[1] || sc.server;
+            this.ctx.acceptWebSocket(scServer);
+            safeSend(scServer, {
+                type: "error",
+                code: "WEAK_CODE",
+                message: `Kode ruang terlalu pendek. Gunakan minimal ${MIN_JOIN_CODE_LEN} karakter.`
+            });
+            try {
+                scServer.close(4005, "Weak room code");
+            } catch {}
+            return this.createUpgradeResponse(scClient);
+        }
 
         if (sessionId) {
             for (const ws of this.ctx.getWebSockets()) {
