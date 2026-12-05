@@ -58,13 +58,16 @@ const el = {
 };
 
 let bridgeWs = null;
-function connectBridge() {
+let bridgeRetryCount = 0;
+
+function connectBridge(maxRetries = 1) {
     if (isPhone || isCleanView) return;
     el.bridgePill.classList.remove("hidden");
     try {
-        const ws = new WebSocket("ws://127.0.0.1:47890");
+        const ws = new WebSocket("ws://127.0.0.1:47890/");
         ws.onopen = () => {
             bridgeWs = ws;
+            bridgeRetryCount = 0;
             el.bridgeDot.classList.add("online");
             el.bridgeText.textContent = "OS Bridge: Aktif";
         };
@@ -72,12 +75,13 @@ function connectBridge() {
             if (bridgeWs === ws) bridgeWs = null;
             el.bridgeDot.classList.remove("online");
             el.bridgeText.textContent = "Kontrol OS: Unduh (Klik 2x)";
-            setTimeout(connectBridge, 5000);
+            if (bridgeRetryCount < maxRetries) {
+                bridgeRetryCount++;
+                setTimeout(() => connectBridge(maxRetries), 3000);
+            }
         };
         ws.onerror = () => {};
-    } catch {
-        setTimeout(connectBridge, 5000);
-    }
+    } catch {}
 }
 
 function forwardToBridge(payload) {
@@ -169,32 +173,20 @@ if (isCleanView) {
     connectBridge();
 }
 
-el.bridgePill?.addEventListener("click", async () => {
+el.bridgePill?.addEventListener("click", () => {
     if (bridgeWs && bridgeWs.readyState === WebSocket.OPEN) return;
-    try {
-        const res = await fetch("./bridge/meteor-control-bridge.ps1");
-        const psCode = await res.text();
-        const utf16 = new Uint8Array(psCode.length * 2);
-        for (let i = 0; i < psCode.length; i++) {
-            const code = psCode.charCodeAt(i);
-            utf16[i * 2] = code & 0xff;
-            utf16[i * 2 + 1] = (code >> 8) & 0xff;
-        }
-        let bin = "";
-        for (let i = 0; i < utf16.length; i++) bin += String.fromCharCode(utf16[i]);
-        const encoded = globalThis.btoa(bin);
-        const bat = `@echo off\r\npowershell -NoProfile -ExecutionPolicy Bypass -EncodedCommand ${encoded}\r\n`;
-        const blob = new Blob([bat], { type: "application/bat" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = "Meteor-Control-Bridge.bat";
-        a.click();
-        URL.revokeObjectURL(url);
-        el.bridgeText.textContent = "Terunduh! Klik 2x filenya";
-    } catch {
-        el.bridgeText.textContent = "Gagal mengunduh Bridge";
-    }
+    const scriptUrl = `${window.location.origin}/bridge/meteor-control-bridge.ps1`;
+    const bat = `@echo off\r\npowershell -NoProfile -ExecutionPolicy Bypass -Command "iex (irm '${scriptUrl}')"\r\npause\r\n`;
+    const blob = new Blob([bat], { type: "application/bat" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "Meteor-Control-Bridge.bat";
+    a.click();
+    URL.revokeObjectURL(url);
+    el.bridgeText.textContent = "Terunduh! Klik 2x filenya";
+    bridgeRetryCount = 0;
+    connectBridge(20);
 });
 
 el.copyObs?.addEventListener("click", async () => {
