@@ -429,6 +429,71 @@ export function mountDiagramUnit(card, stage, summaryTex) {
     return card;
 }
 
+export function makeFitBrace(tex) {
+    const wrap = makeEl("div", "lr-fit-brace");
+    const bar = makeEl("div", "lr-fit-brace-bar");
+    const tip = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    tip.setAttribute("class", "lr-fit-brace-tip");
+    tip.setAttribute("viewBox", "0 0 20 12");
+    tip.setAttribute("aria-hidden", "true");
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("d", "M 0 1 Q 10 1 10 11 Q 10 1 20 1");
+    path.setAttribute("fill", "none");
+    path.setAttribute("stroke", "#ffffff");
+    path.setAttribute("stroke-width", "1.4");
+    tip.appendChild(path);
+    bar.append(makeEl("span", "lr-fit-brace-l"), tip, makeEl("span", "lr-fit-brace-r"));
+    const node = makeEl("div", "lr-slope-node");
+    renderTex(tex, node, false);
+    wrap.append(bar, node);
+    return wrap;
+}
+
+export function mountFitDiagramUnit(card, stage, summaryTex) {
+    const unit = makeEl("div", "lr-diagram-unit");
+    unit.append(stage, makeFitBrace(summaryTex));
+    card.appendChild(unit);
+    return card;
+}
+
+const texTok = (cls, tex) => `\\htmlClass{${cls}}{${tex}}`;
+
+function makeIntCell(area, tex, flowsIn = false) {
+    const el = makeEl("div", flowsIn ? `lr-int-cell lr-int-in lr-ig-${area}` : `lr-int-cell lr-ig-${area}`);
+    renderTex(tex, el, false);
+    return el;
+}
+
+function makeIntDown(area) {
+    const el = makeEl("div", `lr-int-n lr-ig-${area}`);
+    renderTex("\\downarrow", el, false);
+    return el;
+}
+
+export function makeInterceptGrid({ meanY, w1, meanX, w0 }) {
+    const grid = makeEl("div", "lr-int-grid");
+    grid.append(
+        makeIntCell("l", "w_0 ="),
+        makeIntCell("fy", "\\bar{y}"),
+        makeIntCell("fm", "-"),
+        makeIntCell("fw", "w_1"),
+        makeIntCell("fd", "\\cdot"),
+        makeIntCell("fx", "\\bar{x}"),
+        makeIntDown("n1"),
+        makeIntCell("dy", `\\bar{y} = ${texTok("lr-tok-w0", fmtNum(meanY, 4))}`, true),
+        makeIntCell("dw", `w_1 = ${texTok("lr-tok-w1", fmtNum(w1, 4))}`, true),
+        makeIntCell("dx", `\\bar{x} = ${texTok("lr-tok-w1", fmtNum(meanX, 4))}`, true),
+        makeIntDown("n2"),
+        makeIntCell("sy", texTok("lr-tok-w0", wrapNeg(meanY, 4)), true),
+        makeIntCell("sm", "-"),
+        makeIntCell("sw", texTok("lr-tok-w1", wrapNeg(w1, 4)), true),
+        makeIntCell("sd", "\\cdot"),
+        makeIntCell("sx", texTok("lr-tok-w1", wrapNeg(meanX, 4)), true),
+        makeIntCell("st", `= ${texTok("lr-tok-w0", fmtNum(w0, 4))}`)
+    );
+    return grid;
+}
+
 const joinCls = (tokCls, baseCls) => (tokCls ? `${tokCls} ${baseCls}` : baseCls);
 
 export function makeFractionFlowCard({ symTex, numTex, denTex, numValTex, denValTex, resValTex, numCls = "", denCls = "", resCls = "", extraCls = "" }) {
@@ -472,8 +537,6 @@ function drawSlopeArrows() {
         drawFractionStageArrows(stage, idx, "lr-frac-head-39");
     });
     drawRmseArrows();
-    const intStage = document.getElementById("math39-int-stage");
-    if (intStage) drawThreeTierArrows(intStage, "lr-int-head-39");
 }
 
 function attachExplain(sec, stepKey, res) {
@@ -634,39 +697,11 @@ export function renderLRSteps(res) {
     frag.appendChild(makeArrow());
     const intSec = makeSection([m("6."), " intercept"]);
     const intWrap = makeEl("div", "lr-step-card lr-table-scroll");
-    const intStage = makeEl("div", "lr-int-stage");
-    intStage.id = "math39-int-stage";
-    const intSvg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    intSvg.setAttribute("class", "lr-stage-svg");
-    intSvg.setAttribute("aria-hidden", "true");
-    intSvg.id = "math39-int-svg";
-    intStage.appendChild(intSvg);
-
-    const intLeft = makeEl("div", "lr-slope-node");
-    renderTex(
-        "w_0 = \\htmlClass{lr-in-ybar}{\\bar{y}} - \\htmlClass{lr-in-w1}{w_1} \\cdot \\htmlClass{lr-in-xbar}{\\bar{x}}",
-        intLeft,
-        false
+    mountFitDiagramUnit(
+        intWrap,
+        makeInterceptGrid({ meanY, w1, meanX, w0 }),
+        `w_0 = ${texTok("lr-tok-w0", fmtNum(w0, 4))}`
     );
-
-    const intMid = makeEl("div", "lr-int-mid");
-    const intR1 = makeEl("div", "lr-slope-node");
-    renderTex(`\\htmlClass{lr-in-my}{\\bar{y}} = \\htmlClass{lr-in-vy lr-tok-w0}{${fmtNum(meanY, 4)}}`, intR1, false);
-    const intR2 = makeEl("div", "lr-slope-node");
-    renderTex(`\\htmlClass{lr-in-mw1}{w_1} = \\htmlClass{lr-in-vw1 lr-tok-w1}{${fmtNum(w1, 4)}}`, intR2, false);
-    const intR3 = makeEl("div", "lr-slope-node");
-    renderTex(`\\htmlClass{lr-in-mx}{\\bar{x}} = \\htmlClass{lr-in-vx lr-tok-w1}{${fmtNum(meanX, 4)}}`, intR3, false);
-    intMid.append(intR1, intR2, intR3);
-
-    const intRight = makeEl("div", "lr-slope-node");
-    renderTex(
-        `\\htmlClass{lr-in-ry lr-tok-w0}{${wrapNeg(meanY, 4)}} - \\htmlClass{lr-in-rw1 lr-tok-w1}{${wrapNeg(w1, 4)}} \\cdot \\htmlClass{lr-in-rx lr-tok-w1}{${wrapNeg(meanX, 4)}} = \\htmlClass{lr-tok-w0}{${fmtNum(w0, 4)}}`,
-        intRight,
-        false
-    );
-
-    intStage.append(intLeft, intMid, intRight);
-    mountDiagramUnit(intWrap, intStage, `w_0 = \\htmlClass{lr-tok-w0}{${fmtNum(w0, 4)}}`);
 
     const signW1Tok = w1 < 0
         ? `- \\htmlClass{lr-tok-w1}{${fmtNum(Math.abs(w1), 4)}}`

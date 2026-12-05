@@ -159,6 +159,56 @@ describe("Formula 39: Linear Regression", () => {
             assertAllExplanationsUseKatex(form);
         }, 20000);
 
+        it("renders the intercept step as an aligned grid with a fit-width brace", () => {
+            initMath39();
+            const steps = document.getElementById("math39-steps-container");
+            const grid = steps.querySelector(".lr-int-grid");
+            const cell = (area) => visibleText(grid.querySelector(`.lr-ig-${area}`));
+            expect(grid).not.toBeNull();
+            expect(document.getElementById("math39-int-svg")).toBeNull();
+            expect(document.getElementById("math39-int-stage")).toBeNull();
+            expect(grid.children.length).toBe(17);
+            expect(grid.querySelectorAll(".lr-int-in").length).toBe(6);
+            expect(grid.querySelectorAll(".lr-int-n").length).toBe(2);
+            expect(cell("dy")).toContain("66");
+            expect(cell("dw")).toContain("3.8");
+            expect(cell("dx")).toContain("6");
+            expect(cell("sy")).toBe("66");
+            expect(cell("sw")).toBe("3.8");
+            expect(cell("sx")).toBe("6");
+            expect(cell("st")).toContain("43.2");
+
+            const unit = grid.parentElement;
+            expect(unit.classList.contains("lr-diagram-unit")).toBe(true);
+            const brace = unit.querySelector(".lr-fit-brace");
+            expect(brace).not.toBeNull();
+            expect(unit.querySelector(".lr-hbrace-svg")).toBeNull();
+            expect(visibleText(brace)).toContain("43.2");
+            expect(steps.querySelectorAll(".lr-hbrace-svg").length).toBeGreaterThan(0);
+        }, 20000);
+
+        it("wraps a negative slope in parentheses inside the intercept grid", () => {
+            initMath39();
+            const tbody = document.getElementById("math39-tabulate-body");
+            while (tbody.children.length > 4) {
+                const inputs = tbody.firstElementChild.querySelectorAll("input");
+                inputs[0].value = "";
+                inputs[0].dispatchEvent(new window.Event("input"));
+                inputs[1].value = "";
+                inputs[1].dispatchEvent(new window.Event("input"));
+            }
+            [[1, 90], [3, 70], [5, 50]].forEach(([x, y], i) => {
+                const inputs = tbody.children[i].querySelectorAll("input");
+                inputs[0].value = String(x);
+                inputs[0].dispatchEvent(new window.Event("input"));
+                inputs[1].value = String(y);
+                inputs[1].dispatchEvent(new window.Event("input"));
+            });
+            const grid = document.querySelector(".lr-int-grid");
+            expect(visibleText(grid.querySelector(".lr-ig-sw"))).toMatch(/^\(.+10\)$/);
+            expect(visibleText(grid.querySelector(".lr-ig-st"))).toContain("100");
+        }, 20000);
+
         it("updates dynamic KaTeX explanations for negative slope and exact fit", () => {
             initMath39();
             const form = document.getElementById("math-calc-form-39");
