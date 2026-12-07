@@ -72,6 +72,30 @@ describe("Meteor Downloader (/api/dl/* & /dl)", () => {
         expect(infoJson.title).toBe("Demo Video");
     });
 
+    it("passes through 429 and 422 backend detail messages on /api/dl/info", async () => {
+        const env = { YTDLP_BACKEND_URL: "https://dl.example.com" };
+
+        const mock429 = async () => new Response(
+            JSON.stringify({ detail: "YouTube membatasi IP server cloud ('confirm you're not a bot')." }),
+            { status: 429, headers: { "Content-Type": "application/json" } }
+        );
+        const req429 = makeDlReq("/api/dl/info", { method: "POST", body: { url: "https://www.youtube.com/watch?v=uB2zyfLn860" } });
+        const res429 = await handleDlRequest(req429, env, new URL(req429.url), mock429);
+        expect(res429.status).toBe(429);
+        const json429 = await res429.json();
+        expect(json429.error.message).toContain("YouTube membatasi IP server cloud");
+
+        const mock422 = async () => new Response(
+            JSON.stringify({ detail: "Gagal memproses media: extractor error" }),
+            { status: 422, headers: { "Content-Type": "application/json" } }
+        );
+        const req422 = makeDlReq("/api/dl/info", { method: "POST", body: { url: "https://example.com/video" } });
+        const res422 = await handleDlRequest(req422, env, new URL(req422.url), mock422);
+        expect(res422.status).toBe(422);
+        const json422 = await res422.json();
+        expect(json422.error.message).toBe("Gagal memproses media: extractor error");
+    });
+
     it("streams binary downloads cleanly with Content-Type and Content-Disposition", async () => {
         const env = { YTDLP_BACKEND_URL: "https://dl.example.com" };
         const encoder = new TextEncoder();

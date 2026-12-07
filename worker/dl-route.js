@@ -75,7 +75,9 @@ function upstreamHeaders(env, withJson = false) {
 
 async function readBackendError(res, fallbackMsg) {
     try {
-        const data = await res.json();
+        const raw = await res.text();
+        if (!raw) return fallbackMsg;
+        const data = JSON.parse(raw);
         const msg = data?.detail || data?.error?.message || data?.message;
         if (typeof msg === "string" && msg.trim()) return msg.trim();
     } catch {

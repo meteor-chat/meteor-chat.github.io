@@ -1,4 +1,5 @@
 import asyncio
+import base64
 import ipaddress
 import os
 import re
@@ -81,24 +82,78 @@ def sanitize_filename(name: str, ext: str) -> str:
     return f"{cleaned}.{ext.lstrip('.')}"
 
 
+def load_cookies_bytes() -> Optional[bytes]:
+    cookies_file = os.getenv("YTDLP_COOKIES_FILE", "").strip()
+    if cookies_file and os.path.isfile(cookies_file):
+        try:
+            data = Path(cookies_file).read_bytes()
+            if data.strip():
+                return data
+        except OSError:
+            pass
+
+    cookies_b64 = os.getenv("YTDLP_COOKIES_B64", "").strip()
+    if cookies_b64:
+        compact = re.sub(r"\s+", "", cookies_b64)
+        try:
+            data = base64.b64decode(compact, validate=False)
+            if data.strip():
+                return data
+        except Exception:
+            pass
+
+    cookies_text = os.getenv("YTDLP_COOKIES_TEXT", "")
+    if cookies_text.strip():
+        normalized = cookies_text.replace("\\n", "\n") if "\n" not in cookies_text else cookies_text
+        data = normalized.encode("utf-8")
+        if data.strip():
+            return data
+
+    return None
+
+
+def has_cookies_configured() -> bool:
+    return bool(load_cookies_bytes())
+
+
+def prepare_cookie_file(cookie_dir: Path) -> Optional[str]:
+    data = load_cookies_bytes()
+    if not data:
+        return None
+    cookie_path = cookie_dir / "cookies.txt"
+    cookie_path.write_bytes(data)
+    try:
+        os.chmod(cookie_path, 0o600)
+    except OSError:
+        pass
+    return str(cookie_path)
+
+
 def classify_ytdlp_error(exc: Exception) -> HTTPException:
     msg = str(exc)
     low = msg.lower()
     if "sign in to confirm" in low or "not a bot" in low:
-        return HTTPException(
-            status_code=502,
-            detail="YouTube membatasi IP server cloud sementara ('confirm you're not a bot'). Coba lagi nanti atau gunakan tautan dari platform lain.",
-        )
+        if has_cookies_configured():
+            detail = (
+                "Cookies YouTube di server sudah kedaluwarsa atau perlu diperbarui "
+                "('confirm you're not a bot'). Perbarui YTDLP_COOKIES_B64 di Railway."
+            )
+        else:
+            detail = (
+                "YouTube membatasi IP server cloud ('confirm you're not a bot'). "
+                "Pasang YTDLP_COOKIES_B64 di Railway Variables agar YouTube bisa diunduh."
+            )
+        return HTTPException(status_code=429, detail=detail)
     if "private video" in low or "members-only" in low or "login required" in low:
         return HTTPException(status_code=403, detail="Video bersifat privat atau membutuhkan login.")
     if "video unavailable" in low or "not available" in low:
         return HTTPException(status_code=404, detail="Video tidak ditemukan atau tidak tersedia.")
     if "unsupported url" in low:
         return HTTPException(status_code=400, detail="URL atau situs tersebut belum didukung oleh yt-dlp.")
-    return HTTPException(status_code=502, detail=f"Gagal memproses media: {msg[:240]}")
+    return HTTPException(status_code=422, detail=f"Gagal memproses media: {msg[:240]}")
 
 
-def base_ydl_opts() -> dict:
+def base_ydl_opts(cookie_path: Optional[str] = None) -> dict:
     opts = {
         "quiet": True,
         "no_warnings": True,
@@ -106,16 +161,17 @@ def base_ydl_opts() -> dict:
         "socket_timeout": 20,
         "retries": 2,
     }
-    cookies_file = os.getenv("YTDLP_COOKIES_FILE", "").strip()
-    if cookies_file and os.path.isfile(cookies_file):
-        opts["cookiefile"] = cookies_file
+    if cookie_path:
+        opts["cookiefile"] = cookie_path
     return opts
 
 
 def extract_metadata(url: str) -> dict:
-    opts = {**base_ydl_opts(), "skip_download": True}
-    with yt_dlp.YoutubeDL(opts) as ydl:
-        info = ydl.extract_info(url, download=False)
+    with tempfile.TemporaryDirectory(prefix="meteor-ck-") as ck_dir:
+        cookie_path = prepare_cookie_file(Path(ck_dir))
+        opts = {**base_ydl_opts(cookie_path), "skip_download": True}
+        with yt_dlp.YoutubeDL(opts) as ydl:
+            info = ydl.extract_info(url, download=False)
     if not info:
         raise HTTPException(status_code=404, detail="Metadata video tidak ditemukan.")
     if info.get("is_live"):
@@ -154,41 +210,46 @@ def extract_metadata(url: str) -> dict:
 
 def run_download(url: str, fmt_id: str, work_dir: Path) -> tuple[Path, str, str]:
     outtmpl = str(work_dir / "media.%(ext)s")
-    opts = {**base_ydl_opts(), "outtmpl": outtmpl}
+    with tempfile.TemporaryDirectory(prefix="meteor-ck-") as ck_dir:
+        cookie_path = prepare_cookie_file(Path(ck_dir))
+        opts = {**base_ydl_opts(cookie_path), "outtmpl": outtmpl}
 
-    if fmt_id == "mp3_192":
-        opts["format"] = "bestaudio/best"
-        opts["postprocessors"] = [
-            {
-                "key": "FFmpegExtractAudio",
-                "preferredcodec": "mp3",
-                "preferredquality": "192",
-            }
-        ]
-        target_ext = "mp3"
-        media_type = "audio/mpeg"
-    else:
-        height_match = re.match(r"^mp4_(\d+)$", fmt_id)
-        if height_match:
-            h = int(height_match.group(1))
-            opts["format"] = (
-                f"bestvideo[height<={h}][ext=mp4]+bestaudio[ext=m4a]/"
-                f"bestvideo[height<={h}]+bestaudio/best[height<={h}]/best"
-            )
+        if fmt_id == "mp3_192":
+            opts["format"] = "bestaudio/best"
+            opts["postprocessors"] = [
+                {
+                    "key": "FFmpegExtractAudio",
+                    "preferredcodec": "mp3",
+                    "preferredquality": "192",
+                }
+            ]
+            target_ext = "mp3"
+            media_type = "audio/mpeg"
         else:
-            opts["format"] = "bestvideo[ext=mp4]+bestaudio[ext=m4a]/bestvideo+bestaudio/best"
-        opts["merge_output_format"] = "mp4"
-        target_ext = "mp4"
-        media_type = "video/mp4"
+            height_match = re.match(r"^mp4_(\d+)$", fmt_id)
+            if height_match:
+                h = int(height_match.group(1))
+                opts["format"] = (
+                    f"bestvideo[height<={h}][ext=mp4]+bestaudio[ext=m4a]/"
+                    f"bestvideo[height<={h}]+bestaudio/best[height<={h}]/best"
+                )
+            else:
+                opts["format"] = "bestvideo[ext=mp4]+bestaudio[ext=m4a]/bestvideo+bestaudio/best"
+            opts["merge_output_format"] = "mp4"
+            target_ext = "mp4"
+            media_type = "video/mp4"
 
-    with yt_dlp.YoutubeDL(opts) as ydl:
-        info = ydl.extract_info(url, download=True)
+        with yt_dlp.YoutubeDL(opts) as ydl:
+            info = ydl.extract_info(url, download=True)
 
     duration = (info or {}).get("duration") or 0
     if duration and duration > MAX_DURATION_SEC:
         raise HTTPException(status_code=400, detail="Durasi video melebihi batas maksimal.")
 
-    files = [p for p in work_dir.iterdir() if p.is_file() and not p.name.endswith(".part")]
+    files = [
+        p for p in work_dir.iterdir()
+        if p.is_file() and p.name != "cookies.txt" and not p.name.endswith(".part")
+    ]
     if not files:
         raise HTTPException(status_code=500, detail="File hasil unduhan tidak ditemukan.")
     preferred = [p for p in files if p.suffix.lower() == f".{target_ext}"]
@@ -205,6 +266,8 @@ async def health():
         "ok": True,
         "ytdlp": yt_dlp.version.__version__,
         "ffmpeg": bool(shutil.which("ffmpeg")),
+        "deno": bool(shutil.which("deno")),
+        "cookies": has_cookies_configured(),
         "maxDurationSec": MAX_DURATION_SEC,
     }
 
