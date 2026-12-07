@@ -4,6 +4,8 @@ import {
     getScientistFormulaCount,
     getScientistContributions
 } from "./math-scientists.js";
+import { getLandmarkFormula } from "./math-landmark-formulas.js";
+import { LANDMARK_KATEX_HTML } from "./math-landmark-katex.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -225,41 +227,60 @@ export function renderScientistGrid(gridEl, scientists, onSelectScientist) {
     return scientists.length;
 }
 
-function buildFormulaNode(contribution, index, { onOpenFormula, onWarmFormula }) {
+function buildFormulaNode(contribution, index, { onOpenFormula, onWarmFormula, onOpenLandmark }) {
+    const isLandmark = Boolean(contribution.landmarkKey);
+    const landmark = isLandmark ? getLandmarkFormula(contribution.landmarkKey) : null;
     const formulaId = contribution.id;
-    const sourceCard = document.getElementById(`math-card-${formulaId}`);
-    const category = sourceCard?.dataset.category || "";
-    const title = sourceCard?.querySelector(".math-card-title")?.textContent || `Rumus #${formulaId}`;
-    const idxLabel = sourceCard?.querySelector(".math-card-idx")?.textContent || `#${String(formulaId).padStart(2, "0")}`;
+    const sourceCard = !isLandmark ? document.getElementById(`math-card-${formulaId}`) : null;
+    const category = isLandmark ? (landmark?.category || "") : (sourceCard?.dataset.category || "");
+    const title = isLandmark
+        ? (landmark?.title || contribution.landmarkKey)
+        : (sourceCard?.querySelector(".math-card-title")?.textContent || `Rumus #${formulaId}`);
 
-    const btn = el("button", "sci-constellation-node math-card", {
+    const btnAttrs = {
         type: "button",
-        "data-formula": String(formulaId),
         "data-category": category,
         "data-node-index": String(index)
-    });
+    };
+    if (isLandmark) {
+        btnAttrs["data-landmark"] = contribution.landmarkKey;
+    } else {
+        btnAttrs["data-formula"] = String(formulaId);
+    }
+    const btn = el("button", `sci-constellation-node math-card${isLandmark ? " sci-landmark-node" : ""}`, btnAttrs);
 
     const top = el("div", "math-card-top");
     const catBadge = el("span", "math-card-cat-badge");
     catBadge.textContent = category;
-    const idxSpan = el("span", "math-card-idx");
-    idxSpan.textContent = idxLabel;
+    const idxSpan = el("span", isLandmark ? "sci-landmark-badge" : "math-card-idx");
+    idxSpan.textContent = isLandmark
+        ? "Kalkulator Cepat"
+        : (sourceCard?.querySelector(".math-card-idx")?.textContent || `#${String(formulaId).padStart(2, "0")}`);
     top.append(catBadge, idxSpan);
 
     const body = el("div", "math-card-body sci-node-body");
-    const srcBody = sourceCard?.querySelector(".math-card-body");
-    if (srcBody) {
-        if (srcBody.querySelector("canvas")) {
-            body.appendChild(createCubeWireframeSvg());
-        } else {
-            Array.from(srcBody.childNodes).forEach((child) => {
-                const clone = child.cloneNode(true);
-                if (clone.nodeType === 1) {
-                    clone.removeAttribute("id");
-                    clone.querySelectorAll("[id]").forEach((node) => node.removeAttribute("id"));
-                }
-                body.appendChild(clone);
-            });
+    if (isLandmark) {
+        const rendered = LANDMARK_KATEX_HTML[contribution.landmarkKey];
+        if (rendered) {
+            body.innerHTML = rendered;
+        } else if (landmark?.latex) {
+            body.textContent = landmark.latex;
+        }
+    } else {
+        const srcBody = sourceCard?.querySelector(".math-card-body");
+        if (srcBody) {
+            if (srcBody.querySelector("canvas")) {
+                body.appendChild(createCubeWireframeSvg());
+            } else {
+                Array.from(srcBody.childNodes).forEach((child) => {
+                    const clone = child.cloneNode(true);
+                    if (clone.nodeType === 1) {
+                        clone.removeAttribute("id");
+                        clone.querySelectorAll("[id]").forEach((node) => node.removeAttribute("id"));
+                    }
+                    body.appendChild(clone);
+                });
+            }
         }
     }
 
@@ -302,13 +323,19 @@ function buildFormulaNode(contribution, index, { onOpenFormula, onWarmFormula })
         btn.append(top, body, bottom);
     }
 
-    if (onWarmFormula) {
-        const warm = () => onWarmFormula(formulaId);
-        btn.addEventListener("pointerover", warm, { passive: true });
-        btn.addEventListener("focusin", warm);
-    }
-    if (onOpenFormula) {
-        btn.addEventListener("click", () => onOpenFormula(formulaId, btn));
+    if (isLandmark) {
+        if (onOpenLandmark) {
+            btn.addEventListener("click", () => onOpenLandmark(contribution.landmarkKey, btn));
+        }
+    } else {
+        if (onWarmFormula) {
+            const warm = () => onWarmFormula(formulaId);
+            btn.addEventListener("pointerover", warm, { passive: true });
+            btn.addEventListener("focusin", warm);
+        }
+        if (onOpenFormula) {
+            btn.addEventListener("click", () => onOpenFormula(formulaId, btn));
+        }
     }
 
     return btn;
@@ -394,7 +421,7 @@ export function redrawActiveConstellation() {
     }
 }
 
-export function renderScientistDetail(detailEl, scientist, { onBack, onOpenFormula, onWarmFormula }) {
+export function renderScientistDetail(detailEl, scientist, { onBack, onOpenFormula, onWarmFormula, onOpenLandmark }) {
     if (!detailEl || !scientist) return;
     destroyConstellationObserver();
     detailEl.textContent = "";
@@ -472,7 +499,7 @@ export function renderScientistDetail(detailEl, scientist, { onBack, onOpenFormu
 
     const nodeButtons = [];
     const createAndTrackNode = (contribution, index) => {
-        const btn = buildFormulaNode(contribution, index, { onOpenFormula, onWarmFormula });
+        const btn = buildFormulaNode(contribution, index, { onOpenFormula, onWarmFormula, onOpenLandmark });
         const toggleActive = (active) => {
             svgConnectors.querySelectorAll(`[data-node-index="${index}"]`).forEach((node) => {
                 node.classList.toggle("is-active", active);

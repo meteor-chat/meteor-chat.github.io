@@ -15,9 +15,13 @@ import {
 } from "../src/math/math-filter.js";
 import {
     SCIENTISTS,
+    getScientistBySlug,
     getScientistsForFormula,
-    getScientistContributions
+    getScientistContributions,
+    getScientistFormulaCount
 } from "../src/math/math-scientists.js";
+import { LANDMARK_FORMULAS } from "../src/math/math-landmark-formulas.js";
+import { LANDMARK_KATEX_HTML } from "../src/math/math-landmark-katex.js";
 import { parseScientistUrl, isMathMenuUrl } from "../src/math/math-routes.js";
 
 describe("Math Hub Catalog UI and Filter Unit Tests", () => {
@@ -199,10 +203,16 @@ describe("Math Hub Catalog UI and Filter Unit Tests", () => {
             slugs.add(s.slug);
             expect(s.formulas.length).toBeGreaterThanOrEqual(1);
             const contribs = getScientistContributions(s);
-            expect(contribs.map((c) => c.id)).toEqual(s.formulas);
+            const idContribs = contribs.filter((c) => c.id !== undefined).map((c) => c.id);
+            expect(idContribs).toEqual(s.formulas);
             for (const c of contribs) {
-                expect(c.id).toBeGreaterThanOrEqual(1);
-                expect(c.id).toBeLessThanOrEqual(42);
+                if (c.landmarkKey) {
+                    expect(LANDMARK_FORMULAS[c.landmarkKey]).toBeDefined();
+                    expect(LANDMARK_KATEX_HTML[c.landmarkKey]).toContain("katex");
+                } else {
+                    expect(c.id).toBeGreaterThanOrEqual(1);
+                    expect(c.id).toBeLessThanOrEqual(42);
+                }
                 expect(c.role.length).toBeGreaterThan(3);
                 expect(c.source.length).toBeGreaterThan(3);
             }
@@ -219,16 +229,16 @@ describe("Math Hub Catalog UI and Filter Unit Tests", () => {
         expect(fs.existsSync(path.resolve(process.cwd(), "math", "scientists", "dmitri-mendeleev"))).toBe(false);
         expect(fs.existsSync(path.resolve(process.cwd(), "math", "scientists", "joseph-lagrange"))).toBe(false);
 
-        expect(getScientistsForFormula(41).map((s) => s.slug)).toEqual(["john-slater", "linus-pauling"]);
-        expect(getScientistsForFormula(24).map((s) => s.slug)).toEqual(["democritus", "eudoxus"]);
+        expect(getScientistsForFormula(41).map((s) => s.slug).sort()).toEqual(["john-slater", "linus-pauling"]);
+        expect(getScientistsForFormula(24).map((s) => s.slug).sort()).toEqual(["democritus", "eudoxus"]);
         expect(getScientistsForFormula(3)).toEqual([]);
         expect(getScientistsForFormula(5)).toEqual([]);
         expect(getScientistsForFormula(6)).toEqual([]);
         expect(getScientistsForFormula(23)).toEqual([]);
-        expect(getScientistsForFormula(11).map((s) => s.slug)).toEqual(["carl-gauss", "karl-pearson", "friedrich-bessel"]);
-        expect(getScientistsForFormula(14).map((s) => s.slug)).toEqual(["euclid", "baudhayana", "pythagoras"]);
-        expect(getScientistsForFormula(36).map((s) => s.slug)).toEqual(["daniel-fahrenheit", "rene-reaumur", "anders-celsius", "lord-kelvin"]);
-        expect(getScientistsForFormula(38).map((s) => s.slug)).toEqual(["ludwig-boltzmann", "nicholas-metropolis", "scott-kirkpatrick"]);
+        expect(getScientistsForFormula(11).map((s) => s.slug).sort()).toEqual(["carl-gauss", "friedrich-bessel", "karl-pearson"]);
+        expect(getScientistsForFormula(14).map((s) => s.slug).sort()).toEqual(["baudhayana", "euclid", "pythagoras"]);
+        expect(getScientistsForFormula(36).map((s) => s.slug).sort()).toEqual(["anders-celsius", "daniel-fahrenheit", "lord-kelvin", "rene-reaumur"]);
+        expect(getScientistsForFormula(38).map((s) => s.slug).sort()).toEqual(["ludwig-boltzmann", "nicholas-metropolis", "scott-kirkpatrick"]);
 
         const sciIndexPath = path.resolve(process.cwd(), "math", "scientists", "index.html");
         expect(fs.existsSync(sciIndexPath)).toBe(true);
@@ -291,10 +301,15 @@ describe("Math Hub Catalog UI and Filter Unit Tests", () => {
         expect(stage.dataset.layout).toBe("single");
         expect(stage.querySelectorAll(".sci-constellation-node").length).toBe(1);
 
-        openScientist("isaac-newton", { pushHistory: false });
+        openScientist("irving-fisher", { pushHistory: false });
         stage = container.querySelector(".sci-constellation-stage");
         expect(stage.dataset.layout).toBe("pair");
         expect(stage.querySelectorAll(".sci-constellation-node").length).toBe(2);
+
+        openScientist("isaac-newton", { pushHistory: false });
+        stage = container.querySelector(".sci-constellation-stage");
+        expect(stage.dataset.layout).toBe("radial");
+        expect(stage.querySelectorAll(".sci-constellation-node").length).toBe(5);
 
         openScientist("john-holland", { pushHistory: false });
         stage = container.querySelector(".sci-constellation-stage");
@@ -309,5 +324,64 @@ describe("Math Hub Catalog UI and Filter Unit Tests", () => {
         expect(getViewState().scientistSlug).toBeNull();
         expect(container.querySelector("#math-scientist-detail").classList.contains("hidden")).toBe(true);
         expect(container.querySelector("#math-scientist-grid").classList.contains("hidden")).toBe(false);
+    });
+
+    it("enriches existing scientists with 29 verified landmark formulas and valid solvers", () => {
+        expect(Object.keys(LANDMARK_FORMULAS).length).toBe(29);
+        expect(getScientistFormulaCount(getScientistBySlug("isaac-newton"))).toBe(5);
+        expect(getScientistFormulaCount(getScientistBySlug("archimedes"))).toBe(4);
+        expect(getScientistFormulaCount(getScientistBySlug("carl-gauss"))).toBe(4);
+        expect(getScientistFormulaCount(getScientistBySlug("karl-pearson"))).toBe(4);
+        expect(getScientistFormulaCount(getScientistBySlug("pierre-laplace"))).toBe(4);
+        expect(getScientistFormulaCount(getScientistBySlug("ludwig-boltzmann"))).toBe(3);
+
+        const grav = LANDMARK_FORMULAS["newton-gravity"].compute({ m1: 5.972e24, m2: 1, r: 6.371e6 });
+        expect(grav.ok).toBe(true);
+        expect(Number(grav.resultValue.split(" ")[0])).toBeCloseTo(9.82, 1);
+        expect(LANDMARK_FORMULAS["newton-gravity"].compute({ m1: 10, m2: 10, r: 0 }).ok).toBe(false);
+
+        expect(LANDMARK_FORMULAS["archimedes-sphere"].compute({ r: 3 }).ok).toBe(true);
+        expect(LANDMARK_FORMULAS["boltzmann-entropy"].compute({ w: 1 }).resultValue).toContain("0");
+        expect(LANDMARK_FORMULAS["euclid-gcd"].compute({ a: 252, b: 105 }).resultValue).toContain("21");
+        expect(LANDMARK_FORMULAS["pearson-correlation"].compute({ xs: "1,2,3", ys: "2,4,6" }).resultValue).toContain("1");
+        expect(LANDMARK_FORMULAS["pearson-chisq"].compute({ obs: "10,20", exp: "15,15" }).ok).toBe(true);
+        expect(LANDMARK_FORMULAS["bernoulli-e"].compute({ n: 1000 }).resultValue).toContain("2.71");
+        expect(LANDMARK_FORMULAS["binet-fibonacci"].compute({ n: 10 }).resultValue).toBe("55");
+        expect(LANDMARK_FORMULAS["pauling-ionic"].compute({ dchi: 0 }).resultValue).toBe("0%");
+        expect(LANDMARK_FORMULAS["kelvin-carnot"].compute({ tc: 300, th: 600 }).resultValue).toContain("50%");
+        expect(LANDMARK_FORMULAS["fisher-equation"].compute({ nominal: 10, inflation: 10 }).resultValue).toContain("0%");
+    });
+
+    it("opens interactive landmark modal, recalculates live, navigates cross-scientist, and closes on Escape", () => {
+        initFilters();
+        setViewMode("scientists", { pushHistory: false });
+        openScientist("isaac-newton", { pushHistory: false });
+
+        const gravNode = container.querySelector('.sci-constellation-node[data-landmark="newton-gravity"]');
+        expect(gravNode).not.toBeNull();
+        gravNode.click();
+
+        const modal = document.getElementById("sci-landmark-modal");
+        expect(modal).not.toBeNull();
+        expect(modal.classList.contains("hidden")).toBe(false);
+        expect(modal.querySelector(".sci-landmark-hist-src").textContent).toContain("Principia");
+        expect(modal.querySelector(".sci-landmark-hist-caveat").textContent).toContain("Cavendish");
+
+        const m2Input = document.getElementById("sci-lm-in-m2");
+        m2Input.value = "140";
+        m2Input.dispatchEvent(new window.Event("input", { bubbles: true }));
+        expect(document.getElementById("sci-landmark-result-val").textContent).toContain("137");
+
+        window.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+        expect(modal.classList.contains("hidden")).toBe(true);
+
+        openScientist("carl-gauss", { pushHistory: false });
+        const normNode = container.querySelector('.sci-constellation-node[data-landmark="gauss-normal"]');
+        normNode.click();
+        const laplaceBtn = modal.querySelector('button[data-related-scientist="pierre-laplace"]');
+        expect(laplaceBtn).not.toBeNull();
+        laplaceBtn.click();
+        expect(modal.classList.contains("hidden")).toBe(true);
+        expect(getViewState().scientistSlug).toBe("pierre-laplace");
     });
 });

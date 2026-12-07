@@ -21,6 +21,7 @@ import {
     destroyConstellationObserver,
     redrawActiveConstellation
 } from "./math-scientists-ui.js";
+import { openLandmarkModal, closeLandmarkModal } from "./math-landmark-modal.js";
 
 let buttons = [];
 let cards = [];
@@ -291,6 +292,7 @@ export function openScientist(slug, options = {}) {
     syncModeUi();
 
     if (scientistDetailEl) {
+        closeLandmarkModal();
         renderScientistDetail(scientistDetailEl, scientist, {
             onBack: () => closeScientist({ pushHistory: true }),
             onOpenFormula: (id, btn) => {
@@ -298,6 +300,13 @@ export function openScientist(slug, options = {}) {
             },
             onWarmFormula: (id) => {
                 if (formulaHandlers.onWarm) formulaHandlers.onWarm(id);
+            },
+            onOpenLandmark: (key, btn) => {
+                openLandmarkModal(key, {
+                    activeScientistSlug: scientist.slug,
+                    onSelectScientist: (targetSlug) => openScientist(targetSlug, { pushHistory: true }),
+                    triggerEl: btn
+                });
             }
         });
     }
@@ -311,6 +320,7 @@ export function openScientist(slug, options = {}) {
 
 export function closeScientist(options = {}) {
     ensureElements();
+    closeLandmarkModal();
     activeScientistSlug = null;
     destroyConstellationObserver();
 
@@ -323,6 +333,7 @@ export function closeScientist(options = {}) {
 
 export function setViewMode(mode, options = {}) {
     ensureElements();
+    closeLandmarkModal();
     const nextMode = mode === "scientists" ? "scientists" : "subjects";
     activeMode = nextMode;
 
