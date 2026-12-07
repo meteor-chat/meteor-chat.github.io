@@ -8,8 +8,13 @@ import {
     getActiveFilter,
     getSearchQuery,
     setSearchQuery,
-    resetAllFilters
+    resetAllFilters,
+    setViewMode,
+    openScientist,
+    getViewState
 } from "../src/math/math-filter.js";
+import { SCIENTISTS } from "../src/math/math-scientists.js";
+import { parseScientistUrl, isMathMenuUrl } from "../src/math/math-routes.js";
 
 describe("Math Hub Catalog UI and Filter Unit Tests", () => {
     let container;
@@ -180,5 +185,106 @@ describe("Math Hub Catalog UI and Filter Unit Tests", () => {
         resetAllFilters();
         expect(getActiveFilter()).toBeNull();
         expect(getSearchQuery()).toBe("");
+    });
+
+    it("verifies scientists dataset integrity, portrait files, and generated static routes", () => {
+        expect(SCIENTISTS.length).toBe(27);
+        const slugs = new Set();
+        for (const s of SCIENTISTS) {
+            expect(slugs.has(s.slug)).toBe(false);
+            slugs.add(s.slug);
+            expect(s.formulas.length).toBeGreaterThanOrEqual(1);
+            for (const fid of s.formulas) {
+                expect(fid).toBeGreaterThanOrEqual(1);
+                expect(fid).toBeLessThanOrEqual(42);
+            }
+            if (s.portrait) {
+                const rel = s.portrait.replace(/^\.\//, "");
+                expect(fs.existsSync(path.resolve(process.cwd(), rel))).toBe(true);
+            }
+            const routePath = path.resolve(process.cwd(), "math", "scientists", s.slug, "index.html");
+            expect(fs.existsSync(routePath)).toBe(true);
+        }
+
+        const sciIndexPath = path.resolve(process.cwd(), "math", "scientists", "index.html");
+        expect(fs.existsSync(sciIndexPath)).toBe(true);
+        const sciIndexHtml = fs.readFileSync(sciIndexPath, "utf8");
+        expect(sciIndexHtml).toContain("<title>Ilmuwan - Meteor</title>");
+
+        const newtonHtml = fs.readFileSync(
+            path.resolve(process.cwd(), "math", "scientists", "isaac-newton", "index.html"),
+            "utf8"
+        );
+        expect(newtonHtml).toContain("<title>Sir Isaac Newton - Meteor</title>");
+
+        expect(parseScientistUrl("/math/scientists")).toEqual({ view: "scientists", slug: null });
+        expect(parseScientistUrl("/math/scientists/isaac-newton")).toEqual({ view: "scientists", slug: "isaac-newton" });
+        expect(isMathMenuUrl("/math/scientists/john-holland")).toBe(true);
+    });
+
+    it("switches modes via WAI-ARIA tablist keyboard & click and supports cross-mode search", () => {
+        initFilters();
+
+        setSearchQuery("Newton");
+        const newtonFormulas = Array.from(container.querySelectorAll(".math-grid .math-card[data-formula]")).filter(
+            (c) => !c.classList.contains("math-hidden")
+        );
+        expect(newtonFormulas.map((c) => c.dataset.formula)).toEqual(["16", "17"]);
+        setSearchQuery("");
+
+        const tabSubjects = container.querySelector("#math-mode-tab-subjects");
+        const tabScientists = container.querySelector("#math-mode-tab-scientists");
+        expect(tabSubjects.getAttribute("aria-selected")).toBe("true");
+        expect(tabScientists.getAttribute("aria-selected")).toBe("false");
+
+        tabSubjects.dispatchEvent(new window.KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+        expect(getViewState().mode).toBe("scientists");
+        expect(tabScientists.getAttribute("aria-selected")).toBe("true");
+        expect(container.querySelector("#math-subjects-panel").classList.contains("hidden")).toBe(true);
+        expect(container.querySelector("#math-scientists-panel").classList.contains("hidden")).toBe(false);
+        expect(container.querySelectorAll("#math-scientist-grid .sci-card").length).toBe(27);
+
+        const calcGroupBtn = container.querySelector('.math-sci-filter-btn[data-sci-group="Kalkulus & Aljabar"]');
+        calcGroupBtn.click();
+        expect(container.querySelectorAll("#math-scientist-grid .sci-card").length).toBe(7);
+
+        setSearchQuery("Newton");
+        const cards = container.querySelectorAll("#math-scientist-grid .sci-card");
+        expect(cards.length).toBe(1);
+        expect(cards[0].dataset.scientist).toBe("isaac-newton");
+
+        tabScientists.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Home", bubbles: true }));
+        expect(getViewState().mode).toBe("subjects");
+    });
+
+    it("renders adaptive radial constellation levels and prevents duplicate element IDs", () => {
+        initFilters();
+        setViewMode("scientists", { pushHistory: false });
+
+        openScientist("thomas-bayes", { pushHistory: false });
+        let stage = container.querySelector(".sci-constellation-stage");
+        expect(stage.dataset.layout).toBe("single");
+        expect(stage.querySelectorAll(".sci-constellation-node").length).toBe(1);
+
+        openScientist("isaac-newton", { pushHistory: false });
+        stage = container.querySelector(".sci-constellation-stage");
+        expect(stage.dataset.layout).toBe("pair");
+        expect(stage.querySelectorAll(".sci-constellation-node").length).toBe(2);
+
+        openScientist("john-holland", { pushHistory: false });
+        stage = container.querySelector(".sci-constellation-stage");
+        expect(stage.dataset.layout).toBe("radial");
+        expect(stage.querySelectorAll(".sci-constellation-node").length).toBe(6);
+        expect(container.querySelector(".sci-hub-frame .sci-monogram-svg")).not.toBeNull();
+
+        openScientist("euclid", { pushHistory: false });
+        expect(container.querySelectorAll("#cube-card-thumb").length).toBe(1);
+        expect(container.querySelector('.sci-constellation-node[data-formula="23"] .cone-card-icon')).not.toBeNull();
+
+        const backBtn = container.querySelector("#sci-detail-back-btn");
+        backBtn.click();
+        expect(getViewState().scientistSlug).toBeNull();
+        expect(container.querySelector("#math-scientist-detail").classList.contains("hidden")).toBe(true);
+        expect(container.querySelector("#math-scientist-grid").classList.contains("hidden")).toBe(false);
     });
 });

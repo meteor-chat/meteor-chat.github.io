@@ -6,8 +6,9 @@ import { bindMathRefs, FORM_COUNT } from "./math-refs.js";
 import { bindMathInputs } from "./math-inputs.js";
 import { loadForm, hasForm } from "./math-modules.js";
 import { FORMULA_NAMES } from "./math-formula-names.js";
-import { getFormulaUrl, getCategoryUrl } from "./math-routes.js";
-import { getActiveFilter } from "./math-filter.js";
+import { getFormulaUrl, getCategoryUrl, getScientistsUrl, getScientistUrl } from "./math-routes.js";
+import { getViewState, redrawActiveConstellation } from "./math-filter.js";
+import { getScientistBySlug } from "./math-scientists.js";
 
 let ready = false;
 let openToken = 0;
@@ -109,12 +110,35 @@ export function closeForm(options = {}) {
     refs.mathCalc.classList.add("hidden");
     refs.mathMenu.classList.remove("hidden");
     state.currentView = "math-menu";
-    const active = getActiveFilter();
+
+    const view = getViewState();
+    if (view.mode === "scientists") {
+        const scientist = view.scientistSlug ? getScientistBySlug(view.scientistSlug) : null;
+        document.title = scientist ? `${scientist.name} - Meteor` : "Ilmuwan - Meteor";
+        if (scientist && typeof requestAnimationFrame === "function") {
+            requestAnimationFrame(() => redrawActiveConstellation());
+        } else if (scientist) {
+            redrawActiveConstellation();
+        }
+        if (options.pushHistory !== false) {
+            const targetUrl = scientist ? getScientistUrl(scientist.slug) : getScientistsUrl();
+            if (window.location.pathname !== targetUrl && window.location.pathname !== targetUrl + "/") {
+                history.pushState(
+                    { formulaId: null, mode: "scientists", scientistSlug: scientist ? scientist.slug : null },
+                    "",
+                    targetUrl
+                );
+            }
+        }
+        return;
+    }
+
+    const active = view.category;
     document.title = active ? `${active} - Meteor` : "Math - Meteor";
     if (options.pushHistory !== false) {
         const targetUrl = active ? getCategoryUrl(active) : "/math";
         if (window.location.pathname !== targetUrl && window.location.pathname !== targetUrl + "/") {
-            history.pushState({ formulaId: null, category: active }, "", targetUrl);
+            history.pushState({ formulaId: null, mode: "subjects", category: active }, "", targetUrl);
         }
     }
 }

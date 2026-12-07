@@ -1,3 +1,5 @@
+import { getScientistBySlug } from "./math-scientists.js";
+
 export const CATEGORY_SLUGS = {
     "Kecerdasan Artifisial": "ai",
     "Teori Peluang": "pt",
@@ -231,9 +233,35 @@ export function parseCategoryUrl(pathname) {
     return null;
 }
 
+export function getScientistsUrl() {
+    return "/math/scientists";
+}
+
+export function getScientistUrl(slug) {
+    if (!slug) return "/math/scientists";
+    const found = getScientistBySlug(slug);
+    return found ? `/math/scientists/${found.slug}` : "/math/scientists";
+}
+
+export function parseScientistUrl(pathname) {
+    if (!pathname) return null;
+    const clean = pathname.replace(/\/+$/, "");
+    const parts = clean.split("/").filter(Boolean);
+    if (parts[0] === "math" && parts[1] === "scientists") {
+        if (parts.length === 2) {
+            return { view: "scientists", slug: null };
+        }
+        if (parts.length === 3) {
+            const found = getScientistBySlug(parts[2]);
+            return { view: "scientists", slug: found ? found.slug : null };
+        }
+    }
+    return null;
+}
+
 export function isMathMenuUrl(pathname) {
     if (!pathname) return false;
     const clean = pathname.replace(/\/+$/, "");
     if (clean === "/math" || clean === "/math.html" || clean === "math" || clean === "math.html") return true;
-    return parseCategoryUrl(clean) !== null;
+    return parseCategoryUrl(clean) !== null || parseScientistUrl(clean) !== null;
 }

@@ -91,8 +91,8 @@ export const CATALOG = Object.freeze([
         href: "/math",
         hub: "learn",
         section: "Core",
-        badge: "25 Calculators",
-        summary: "Twenty-five interactive STEM calculators and 3D simulations across algebra, calculus, and probability.",
+        badge: "42 Calculators",
+        summary: "Forty-two interactive STEM calculators and 3D simulations across algebra, calculus, and probability.",
         keywords: ["math", "calculator", "calculus", "bayes", "integral", "matrix"]
     },
     {

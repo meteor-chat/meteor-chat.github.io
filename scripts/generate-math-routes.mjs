@@ -3,6 +3,7 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { getFormulaUrl, CATEGORY_SLUGS } from "../src/math/math-routes.js";
 import { FORMULA_NAMES } from "../src/math/math-formula-names.js";
+import { SCIENTISTS } from "../src/math/math-scientists.js";
 import { getPmGuideHtml } from "../src/math/calculators/math-calc-pm-guide.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -56,6 +57,41 @@ for (const [category, slug] of Object.entries(CATEGORY_SLUGS)) {
     }
 }
 
+function buildScientistsHtml(titleText) {
+    let html = mathHtml.replace(/<title>[\s\S]*?<\/title>/, `<title>${titleText} - Meteor</title>`);
+    html = html.replace(
+        'id="math-mode-tab-subjects" class="math-mode-tab active" role="tab" aria-selected="true" aria-controls="math-subjects-panel" tabindex="0"',
+        'id="math-mode-tab-subjects" class="math-mode-tab" role="tab" aria-selected="false" aria-controls="math-subjects-panel" tabindex="-1"'
+    );
+    html = html.replace(
+        'id="math-mode-tab-scientists" class="math-mode-tab" role="tab" aria-selected="false" aria-controls="math-scientists-panel" tabindex="-1"',
+        'id="math-mode-tab-scientists" class="math-mode-tab active" role="tab" aria-selected="true" aria-controls="math-scientists-panel" tabindex="0"'
+    );
+    html = html.replace(
+        'id="math-subjects-panel" class="math-mode-panel"',
+        'id="math-subjects-panel" class="math-mode-panel hidden"'
+    );
+    html = html.replace(
+        'id="math-scientists-panel" class="math-mode-panel hidden"',
+        'id="math-scientists-panel" class="math-mode-panel"'
+    );
+    html = html.replace("Menampilkan 42 rumus", `Menampilkan ${SCIENTISTS.length} ilmuwan`);
+    return html;
+}
+
+let sciCount = 0;
+const sciRootDir = join(root, "math", "scientists");
+mkdirSync(sciRootDir, { recursive: true });
+writeFileSync(join(sciRootDir, "index.html"), buildScientistsHtml("Ilmuwan"));
+sciCount++;
+
+for (const scientist of SCIENTISTS) {
+    const outDir = join(sciRootDir, scientist.slug);
+    mkdirSync(outDir, { recursive: true });
+    writeFileSync(join(outDir, "index.html"), buildScientistsHtml(scientist.name));
+    sciCount++;
+}
+
 let count = 0;
 for (let id = 1; id < FORMULA_NAMES.length; id++) {
     const url = getFormulaUrl(id);
@@ -93,4 +129,4 @@ for (let id = 1; id < FORMULA_NAMES.length; id++) {
     count++;
 }
 
-console.log(`Generated math/index.html, ${catCount} category routes, and ${count} formula static routes.`);
+console.log(`Generated math/index.html, ${catCount} category routes, ${sciCount} scientist routes, and ${count} formula static routes.`);

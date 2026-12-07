@@ -1,5 +1,5 @@
-import { initFilters, applyFilter } from "./math-filter.js";
-import { parseFormulaUrl, parseCategoryUrl } from "./math-routes.js";
+import { initFilters, applyFilter, setViewMode, setFormulaHandlers } from "./math-filter.js";
+import { parseFormulaUrl, parseCategoryUrl, parseScientistUrl } from "./math-routes.js";
 
 const KATEX_HREF = new URL("../../vendor/katex/katex.min.js", import.meta.url).href;
 const CALC_CSS_HREF = new URL("../../styles/math.css", import.meta.url).href;
@@ -120,6 +120,11 @@ function handleRoute() {
         init();
         return;
     }
+    const scientistRoute = parseScientistUrl(window.location.pathname);
+    if (scientistRoute) {
+        setViewMode("scientists", { slug: scientistRoute.slug, pushHistory: false });
+        return;
+    }
     const catRoute = parseCategoryUrl(window.location.pathname);
     if (catRoute) {
         applyFilter(catRoute.category, { pushHistory: false });
@@ -155,6 +160,18 @@ function initVisualEffects() {
     }
 }
 
+setFormulaHandlers({
+    onOpen: (n, card) => {
+        loadController()
+            .then((controller) => controller.openForm(n, card))
+            .catch(reportError);
+    },
+    onWarm: (n) => {
+        loadController()
+            .then((controller) => controller.prefetchForm(n))
+            .catch(() => {});
+    }
+});
 initFilters();
 const grid = document.querySelector(".math-grid");
 if (grid) bindGrid(grid);
@@ -172,9 +189,14 @@ window.addEventListener("popstate", (e) => {
                 if (route) {
                     controller.openForm(route.id, null, { pushHistory: false });
                 } else {
+                    const scientistRoute = parseScientistUrl(window.location.pathname);
+                    if (scientistRoute) {
+                        setViewMode("scientists", { slug: scientistRoute.slug, pushHistory: false });
+                    } else {
+                        const catRoute = parseCategoryUrl(window.location.pathname);
+                        applyFilter(catRoute ? catRoute.category : null, { pushHistory: false });
+                    }
                     controller.closeForm({ pushHistory: false });
-                    const catRoute = parseCategoryUrl(window.location.pathname);
-                    applyFilter(catRoute ? catRoute.category : null, { pushHistory: false });
                 }
             }
         })
