@@ -89,6 +89,7 @@
                     <span>Tanpa Login</span>
                     <span>Maks. 8 Peserta</span>
                     <span>Berbagi Layar</span>
+                    <span>Papan Tulis Bersama</span>
                     <span>Rangkuman AI (ID)</span>
                 </div>
             </div>
@@ -114,7 +115,52 @@
 
         <div class="meet-workspace">
             <div id="meet-main-area" class="meet-main-area">
-                <div id="meet-spotlight" class="meet-spotlight hidden"></div>
+                <div id="meet-stage-tabs" class="meet-stage-tabs hidden" role="tablist" aria-label="Panggung rapat">
+                    <button type="button" id="meet-stage-tab-camera" class="meet-stage-tab active" role="tab">Kamera</button>
+                    <button type="button" id="meet-stage-tab-screen" class="meet-stage-tab hidden" role="tab">Layar</button>
+                    <button type="button" id="meet-stage-tab-board" class="meet-stage-tab hidden" role="tab">Papan / PDF</button>
+                    <button type="button" id="meet-stage-spotlight-btn" class="meet-stage-tab meet-stage-spotlight hidden">Spotlight Semua</button>
+                </div>
+                <div id="meet-spotlight" class="meet-spotlight hidden">
+                    <div id="meet-screen-annotate-layer" class="meet-screen-annotate-layer hidden">
+                        <canvas id="meet-screen-overlay-canvas" class="meet-screen-overlay-canvas"></canvas>
+                        <button type="button" id="meet-screen-annotate-btn" class="meet-screen-annotate-btn" aria-label="Coret di atas layar">
+                            <i class="ri-pencil-line" aria-hidden="true"></i> Coret Layar
+                        </button>
+                        <div id="meet-screen-annotate-bar" class="meet-screen-annotate-bar hidden">
+                            <button type="button" class="meet-board-btn active" data-screen-tool="laser">Laser</button>
+                            <button type="button" class="meet-board-btn" data-screen-tool="pen">Pena</button>
+                            <button type="button" class="meet-board-btn" data-screen-tool="highlight">Stabilo</button>
+                            <button type="button" id="meet-screen-clear-btn" class="meet-board-btn">Bersihkan</button>
+                            <button type="button" id="meet-screen-save-btn" class="meet-board-btn">Simpan PNG</button>
+                        </div>
+                    </div>
+                </div>
+                <section id="meet-board-stage" class="meet-board-stage hidden" aria-label="Papan Tulis Bersama">
+                    <div class="meet-board-bar">
+                        <label id="meet-board-file-label" class="meet-board-btn" for="meet-board-file">PDF / Gambar</label>
+                        <input id="meet-board-file" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp" hidden>
+                        <button type="button" id="meet-board-prev" class="meet-board-btn" aria-label="Halaman sebelumnya">&lt;</button>
+                        <span id="meet-board-page" class="meet-board-page">1 / 1</span>
+                        <button type="button" id="meet-board-next" class="meet-board-btn" aria-label="Halaman berikutnya">&gt;</button>
+                        <button type="button" class="meet-board-btn active" data-board-tool="laser">Laser</button>
+                        <button type="button" class="meet-board-btn" data-board-tool="pen">Pena</button>
+                        <button type="button" class="meet-board-btn" data-board-tool="highlight">Stabilo</button>
+                        <button type="button" class="meet-board-btn" data-board-tool="pan">Geser</button>
+                        <button type="button" id="meet-board-undo" class="meet-board-btn">Undo</button>
+                        <button type="button" id="meet-board-clear" class="meet-board-btn">Bersihkan</button>
+                        <button type="button" id="meet-board-lock-btn" class="meet-board-btn hidden">Kunci Coretan</button>
+                        <button type="button" id="meet-board-guest-open-btn" class="meet-board-btn hidden">Tamu Boleh Buka: OFF</button>
+                        <button type="button" id="meet-board-export" class="meet-board-btn">Simpan PDF</button>
+                        <button type="button" id="meet-board-close" class="meet-board-btn">Tutup</button>
+                    </div>
+                    <div id="meet-board-canvas-area" class="meet-board-canvas-area">
+                        <div id="meet-board-stage-wrap" class="meet-board-canvas-wrap">
+                            <canvas id="meet-board-doc-canvas" class="meet-board-doc-canvas"></canvas>
+                            <canvas id="meet-board-overlay-canvas" class="meet-board-overlay-canvas"></canvas>
+                        </div>
+                    </div>
+                </section>
                 <div id="meet-grid" class="meet-grid" data-count="1"></div>
                 <div id="meet-reactions-layer" class="meet-reactions-layer" aria-hidden="true"></div>
                 <div id="meet-toast-layer" class="meet-toast-layer" role="status" aria-live="polite"></div>
@@ -176,6 +222,7 @@
                             <button type="submit" class="meet-btn-chip">Kunci</button>
                         </form>
                         <p id="meet-access-status" class="meet-access-status" aria-live="polite">Siapa pun yang punya link dapat langsung masuk.</p>
+                        <button type="button" id="meet-access-board-toggle" class="meet-btn-secondary meet-full-btn hidden">Izinkan Peserta Buka Papan: Nonaktif</button>
                     </section>
                     <ul id="meet-people-list" class="meet-people-list"></ul>
                 </div>
@@ -203,6 +250,10 @@
                 <button type="button" id="ctrl-screen-btn" class="meet-ctrl-btn" aria-pressed="false" title="Berbagi Layar">
                     <span class="ctrl-icon" aria-hidden="true"><i class="ri-computer-line"></i></span>
                     <span class="ctrl-text">Layar</span>
+                </button>
+                <button type="button" id="ctrl-board-btn" class="meet-ctrl-btn" aria-pressed="false" title="Papan Tulis Bersama (B)">
+                    <span class="ctrl-icon" aria-hidden="true"><i class="ri-artboard-line"></i></span>
+                    <span class="ctrl-text">Papan</span>
                 </button>
                 <button type="button" id="ctrl-hand-btn" class="meet-ctrl-btn" aria-pressed="false" title="Angkat Tangan (H)">
                     <span class="ctrl-icon" aria-hidden="true"><i class="ri-hand"></i></span>

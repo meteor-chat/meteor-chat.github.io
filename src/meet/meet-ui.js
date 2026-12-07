@@ -54,6 +54,7 @@ export class MeetUI {
             ctrlMicBtn: doc.getElementById("ctrl-mic-btn"),
             ctrlCamBtn: doc.getElementById("ctrl-cam-btn"),
             ctrlScreenBtn: doc.getElementById("ctrl-screen-btn"),
+            ctrlBoardBtn: doc.getElementById("ctrl-board-btn"),
             ctrlHandBtn: doc.getElementById("ctrl-hand-btn"),
             ctrlReactBtn: doc.getElementById("ctrl-react-btn"),
             ctrlChatBtn: doc.getElementById("ctrl-chat-btn"),
@@ -179,13 +180,17 @@ export class MeetUI {
         }
     }
 
-    updateControlButtons({ mic, cam, screen, hand, saver }) {
+    updateControlButtons({ mic, cam, screen, hand, saver, board }) {
         this.el.ctrlMicBtn.classList.toggle("off", !mic);
         this.el.ctrlMicBtn.setAttribute("aria-pressed", String(mic));
         this.el.ctrlCamBtn.classList.toggle("off", !cam);
         this.el.ctrlCamBtn.setAttribute("aria-pressed", String(cam));
         this.el.ctrlScreenBtn.classList.toggle("highlight", screen);
         this.el.ctrlScreenBtn.setAttribute("aria-pressed", String(screen));
+        if (this.el.ctrlBoardBtn && typeof board === "boolean") {
+            this.el.ctrlBoardBtn.classList.toggle("highlight", board);
+            this.el.ctrlBoardBtn.setAttribute("aria-pressed", String(board));
+        }
         this.el.ctrlHandBtn.classList.toggle("highlight", hand);
         this.el.ctrlHandBtn.setAttribute("aria-pressed", String(hand));
         if (this.el.ctrlSaverBtn && typeof saver === "boolean") {
@@ -194,7 +199,7 @@ export class MeetUI {
         }
     }
 
-    renderParticipants({ participants, streams, peerStates, turnConfigured, selfId, pinnedId, maxParticipants, onTogglePin, onReconnect }) {
+    renderParticipants({ participants, streams, peerStates, turnConfigured, selfId, pinnedId, maxParticipants, stageMode, onTogglePin, onReconnect }) {
         this.el.countBadge.textContent = `${participants.length}/${maxParticipants}`;
 
         const activeIds = new Set(participants.map((p) => p.id));
@@ -207,13 +212,30 @@ export class MeetUI {
             }
         }
 
-        const spotlightTargetId = pinnedId && activeIds.has(pinnedId)
-            ? pinnedId
-            : (participants.find((p) => p.screen)?.id || null);
+        const screenSharerId = participants.find((p) => p.screen)?.id || null;
+        let spotlightTargetId = null;
+        let useSpotlight = false;
+        let useStrip = false;
 
-        const useSpotlight = Boolean(spotlightTargetId) && participants.length > 1;
+        if (stageMode === "board") {
+            useSpotlight = false;
+            useStrip = true;
+        } else if (stageMode === "screen") {
+            spotlightTargetId = screenSharerId || (pinnedId && activeIds.has(pinnedId) ? pinnedId : null);
+            useSpotlight = Boolean(spotlightTargetId);
+            useStrip = useSpotlight;
+        } else if (stageMode === "camera") {
+            spotlightTargetId = pinnedId && activeIds.has(pinnedId) ? pinnedId : null;
+            useSpotlight = Boolean(spotlightTargetId) && participants.length > 1;
+            useStrip = useSpotlight;
+        } else {
+            spotlightTargetId = pinnedId && activeIds.has(pinnedId) ? pinnedId : screenSharerId;
+            useSpotlight = Boolean(spotlightTargetId) && participants.length > 1;
+            useStrip = useSpotlight;
+        }
+
         this.el.spotlight.classList.toggle("hidden", !useSpotlight);
-        this.el.grid.classList.toggle("strip-mode", useSpotlight);
+        this.el.grid.classList.toggle("strip-mode", useStrip);
 
         let gridCount = 0;
         for (const peer of participants) {

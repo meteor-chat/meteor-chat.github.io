@@ -15,6 +15,54 @@ const ICE_STALL_MS = 7000;
 const DISCONNECT_RESTART_MS = 3000;
 const DISCONNECT_REBUILD_MS = 6000;
 const STATS_POLL_MS = 2500;
+const LOW_WATER_BYTES = 65535;
+const HIGH_WATER_BYTES = 262144;
+export const BOARD_CHUNK_SIZE = 16384;
+
+function waitForBufferDrain(channel, isCancelled) {
+    return new Promise((resolve, reject) => {
+        if (isCancelled()) {
+            reject(new Error("cancelled"));
+            return;
+        }
+        if (channel.readyState !== "open") {
+            reject(new Error("channel-closed"));
+            return;
+        }
+        if (channel.bufferedAmount <= LOW_WATER_BYTES) {
+            resolve();
+            return;
+        }
+        try {
+            channel.bufferedAmountLowThreshold = LOW_WATER_BYTES;
+        } catch {}
+
+        let settled = false;
+        let pollId = null;
+        const cleanup = () => {
+            channel.removeEventListener?.("bufferedamountlow", onLow);
+            channel.removeEventListener?.("close", onClose);
+            if (pollId) clearInterval(pollId);
+        };
+        const done = (err) => {
+            if (settled) return;
+            settled = true;
+            cleanup();
+            if (err) reject(err);
+            else resolve();
+        };
+        const onLow = () => done(null);
+        const onClose = () => done(new Error("channel-closed"));
+
+        channel.addEventListener?.("bufferedamountlow", onLow);
+        channel.addEventListener?.("close", onClose);
+        pollId = setInterval(() => {
+            if (isCancelled()) done(new Error("cancelled"));
+            else if (channel.readyState !== "open") done(new Error("channel-closed"));
+            else if (channel.bufferedAmount <= LOW_WATER_BYTES) done(null);
+        }, 40);
+    });
+}
 
 function preferHardwareVideoCodecs(pc) {
     try {
@@ -43,12 +91,26 @@ function preferHardwareVideoCodecs(pc) {
 }
 
 export class MeetRtcMesh {
-    constructor({ sendSignal, getLocalTracks, onRemoteStream, onPeerConnectionState, onNetworkStats }) {
+    constructor({
+        sendSignal,
+        getLocalTracks,
+        onRemoteStream,
+        onPeerConnectionState,
+        onNetworkStats,
+        onDataChannelOpen,
+        onBoardSyncJson,
+        onBoardEphemeralBinary,
+        onBoardFileBinary
+    }) {
         this.sendSignal = sendSignal;
         this.getLocalTracks = getLocalTracks;
         this.onRemoteStream = onRemoteStream;
         this.onPeerConnectionState = onPeerConnectionState;
         this.onNetworkStats = onNetworkStats;
+        this.onDataChannelOpen = onDataChannelOpen;
+        this.onBoardSyncJson = onBoardSyncJson;
+        this.onBoardEphemeralBinary = onBoardEphemeralBinary;
+        this.onBoardFileBinary = onBoardFileBinary;
         this.selfId = "";
         this.iceServers = FALLBACK_ICE_SERVERS;
         this.turnConfigured = false;
@@ -294,7 +356,9 @@ export class MeetRtcMesh {
             lastPacketsSent: 0,
             lastPacketsLost: 0,
             lastRttMs: null,
-            lastLossPct: 0
+            lastLossPct: 0,
+            channels: {},
+            boardNotified: false
         };
 
         const tracks = this.getLocalTracks();
@@ -319,7 +383,14 @@ export class MeetRtcMesh {
                     pc.addTransceiver("video", { direction: "recvonly" });
                 } catch {}
             }
+            this.ensureBoardChannels(entry);
         }
+
+        pc.ondatachannel = (event) => {
+            if (event.channel) {
+                this.attachDataChannel(entry, event.channel);
+            }
+        };
 
         preferHardwareVideoCodecs(pc);
 
@@ -429,9 +500,107 @@ export class MeetRtcMesh {
         }
     }
 
+    ensureBoardChannels(entry) {
+        if (typeof entry?.pc?.createDataChannel !== "function") return;
+        if (!entry.channels["board-sync"]) {
+            this.attachDataChannel(entry, entry.pc.createDataChannel("board-sync", { ordered: true }));
+        }
+        if (!entry.channels["board-ephemeral"]) {
+            this.attachDataChannel(entry, entry.pc.createDataChannel("board-ephemeral", { ordered: false, maxRetransmits: 0 }));
+        }
+        if (!entry.channels["board-files"]) {
+            this.attachDataChannel(entry, entry.pc.createDataChannel("board-files", { ordered: true }));
+        }
+    }
+
+    attachDataChannel(entry, channel) {
+        const label = channel.label;
+        entry.channels[label] = channel;
+        try {
+            channel.binaryType = "arraybuffer";
+        } catch {}
+
+        channel.onopen = () => {
+            if (entry.channels["board-sync"]?.readyState === "open" && !entry.boardNotified) {
+                entry.boardNotified = true;
+                this.onDataChannelOpen?.(entry.id);
+            }
+        };
+
+        channel.onclose = () => {
+            if (label === "board-sync") {
+                entry.boardNotified = false;
+            }
+        };
+
+        channel.onmessage = (event) => {
+            if (label === "board-sync" && typeof event.data === "string") {
+                try {
+                    this.onBoardSyncJson?.(entry.id, JSON.parse(event.data));
+                } catch {}
+            } else if (label === "board-ephemeral" && event.data instanceof ArrayBuffer) {
+                this.onBoardEphemeralBinary?.(entry.id, event.data);
+            } else if (label === "board-files" && event.data instanceof ArrayBuffer) {
+                this.onBoardFileBinary?.(entry.id, event.data);
+            } else if (label === "board-files" && event.data && typeof event.data.arrayBuffer === "function") {
+                event.data.arrayBuffer().then((buf) => {
+                    this.onBoardFileBinary?.(entry.id, buf);
+                }).catch(() => {});
+            }
+        };
+    }
+
+    sendBoardSync(peerId, obj) {
+        const ch = this.peers.get(peerId)?.channels?.["board-sync"];
+        if (!ch || ch.readyState !== "open") return false;
+        try {
+            ch.send(JSON.stringify(obj));
+            return true;
+        } catch {
+            return false;
+        }
+    }
+
+    broadcastBoardSync(obj) {
+        const raw = JSON.stringify(obj);
+        for (const entry of this.peers.values()) {
+            const ch = entry.channels?.["board-sync"];
+            if (ch && ch.readyState === "open") {
+                try { ch.send(raw); } catch {}
+            }
+        }
+    }
+
+    broadcastBoardEphemeral(buf) {
+        for (const entry of this.peers.values()) {
+            const ch = entry.channels?.["board-ephemeral"];
+            if (ch && ch.readyState === "open") {
+                try { ch.send(buf); } catch {}
+            }
+        }
+    }
+
+    async streamBoardFile(peerId, bytes, encodeChunkFn, isCancelled = () => false) {
+        const ch = this.peers.get(peerId)?.channels?.["board-files"];
+        if (!ch || ch.readyState !== "open") return false;
+        const totalChunks = Math.max(1, Math.ceil(bytes.byteLength / BOARD_CHUNK_SIZE));
+        for (let i = 0; i < totalChunks; i++) {
+            if (isCancelled() || ch.readyState !== "open") return false;
+            if (ch.bufferedAmount > HIGH_WATER_BYTES) {
+                await waitForBufferDrain(ch, () => isCancelled() || ch.readyState !== "open");
+            }
+            const start = i * BOARD_CHUNK_SIZE;
+            const end = Math.min(bytes.byteLength, start + BOARD_CHUNK_SIZE);
+            const slice = bytes.subarray(start, end);
+            ch.send(encodeChunkFn(i, totalChunks, slice));
+        }
+        return true;
+    }
+
     async initiatePeer(remoteId, opts = {}) {
         const existed = this.peers.has(remoteId);
         const entry = this.ensurePeer(remoteId, true);
+        this.ensureBoardChannels(entry);
         entry.initiated = true;
         const st = entry.pc.iceConnectionState;
         const shouldRestart = Boolean(opts.forceIceRestart) || (existed && st !== "connected" && st !== "completed");

@@ -11,6 +11,7 @@ import { MeetRtcMesh } from "./meet-rtc.js";
 import { summarizeMeetingChat } from "./meet-ai.js";
 import { MeetUI } from "./meet-ui.js";
 import { MeetAccessUI } from "./meet-access-ui.js";
+import { MeetBoardController } from "./meet-board.js";
 
 const STORAGE_NAME_KEY = "meteor_meet_display_name";
 const ACCESS_ERROR_CODES = new Set(["NOT_HOST", "BAD_PIN_FORMAT", "BAD_MODE"]);
@@ -57,6 +58,7 @@ export function createMeetApp(doc = document) {
         if (!isSelfHost() || state.room.access !== "approval") state.knocks.clear();
         access.setAccess({ access: state.room.access, isHost: isSelfHost(), hostName: hostName() });
         access.renderKnocks([...state.knocks.values()]);
+        board?.syncRole();
     }
 
     function setRoomState(room) {
@@ -124,6 +126,43 @@ export function createMeetApp(doc = document) {
         },
         onNetworkStats: (stats) => {
             ui.setNetworkQuality(stats);
+        },
+        onDataChannelOpen: (peerId) => {
+            board.handlePeerChannelOpen(peerId);
+        },
+        onBoardSyncJson: (peerId, msg) => {
+            board.handleSyncMessage(peerId, msg);
+        },
+        onBoardEphemeralBinary: (peerId, buf) => {
+            board.handleEphemeralBinary(peerId, buf);
+        },
+        onBoardFileBinary: (peerId, buf) => {
+            board.handleFileBinary(peerId, buf);
+        }
+    });
+
+    const board = new MeetBoardController(doc, {
+        rtc,
+        getContext: () => ({
+            selfId: state.selfId,
+            selfName: state.displayName,
+            hostId: state.room.hostId,
+            isHost: isSelfHost(),
+            peers: state.peers,
+            participants: getAllParticipants(),
+            pinnedId: state.pinnedId
+        }),
+        onToast: (message) => ui.showToast(message),
+        onStageChange: () => {
+            ui.updateControlButtons({
+                mic: media.micEnabled,
+                cam: media.camEnabled,
+                screen: media.screenActive,
+                hand: state.handRaised,
+                saver: state.dataSaver,
+                board: board.getStageMode() === "board"
+            });
+            refreshGrid();
         }
     });
 
@@ -143,6 +182,7 @@ export function createMeetApp(doc = document) {
     }
 
     function refreshGrid() {
+        board.syncStage();
         state.streams.set(state.selfId, {
             audioStream: media.cameraStream,
             videoStream: media.getDisplayStream()
@@ -155,6 +195,7 @@ export function createMeetApp(doc = document) {
             selfId: state.selfId,
             pinnedId: state.pinnedId,
             maxParticipants: state.maxParticipants,
+            stageMode: board.getStageMode(),
             onTogglePin: (peerId) => {
                 state.pinnedId = state.pinnedId === peerId ? null : peerId;
                 refreshGrid();
@@ -270,6 +311,7 @@ export function createMeetApp(doc = document) {
             state.peerStates.delete(msg.peerId);
             media.stopMeter(msg.peerId);
             rtc.removePeer(msg.peerId);
+            board.handlePeerLeft(msg.peerId);
             if (state.pinnedId === msg.peerId) state.pinnedId = null;
             if (left) ui.showToast(`${left.name} meninggalkan ruang rapat.`);
             updateHeaderStatus();
@@ -446,6 +488,7 @@ export function createMeetApp(doc = document) {
         state.peerStates.clear();
         state.pinnedId = null;
         state.handRaised = false;
+        board.reset();
         access.hideGate();
         state.knocks.clear();
         setRoomState(null);
@@ -689,6 +732,7 @@ export function createMeetApp(doc = document) {
         ui.el.ctrlMicBtn.addEventListener("click", handleToggleMic);
         ui.el.ctrlCamBtn.addEventListener("click", handleToggleCam);
         ui.el.ctrlScreenBtn.addEventListener("click", handleToggleScreen);
+        ui.el.ctrlBoardBtn?.addEventListener("click", () => board.handleFooterBoardClick());
         ui.el.ctrlHandBtn.addEventListener("click", handleToggleHand);
         ui.el.ctrlLeaveBtn.addEventListener("click", () => leaveCall());
 
@@ -752,6 +796,7 @@ export function createMeetApp(doc = document) {
             if (key === "m") handleToggleMic();
             else if (key === "v") handleToggleCam();
             else if (key === "h") handleToggleHand();
+            else if (key === "b") board.handleFooterBoardClick();
         });
 
         const cleanupOnExit = () => {

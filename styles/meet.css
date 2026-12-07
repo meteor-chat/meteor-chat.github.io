@@ -193,3 +193,31 @@ html, body { height: 100%; background: var(--meet-bg); color: var(--meet-text); 
 .meet-gate-text { font-size: 13px; color: var(--meet-muted); line-height: 1.5; }
 .meet-gate-card .meet-status-banner, .meet-gate-card > .meet-btn-secondary { width: 100%; }
 @media (prefers-reduced-motion: reduce) { .meet-gate-icon.waiting i { animation: none; } }
+
+.meet-stage-tabs { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; flex-shrink: 0; }
+.meet-stage-tab { min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--meet-border); background: var(--meet-surface-2); color: var(--meet-muted); font-family: inherit; font-size: 13px; font-weight: 500; cursor: pointer; transition: border-color 0.15s, background-color 0.15s, color 0.15s; }
+.meet-stage-tab:hover { border-color: var(--meet-accent); color: var(--meet-text); }
+.meet-stage-tab.active { background: var(--meet-accent-bg); border-color: var(--meet-accent); color: var(--meet-text); font-weight: 600; }
+.meet-stage-spotlight { margin-left: auto; color: #bae6fd; border-color: rgba(56, 189, 248, 0.35); }
+.meet-spotlight { position: relative; }
+.meet-screen-annotate-layer { position: absolute; inset: 0; pointer-events: none; z-index: 4; }
+.meet-screen-overlay-canvas { position: absolute; pointer-events: none; touch-action: none; }
+.meet-screen-annotate-layer.active .meet-screen-overlay-canvas { pointer-events: auto; cursor: crosshair; }
+.meet-screen-annotate-btn { position: absolute; left: 12px; bottom: 12px; pointer-events: auto; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.18); background: rgba(12, 17, 27, 0.86); color: var(--meet-text); font-family: inherit; font-size: 13px; font-weight: 500; cursor: pointer; backdrop-filter: blur(8px); }
+.meet-screen-annotate-btn.active { background: var(--meet-accent); color: #020617; border-color: transparent; font-weight: 600; }
+.meet-screen-annotate-bar { position: absolute; left: 148px; bottom: 12px; pointer-events: auto; display: flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 999px; border: 1px solid var(--meet-border); background: rgba(12, 17, 27, 0.9); backdrop-filter: blur(8px); flex-wrap: wrap; }
+.meet-board-stage { flex: 1; min-height: 0; display: flex; flex-direction: column; border-radius: 16px; border: 1px solid var(--meet-border); background: #0a0f18; overflow: hidden; }
+.meet-board-bar { display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-bottom: 1px solid var(--meet-border); background: var(--meet-surface); overflow-x: auto; flex-shrink: 0; }
+.meet-board-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--meet-border); background: var(--meet-surface-2); color: #cbd5e1; font-family: inherit; font-size: 12.5px; font-weight: 500; cursor: pointer; white-space: nowrap; }
+.meet-board-btn:hover:not(:disabled) { border-color: var(--meet-accent); color: var(--meet-text); }
+.meet-board-btn.active { background: var(--meet-accent-bg); border-color: var(--meet-accent); color: var(--meet-text); font-weight: 600; }
+.meet-board-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.meet-board-page { font-family: var(--font-mono); font-size: 12px; color: var(--meet-muted); padding: 0 6px; white-space: nowrap; }
+.meet-board-canvas-area { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; padding: 10px; background: #070a10; touch-action: none; }
+.meet-board-canvas-wrap { position: relative; border-radius: 8px; border: 1px solid var(--meet-border); overflow: hidden; transform-origin: center center; }
+.meet-board-doc-canvas { display: block; }
+.meet-board-overlay-canvas { position: absolute; inset: 0; touch-action: none; cursor: crosshair; }
+@media (max-width: 820px) { .meet-grid.strip-mode { flex: 0 0 92px; }
+.meet-grid.strip-mode .meet-tile { flex: 0 0 132px; min-height: 80px; }
+.meet-screen-annotate-bar { left: 12px; bottom: 64px; border-radius: 14px; }
+ }
