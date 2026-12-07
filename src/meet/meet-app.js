@@ -13,6 +13,7 @@ import { summarizeMeetingChat } from "./meet-ai.js";
 import { MeetUI } from "./meet-ui.js";
 import { MeetAccessUI } from "./meet-access-ui.js";
 import { MeetBoardController } from "./meet-board.js";
+import { MeetRecordController } from "./meet-record.js";
 import {
     canEnableCamera,
     disableLocalCamTrack,
@@ -28,6 +29,7 @@ export function createMeetApp(doc = document) {
     const ui = new MeetUI(doc);
     const access = new MeetAccessUI(doc);
     const media = new MeetMediaManager();
+    const recorder = new MeetRecordController({ btnEl: ui.el.ctrlRecBtn, getRoomCode: () => state.roomCode, getMicStream: () => media.cameraStream, onToast: (m) => ui.showToast(m), doc });
 
     const state = {
         inCall: false,
@@ -569,6 +571,7 @@ export function createMeetApp(doc = document) {
         signal.disconnect();
         rtc.closeAll();
         media.stopScreenShare();
+        recorder.stop();
         for (const peerId of state.peers.keys()) {
             media.stopMeter(peerId);
         }
@@ -830,6 +833,7 @@ export function createMeetApp(doc = document) {
         ui.el.ctrlCamBtn.addEventListener("click", handleToggleCam);
         ui.el.ctrlScreenBtn.addEventListener("click", handleToggleScreen);
         ui.el.ctrlBoardBtn?.addEventListener("click", () => board.handleFooterBoardClick());
+        ui.el.ctrlRecBtn?.addEventListener("click", () => recorder.toggle());
         ui.el.gridPrev?.addEventListener("click", () => {
             if (state.gridPage > 0) {
                 state.gridPage--;

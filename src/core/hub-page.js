@@ -16,7 +16,8 @@ if (PAGE_HUB === "tools") {
             { label: "Reader", href: "/reader" },
             { label: "Charts", href: "/plot" },
             { label: "TableSync", href: "/tablesync" },
-            { label: "Control", href: "/control" }
+            { label: "Control", href: "/control" },
+            { label: "Record", href: "/record" }
         ]
     });
 }

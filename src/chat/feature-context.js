@@ -63,9 +63,16 @@ const MANIFESTS = {
         "- Arahkan pengguna dengan tautan markdown: [Buka Meteor Scan & Sensor](/scan)"
     ].join("\n"),
 
+    record: [
+        "Fitur: Meteor Record (/record)",
+        "- Perekam layar, webcam bubble, mikrofon, dan audio sistem/tab 100% lokal di browser tanpa login dan tanpa upload ke server.",
+        "- Fitur: mode Layar Saja / Layar + Kamera Bubble / Kamera Saja, Audio Mixer terpisah, HUD melayang (Picture-in-Picture), bingkai studio, penyimpanan lokal tahan-crash, trim awal-akhir, ambil frame PNG, dan ekspor MP4 atau WebM.",
+        "- Arahkan pengguna dengan tautan markdown: [Buka Meteor Record](/record)"
+    ].join("\n"),
+
     ecosystem: [
         "Ekosistem Web Meteor dikelompokkan menjadi tiga pintu berbasis tujuan:",
-        "- [Tools](/tools): alat kerja sehari-hari (Doc, Scan, Drop, Meet, Web to Markdown, Plot).",
+        "- [Tools](/tools): alat kerja sehari-hari (Doc, Scan, Drop, Meet, Record, Web to Markdown, Plot).",
         "- [Learn](/learn): lab STEM dan algoritma (Math, DSA, regresi, cipher, pola bilangan, centrality, LCG).",
         "- [Explore](/explore): dunia 3D, simulasi, dan benchmark (Voxel, Los Santos 3D, Solar System, Boids, Obstacle Paradox, Multiple Window, AI Benchmarks).",
         "- [All Features](/lab): semua fitur dalam satu halaman yang bisa dicari.",
@@ -88,6 +95,7 @@ const PATTERNS = {
     doc: /\b(pdf|gabung\s*pdf|merge\s*pdf|pisah\s*pdf|split\s*pdf|kompres\s*(pdf|foto|file|dokumen|gambar)|compress\s*pdf|perkecil\s*(ukuran|pdf|foto)|watermark|tanda\s*tangan|ttd|e-?sign|tandatangan|pas\s*foto|pasfoto|2x3|3x4|4x6|cpns)\b/i,
     scan: /\b(scan\s*dokumen|fotokopi|scan\s*ktp|luruskan|hapus\s*bayangan|perspektif|jahit\s*screenshot|gabung\s*screenshot|sensor|redact|pixelate|blur|bukti\s*chat|sambung\s*screenshot)\b/i,
     drop: /\b(meteor\s*drop|airdrop|kirim\s*file|transfer\s*file|share\s*file|p2p\s*file|kirim\s*video|pindah\s*file|pairdrop|toffeeshare)\b/i,
+    record: /\b(screen\s*record(er)?|rekam\s*layar|merekam\s*layar|perekam\s*layar|rekam\s*video|meteor\s*record|screen\s*capture)\b/i,
     ecosystem: /\b(fitur|menu|halaman|bisa\s+apa|kemampuan|fasilitas|website\s+ini|web\s+ini|aplikasi\s+ini|navigation|navigasi)\b/i
 };
 
@@ -151,6 +159,12 @@ export function getFeatureContext(userText, messages = []) {
     if (PATTERNS.scan.test(userText)) {
         if (!hasRecentContext(messages, "scan")) {
             return MANIFESTS.scan;
+        }
+    }
+
+    if (PATTERNS.record.test(userText)) {
+        if (!hasRecentContext(messages, "record")) {
+            return MANIFESTS.record;
         }
     }
 

@@ -96,6 +96,16 @@ export const CATALOG = Object.freeze([
         keywords: ["download", "youtube", "ytdlp", "video", "mp4", "mp3", "audio", "media"]
     },
     {
+        id: "record",
+        title: "Meteor Record",
+        href: "/record",
+        hub: "tools",
+        section: "Media",
+        badge: "Screen • Cam",
+        summary: "Record screen, webcam bubble, and system audio locally in your browser with trim and MP4 or WebM export.",
+        keywords: ["record", "screen recorder", "rekam layar", "webcam", "video", "mp4", "webm", "capture"]
+    },
+    {
         id: "math",
         title: "Math Lab",
         href: "/math",

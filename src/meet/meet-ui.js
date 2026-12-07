@@ -62,6 +62,7 @@ export class MeetUI {
             ctrlCamBtn: doc.getElementById("ctrl-cam-btn"),
             ctrlScreenBtn: doc.getElementById("ctrl-screen-btn"),
             ctrlBoardBtn: doc.getElementById("ctrl-board-btn"),
+            ctrlRecBtn: doc.getElementById("ctrl-rec-btn"),
             ctrlHandBtn: doc.getElementById("ctrl-hand-btn"),
             ctrlReactBtn: doc.getElementById("ctrl-react-btn"),
             ctrlChatBtn: doc.getElementById("ctrl-chat-btn"),

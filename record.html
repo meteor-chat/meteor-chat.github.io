@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<base href="/">
+<meta name="theme-color" content="#000000">
+<meta name="description" content="Meteor Record - Perekam layar, webcam bubble, dan audio sistem 100% lokal di browser tanpa login, tanpa upload, dengan trim dan ekspor MP4 atau WebM.">
+<title>Meteor Record - Perekam Layar Lokal</title>
+<link rel="icon" href="./assets/icons/icon-48.png" type="image/png" sizes="48x48">
+<link rel="stylesheet" href="./vendor/remixicon/remixicon.css">
+<link rel="stylesheet" href="./styles/meteor-ui.css">
+<link rel="stylesheet" href="./styles/record.css">
+</head>
+<body data-hub="tools">
+<main id="rec-app" class="rec-page">
+    <div id="rec-recovery-banner" class="rec-banner hidden" role="region" aria-label="Pemulihan rekaman terakhir">
+        <div class="rec-banner-copy">
+            <i class="ri-history-line" aria-hidden="true"></i>
+            <span id="rec-recovery-text">Rekaman sebelumnya tersimpan lokal dan siap dipulihkan.</span>
+        </div>
+        <div class="rec-banner-actions">
+            <button type="button" id="rec-recover-btn" class="rec-btn primary">Pulihkan Rekaman</button>
+            <button type="button" id="rec-discard-btn" class="rec-btn">Hapus</button>
+        </div>
+    </div>
+
+    <header class="rec-top-bar">
+        <div class="rec-title-group">
+            <h1 class="rec-title">Meteor Record</h1>
+            <p class="rec-subtitle">Rekam layar, kamera, dan audio langsung di browser. Tanpa login, tanpa upload ke server.</p>
+        </div>
+        <div class="rec-pills">
+            <span class="rec-pill"><i class="ri-lock-line" aria-hidden="true"></i> 100% Lokal</span>
+            <span id="rec-codec-pill" class="rec-pill">Auto Codec</span>
+            <span id="rec-pip-pill" class="rec-pill">HUD Melayang</span>
+        </div>
+    </header>
+
+    <section id="rec-studio-view" class="rec-studio-grid" aria-label="Studio Perekaman">
+        <div class="rec-card">
+            <div class="rec-stage-frame">
+                <video id="rec-live-video" class="rec-stage-media hidden" autoplay muted playsinline></video>
+                <canvas id="rec-live-canvas" class="rec-stage-media hidden"></canvas>
+                <div id="rec-stage-idle" class="rec-stage-idle">
+                    <span class="rec-stage-idle-icon" aria-hidden="true"><i class="ri-record-circle-line"></i></span>
+                    <strong id="rec-idle-title">Siap merekam layar &amp; suara</strong>
+                    <p id="rec-idle-desc">Pilih mode sumber di kanan, atur mikrofon atau audio tab/sistem, lalu tekan Mulai Rekam.</p>
+                </div>
+                <div id="rec-live-badge" class="rec-live-badge hidden">
+                    <span id="rec-live-dot" class="rec-dot" aria-hidden="true"></span>
+                    <span id="rec-live-time">00:00</span>
+                    <span id="rec-live-size">0 KB</span>
+                </div>
+                <div id="rec-countdown-overlay" class="rec-countdown hidden" aria-live="assertive">
+                    <span id="rec-countdown-num" class="rec-countdown-num">3</span>
+                    <span class="rec-countdown-hint">Tekan Esc untuk membatalkan</span>
+                </div>
+            </div>
+
+            <div class="rec-stage-footer">
+                <label class="rec-check-row">
+                    <input type="checkbox" id="rec-hide-preview">
+                    <span>Sembunyikan pratinjau saat rekam</span>
+                </label>
+                <div id="rec-live-controls" class="rec-live-controls hidden">
+                    <button type="button" id="rec-pause-btn" class="rec-btn">Jeda</button>
+                    <button type="button" id="rec-mute-btn" class="rec-btn">Mute Mic</button>
+                    <button type="button" id="rec-pip-btn" class="rec-btn">Mini HUD</button>
+                    <button type="button" id="rec-stop-btn" class="rec-btn danger">Selesai</button>
+                </div>
+            </div>
+        </div>
+
+        <aside class="rec-card" aria-label="Pengaturan Sumber">
+            <div class="rec-section">
+                <div class="rec-section-head">
+                    <span class="rec-label">Sumber Video</span>
+                    <span class="rec-hint">Pilih sebelum mulai</span>
+                </div>
+                <div class="rec-seg" role="group" aria-label="Mode sumber video">
+                    <button type="button" class="rec-seg-btn active" data-rec-mode="screen" aria-pressed="true">Layar Saja</button>
+                    <button type="button" class="rec-seg-btn" data-rec-mode="screen-cam" aria-pressed="false">Layar + Cam</button>
+                    <button type="button" class="rec-seg-btn" data-rec-mode="cam" aria-pressed="false">Kamera Saja</button>
+                </div>
+            </div>
+
+            <div class="rec-section">
+                <span class="rec-label">Audio Mixer</span>
+                <div class="rec-audio-row">
+                    <div class="rec-audio-top">
+                        <button type="button" id="rec-mic-toggle" class="rec-toggle-btn active" aria-pressed="true">
+                            <i class="ri-mic-line" aria-hidden="true"></i>
+                            <span>Mikrofon</span>
+                        </button>
+                        <div class="rec-gain-wrap">
+                            <span class="rec-hint">Vol</span>
+                            <input type="range" id="rec-mic-gain" class="rec-range" min="0" max="150" value="100" aria-label="Volume mikrofon">
+                        </div>
+                    </div>
+                    <select id="rec-mic-select" class="rec-select" aria-label="Pilih mikrofon"></select>
+                    <div class="rec-meter" aria-hidden="true"><span id="rec-mic-meter" class="rec-meter-fill"></span></div>
+                </div>
+
+                <div class="rec-audio-row">
+                    <div class="rec-audio-top">
+                        <button type="button" id="rec-sys-toggle" class="rec-toggle-btn active" aria-pressed="true">
+                            <i class="ri-volume-up-line" aria-hidden="true"></i>
+                            <span>Audio Sistem / Tab</span>
+                        </button>
+                        <div class="rec-gain-wrap">
+                            <span class="rec-hint">Vol</span>
+                            <input type="range" id="rec-sys-gain" class="rec-range" min="0" max="150" value="100" aria-label="Volume audio sistem">
+                        </div>
+                    </div>
+                    <div class="rec-meter" aria-hidden="true"><span id="rec-sys-meter" class="rec-meter-fill"></span></div>
+                    <span class="rec-hint">Centang opsi Share audio pada dialog browser saat memilih layar atau tab.</span>
+                </div>
+            </div>
+
+            <div id="rec-cam-panel" class="rec-section hidden">
+                <div class="rec-section-head">
+                    <span class="rec-label">Kamera Bubble</span>
+                    <button type="button" id="rec-cam-mirror" class="rec-swatch active" aria-pressed="true">Cermin</button>
+                </div>
+                <select id="rec-cam-select" class="rec-select" aria-label="Pilih kamera"></select>
+                <div class="rec-grid-2">
+                    <div class="rec-seg rec-seg-2" role="group" aria-label="Bentuk kamera">
+                        <button type="button" class="rec-seg-btn active" data-cam-shape="circle" aria-pressed="true">Lingkaran</button>
+                        <button type="button" class="rec-seg-btn" data-cam-shape="square" aria-pressed="false">Kotak</button>
+                    </div>
+                    <div class="rec-seg" role="group" aria-label="Ukuran kamera">
+                        <button type="button" class="rec-seg-btn" data-cam-size="s" aria-pressed="false">S</button>
+                        <button type="button" class="rec-seg-btn active" data-cam-size="m" aria-pressed="true">M</button>
+                        <button type="button" class="rec-seg-btn" data-cam-size="l" aria-pressed="false">L</button>
+                    </div>
+                </div>
+                <div class="rec-seg rec-seg-4" role="group" aria-label="Sudut posisi kamera">
+                    <button type="button" class="rec-seg-btn" data-cam-corner="tl" aria-pressed="false">Kiri Atas</button>
+                    <button type="button" class="rec-seg-btn" data-cam-corner="tr" aria-pressed="false">Kanan Atas</button>
+                    <button type="button" class="rec-seg-btn" data-cam-corner="bl" aria-pressed="false">Kiri Bawah</button>
+                    <button type="button" class="rec-seg-btn active" data-cam-corner="br" aria-pressed="true">Kanan Bawah</button>
+                </div>
+            </div>
+
+            <div class="rec-section">
+                <span class="rec-label">Latar Bingkai Studio</span>
+                <div class="rec-swatches" role="group" aria-label="Pilih latar studio">
+                    <button type="button" class="rec-swatch active" data-backdrop="none" aria-pressed="true">Polos</button>
+                    <button type="button" class="rec-swatch" data-backdrop="obsidian" aria-pressed="false">Obsidian</button>
+                    <button type="button" class="rec-swatch" data-backdrop="light" aria-pressed="false">Terang</button>
+                    <button type="button" class="rec-swatch" data-backdrop="slate" aria-pressed="false">Slate</button>
+                    <button type="button" class="rec-swatch" data-backdrop="aurora" aria-pressed="false">Aurora</button>
+                </div>
+            </div>
+
+            <div class="rec-grid-3">
+                <label class="rec-section">
+                    <span class="rec-hint">Format</span>
+                    <select id="rec-format-select" class="rec-select" aria-label="Format video">
+                        <option value="auto">Otomatis</option>
+                        <option value="mp4">MP4 (H.264)</option>
+                        <option value="webm">WebM (VP9)</option>
+                    </select>
+                </label>
+                <label class="rec-section">
+                    <span class="rec-hint">FPS</span>
+                    <select id="rec-fps-select" class="rec-select" aria-label="Frame per detik">
+                        <option value="30" selected>30 fps</option>
+                        <option value="60">60 fps</option>
+                    </select>
+                </label>
+                <label class="rec-section">
+                    <span class="rec-hint">Hitung Mundur</span>
+                    <select id="rec-countdown-select" class="rec-select" aria-label="Hitung mundur">
+                        <option value="0">Langsung</option>
+                        <option value="3" selected>3 detik</option>
+                        <option value="5">5 detik</option>
+                    </select>
+                </label>
+            </div>
+
+            <button type="button" id="rec-start-btn" class="rec-btn primary rec-start-cta">Mulai Rekam</button>
+        </aside>
+    </section>
+
+    <section id="rec-review-view" class="rec-card rec-review-wrap hidden" aria-label="Tinjau dan Potong Rekaman">
+        <div class="rec-review-bar">
+            <div>
+                <h2 class="rec-label">Hasil Rekaman Siap Ditinjau</h2>
+                <span id="rec-review-meta" class="rec-hint">00:00</span>
+            </div>
+            <div class="rec-pills" role="group" aria-label="Kecepatan putar">
+                <button type="button" class="rec-swatch active" data-speed="1">1x</button>
+                <button type="button" class="rec-swatch" data-speed="1.25">1.25x</button>
+                <button type="button" class="rec-swatch" data-speed="1.5">1.5x</button>
+                <button type="button" class="rec-swatch" data-speed="2">2x</button>
+            </div>
+        </div>
+
+        <video id="rec-review-video" class="rec-review-video" controls playsinline></video>
+
+        <div class="rec-trim-box">
+            <div class="rec-section-head">
+                <span class="rec-label">Potong Awal &amp; Akhir (Trim Lokal)</span>
+                <button type="button" id="rec-preview-trim-btn" class="rec-btn">Putar Potongan</button>
+            </div>
+            <div class="rec-trim-inputs">
+                <label class="rec-trim-field">
+                    <span>Mulai: <strong id="rec-trim-start-label">00:00</strong></span>
+                    <input type="range" id="rec-trim-start" class="rec-range" min="0" max="100" step="0.1" value="0">
+                </label>
+                <label class="rec-trim-field">
+                    <span>Selesai: <strong id="rec-trim-end-label">00:00</strong></span>
+                    <input type="range" id="rec-trim-end" class="rec-range" min="0" max="100" step="0.1" value="100">
+                </label>
+            </div>
+            <div id="rec-export-progress-wrap" class="rec-progress hidden" aria-hidden="true">
+                <div id="rec-export-progress-bar" class="rec-progress-bar"></div>
+            </div>
+        </div>
+
+        <div class="rec-review-bar">
+            <div class="rec-live-controls">
+                <button type="button" id="rec-download-btn" class="rec-btn primary">Unduh Video</button>
+                <button type="button" id="rec-snapshot-btn" class="rec-btn">Ambil Frame PNG</button>
+            </div>
+            <button type="button" id="rec-new-btn" class="rec-btn">Rekam Baru</button>
+        </div>
+    </section>
+</main>
+
+<div id="rec-floating-hud" class="rec-floating-hud hidden" role="region" aria-label="Kontrol Rekaman Aktif">
+    <div class="rec-hud-timer">
+        <span id="rec-hud-dot" class="rec-dot" aria-hidden="true"></span>
+        <span id="rec-hud-time">00:00</span>
+    </div>
+    <button type="button" id="rec-hud-pause" class="rec-btn">Jeda</button>
+    <button type="button" id="rec-hud-mute" class="rec-btn">Mute</button>
+    <button type="button" id="rec-hud-stop" class="rec-btn danger">Selesai</button>
+</div>
+
+<div id="rec-toast" class="rec-toast hidden" role="status" aria-live="polite"></div>
+
+<script type="module" src="./src/record/record-app.js"></script>
+</body>
+</html>
