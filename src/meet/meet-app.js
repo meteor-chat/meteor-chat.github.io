@@ -13,6 +13,13 @@ import { summarizeMeetingChat } from "./meet-ai.js";
 import { MeetUI } from "./meet-ui.js";
 import { MeetAccessUI } from "./meet-access-ui.js";
 import { MeetBoardController } from "./meet-board.js";
+import {
+    canEnableCamera,
+    disableLocalCamTrack,
+    applyStageCameraLimit,
+    formatStageLimitToast,
+    syncTransportState
+} from "./meet-stage.js";
 
 const STORAGE_NAME_KEY = "meteor_meet_display_name";
 const ACCESS_ERROR_CODES = new Set(["NOT_HOST", "BAD_PIN_FORMAT", "BAD_MODE"]);
@@ -27,7 +34,9 @@ export function createMeetApp(doc = document) {
         roomCode: "",
         selfId: "local",
         displayName: "",
-        maxParticipants: 8,
+        maxParticipants: 25,
+        stageMode: true,
+        maxCameras: 6,
         pinnedId: null,
         gridPage: 0,
         sfuEnabled: false,
@@ -111,7 +120,7 @@ export function createMeetApp(doc = document) {
         getLocalTracks: () => ({
             audioTrack: media.getActiveAudioTrack(),
             audioStream: media.cameraStream,
-            videoTrack: media.getActiveVideoTrack(),
+            videoTrack: (media.camEnabled || media.screenActive) ? media.getActiveVideoTrack() : null,
             videoStream: media.getDisplayStream()
         }),
         onRemoteStream: (peerId, bundle) => {
@@ -161,9 +170,7 @@ export function createMeetApp(doc = document) {
             const info = await sfuClient.loadIceConfig();
             rtcMesh.iceServers = sfuClient.iceServers;
             rtcMesh.turnConfigured = sfuClient.turnConfigured;
-            state.sfuEnabled = Boolean(info?.sfuEnabled);
-            state.maxParticipants = info?.maxParticipants || (state.sfuEnabled ? 50 : 8);
-            ui.setTransportMode({ sfuEnabled: state.sfuEnabled, maxParticipants: state.maxParticipants });
+            syncTransportState({ state, ui, info });
             return info;
         },
         setSelfId: (id) => {
@@ -297,9 +304,11 @@ export function createMeetApp(doc = document) {
         if (msg.type === "welcome") {
             const oldSelf = state.selfId;
             state.selfId = msg.selfId;
-            state.sfuEnabled = Boolean(msg.sfuEnabled ?? state.sfuEnabled);
-            state.maxParticipants = msg.maxParticipants || (state.sfuEnabled ? 50 : 8);
-            ui.setTransportMode({ sfuEnabled: state.sfuEnabled, maxParticipants: state.maxParticipants });
+            syncTransportState({ state, ui, info: msg });
+            if (msg.self?.cam === false && media.camEnabled) {
+                disableLocalCamTrack(media);
+                ui.updateControlButtons({ mic: media.micEnabled, cam: false, screen: media.screenActive, hand: state.handRaised, saver: state.dataSaver });
+            }
             rtc.setSelfId(msg.selfId);
             if (oldSelf !== state.selfId) {
                 state.streams.delete(oldSelf);
@@ -416,6 +425,11 @@ export function createMeetApp(doc = document) {
                 state.unreadChat++;
                 ui.setUnreadCount(state.unreadChat);
             }
+            return;
+        }
+
+        if (msg.type === "stage-cam-limit") {
+            await applyStageCameraLimit({ media, rtc, ui, syncLocalMediaState, maxCameras: msg.maxCameras || state.maxCameras });
             return;
         }
 
@@ -604,13 +618,19 @@ export function createMeetApp(doc = document) {
     }
 
     async function handleToggleCam() {
+        const camBlocked = state.inCall && state.stageMode && !state.sfuEnabled && !media.camEnabled
+            && !canEnableCamera({ participants: getAllParticipants(), selfId: state.selfId, maxCameras: state.maxCameras });
+        if (camBlocked) {
+            ui.showToast(formatStageLimitToast(state.maxCameras));
+            return;
+        }
         const res = await media.toggleCam(getAllParticipants().length);
         if (res.error) {
             if (state.inCall) ui.showToast(res.error);
             else ui.setLobbyStatus(res.error, true);
         }
-        if (res.newTrack && state.inCall && !media.screenActive) {
-            await rtc.replaceVideoTrack(res.newTrack, media.cameraStream);
+        if (state.inCall && !media.screenActive) {
+            await rtc.replaceVideoTrack(media.camEnabled ? media.getActiveVideoTrack() : null, media.cameraStream);
         }
         syncLocalMediaState();
     }

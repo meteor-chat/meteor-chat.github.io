@@ -1,4 +1,5 @@
 import { getInitials, formatTimeClock, appendSafeLinkedText, paginateParticipants } from "./meet-utils.js";
+import { formatTransportLabel } from "./meet-stage.js";
 
 export class MeetUI {
     constructor(doc = document) {
@@ -157,14 +158,14 @@ export class MeetUI {
         this.el.connDot.className = `meet-conn-dot ${info.cls}`.trim();
     }
 
-    setTransportMode({ sfuEnabled, maxParticipants } = {}) {
-        const cap = Number(maxParticipants) || (sfuEnabled ? 50 : 8);
+    setTransportMode({ sfuEnabled, stageMode, maxParticipants, maxCameras } = {}) {
+        const cap = Number(maxParticipants) || (sfuEnabled ? 50 : (stageMode ? 25 : 8));
         if (this.el.lobbyCapChip) {
             this.el.lobbyCapChip.textContent = `Maks. ${cap} Peserta`;
         }
         if (this.el.modeBadge) {
             this.el.modeBadge.classList.remove("hidden");
-            this.el.modeBadge.textContent = sfuEnabled ? `SFU • ${cap}` : `P2P • ${cap}`;
+            this.el.modeBadge.textContent = formatTransportLabel({ sfuEnabled, stageMode, maxParticipants: cap, maxCameras });
             this.el.modeBadge.className = sfuEnabled ? "meet-net-pill good" : "meet-net-pill";
         }
     }

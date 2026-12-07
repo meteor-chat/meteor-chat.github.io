@@ -15,6 +15,8 @@ import {
 import { SFU_API_BASE, isSfuConfigured } from "./meet-sfu-route.js";
 
 export const MAX_PARTICIPANTS = 8;
+export const MAX_STAGE_PARTICIPANTS = 25;
+export const MAX_STAGE_CAMERAS = 6;
 export const MAX_SFU_PARTICIPANTS = 50;
 export { isSfuConfigured };
 export const ALLOWED_REACTIONS = new Set(["👍", "👏", "❤️", "😂", "🎉", "🔥"]);
@@ -229,12 +231,24 @@ export async function handleIceRequest(request, env, fetchImpl = fetch) {
     }
     const iceServers = await getIceServers(env, fetchImpl);
     const sfuEnabled = isSfuConfigured(env);
+    let stageMode = false;
+    try {
+        stageMode = !sfuEnabled && new URL(request.url).searchParams.get("mode") === "stage";
+    } catch {
+        stageMode = false;
+    }
+    const maxParticipants = sfuEnabled
+        ? MAX_SFU_PARTICIPANTS
+        : (stageMode ? MAX_STAGE_PARTICIPANTS : MAX_PARTICIPANTS);
+    const maxCameras = stageMode ? MAX_STAGE_CAMERAS : maxParticipants;
     return new Response(
         JSON.stringify({
             iceServers,
             turnConfigured: hasTurnEntry(iceServers),
             sfuEnabled,
-            maxParticipants: sfuEnabled ? MAX_SFU_PARTICIPANTS : MAX_PARTICIPANTS
+            stageMode,
+            maxParticipants,
+            maxCameras
         }),
         {
             status: 200,
@@ -269,6 +283,8 @@ export class MeetRoomCore {
         this.env = env;
         this.connectTimes = [];
         this.roomState = null;
+        this.sfuEnabled = false;
+        this.stageMode = false;
         this.createSocketPair = createSocketPair || (() => new WebSocketPair());
         this.createUpgradeResponse = createUpgradeResponse || ((client) => new Response(null, { status: 101, webSocket: client }));
         if (typeof this.ctx?.setWebSocketAutoResponse === "function" && typeof WebSocketRequestResponsePair !== "undefined") {
@@ -382,13 +398,17 @@ export class MeetRoomCore {
 
     sendWelcome(ws, meta, peers, roomCode) {
         const cap = this.maxCap || MAX_PARTICIPANTS;
+        const sfuEnabled = Boolean(this.sfuEnabled);
+        const stageMode = Boolean(this.stageMode && !sfuEnabled);
         safeSend(ws, {
             type: "welcome",
             selfId: meta.id,
             self: toPublicPeer(meta),
             roomCode,
-            sfuEnabled: cap > MAX_PARTICIPANTS,
+            sfuEnabled,
+            stageMode,
             maxParticipants: cap,
+            maxCameras: stageMode ? MAX_STAGE_CAMERAS : cap,
             peers,
             room: this.roomSnapshot()
         });
@@ -452,6 +472,17 @@ export class MeetRoomCore {
         return peers;
     }
 
+    countActiveCameras(excludeWs = null) {
+        let count = 0;
+        for (const ws of this.ctx.getWebSockets()) {
+            if (ws === excludeWs) continue;
+            if (typeof ws.readyState === "number" && ws.readyState > 1) continue;
+            const meta = ws.deserializeAttachment?.();
+            if (isActivePeer(meta) && meta.cam) count++;
+        }
+        return count;
+    }
+
     broadcastRaw(payload, excludeWs = null) {
         const serialized = JSON.stringify(payload);
         for (const ws of this.ctx.getWebSockets()) {
@@ -497,15 +528,21 @@ export class MeetRoomCore {
         this.pruneStalePeers(Date.now());
         const url = new URL(request.url);
         const isMeetRoute = url.pathname.startsWith("/api/meet/");
-        const cap = isMeetRoute && isSfuConfigured(this.env) ? MAX_SFU_PARTICIPANTS : MAX_PARTICIPANTS;
+        const sfuEnabled = isMeetRoute && isSfuConfigured(this.env);
+        const stageMode = isMeetRoute && !sfuEnabled && url.searchParams.get("mode") === "stage";
+        const cap = sfuEnabled ? MAX_SFU_PARTICIPANTS : (stageMode ? MAX_STAGE_PARTICIPANTS : MAX_PARTICIPANTS);
+        this.sfuEnabled = sfuEnabled;
+        this.stageMode = stageMode;
         this.maxCap = cap;
         const upgrade = request.headers.get("Upgrade");
         if (!upgrade || upgrade.toLowerCase() !== "websocket") {
             return new Response(
                 JSON.stringify({
                     participants: this.getPeers().length,
-                    sfuEnabled: cap > MAX_PARTICIPANTS,
-                    maxParticipants: cap
+                    sfuEnabled,
+                    stageMode,
+                    maxParticipants: cap,
+                    maxCameras: stageMode ? MAX_STAGE_CAMERAS : cap
                 }),
                 { status: 200, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } }
             );
@@ -517,7 +554,7 @@ export class MeetRoomCore {
 
         const nowTs = Date.now();
         this.connectTimes = this.connectTimes.filter((t) => nowTs - t < CONNECT_WINDOW_MS);
-        const maxConnects = cap > MAX_PARTICIPANTS ? 60 : MAX_CONNECTS_PER_WINDOW;
+        const maxConnects = sfuEnabled ? 60 : (stageMode ? 35 : MAX_CONNECTS_PER_WINDOW);
         if (this.connectTimes.length >= maxConnects) {
             const rl = this.createSocketPair();
             const rlClient = rl[0] || rl.client;
@@ -624,9 +661,23 @@ export class MeetRoomCore {
             return this.createUpgradeResponse(client);
         }
 
+        let camClamped = false;
+        if (stageMode && publicMeta.cam && this.countActiveCameras() >= MAX_STAGE_CAMERAS) {
+            publicMeta.cam = false;
+            storedMeta.cam = false;
+            camClamped = true;
+        }
+
         this.ctx.acceptWebSocket(server, [peerId]);
         server.serializeAttachment(storedMeta);
         this.sendWelcome(server, storedMeta, existingPeers, roomCode);
+        if (camClamped) {
+            safeSend(server, {
+                type: "stage-cam-limit",
+                maxCameras: MAX_STAGE_CAMERAS,
+                activeCameras: this.countActiveCameras()
+            });
+        }
         this.broadcast({ type: "peer-joined", peer: publicMeta }, server);
         if (room.access === "approval" && room.hostKey === hostKey) this.notifyHostOfKnocks();
         return this.createUpgradeResponse(client);
@@ -644,10 +695,23 @@ export class MeetRoomCore {
             this.evictSocket(ws, 4001, "Room full");
             return;
         }
-        const meta = { ...sender, pending: false, attempts: 0, joinedAt: Date.now() };
+        let camClamped = false;
+        let nextCam = sender.cam;
+        if (this.stageMode && !this.sfuEnabled && nextCam && this.countActiveCameras(ws) >= MAX_STAGE_CAMERAS) {
+            nextCam = false;
+            camClamped = true;
+        }
+        const meta = { ...sender, cam: nextCam, pending: false, attempts: 0, joinedAt: Date.now() };
         ws.serializeAttachment(meta);
         if (rememberAdmitted(this.roomState, meta.sid)) await this.persistRoom();
         this.sendWelcome(ws, meta, peers, meta.roomCode);
+        if (camClamped) {
+            safeSend(ws, {
+                type: "stage-cam-limit",
+                maxCameras: MAX_STAGE_CAMERAS,
+                activeCameras: this.countActiveCameras(ws)
+            });
+        }
         this.broadcast({ type: "peer-joined", peer: toPublicPeer(meta) }, ws);
     }
 
@@ -797,15 +861,28 @@ export class MeetRoomCore {
         }
 
         if (msg.type === "media-state") {
+            let nextCam = typeof msg.cam === "boolean" ? msg.cam : sender.cam;
+            let camRejected = false;
+            if (this.stageMode && !this.sfuEnabled && nextCam && !sender.cam && this.countActiveCameras(ws) >= MAX_STAGE_CAMERAS) {
+                nextCam = false;
+                camRejected = true;
+            }
             const updated = {
                 ...sender,
                 mic: typeof msg.mic === "boolean" ? msg.mic : sender.mic,
-                cam: typeof msg.cam === "boolean" ? msg.cam : sender.cam,
+                cam: nextCam,
                 screen: typeof msg.screen === "boolean" ? msg.screen : sender.screen,
                 name: typeof msg.name === "string" ? sanitizeDisplayName(msg.name, sender.name) : sender.name
             };
             ws.serializeAttachment(updated);
             this.broadcast({ type: "peer-updated", peer: toPublicPeer(updated) }, ws);
+            if (camRejected) {
+                safeSend(ws, {
+                    type: "stage-cam-limit",
+                    maxCameras: MAX_STAGE_CAMERAS,
+                    activeCameras: this.countActiveCameras(ws)
+                });
+            }
             return;
         }
 

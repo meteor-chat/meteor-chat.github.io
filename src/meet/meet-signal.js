@@ -38,6 +38,7 @@ export class MeetSignalClient {
         this.reconnectAttempts = 0;
         const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
         const qs = new URLSearchParams({
+            mode: "stage",
             name: name || "Tamu",
             mic: mic ? "1" : "0",
             cam: cam ? "1" : "0",
