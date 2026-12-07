@@ -13,7 +13,7 @@ Meteor is one Cloudflare Worker named `meteor` (`wrangler.jsonc`, entry `worker/
 
 Production site: `https://meteor.fqh.workers.dev`. It is the only site with a working API.
 
-GitHub Pages is still enabled for this repo and serves a static copy at `https://meteor-chat.github.io` without the worker, so chat, Meet, Drop, and billing do not work there. It is scheduled to be turned off.
+GitHub Pages is turned off for this repo, so `https://meteor-chat.github.io` returns 404. Do not turn it back on: it can only serve a static copy without the worker, where chat, Meet, Drop, and billing do not work.
 
 ## 2. Repository map
 
