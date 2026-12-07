@@ -19,13 +19,12 @@
             <p class="ctrl-sub">Ambil alih kamera, mic, mouse, keyboard, &amp; media laptop dari handphone lewat 1 QR.</p>
         </div>
         <div class="ctrl-status-row">
-            <span class="ctrl-pill">
+            <span class="ctrl-pill" role="status" aria-live="polite">
                 <span id="ctrl-rtc-dot" class="ctrl-dot"></span>
-                <span id="ctrl-rtc-text">Menunggu HP...</span>
+                <span id="ctrl-rtc-text">Menghubungkan ke server...</span>
             </span>
-            <span id="ctrl-bridge-pill" class="ctrl-pill hidden" title="Klik untuk unduh Bridge Windows (tinggal klik 2x, tanpa CMD)">
-                <span id="ctrl-bridge-dot" class="ctrl-dot"></span>
-                <span id="ctrl-bridge-text">Kontrol OS: Unduh (Klik 2x)</span>
+            <span id="ctrl-route-pill" class="ctrl-pill hidden" title="Jalur koneksi antara HP dan laptop">
+                <span id="ctrl-route-text"></span>
             </span>
         </div>
     </header>
@@ -35,8 +34,10 @@
             <h2 class="ctrl-card-title">Kamera &amp; Mic HP (Live)</h2>
             <div class="ctrl-video-wrap">
                 <video id="ctrl-remote-video" class="ctrl-video" autoplay playsinline></video>
+                <div id="ctrl-video-empty" class="ctrl-video-empty">Menunggu kamera HP. Di HP, ketuk Aktifkan Kamera &amp; Mic.</div>
             </div>
             <div class="ctrl-btn-row">
+                <button type="button" id="ctrl-unmute" class="ctrl-pill primary hidden">Aktifkan Suara</button>
                 <button type="button" id="ctrl-copy-obs" class="ctrl-pill primary">Salin URL Clean View (OBS)</button>
                 <button type="button" id="ctrl-pip-btn" class="ctrl-pill">Picture-in-Picture</button>
                 <button type="button" id="ctrl-fs-btn" class="ctrl-pill">Fullscreen</button>
@@ -45,12 +46,36 @@
             <textarea id="ctrl-tele-input" class="ctrl-textarea" rows="3" placeholder="Tulis catatan atau skrip presentasi di sini agar terbaca di layar HP dekat lensa kamera..."></textarea>
         </div>
 
-        <div class="ctrl-card">
-            <h2 class="ctrl-card-title">Scan QR dari HP</h2>
-            <div id="ctrl-qr-box" class="ctrl-qr-box"></div>
-            <div id="ctrl-room-code" class="ctrl-code">------</div>
-            <button type="button" id="ctrl-copy-link" class="ctrl-pill">Salin Link Controller</button>
-            <p class="ctrl-sub">Untuk kontrol Mouse &amp; Keyboard Windows global (Zoom, PPT, Desktop), jalankan <code>bridge/meteor-control-bridge.ps1</code> di laptop.</p>
+        <div class="ctrl-stack">
+            <div class="ctrl-card">
+                <h2 class="ctrl-card-title">Scan QR dari HP</h2>
+                <div id="ctrl-qr-box" class="ctrl-qr-box ctrl-qr-pending">Mengamankan ruang...</div>
+                <div id="ctrl-room-code" class="ctrl-code">------</div>
+                <div class="ctrl-btn-row">
+                    <button type="button" id="ctrl-copy-link" class="ctrl-pill">Salin Link Controller</button>
+                    <button type="button" id="ctrl-new-room" class="ctrl-pill">Ruang Baru</button>
+                </div>
+                <p class="ctrl-sub">PIN ruang ini ada di dalam QR dan link. Jangan dibagikan di tempat umum. Klik Ruang Baru untuk mengganti kode dan PIN.</p>
+            </div>
+
+            <div class="ctrl-card">
+                <h2 class="ctrl-card-title">Kontrol OS (opsional)</h2>
+                <span class="ctrl-pill ctrl-pill-static" role="status" aria-live="polite">
+                    <span id="ctrl-bridge-dot" class="ctrl-dot"></span>
+                    <span id="ctrl-bridge-text">OS Bridge: Memeriksa...</span>
+                </span>
+                <p id="ctrl-bridge-hint" class="ctrl-sub"></p>
+                <code id="ctrl-bridge-cmd" class="ctrl-cmd"></code>
+                <div class="ctrl-btn-row">
+                    <button type="button" id="ctrl-bridge-copy" class="ctrl-pill">Salin Perintah</button>
+                    <button type="button" id="ctrl-bridge-retry" class="ctrl-pill">Sambungkan</button>
+                </div>
+                <label class="ctrl-switch">
+                    <input type="checkbox" id="ctrl-hid-toggle" checked>
+                    <span>Izinkan HP mengontrol laptop</span>
+                </label>
+                <p id="ctrl-hid-activity" class="ctrl-sub">Aktivitas HP: belum ada</p>
+            </div>
         </div>
     </section>
 
@@ -61,6 +86,8 @@
             <button type="button" class="ctrl-tab" data-tab="media">Media &amp; Clipboard</button>
         </div>
 
+        <p id="ctrl-phone-note" class="ctrl-note hidden" role="alert"></p>
+
         <div id="ctrl-tab-cam" class="ctrl-card">
             <div class="ctrl-video-wrap">
                 <video id="ctrl-local-video" class="ctrl-video" autoplay muted playsinline></video>
@@ -70,11 +97,16 @@
                 <button type="button" id="ctrl-start-cam" class="ctrl-pill primary">Aktifkan Kamera &amp; Mic</button>
                 <button type="button" id="ctrl-flip-cam" class="ctrl-pill">Putar Kamera</button>
                 <button type="button" id="ctrl-mute-mic" class="ctrl-pill">Mute Mic</button>
+                <select id="ctrl-quality" class="ctrl-select" aria-label="Kualitas video">
+                    <option value="720">720p (hemat data)</option>
+                    <option value="1080">1080p (lebih tajam)</option>
+                </select>
             </div>
         </div>
 
         <div id="ctrl-tab-hid" class="ctrl-card hidden">
-            <div id="ctrl-trackpad" class="ctrl-trackpad">Geser 1 jari (Mouse) • Tap (Klik) • 2 jari (Scroll)</div>
+            <p class="ctrl-note hidden" data-hid-banner></p>
+            <div id="ctrl-trackpad" class="ctrl-trackpad">Geser 1 jari (Mouse) • Tap (Klik) • Tap 2 jari (Klik Kanan) • Geser 2 jari (Scroll)</div>
             <div class="ctrl-btn-row">
                 <button type="button" id="ctrl-lclick" class="ctrl-pill">Klik Kiri</button>
                 <button type="button" id="ctrl-rclick" class="ctrl-pill">Klik Kanan</button>
@@ -82,6 +114,9 @@
                 <button type="button" class="ctrl-pill" data-key=" ">Space</button>
                 <button type="button" class="ctrl-pill" data-key="ArrowLeft">Prev</button>
                 <button type="button" class="ctrl-pill" data-key="ArrowRight">Next</button>
+                <button type="button" class="ctrl-pill" data-key="Enter">Enter</button>
+                <button type="button" class="ctrl-pill" data-key="Backspace">Hapus</button>
+                <button type="button" class="ctrl-pill" data-key="F5">F5</button>
             </div>
             <div class="ctrl-btn-row">
                 <input id="ctrl-key-input" class="ctrl-input" type="text" placeholder="Ketik teks untuk dikirim ke laptop...">
@@ -90,6 +125,7 @@
         </div>
 
         <div id="ctrl-tab-media" class="ctrl-card hidden">
+            <p class="ctrl-note hidden" data-hid-banner></p>
             <div class="ctrl-btn-row">
                 <button type="button" class="ctrl-pill" data-media="vol_down">Vol -</button>
                 <button type="button" class="ctrl-pill" data-media="vol_up">Vol +</button>
@@ -104,6 +140,7 @@
 
 <div id="ctrl-clean-stage" class="ctrl-clean-stage hidden">
     <video id="ctrl-clean-video" autoplay playsinline></video>
+    <div id="ctrl-clean-status" class="ctrl-clean-status"></div>
 </div>
 
 <script type="module" src="./src/control/control-app.js"></script>

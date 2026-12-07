@@ -29,7 +29,8 @@
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^6.5.438",
     "prettier": "^3.9.9",
-    "vitest": "^5.0.3"
+    "vitest": "^5.0.3",
+    "ws": "8.23.1"
   },
   "dependencies": {
     "mathjs": "^15.2.0",

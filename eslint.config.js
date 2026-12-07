@@ -30,6 +30,23 @@ export default [
         }
     },
     {
+        files: ["bridge/**/*.js"],
+        languageOptions: {
+            ecmaVersion: 2022,
+            sourceType: "module",
+            globals: {
+                process: "readonly",
+                console: "readonly",
+                Buffer: "readonly",
+                URL: "readonly",
+                setTimeout: "readonly",
+                clearTimeout: "readonly",
+                setInterval: "readonly",
+                clearInterval: "readonly"
+            }
+        }
+    },
+    {
         files: ["tests/**/*.js", "vitest.config.js"],
         languageOptions: {
             globals: {
@@ -38,6 +55,7 @@ export default [
                 Buffer: "readonly",
                 btoa: "readonly",
                 atob: "readonly",
+                EventTarget: "readonly",
                 __dirname: "readonly"
             }
         }

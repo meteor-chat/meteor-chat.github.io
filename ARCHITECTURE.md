@@ -24,6 +24,7 @@ GitHub Pages is turned off for this repo, so `https://meteor-chat.github.io` ret
 | `src/core/catalog.js` | Single source for the Tools, Learn, and Explore hubs and the All Features page |
 | `styles/` | One stylesheet per feature |
 | `worker/` | Cloudflare Worker code. Never served as an asset |
+| `bridge/` | npm package `meteor-control-bridge`: local Node helper that turns Control commands from the phone into mouse, keyboard, media, and clipboard input. Never served as an asset, see section 7 for releases |
 | `migrations/` | D1 schema migrations |
 | `tests/` | Vitest suites. `tests/helpers/` holds shared mocks |
 | `scripts/` | Build and sync scripts (math cards, Artificial Analysis snapshot) |
@@ -46,7 +47,7 @@ About 6,400 files under `node_modules/` were committed in October 2026 even thou
 | `/api/drop/nearby` | `MeetRoom` named `DROP-LAN:{hash of client IP}` | Yes | `worker/drop-route.js` |
 | `/api/drop/room/{code}` | `MeetRoom` named `DROP-ROOM:{code}` | Yes | |
 | `/api/tablesync/room/{code}` | `MeetRoom` named `TABLESYNC-ROOM:{code}` | Yes | `worker/tablesync-route.js` |
-| `/api/control/room/{code}` | `MeetRoom` named `CONTROL-ROOM:{code}` | Yes | `worker/control-route.js` |
+| `/api/control/room/{code}` | `MeetRoom` named `CONTROL-ROOM:{code}` | Yes | `worker/control-route.js`. The laptop locks the room with a random PIN that travels only inside the QR link |
 | `/api/dl/health`, `/api/dl/info`, `/api/dl/download` | `worker/dl-route.js` | Yes | Media Downloader. Forwards to the external yt-dlp backend at `YTDLP_BACKEND_URL` |
 | `/api/billing/webhook` | `worker/billing-route.js` | No, Midtrans calls it | POST only. Midtrans signature check |
 | `/api/billing/checkout`, `/api/billing/order-status`, `/api/billing/activate`, `/api/billing/me` | `worker/billing-route.js` | Yes | |
@@ -110,6 +111,7 @@ Breaking any of these has caused or would cause a real incident. Each row names 
 | 11 | `.assetsignore` keeps `worker`, `tests`, `.dev.vars`, and this file out of the deploy | Server code and secrets must never be served | `tests/worker-chat-errors.test.js`, `tests/architecture-doc.test.js` |
 | 12 | Every `x.html` that has an `x/index.html` copy keeps the same content, ignoring line endings | `/x` and `/x/` are served from different files | `tests/architecture-doc.test.js` |
 | 13 | Code files have zero comments and zero em dashes, CSS font weight stays at 600 or below, and files stay at 1000 lines or fewer | Repository style rules | Feature suites such as `tests/meet-app.test.js`, `tests/meteor-ui-shell.test.js`, `tests/doc-app.test.js` |
+| 14 | The Control bridge listens only on `127.0.0.1`, refuses any `Origin` outside its allowlist and any non loopback `Host`, and accepts only validated commands from a fixed key and media list. The laptop forwards commands only from the paired phone | Any website open in the browser could otherwise move the mouse and type on the user's computer | `tests/control-bridge.test.js`, `tests/control-app.test.js` |
 
 ## 6. Working rules
 
@@ -131,4 +133,5 @@ Deploy rules:
 - CI needs the GitHub Actions secrets `CLOUDFLARE_API_TOKEN` (template "Edit Cloudflare Workers", Meteor account only) and `CLOUDFLARE_ACCOUNT_ID`.
 - The smoke test checks `/`, the ICE origin gate, and both Midtrans webhook cases. When it fails, roll back with `npx.cmd wrangler rollback`.
 - Worker secrets are still set by hand with `wrangler secret put`, and D1 migrations are still applied by hand.
+- The `meteor-control-bridge` npm package is published by hand from `bridge/` (`npm publish`, owner `faqiih`, 2FA by security key). Publish it before deploying a site change that needs a new bridge version, because the Control page shows `npx meteor-control-bridge@1`. Steps and the release checklist are in `bridge/README.md` and `bridge/QA-CHECKLIST.md`.
 - Emergency manual deploy: only from a clean worktree of `origin/main` (`git worktree add --detach $env:TEMP\meteor-deploy-wt origin/main`, then `npx.cmd wrangler deploy` inside it), never from a working copy with uncommitted changes.

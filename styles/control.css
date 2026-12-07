@@ -68,10 +68,22 @@
     background: #34d399;
 }
 
+.ctrl-pill-static {
+    cursor: default;
+    align-self: flex-start;
+}
+
 .ctrl-grid {
     display: grid;
     grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
     gap: 20px;
+}
+
+.ctrl-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    min-width: 0;
 }
 
 .ctrl-card {
@@ -123,6 +135,76 @@
 .ctrl-qr-box svg {
     width: 180px;
     height: 180px;
+}
+
+.ctrl-qr-pending {
+    min-width: 180px;
+    min-height: 180px;
+    color: #4b5563;
+    font-size: 13px;
+    text-align: center;
+}
+
+.ctrl-video-empty {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    text-align: center;
+    font-size: 14px;
+    color: var(--ui-text-secondary);
+    pointer-events: none;
+}
+
+.ctrl-cmd {
+    display: block;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--ui-border);
+    background: var(--ui-bg);
+    color: var(--ui-text-primary);
+    font-family: "Roboto Mono", monospace;
+    font-size: 13px;
+    overflow-x: auto;
+    white-space: nowrap;
+    user-select: all;
+}
+
+.ctrl-note {
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--ui-border-strong);
+    background: var(--ui-bg);
+    color: var(--ui-text-primary);
+    font-size: 13px;
+    line-height: 1.45;
+}
+
+.ctrl-switch {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.ctrl-switch input {
+    width: 20px;
+    height: 20px;
+}
+
+.ctrl-select {
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 999px;
+    border: 1px solid var(--ui-border);
+    background: var(--ui-surface);
+    color: var(--ui-text-primary);
+    font-size: 13px;
 }
 
 .ctrl-code {
@@ -223,6 +305,21 @@
     width: 100%;
     height: 100%;
     object-fit: cover;
+}
+
+.ctrl-clean-status {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 24px;
+    text-align: center;
+    color: rgba(255, 255, 255, 0.6);
+    font-size: 14px;
+    pointer-events: none;
+}
+
+.ctrl-clean-status:empty {
+    display: none;
 }
 
 .hidden {

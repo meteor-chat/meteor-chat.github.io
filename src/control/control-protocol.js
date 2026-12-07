@@ -35,11 +35,12 @@ export function decodeMouseDelta(buf) {
     };
 }
 
-export function buildControlUrls(origin, roomCode) {
+export function buildControlUrls(origin, roomCode, pin = "") {
     const cleanOrigin = String(origin || "").replace(/\/+$/, "");
     const code = encodeURIComponent(String(roomCode || "").trim().toUpperCase());
+    const cleanPin = /^\d{4,8}$/.test(String(pin || "")) ? `&pin=${String(pin)}` : "";
     return {
-        controllerUrl: `${cleanOrigin}/control?room=${code}`,
-        cleanViewUrl: `${cleanOrigin}/control?room=${code}&view=clean`
+        controllerUrl: `${cleanOrigin}/control?room=${code}${cleanPin}`,
+        cleanViewUrl: `${cleanOrigin}/control?room=${code}&view=clean${cleanPin}`
     };
 }
