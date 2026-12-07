@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { computeCameraRelativeMove, dampAngle } from "./gta-camera-math.js";
 import { WORLD_HALF, roadSurfaceYAt } from "./gta-road-graph.js";
-import { buildStreetwearCharacterRig } from "./gta-player-mesh.js";
+import { buildWmydrugCharacterRig } from "./gta-player-mesh.js";
 
 function probeMultiGroundY(world, pos) {
     let bestY = roadSurfaceYAt(pos.x, pos.z);
@@ -145,7 +145,7 @@ export function createGtaCharacter(scene, spawn = { x: 0, y: 12.6, z: -304 }, wo
     const root = new THREE.Group();
     root.position.set(spawn.x, spawn.y, spawn.z);
 
-    const rig = buildStreetwearCharacterRig();
+    const rig = buildWmydrugCharacterRig();
     root.add(rig.group);
     scene.add(root);
 

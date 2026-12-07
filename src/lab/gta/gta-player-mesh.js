@@ -1,5 +1,12 @@
 import * as THREE from "three";
+import { PLAYER_SKIN } from "./gta-player-specs.js";
 import { createPlayerCharacterTextures } from "./gta-player-textures.js";
+
+const BODY_BONE_INDEX = Object.freeze({ hips: 0, spine: 1, chest: 2, head: 3 });
+
+function resolveRingBones(list, sideRoles = null) {
+    return list.map(([role, w]) => [sideRoles && role in sideRoles ? sideRoles[role] : BODY_BONE_INDEX[role], w]);
+}
 
 function normalizeWeights(wList) {
     const out = [0, 0, 0, 0];
@@ -95,8 +102,8 @@ function buildHoodCowlGeometry() {
         { y: 1.60, cx: 0, cz: 0.008, rx: 0.144, rz: 0.146, gapHalf: 0.72, b: [[3, 1.0]] },
         { y: 1.685, cx: 0, cz: 0.015, rx: 0.14, rz: 0.15, gapHalf: 0.6, b: [[3, 1.0]] },
         { y: 1.758, cx: 0, cz: 0.014, rx: 0.122, rz: 0.148, gapHalf: 0.3, b: [[3, 1.0]] },
-        { y: 1.798, cx: 0, cz: -0.014, rx: 0.072, rz: 0.108, gapHalf: 0.05, b: [[3, 1.0]] },
-        { y: 1.815, cx: 0, cz: -0.048, rx: 0.014, rz: 0.028, gapHalf: 0.0, b: [[3, 1.0]] }
+        { y: 1.798, cx: 0, cz: -0.014, rx: 0.072, rz: 0.108, gapHalf: 0.0, b: [[3, 1.0]] },
+        { y: 1.815, cx: 0, cz: -0.048, rx: 0, rz: 0, gapHalf: 0.0, b: [[3, 1.0]] }
     ];
 
     const uSteps = 20;
@@ -122,9 +129,10 @@ function buildHoodCowlGeometry() {
                 const edgeBlend = Math.sin(frac * Math.PI);
                 const inset = layer === 0 ? 0 : -0.015 * (0.25 + 0.75 * edgeBlend);
                 const backRidge = Math.max(0, -nz) * 0.012 * Math.exp(-Math.pow(nx * 3.5, 2));
-                const rx = Math.max(0.004, row.rx + inset);
-                const rz = Math.max(0.004, row.rz + inset + backRidge);
-                const dy = layer === 1 && r >= 5 ? -0.011 * edgeBlend : 0;
+                const isApex = row.rx <= 0;
+                const rx = isApex ? 0 : Math.max(0.004, row.rx + inset);
+                const rz = isApex ? 0 : Math.max(0.004, row.rz + inset + backRidge);
+                const dy = layer === 1 && r >= 5 ? -0.011 * (isApex ? 1 : edgeBlend) : 0;
                 const vi = baseOffset + r * vertsPerRow + u;
                 positions[vi * 3] = row.cx + nx * rx;
                 positions[vi * 3 + 1] = row.y + dy;
@@ -327,24 +335,54 @@ function buildSleeveRings(isLeft) {
 
 function buildPantLegRings(isLeft) {
     const s = isLeft ? 1 : -1;
-    const thighBone = isLeft ? 15 : 12;
-    const shinBone = isLeft ? 16 : 13;
-    const footBone = isLeft ? 17 : 14;
-    const xPos = s * 0.118;
-    return [
-        { x: xPos, y: 0.068, z: 0.005, rx: 0.088, rz: 0.098, v: 0.02, bones: [[shinBone, 0.85], [footBone, 0.15]] },
-        { x: xPos, y: 0.105, z: 0.0, rx: 0.104, rz: 0.108, v: 0.08, bones: [[shinBone, 1.0]] },
-        { x: xPos, y: 0.25, z: -0.004, rx: 0.106, rz: 0.114, v: 0.25, bones: [[shinBone, 1.0]] },
-        { x: xPos, y: 0.42, z: 0.004, rx: 0.104, rz: 0.112, v: 0.44, bones: [[shinBone, 0.82], [thighBone, 0.18]] },
-        { x: xPos, y: 0.49, z: 0.006, rx: 0.106, rz: 0.114, v: 0.52, bones: [[thighBone, 0.52], [shinBone, 0.48]] },
-        { x: xPos, y: 0.62, z: 0.002, rx: 0.112, rz: 0.12, v: 0.68, bones: [[thighBone, 0.9], [0, 0.1]] },
-        { x: xPos * 0.96, y: 0.75, z: 0.0, rx: 0.112, rz: 0.12, v: 0.84, bones: [[thighBone, 0.72], [0, 0.28]] },
-        { x: xPos * 0.86, y: 0.85, z: 0.0, rx: 0.108, rz: 0.112, v: 0.96, bones: [[0, 0.75], [thighBone, 0.25]] }
-    ];
+    const sideRoles = {
+        thigh: isLeft ? 15 : 12,
+        shin: isLeft ? 16 : 13,
+        foot: isLeft ? 17 : 14
+    };
+    return PLAYER_SKIN.pantLegRings.map((ring) => ({
+        x: s * PLAYER_SKIN.pantLegX * ring.xScale,
+        y: ring.y,
+        z: ring.z,
+        rx: ring.rx,
+        rz: ring.rz,
+        v: ring.v,
+        bones: resolveRingBones(ring.bones, sideRoles)
+    }));
 }
 
-export function buildStreetwearCharacterRig() {
+function buildBaseballCapMesh(crownMat, brimMat, ownedGeos) {
+    const cap = PLAYER_SKIN.cap;
+    const group = new THREE.Group();
+
+    const crownGeo = new THREE.SphereGeometry(cap.crownRadius, 22, 12, 0, Math.PI * 2, 0, Math.PI * cap.crownThetaFraction);
+    crownGeo.scale(cap.crownScale[0], cap.crownScale[1], cap.crownScale[2]);
+    crownGeo.translate(cap.crownCenter[0], cap.crownCenter[1], cap.crownCenter[2]);
+
+    const brimGeo = new THREE.CylinderGeometry(1, 1, cap.brimThickness, 24, 1, false, -Math.PI * 0.5, Math.PI);
+    brimGeo.scale(cap.brimHalfWidth, 1, cap.brimLength);
+    const brimPos = brimGeo.attributes.position;
+    for (let i = 0; i < brimPos.count; i += 1) {
+        const bx = brimPos.getX(i);
+        brimPos.setY(i, brimPos.getY(i) - cap.brimCurve * bx * bx);
+    }
+    brimPos.needsUpdate = true;
+    brimGeo.computeVertexNormals();
+    brimGeo.rotateX(cap.brimTilt);
+    brimGeo.translate(0, cap.brimY, cap.brimBackZ);
+    ownedGeos.push(crownGeo, brimGeo);
+
+    const crown = new THREE.Mesh(crownGeo, crownMat);
+    crown.castShadow = true;
+    const brim = new THREE.Mesh(brimGeo, brimMat);
+    brim.castShadow = true;
+    group.add(crown, brim);
+    return group;
+}
+
+export function buildWmydrugCharacterRig() {
     const textures = createPlayerCharacterTextures();
+    const palette = PLAYER_SKIN.palette;
     const ownedGeos = [];
     const ownedMats = [];
     const group = new THREE.Group();
@@ -353,7 +391,7 @@ export function buildStreetwearCharacterRig() {
         map: textures.hoodieMap,
         bumpMap: textures.bumpMap,
         bumpScale: 0.006,
-        color: textures.hoodieMap ? 0xffffff : 0xa5abb4,
+        color: textures.hoodieMap ? 0xffffff : palette.hoodieMid,
         roughness: 0.86,
         metalness: 0.02
     });
@@ -361,17 +399,30 @@ export function buildStreetwearCharacterRig() {
         map: textures.sleeveMap,
         bumpMap: textures.bumpMap,
         bumpScale: 0.006,
-        color: textures.sleeveMap ? 0xffffff : 0xa5abb4,
+        color: textures.sleeveMap ? 0xffffff : palette.hoodieMid,
+        roughness: 0.86,
+        metalness: 0.02
+    });
+    const hoodMat = new THREE.MeshStandardMaterial({
+        map: textures.hoodMap,
+        bumpMap: textures.bumpMap,
+        bumpScale: 0.006,
+        color: textures.hoodMap ? 0xffffff : palette.hoodieMid,
         roughness: 0.86,
         metalness: 0.02
     });
     const hoodInnerMat = new THREE.MeshStandardMaterial({
-        color: 0x16181d,
+        color: palette.hoodInner,
         roughness: 0.94,
         metalness: 0.0
     });
+    const drawstringMat = new THREE.MeshStandardMaterial({
+        color: palette.drawstring,
+        roughness: 0.8,
+        metalness: 0.0
+    });
     const teeMat = new THREE.MeshStandardMaterial({
-        color: 0xebeff3,
+        color: palette.tee,
         roughness: 0.86,
         metalness: 0.0
     });
@@ -379,38 +430,53 @@ export function buildStreetwearCharacterRig() {
         map: textures.denimMap,
         bumpMap: textures.bumpMap,
         bumpScale: 0.008,
-        color: textures.denimMap ? 0xffffff : 0x1a1d24,
+        color: textures.denimMap ? 0xffffff : palette.jeansMid,
         roughness: 0.88,
         metalness: 0.02
     });
-    const beanieMat = new THREE.MeshStandardMaterial({
-        map: textures.beanieMap,
+    const pelvisDenimMat = new THREE.MeshStandardMaterial({
+        map: textures.pelvisDenimMap,
         bumpMap: textures.bumpMap,
         bumpScale: 0.008,
-        color: textures.beanieMap ? 0xffffff : 0x15181f,
-        roughness: 0.88
+        color: textures.pelvisDenimMap ? 0xffffff : palette.jeansMid,
+        roughness: 0.88,
+        metalness: 0.02
+    });
+    const capCrownMat = new THREE.MeshStandardMaterial({
+        map: textures.capMap,
+        bumpMap: textures.bumpMap,
+        bumpScale: 0.006,
+        color: textures.capMap ? 0xffffff : palette.capCrown,
+        roughness: 0.82
+    });
+    const capBrimMat = new THREE.MeshStandardMaterial({
+        color: palette.capBrim,
+        roughness: 0.78
     });
     const skinMat = new THREE.MeshStandardMaterial({
         map: textures.faceMap,
-        color: textures.faceMap ? 0xffffff : 0xcfa080,
+        color: textures.faceMap ? 0xffffff : palette.skinMid,
         roughness: 0.68,
         metalness: 0.02
     });
     const handSkinMat = new THREE.MeshStandardMaterial({
-        color: 0xcba07e,
+        color: palette.hand,
         roughness: 0.7,
         metalness: 0.02
     });
     const shoeUpperMat = new THREE.MeshStandardMaterial({
         map: textures.sneakerMap,
-        color: textures.sneakerMap ? 0xffffff : 0x191c22,
-        roughness: 0.76
+        color: textures.sneakerMap ? 0xffffff : palette.sneakerUpper,
+        roughness: 0.6
     });
     const shoeSoleMat = new THREE.MeshStandardMaterial({
-        color: 0xeff2f6,
+        color: palette.sneakerSole,
         roughness: 0.56
     });
-    ownedMats.push(hoodieMat, sleeveHoodMat, hoodInnerMat, teeMat, denimMat, beanieMat, skinMat, handSkinMat, shoeUpperMat, shoeSoleMat);
+    ownedMats.push(
+        hoodieMat, sleeveHoodMat, hoodMat, hoodInnerMat, drawstringMat, teeMat, denimMat, pelvisDenimMat,
+        capCrownMat, capBrimMat, skinMat, handSkinMat, shoeUpperMat, shoeSoleMat
+    );
 
     const bones = [];
     const makeBone = (name, x, y, z, parent = null) => {
@@ -462,7 +528,7 @@ export function buildStreetwearCharacterRig() {
     };
 
     const torsoGeo = createSkinnedLoft([
-        { x: 0, y: 0.89, z: 0.005, rx: 0.214, rz: 0.142, v: 0.02, bones: [[0, 0.85], [1, 0.15]] },
+        { x: 0, y: PLAYER_SKIN.hoodieHemY, z: 0.005, rx: 0.214, rz: 0.142, v: 0.02, bones: [[0, 0.85], [1, 0.15]] },
         { x: 0, y: 0.945, z: 0.012, rx: 0.232, rz: 0.154, v: 0.12, bones: [[0, 0.4], [1, 0.6]] },
         { x: 0, y: 1.06, z: 0.018, rx: 0.238, rz: 0.16, v: 0.32, bones: [[1, 0.72], [2, 0.28]] },
         { x: 0, y: 1.22, z: 0.014, rx: 0.242, rz: 0.154, v: 0.58, bones: [[1, 0.25], [2, 0.75]] },
@@ -477,21 +543,21 @@ export function buildStreetwearCharacterRig() {
     });
     addSkinned(torsoGeo, hoodieMat);
 
-    const teeGeo = createSkinnedLoft([
-        { x: 0, y: 0.795, z: 0.008, rx: 0.244, rz: 0.162, bones: [[0, 1.0]] },
-        { x: 0, y: 0.85, z: 0.008, rx: 0.236, rz: 0.156, bones: [[0, 0.9], [1, 0.1]] },
-        { x: 0, y: 0.915, z: 0.005, rx: 0.214, rz: 0.142, bones: [[0, 0.75], [1, 0.25]] }
-    ], 24, (_r, ring, sx, sz) => {
-        const ripple = Math.sin(sx * 10.0 + sz * 5.0) * 0.004;
-        return { dy: ripple, rx: ring.rx, rz: ring.rz };
-    });
+    const teeGeo = createSkinnedLoft(PLAYER_SKIN.teeRings.map((ring) => ({
+        x: 0,
+        y: ring.y,
+        z: ring.z,
+        rx: ring.rx,
+        rz: ring.rz,
+        bones: resolveRingBones(ring.bones)
+    })), 24, (r, _ring, sx, sz) => (r === 0 ? { dy: Math.sin(sx * 10.0 + sz * 5.0) * 0.004 } : null));
     addSkinned(teeGeo, teeMat);
 
     const pelvisGeo = createSkinnedLoft([
         { x: 0, y: 0.745, z: -0.002, rx: 0.184, rz: 0.122, v: 0.8, bones: [[0, 1.0]] },
         { x: 0, y: 0.855, z: 0.002, rx: 0.194, rz: 0.124, v: 0.96, bones: [[0, 1.0]] }
     ], 20);
-    addSkinned(pelvisGeo, denimMat);
+    addSkinned(pelvisGeo, pelvisDenimMat);
 
     addSkinned(createSkinnedLoft(buildPantLegRings(false), 18), denimMat);
     addSkinned(createSkinnedLoft(buildPantLegRings(true), 18), denimMat);
@@ -499,28 +565,24 @@ export function buildStreetwearCharacterRig() {
     addSkinned(createSkinnedLoft(buildSleeveRings(true), 16), sleeveHoodMat);
 
     const { outerGeo, innerGeo } = buildHoodCowlGeometry();
-    addSkinned(outerGeo, sleeveHoodMat);
+    addSkinned(outerGeo, hoodMat);
     addSkinned(innerGeo, hoodInnerMat);
 
     addSkinned(buildSculptedHeadGeometry(), skinMat);
 
-    const beanieGeo = new THREE.SphereGeometry(0.098, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.56);
-    beanieGeo.scale(0.95, 0.94, 1.05);
-    beanieGeo.translate(0, 0.125, 0.005);
-    ownedGeos.push(beanieGeo);
-    const beanie = new THREE.Mesh(beanieGeo, beanieMat);
-    beanie.castShadow = true;
-    head.add(beanie);
+    head.add(buildBaseballCapMesh(capCrownMat, capBrimMat, ownedGeos));
 
-    for (const dx of [-0.036, 0.036]) {
+    for (const s of [-1, 1]) {
         const curve = new THREE.CatmullRomCurve3([
-            new THREE.Vector3(dx, 0.115, 0.115),
-            new THREE.Vector3(dx * 0.95, 0.03, 0.155),
-            new THREE.Vector3(dx * 0.92, -0.08, 0.162)
+            new THREE.Vector3(s * 0.056, 0.15, 0.118),
+            new THREE.Vector3(s * 0.042, 0.06, 0.14),
+            new THREE.Vector3(s * 0.036, 0.0, 0.158),
+            new THREE.Vector3(s * 0.033, -0.07, 0.184),
+            new THREE.Vector3(s * 0.032, -0.13, 0.196)
         ]);
-        const cordGeo = new THREE.TubeGeometry(curve, 10, 0.007, 6, false);
+        const cordGeo = new THREE.TubeGeometry(curve, 16, 0.0065, 6, false);
         ownedGeos.push(cordGeo);
-        const cord = new THREE.Mesh(cordGeo, sleeveHoodMat);
+        const cord = new THREE.Mesh(cordGeo, drawstringMat);
         cord.castShadow = true;
         chest.add(cord);
     }

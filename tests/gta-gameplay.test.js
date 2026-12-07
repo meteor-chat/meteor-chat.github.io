@@ -5,6 +5,7 @@ import { softClampRadianceValue } from "../src/lab/gta/gta-perf-governor.js";
 import { buildRoadGraph } from "../src/lab/gta/gta-road-graph.js";
 import { createTrafficSystem } from "../src/lab/gta/gta-traffic-ai.js";
 import { NPC_ARCHETYPES, NPC_SPECS, NPC_UV_REGIONS } from "../src/lab/gta/gta-npc-specs.js";
+import { PLAYER_SKIN } from "../src/lab/gta/gta-player-specs.js";
 import {
     VEHICLE_PRESETS,
     computeGearAndRpm,
@@ -133,23 +134,32 @@ describe("Los Santos Vehicle Specs & Traffic AI", () => {
         expect(softClampRadianceValue(180.0, 4.5, 8.0)).toBeGreaterThan(7.5);
     });
 
-    it("uses an unbranded hooded streetwear SkinnedMesh player rig instead of armored Soldier GLTF", () => {
-        const texSrc = readFileSync("src/lab/gta/gta-player-textures.js", "utf8");
-        expect(texSrc).not.toMatch(/fillText|strokeText|ROCKSTAR/i);
+    it("uses an unbranded wmydrug (skin 29) hooded SkinnedMesh player rig instead of armored Soldier GLTF", () => {
+        const [texSrc, meshSrc, specSrc] = ["gta-player-textures.js", "gta-player-mesh.js", "gta-player-specs.js"]
+            .map((f) => readFileSync(`src/lab/gta/${f}`, "utf8"));
+        for (const src of [texSrc, meshSrc, specSrc]) {
+            expect(src).not.toMatch(/fillText|strokeText|ROCKSTAR|TextGeometry|FontLoader/i);
+            expect(src).not.toMatch(/beanie/i);
+        }
         expect(texSrc).toContain("drawHeatherHoodieTexture");
         expect(texSrc).toContain("drawDenimPantsTexture");
-        expect(texSrc).toContain("drawBeanieTexture");
+        expect(texSrc).toContain("drawBaseballCapTexture");
+        expect(texSrc).not.toContain("includePocket");
+        expect(texSrc).toContain("PLAYER_SKIN.palette");
+        expect(texSrc).toContain("p.sneakerUpper");
+        expect(texSrc).toContain("p.stubble");
 
-        const meshSrc = readFileSync("src/lab/gta/gta-player-mesh.js", "utf8");
         expect(meshSrc).toContain("new THREE.SkinnedMesh");
         expect(meshSrc).toContain("buildHoodCowlGeometry");
         expect(meshSrc).toContain("buildSneakerMesh");
+        expect(meshSrc).toContain("buildBaseballCapMesh");
         for (const bone of ["hips", "spine", "chest", "head", "rArm", "lArm", "rForeArm", "lForeArm", "rThigh", "lThigh", "rShin", "lShin", "rFoot", "lFoot"]) {
             expect(meshSrc).toContain(`"${bone}"`);
         }
 
         const charSrc = readFileSync("src/lab/gta/gta-character.js", "utf8");
-        expect(charSrc).toContain("buildStreetwearCharacterRig");
+        expect(charSrc).toContain("buildWmydrugCharacterRig");
+        expect(charSrc).not.toContain("buildStreetwearCharacterRig");
         expect(charSrc).toContain("animateStreetwearRig");
         expect(charSrc).not.toContain("soldierGltf");
 
@@ -160,6 +170,64 @@ describe("Los Santos Vehicle Specs & Traffic AI", () => {
         expect(physSrc).toContain("new Jolt.MeshShapeSettings(verts, tris, mats)");
         expect(physSrc).toContain("CharacterVirtual");
         expect(physSrc).toContain("ExtendedUpdate");
+    });
+
+    it("matches the wmydrug palette with a visible cap brim, a short tee band and straight baggy jeans", () => {
+        const toRgb = (hex) => {
+            const n = parseInt(hex.slice(1), 16);
+            return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+        };
+        const luminance = ([r, g, b]) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
+
+        expect(PLAYER_SKIN.id).toBe(29);
+        expect(PLAYER_SKIN.key).toBe("wmydrug");
+        const pal = PLAYER_SKIN.palette;
+        for (const [name, hex] of Object.entries(pal)) {
+            expect(hex, name).toMatch(/^#[0-9a-f]{6}$/i);
+        }
+        for (const key of ["hoodieLight", "hoodieMid", "hoodieShadow"]) {
+            const rgb = toRgb(pal[key]);
+            expect(Math.max(...rgb) - Math.min(...rgb), key).toBeLessThanOrEqual(8);
+        }
+        const jeans = toRgb(pal.jeansMid);
+        expect(jeans[2] - jeans[0]).toBeGreaterThanOrEqual(50);
+        expect(luminance(jeans)).toBeGreaterThanOrEqual(60);
+        expect(luminance(jeans)).toBeLessThanOrEqual(130);
+        expect(luminance(toRgb(pal.sneakerUpper))).toBeGreaterThanOrEqual(220);
+        expect(luminance(toRgb(pal.capCrown))).toBeLessThanOrEqual(40);
+
+        const HEAD_TOP_LOCAL_Y = 0.205;
+        const HEAD_FRONT_LOCAL_Z = 0.112;
+        const HOOD_OPENING_LOCAL_Z = 0.129;
+        const HOOD_OPENING_HALF_WIDTH = 0.079;
+        const cap = PLAYER_SKIN.cap;
+        const [sx, sy, sz] = cap.crownScale;
+        const [, cy, cz] = cap.crownCenter;
+        expect(cy + cap.crownRadius * sy).toBeGreaterThanOrEqual(HEAD_TOP_LOCAL_Y + 0.005);
+        expect(cz + cap.crownRadius * sz).toBeGreaterThanOrEqual(HEAD_FRONT_LOCAL_Z + 0.003);
+        expect(cap.brimBackZ + cap.brimLength * Math.cos(cap.brimTilt)).toBeGreaterThanOrEqual(HOOD_OPENING_LOCAL_Z + 0.03);
+        expect(cap.brimHalfWidth).toBeLessThanOrEqual(0.085);
+        const brimWidthAtHood = cap.brimHalfWidth * Math.sqrt(1 - ((HOOD_OPENING_LOCAL_Z - cap.brimBackZ) / cap.brimLength) ** 2);
+        expect(brimWidthAtHood).toBeLessThanOrEqual(HOOD_OPENING_HALF_WIDTH);
+        const ringFactor = Math.sqrt(1 - ((cap.brimY - cy) / (cap.crownRadius * sy)) ** 2);
+        const crownRx = cap.crownRadius * sx * ringFactor;
+        const crownRz = cap.crownRadius * sz * ringFactor;
+        const crownZAtBrimEdge = cz + crownRz * Math.sqrt(1 - (cap.brimHalfWidth / crownRx) ** 2);
+        expect(crownZAtBrimEdge).toBeGreaterThanOrEqual(cap.brimBackZ - 0.002);
+
+        const teeBottomY = Math.min(...PLAYER_SKIN.teeRings.map((r) => r.y));
+        const teeBand = PLAYER_SKIN.hoodieHemY - teeBottomY;
+        expect(teeBand).toBeGreaterThanOrEqual(0.04);
+        expect(teeBand).toBeLessThanOrEqual(0.08);
+
+        const rings = PLAYER_SKIN.pantLegRings;
+        for (const ring of rings.filter((r) => r.y < 0.7)) {
+            expect(PLAYER_SKIN.pantLegX * ring.xScale - ring.rx, `leg gap at y ${ring.y}`).toBeGreaterThanOrEqual(0.004);
+        }
+        const hem = rings.reduce((a, b) => (b.y < a.y ? b : a));
+        const shinMax = Math.max(...rings.filter((r) => r.y > 0.08 && r.y < 0.45).map((r) => r.rx));
+        expect(hem.y).toBeLessThanOrEqual(0.05);
+        expect(hem.rx).toBeGreaterThanOrEqual(shinMax * 0.9);
     });
 
     it("provides 12 custom GTA-style single-mesh NPC archetypes distributed evenly 50/50 across pedestrians", () => {
