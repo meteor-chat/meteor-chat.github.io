@@ -1,4 +1,4 @@
-import { getInitials, formatTimeClock, appendSafeLinkedText } from "./meet-utils.js";
+import { getInitials, formatTimeClock, appendSafeLinkedText, paginateParticipants } from "./meet-utils.js";
 
 export class MeetUI {
     constructor(doc = document) {
@@ -27,11 +27,17 @@ export class MeetUI {
             connStatus: doc.getElementById("meet-conn-status"),
             roomBadge: doc.getElementById("meet-room-badge"),
             copyLinkBtn: doc.getElementById("meet-copy-link-btn"),
+            modeBadge: doc.getElementById("meet-mode-badge"),
+            lobbyCapChip: doc.getElementById("meet-lobby-cap-chip"),
             netBadge: doc.getElementById("meet-net-badge"),
             timer: doc.getElementById("meet-timer"),
             countBadge: doc.getElementById("meet-count-badge"),
             spotlight: doc.getElementById("meet-spotlight"),
             grid: doc.getElementById("meet-grid"),
+            gridPager: doc.getElementById("meet-grid-pager"),
+            gridPrev: doc.getElementById("meet-grid-prev"),
+            gridNext: doc.getElementById("meet-grid-next"),
+            gridPageLabel: doc.getElementById("meet-grid-page-label"),
             reactionsLayer: doc.getElementById("meet-reactions-layer"),
             toastLayer: doc.getElementById("meet-toast-layer"),
             drawer: doc.getElementById("meet-drawer"),
@@ -151,6 +157,18 @@ export class MeetUI {
         this.el.connDot.className = `meet-conn-dot ${info.cls}`.trim();
     }
 
+    setTransportMode({ sfuEnabled, maxParticipants } = {}) {
+        const cap = Number(maxParticipants) || (sfuEnabled ? 50 : 8);
+        if (this.el.lobbyCapChip) {
+            this.el.lobbyCapChip.textContent = `Maks. ${cap} Peserta`;
+        }
+        if (this.el.modeBadge) {
+            this.el.modeBadge.classList.remove("hidden");
+            this.el.modeBadge.textContent = sfuEnabled ? `SFU • ${cap}` : `P2P • ${cap}`;
+            this.el.modeBadge.className = sfuEnabled ? "meet-net-pill good" : "meet-net-pill";
+        }
+    }
+
     setNetworkQuality({ tier, rttMs, lossPct, dataSaver } = {}) {
         const badge = this.el.netBadge;
         if (!badge) return;
@@ -199,7 +217,7 @@ export class MeetUI {
         }
     }
 
-    renderParticipants({ participants, streams, peerStates, turnConfigured, selfId, pinnedId, maxParticipants, stageMode, onTogglePin, onReconnect }) {
+    renderParticipants({ participants, streams, peerStates, turnConfigured, selfId, pinnedId, maxParticipants, stageMode, page = 0, pageSize, speakingIds, onTogglePin, onReconnect }) {
         this.el.countBadge.textContent = `${participants.length}/${maxParticipants}`;
 
         const activeIds = new Set(participants.map((p) => p.id));
@@ -237,7 +255,23 @@ export class MeetUI {
         this.el.spotlight.classList.toggle("hidden", !useSpotlight);
         this.el.grid.classList.toggle("strip-mode", useStrip);
 
-        let gridCount = 0;
+        const defaultSize = typeof window !== "undefined" && window.innerWidth <= 820 ? 4 : 9;
+        const effectiveSize = useStrip ? Math.max(12, participants.length) : (pageSize || defaultSize);
+        const gridPeers = participants.filter((p) => !(useSpotlight && p.id === spotlightTargetId));
+        const paged = paginateParticipants({
+            participants: gridPeers,
+            selfId,
+            page,
+            pageSize: effectiveSize,
+            pinnedId,
+            screenSharerId,
+            speakingIds
+        });
+        const visibleVideoIds = new Set(paged.visibleIds);
+        if (useSpotlight && spotlightTargetId) {
+            visibleVideoIds.add(spotlightTargetId);
+        }
+
         for (const peer of participants) {
             const isSelf = peer.id === selfId;
             const tile = this.ensureTile(peer, isSelf, onTogglePin, onReconnect);
@@ -291,14 +325,14 @@ export class MeetUI {
                 tile.retryBtn.classList.toggle("hidden", !blocked);
                 if (blocked) {
                     tile.camLabel.textContent = turnConfigured
-                        ? "Koneksi P2P gagal. Coba Sambung Ulang."
+                        ? "Koneksi gagal. Coba Sambung Ulang."
                         : "Terblokir firewall / NAT (pasang TURN gratis di Cloudflare Secrets)";
                 } else if (!isSelf && (pState === "connected" || pState === "completed")) {
                     tile.camLabel.textContent = peer.cam || peer.screen
                         ? "Tersambung, menunggu frame video..."
-                        : (peer.mic ? "Audio aktif (P2P)" : "Mikrofon & kamera mati");
+                        : (peer.mic ? "Audio aktif" : "Mikrofon & kamera mati");
                 } else if (!isSelf) {
-                    tile.camLabel.textContent = "Menyambungkan P2P...";
+                    tile.camLabel.textContent = "Menyambungkan...";
                 } else {
                     tile.camLabel.textContent = peer.mic ? "Audio aktif" : "Mikrofon & kamera mati";
                 }
@@ -320,17 +354,26 @@ export class MeetUI {
             tile.handBadge.classList.toggle("hidden", !peer.hand);
             tile.pinBtn.textContent = pinnedId === peer.id ? "Lepas Pin" : "Pin";
 
-            const targetContainer = useSpotlight && peer.id === spotlightTargetId
-                ? this.el.spotlight
-                : this.el.grid;
+            const isSpotlightTile = useSpotlight && peer.id === spotlightTargetId;
+            const targetContainer = isSpotlightTile ? this.el.spotlight : this.el.grid;
             if (tile.root.parentElement !== targetContainer) {
                 targetContainer.appendChild(tile.root);
             }
-            if (targetContainer === this.el.grid) gridCount++;
+            tile.root.classList.toggle("hidden", !isSpotlightTile && !paged.visibleIds.has(peer.id));
         }
 
-        this.el.grid.setAttribute("data-count", String(Math.max(1, gridCount)));
+        if (this.el.gridPager) {
+            this.el.gridPager.classList.toggle("hidden", useStrip || paged.totalPages <= 1);
+            if (this.el.gridPageLabel) {
+                this.el.gridPageLabel.textContent = `Hal ${paged.page + 1} / ${paged.totalPages}`;
+            }
+            if (this.el.gridPrev) this.el.gridPrev.disabled = paged.page <= 0;
+            if (this.el.gridNext) this.el.gridNext.disabled = paged.page >= paged.totalPages - 1;
+        }
+
+        this.el.grid.setAttribute("data-count", String(Math.max(1, paged.visible.length)));
         this.renderPeopleList(participants, selfId);
+        return { visibleIds: visibleVideoIds, page: paged.page, totalPages: paged.totalPages };
     }
 
     ensureTile(peer, isSelf, onTogglePin, onReconnect) {

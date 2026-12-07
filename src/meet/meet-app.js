@@ -8,6 +8,7 @@ import {
 import { MeetMediaManager } from "./meet-media.js";
 import { MeetSignalClient } from "./meet-signal.js";
 import { MeetRtcMesh } from "./meet-rtc.js";
+import { MeetSfuClient } from "./meet-sfu.js";
 import { summarizeMeetingChat } from "./meet-ai.js";
 import { MeetUI } from "./meet-ui.js";
 import { MeetAccessUI } from "./meet-access-ui.js";
@@ -28,6 +29,9 @@ export function createMeetApp(doc = document) {
         displayName: "",
         maxParticipants: 8,
         pinnedId: null,
+        gridPage: 0,
+        sfuEnabled: false,
+        speakingIds: new Set(),
         handRaised: false,
         dataSaver: false,
         drawerTab: null,
@@ -102,7 +106,7 @@ export function createMeetApp(doc = document) {
         }
     });
 
-    const rtc = new MeetRtcMesh({
+    const rtcCallbacks = {
         sendSignal: (payload) => signal.send(payload),
         getLocalTracks: () => ({
             audioTrack: media.getActiveAudioTrack(),
@@ -114,7 +118,10 @@ export function createMeetApp(doc = document) {
             state.streams.set(peerId, bundle);
             if (bundle.audioStream && bundle.audioStream.getAudioTracks().length > 0) {
                 media.startMeter(peerId, bundle.audioStream, (level) => {
-                    ui.setSpeaking(peerId, level > 0.14);
+                    const speaking = level > 0.14;
+                    if (speaking) state.speakingIds.add(peerId);
+                    else state.speakingIds.delete(peerId);
+                    ui.setSpeaking(peerId, speaking);
                 });
             }
             refreshGrid();
@@ -139,7 +146,53 @@ export function createMeetApp(doc = document) {
         onBoardFileBinary: (peerId, buf) => {
             board.handleFileBinary(peerId, buf);
         }
-    });
+    };
+
+    const rtcMesh = new MeetRtcMesh(rtcCallbacks);
+    const sfuClient = new MeetSfuClient(rtcCallbacks);
+    const rtc = {
+        get peers() {
+            return state.sfuEnabled ? sfuClient.peers : rtcMesh.peers;
+        },
+        get turnConfigured() {
+            return state.sfuEnabled ? sfuClient.turnConfigured : rtcMesh.turnConfigured;
+        },
+        loadIceConfig: async () => {
+            const info = await sfuClient.loadIceConfig();
+            rtcMesh.iceServers = sfuClient.iceServers;
+            rtcMesh.turnConfigured = sfuClient.turnConfigured;
+            state.sfuEnabled = Boolean(info?.sfuEnabled);
+            state.maxParticipants = info?.maxParticipants || (state.sfuEnabled ? 50 : 8);
+            ui.setTransportMode({ sfuEnabled: state.sfuEnabled, maxParticipants: state.maxParticipants });
+            return info;
+        },
+        setSelfId: (id) => {
+            rtcMesh.setSelfId(id);
+            sfuClient.setSelfId(id);
+        },
+        setDataSaver: (v) => (state.sfuEnabled ? sfuClient : rtcMesh).setDataSaver(v),
+        setScreenShareActive: (v) => (state.sfuEnabled ? sfuClient : rtcMesh).setScreenShareActive(v),
+        replaceVideoTrack: (t, s) => (state.sfuEnabled ? sfuClient : rtcMesh).replaceVideoTrack(t, s),
+        replaceAudioTrack: (t, s) => (state.sfuEnabled ? sfuClient : rtcMesh).replaceAudioTrack(t, s),
+        restartUnhealthyPeers: (f) => (state.sfuEnabled ? sfuClient : rtcMesh).restartUnhealthyPeers(f),
+        reconnectPeer: (id) => (state.sfuEnabled ? sfuClient : rtcMesh).reconnectPeer(id),
+        ensurePeer: (id, i) => (state.sfuEnabled ? null : rtcMesh.ensurePeer(id, i)),
+        initiatePeer: (id, o) => (state.sfuEnabled ? null : rtcMesh.initiatePeer(id, o)),
+        handleOfferOrAnswer: (id, s) => (state.sfuEnabled ? null : rtcMesh.handleOfferOrAnswer(id, s)),
+        handleIceCandidate: (id, c) => (state.sfuEnabled ? null : rtcMesh.handleIceCandidate(id, c)),
+        removePeer: (id) => {
+            rtcMesh.removePeer(id);
+            sfuClient.removePeer(id);
+        },
+        closeAll: () => {
+            rtcMesh.closeAll();
+            sfuClient.closeAll();
+        },
+        sendBoardSync: (id, o) => (state.sfuEnabled ? sfuClient : rtcMesh).sendBoardSync(id, o),
+        broadcastBoardSync: (o) => (state.sfuEnabled ? sfuClient : rtcMesh).broadcastBoardSync(o),
+        broadcastBoardEphemeral: (b) => (state.sfuEnabled ? sfuClient : rtcMesh).broadcastBoardEphemeral(b),
+        streamBoardFile: (id, b, fn, c) => (state.sfuEnabled ? sfuClient : rtcMesh).streamBoardFile(id, b, fn, c)
+    };
 
     const board = new MeetBoardController(doc, {
         rtc,
@@ -187,7 +240,7 @@ export function createMeetApp(doc = document) {
             audioStream: media.cameraStream,
             videoStream: media.getDisplayStream()
         });
-        ui.renderParticipants({
+        const res = ui.renderParticipants({
             participants: getAllParticipants(),
             streams: state.streams,
             peerStates: state.peerStates,
@@ -196,6 +249,8 @@ export function createMeetApp(doc = document) {
             pinnedId: state.pinnedId,
             maxParticipants: state.maxParticipants,
             stageMode: board.getStageMode(),
+            page: state.gridPage,
+            speakingIds: state.speakingIds,
             onTogglePin: (peerId) => {
                 state.pinnedId = state.pinnedId === peerId ? null : peerId;
                 refreshGrid();
@@ -205,6 +260,10 @@ export function createMeetApp(doc = document) {
                 rtc.reconnectPeer(peerId);
             }
         });
+        state.gridPage = res.page;
+        if (state.sfuEnabled && sfuClient.sessionId) {
+            sfuClient.syncSubscriptions({ visibleVideoPeerIds: res.visibleIds, peers: state.peers });
+        }
     }
 
     function syncLocalMediaState() {
@@ -238,7 +297,9 @@ export function createMeetApp(doc = document) {
         if (msg.type === "welcome") {
             const oldSelf = state.selfId;
             state.selfId = msg.selfId;
-            state.maxParticipants = msg.maxParticipants || 8;
+            state.sfuEnabled = Boolean(msg.sfuEnabled ?? state.sfuEnabled);
+            state.maxParticipants = msg.maxParticipants || (state.sfuEnabled ? 50 : 8);
+            ui.setTransportMode({ sfuEnabled: state.sfuEnabled, maxParticipants: state.maxParticipants });
             rtc.setSelfId(msg.selfId);
             if (oldSelf !== state.selfId) {
                 state.streams.delete(oldSelf);
@@ -268,8 +329,13 @@ export function createMeetApp(doc = document) {
             syncAccessUi();
             updateHeaderStatus();
             refreshGrid();
-            for (const peer of msg.peers || []) {
-                await rtc.initiatePeer(peer.id, { forceIceRestart: true });
+            if (state.sfuEnabled) {
+                await sfuClient.connectSession();
+                refreshGrid();
+            } else {
+                for (const peer of msg.peers || []) {
+                    await rtc.initiatePeer(peer.id, { forceIceRestart: true });
+                }
             }
             return;
         }
@@ -280,7 +346,11 @@ export function createMeetApp(doc = document) {
             ui.showToast(`${msg.peer.name} bergabung ke ruang rapat.`);
             updateHeaderStatus();
             refreshGrid();
-            rtc.ensurePeer(msg.peer.id, false);
+            if (state.sfuEnabled) {
+                board.handlePeerChannelOpen(msg.peer.id);
+            } else {
+                rtc.ensurePeer(msg.peer.id, false);
+            }
             return;
         }
 
@@ -316,6 +386,11 @@ export function createMeetApp(doc = document) {
             if (left) ui.showToast(`${left.name} meninggalkan ruang rapat.`);
             updateHeaderStatus();
             refreshGrid();
+            return;
+        }
+
+        if (msg.type === "board-relay") {
+            sfuClient.handleBoardRelay(msg);
             return;
         }
 
@@ -487,6 +562,8 @@ export function createMeetApp(doc = document) {
         state.streams.clear();
         state.peerStates.clear();
         state.pinnedId = null;
+        state.gridPage = 0;
+        state.speakingIds.clear();
         state.handRaised = false;
         board.reset();
         access.hideGate();
@@ -733,6 +810,16 @@ export function createMeetApp(doc = document) {
         ui.el.ctrlCamBtn.addEventListener("click", handleToggleCam);
         ui.el.ctrlScreenBtn.addEventListener("click", handleToggleScreen);
         ui.el.ctrlBoardBtn?.addEventListener("click", () => board.handleFooterBoardClick());
+        ui.el.gridPrev?.addEventListener("click", () => {
+            if (state.gridPage > 0) {
+                state.gridPage--;
+                refreshGrid();
+            }
+        });
+        ui.el.gridNext?.addEventListener("click", () => {
+            state.gridPage++;
+            refreshGrid();
+        });
         ui.el.ctrlHandBtn.addEventListener("click", handleToggleHand);
         ui.el.ctrlLeaveBtn.addEventListener("click", () => leaveCall());
 
@@ -838,6 +925,7 @@ export function createMeetApp(doc = document) {
         }
 
         bindEvents();
+        rtc.loadIceConfig().catch(() => {});
         const preview = await media.initPreview((level) => {
             if (state.inCall) ui.setSpeaking(state.selfId, level > 0.14 && media.micEnabled);
             else ui.updateLobbyMicLevel(media.micEnabled ? level : 0);

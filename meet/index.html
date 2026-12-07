@@ -61,7 +61,7 @@
 
             <div class="meet-join-card">
                 <h2>Mulai atau Gabung Rapat</h2>
-                <p class="meet-join-sub">Tidak perlu akun. Bagikan kode atau tautan ruang ke hingga 8 peserta.</p>
+                <p id="meet-join-sub" class="meet-join-sub">Tidak perlu akun. Bagikan kode atau tautan ruang ke peserta rapat.</p>
 
                 <form id="meet-join-form" class="meet-join-form" novalidate>
                     <label class="meet-field">
@@ -87,7 +87,7 @@
 
                 <div class="meet-feature-chips">
                     <span>Tanpa Login</span>
-                    <span>Maks. 8 Peserta</span>
+                    <span id="meet-lobby-cap-chip">Maks. 8 Peserta</span>
                     <span>Berbagi Layar</span>
                     <span>Papan Tulis Bersama</span>
                     <span>Rangkuman AI (ID)</span>
@@ -106,6 +106,7 @@
                 <button type="button" id="meet-copy-link-btn" class="meet-btn-chip">Salin Link</button>
             </div>
             <div class="meet-stage-right">
+                <span id="meet-mode-badge" class="meet-net-pill hidden">P2P</span>
                 <span id="meet-access-badge" class="meet-access-pill hidden"></span>
                 <span id="meet-net-badge" class="meet-net-pill hidden" aria-live="polite">Sinyal Baik</span>
                 <span id="meet-timer" class="meet-timer">00:00</span>
@@ -162,6 +163,11 @@
                     </div>
                 </section>
                 <div id="meet-grid" class="meet-grid" data-count="1"></div>
+                <div id="meet-grid-pager" class="meet-grid-pager hidden" aria-label="Halaman peserta">
+                    <button type="button" id="meet-grid-prev" class="meet-btn-chip meet-pager-btn" aria-label="Halaman sebelumnya">&lt;</button>
+                    <span id="meet-grid-page-label" class="meet-pager-label">Hal 1 / 1</span>
+                    <button type="button" id="meet-grid-next" class="meet-btn-chip meet-pager-btn" aria-label="Halaman berikutnya">&gt;</button>
+                </div>
                 <div id="meet-reactions-layer" class="meet-reactions-layer" aria-hidden="true"></div>
                 <div id="meet-toast-layer" class="meet-toast-layer" role="status" aria-live="polite"></div>
             </div>

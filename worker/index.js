@@ -1,6 +1,7 @@
 import { DurableObject } from "cloudflare:workers";
 import { handleChatRequest, isAllowedOrigin } from "./chat-proxy.js";
 import { MeetRoomCore, handleIceRequest, normalizeRoomCode } from "./meet-room-core.js";
+import { handleMeetSfuRequest } from "./meet-sfu-route.js";
 import { handleDropRoomRequest } from "./drop-route.js";
 import { handleTableSyncRoomRequest } from "./tablesync-route.js";
 import { handleControlRoomRequest } from "./control-route.js";
@@ -49,6 +50,10 @@ export default {
             const iceOrigin = isAllowedOrigin(request, env);
             if (!iceOrigin.allowed) return jsonError("Origin tidak diizinkan.", 403);
             return await handleIceRequest(request, env);
+        }
+
+        if (url.pathname.startsWith("/api/meet/sfu/")) {
+            return await handleMeetSfuRequest(request, env, url);
         }
 
         if (url.pathname.startsWith("/api/meet/room/")) {

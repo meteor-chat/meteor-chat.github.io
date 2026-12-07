@@ -107,7 +107,45 @@ export function getAdaptiveVideoPreset(participantCount) {
     if (count <= 4) {
         return { width: 854, height: 480, frameRate: 24, maxBitrate: 550000 };
     }
-    return { width: 640, height: 360, frameRate: 20, maxBitrate: 280000 };
+    if (count <= 8) {
+        return { width: 640, height: 360, frameRate: 20, maxBitrate: 280000 };
+    }
+    if (count <= 16) {
+        return { width: 480, height: 270, frameRate: 20, maxBitrate: 220000 };
+    }
+    return { width: 320, height: 180, frameRate: 15, maxBitrate: 150000 };
+}
+
+export function paginateParticipants({
+    participants = [],
+    selfId = "",
+    page = 0,
+    pageSize = 9,
+    pinnedId = null,
+    screenSharerId = null,
+    speakingIds = null
+} = {}) {
+    const list = Array.isArray(participants) ? participants : [];
+    const score = (p) => {
+        if (!p) return 99;
+        if (screenSharerId && p.id === screenSharerId) return 0;
+        if (pinnedId && p.id === pinnedId) return 1;
+        if (speakingIds && typeof speakingIds.has === "function" && speakingIds.has(p.id)) return 2;
+        if (p.cam) return 3;
+        if (p.id === selfId) return 4;
+        return 5;
+    };
+    const ordered = [...list].sort((a, b) => score(a) - score(b));
+    const safeSize = Math.max(1, Number(pageSize) || 9);
+    const totalPages = Math.max(1, Math.ceil(ordered.length / safeSize));
+    const safePage = Math.max(0, Math.min(totalPages - 1, Math.floor(Number(page) || 0)));
+    const visible = ordered.slice(safePage * safeSize, (safePage + 1) * safeSize);
+    return {
+        visible,
+        page: safePage,
+        totalPages,
+        visibleIds: new Set(visible.map((p) => p.id))
+    };
 }
 
 export function getCapturePreset(participantCount = 2, opts = {}) {

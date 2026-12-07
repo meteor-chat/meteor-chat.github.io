@@ -12,8 +12,11 @@ import {
     resetRoomAccess,
     verifyPin
 } from "./meet-access.js";
+import { SFU_API_BASE, isSfuConfigured } from "./meet-sfu-route.js";
 
 export const MAX_PARTICIPANTS = 8;
+export const MAX_SFU_PARTICIPANTS = 50;
+export { isSfuConfigured };
 export const ALLOWED_REACTIONS = new Set(["👍", "👏", "❤️", "😂", "🎉", "🔥"]);
 
 const CONNECT_WINDOW_MS = 10000;
@@ -81,6 +84,7 @@ export async function makeEphemeralTurnCredential(secret, ttlSec = TURN_CREDENTI
 
 const SIGNAL_BUCKET = Object.freeze({ capacity: 400, refillPerSec: 150 });
 const SOCIAL_BUCKET = Object.freeze({ capacity: 12, refillPerSec: 3 });
+const BOARD_BUCKET = Object.freeze({ capacity: 120, refillPerSec: 60 });
 const MAX_SDP_CHARS = 40000;
 const MAX_CANDIDATE_CHARS = 4000;
 
@@ -95,7 +99,7 @@ export function consumeToken(bucket, now, limits) {
 }
 
 export function toPublicPeer(meta) {
-    return {
+    const base = {
         id: meta.id,
         name: meta.name,
         device: meta.device || "desktop",
@@ -105,6 +109,9 @@ export function toPublicPeer(meta) {
         hand: meta.hand,
         joinedAt: meta.joinedAt
     };
+    if (meta.sfuSessionId) base.sfuSessionId = meta.sfuSessionId;
+    if (meta.sfuTracks) base.sfuTracks = meta.sfuTracks;
+    return base;
 }
 
 export function normalizeRoomCode(raw) {
@@ -187,6 +194,29 @@ export async function getIceServers(env, fetchImpl = fetch) {
         } catch {}
     }
 
+    const cfTurnId = typeof env?.CF_TURN_TOKEN_ID === "string" ? env.CF_TURN_TOKEN_ID.trim() : "";
+    const cfTurnSecret = typeof env?.CF_TURN_API_TOKEN === "string" ? env.CF_TURN_API_TOKEN.trim() : "";
+    if (cfTurnId && cfTurnSecret) {
+        try {
+            const res = await fetchImpl(`${SFU_API_BASE}/turn/keys/${encodeURIComponent(cfTurnId)}/credentials/generate-ice-servers`, {
+                method: "POST",
+                headers: {
+                    Authorization: `Bearer ${cfTurnSecret}`,
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({ ttl: 3600 })
+            });
+            if (res.ok) {
+                const parsed = await res.json();
+                const list = Array.isArray(parsed?.iceServers) ? parsed.iceServers : (Array.isArray(parsed) ? parsed : []);
+                for (const entry of list) {
+                    const clean = sanitizeIceEntry(entry);
+                    if (clean) servers.push(clean);
+                }
+            }
+        } catch {}
+    }
+
     return servers;
 }
 
@@ -198,11 +228,13 @@ export async function handleIceRequest(request, env, fetchImpl = fetch) {
         });
     }
     const iceServers = await getIceServers(env, fetchImpl);
+    const sfuEnabled = isSfuConfigured(env);
     return new Response(
         JSON.stringify({
             iceServers,
             turnConfigured: hasTurnEntry(iceServers),
-            maxParticipants: MAX_PARTICIPANTS
+            sfuEnabled,
+            maxParticipants: sfuEnabled ? MAX_SFU_PARTICIPANTS : MAX_PARTICIPANTS
         }),
         {
             status: 200,
@@ -349,12 +381,14 @@ export class MeetRoomCore {
     }
 
     sendWelcome(ws, meta, peers, roomCode) {
+        const cap = this.maxCap || MAX_PARTICIPANTS;
         safeSend(ws, {
             type: "welcome",
             selfId: meta.id,
             self: toPublicPeer(meta),
             roomCode,
-            maxParticipants: MAX_PARTICIPANTS,
+            sfuEnabled: cap > MAX_PARTICIPANTS,
+            maxParticipants: cap,
             peers,
             room: this.roomSnapshot()
         });
@@ -461,25 +495,30 @@ export class MeetRoomCore {
     async fetch(request) {
         await this.ensureRoom();
         this.pruneStalePeers(Date.now());
+        const url = new URL(request.url);
+        const isMeetRoute = url.pathname.startsWith("/api/meet/");
+        const cap = isMeetRoute && isSfuConfigured(this.env) ? MAX_SFU_PARTICIPANTS : MAX_PARTICIPANTS;
+        this.maxCap = cap;
         const upgrade = request.headers.get("Upgrade");
         if (!upgrade || upgrade.toLowerCase() !== "websocket") {
             return new Response(
                 JSON.stringify({
                     participants: this.getPeers().length,
-                    maxParticipants: MAX_PARTICIPANTS
+                    sfuEnabled: cap > MAX_PARTICIPANTS,
+                    maxParticipants: cap
                 }),
                 { status: 200, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } }
             );
         }
 
-        const url = new URL(request.url);
         const rawCode = normalizeRoomCode(url.searchParams.get("room") || url.pathname.split("/").pop() || "");
         const roomCode = rawCode || "METEOR";
         const sessionId = (url.searchParams.get("sid") || "").trim().slice(0, 64);
 
         const nowTs = Date.now();
         this.connectTimes = this.connectTimes.filter((t) => nowTs - t < CONNECT_WINDOW_MS);
-        if (this.connectTimes.length >= MAX_CONNECTS_PER_WINDOW) {
+        const maxConnects = cap > MAX_PARTICIPANTS ? 60 : MAX_CONNECTS_PER_WINDOW;
+        if (this.connectTimes.length >= maxConnects) {
             const rl = this.createSocketPair();
             const rlClient = rl[0] || rl.client;
             const rlServer = rl[1] || rl.server;
@@ -527,12 +566,12 @@ export class MeetRoomCore {
         const server = pair[1] || pair.server;
 
         const existingPeers = this.getPeers();
-        if (existingPeers.length >= MAX_PARTICIPANTS) {
+        if (existingPeers.length >= cap) {
             this.ctx.acceptWebSocket(server);
             safeSend(server, {
                 type: "error",
                 code: "ROOM_FULL",
-                message: `Ruang rapat penuh (maksimal ${MAX_PARTICIPANTS} peserta).`
+                message: `Ruang rapat penuh (maksimal ${cap} peserta).`
             });
             try {
                 server.close(4001, "Room full");
@@ -594,12 +633,13 @@ export class MeetRoomCore {
     }
 
     async admitPending(ws, sender) {
+        const cap = this.maxCap || MAX_PARTICIPANTS;
         const peers = this.getPeers(ws);
-        if (peers.length >= MAX_PARTICIPANTS) {
+        if (peers.length >= cap) {
             safeSend(ws, {
                 type: "error",
                 code: "ROOM_FULL",
-                message: `Ruang rapat penuh (maksimal ${MAX_PARTICIPANTS} peserta).`
+                message: `Ruang rapat penuh (maksimal ${cap} peserta).`
             });
             this.evictSocket(ws, 4001, "Room full");
             return;
@@ -716,8 +756,10 @@ export class MeetRoomCore {
         }
 
         const isSignal = msg.type === "offer" || msg.type === "answer" || msg.type === "ice";
-        const bucketKey = isSignal ? "sig" : "soc";
-        const verdict = consumeToken(sender.rl?.[bucketKey], now, isSignal ? SIGNAL_BUCKET : SOCIAL_BUCKET);
+        const isBoard = msg.type === "board-relay";
+        const bucketKey = isSignal ? "sig" : (isBoard ? "brd" : "soc");
+        const bucketLimit = isSignal ? SIGNAL_BUCKET : (isBoard ? BOARD_BUCKET : SOCIAL_BUCKET);
+        const verdict = consumeToken(sender.rl?.[bucketKey], now, bucketLimit);
         sender = { ...sender, lastSeen: now, rl: { ...sender.rl, [bucketKey]: verdict.bucket } };
         ws.serializeAttachment(sender);
         if (!verdict.allowed) return;
@@ -783,6 +825,32 @@ export class MeetRoomCore {
                 emoji: msg.emoji,
                 ts: Date.now()
             });
+            return;
+        }
+
+        if (msg.type === "sfu-publish") {
+            const sfuSessionId = typeof msg.sfuSessionId === "string" ? msg.sfuSessionId.trim().slice(0, 128) : "";
+            const rawTracks = msg.tracks && typeof msg.tracks === "object" ? msg.tracks : {};
+            const sfuTracks = {
+                audio: typeof rawTracks.audio === "string" ? rawTracks.audio.trim().slice(0, 128) : "",
+                video: typeof rawTracks.video === "string" ? rawTracks.video.trim().slice(0, 128) : ""
+            };
+            const updated = { ...sender, sfuSessionId, sfuTracks };
+            ws.serializeAttachment(updated);
+            this.broadcast({ type: "peer-updated", peer: toPublicPeer(updated) }, ws);
+            return;
+        }
+
+        if (msg.type === "board-relay") {
+            const channel = typeof msg.channel === "string" ? msg.channel : "";
+            if (!channel || msg.payload === undefined) return;
+            const out = { type: "board-relay", from: sender.id, channel, payload: msg.payload };
+            if (typeof msg.to === "string" && msg.to) {
+                const target = this.findPeerSocket(msg.to);
+                if (target && target !== ws) safeSend(target, out);
+            } else {
+                this.broadcastRaw(out, ws);
+            }
             return;
         }
 
