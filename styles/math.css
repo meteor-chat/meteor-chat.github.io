@@ -436,6 +436,9 @@ main { position: relative; z-index: 1; width: 100%; max-width: 100%; overflow-x:
 .sci-hub-years { font-size: 12px; color: #94a3b8; font-family: 'Roboto Mono', monospace; }
 .sci-wing { position: relative; z-index: 2; display: flex; flex-direction: column; gap: 22px; min-width: 0; }
 .sci-constellation-node { min-height: 154px; width: 100%; z-index: 2; }
+.sci-node-provenance { display: flex; flex-direction: column; gap: 3px; width: 100%; margin: 6px 0 10px; padding: 8px 10px; border-radius: 10px; background: rgba(15, 23, 42, 0.78); border: 1px solid rgba(148, 205, 255, 0.14); text-align: left; }
+.sci-node-role { font-size: 11px; font-weight: 600; color: #7dd3fc; line-height: 1.3; }
+.sci-node-source { font-size: 11px; color: #94a3b8; line-height: 1.3; font-style: italic; }
 .sci-constellation-stage[data-layout="radial"] .sci-wing-left .sci-constellation-node:nth-child(2) { transform: translateX(-18px); }
 .sci-constellation-stage[data-layout="radial"] .sci-wing-left .sci-constellation-node:nth-child(2):hover { transform: translate(-18px, -2px); }
 .sci-constellation-stage[data-layout="radial"] .sci-wing-right .sci-constellation-node:nth-child(2) { transform: translateX(18px); }

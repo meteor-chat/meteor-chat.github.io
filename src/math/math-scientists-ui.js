@@ -1,4 +1,9 @@
-import { SCIENTIST_GROUPS, SCIENTISTS, getScientistFormulaCount } from "./math-scientists.js";
+import {
+    SCIENTIST_GROUPS,
+    SCIENTISTS,
+    getScientistFormulaCount,
+    getScientistContributions
+} from "./math-scientists.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -220,7 +225,8 @@ export function renderScientistGrid(gridEl, scientists, onSelectScientist) {
     return scientists.length;
 }
 
-function buildFormulaNode(formulaId, index, { onOpenFormula, onWarmFormula }) {
+function buildFormulaNode(contribution, index, { onOpenFormula, onWarmFormula }) {
+    const formulaId = contribution.id;
     const sourceCard = document.getElementById(`math-card-${formulaId}`);
     const category = sourceCard?.dataset.category || "";
     const title = sourceCard?.querySelector(".math-card-title")?.textContent || `Rumus #${formulaId}`;
@@ -257,6 +263,21 @@ function buildFormulaNode(formulaId, index, { onOpenFormula, onWarmFormula }) {
         }
     }
 
+    let provenance = null;
+    if (contribution.role || contribution.source) {
+        provenance = el("div", "sci-node-provenance");
+        if (contribution.role) {
+            const roleSpan = el("span", "sci-node-role");
+            roleSpan.textContent = contribution.role;
+            provenance.appendChild(roleSpan);
+        }
+        if (contribution.source) {
+            const sourceSpan = el("span", "sci-node-source");
+            sourceSpan.textContent = contribution.source;
+            provenance.appendChild(sourceSpan);
+        }
+    }
+
     const bottom = el("div", "math-card-bottom");
     const titleSpan = el("span", "math-card-title");
     titleSpan.textContent = title;
@@ -275,7 +296,11 @@ function buildFormulaNode(formulaId, index, { onOpenFormula, onWarmFormula }) {
     arrow.appendChild(svgEl("path", { d: "M3 8h10M9 4l4 4-4 4" }));
     bottom.append(titleSpan, arrow);
 
-    btn.append(top, body, bottom);
+    if (provenance) {
+        btn.append(top, body, provenance, bottom);
+    } else {
+        btn.append(top, body, bottom);
+    }
 
     if (onWarmFormula) {
         const warm = () => onWarmFormula(formulaId);
@@ -421,12 +446,12 @@ export function renderScientistDetail(detailEl, scientist, { onBack, onOpenFormu
     header.append(backBtn, metaWrap);
     detailEl.appendChild(header);
 
-    const formulas = scientist.formulas || [];
-    const layoutMode = formulas.length === 1 ? "single" : formulas.length === 2 ? "pair" : "radial";
+    const contributions = getScientistContributions(scientist);
+    const layoutMode = contributions.length === 1 ? "single" : contributions.length === 2 ? "pair" : "radial";
 
     const stage = el("div", "sci-constellation-stage", {
         "data-layout": layoutMode,
-        "data-formula-count": String(formulas.length)
+        "data-formula-count": String(contributions.length)
     });
 
     const svgConnectors = svgEl("svg", {
@@ -446,8 +471,8 @@ export function renderScientistDetail(detailEl, scientist, { onBack, onOpenFormu
     hub.append(hubFrame, hubCaption);
 
     const nodeButtons = [];
-    const createAndTrackNode = (formulaId, index) => {
-        const btn = buildFormulaNode(formulaId, index, { onOpenFormula, onWarmFormula });
+    const createAndTrackNode = (contribution, index) => {
+        const btn = buildFormulaNode(contribution, index, { onOpenFormula, onWarmFormula });
         const toggleActive = (active) => {
             svgConnectors.querySelectorAll(`[data-node-index="${index}"]`).forEach((node) => {
                 node.classList.toggle("is-active", active);
@@ -463,23 +488,23 @@ export function renderScientistDetail(detailEl, scientist, { onBack, onOpenFormu
 
     if (layoutMode === "single") {
         const rightWing = el("div", "sci-wing sci-wing-right");
-        rightWing.appendChild(createAndTrackNode(formulas[0], 0));
+        rightWing.appendChild(createAndTrackNode(contributions[0], 0));
         stage.append(hub, rightWing);
     } else if (layoutMode === "pair") {
         const leftWing = el("div", "sci-wing sci-wing-left");
         const rightWing = el("div", "sci-wing sci-wing-right");
-        leftWing.appendChild(createAndTrackNode(formulas[0], 0));
-        rightWing.appendChild(createAndTrackNode(formulas[1], 1));
+        leftWing.appendChild(createAndTrackNode(contributions[0], 0));
+        rightWing.appendChild(createAndTrackNode(contributions[1], 1));
         stage.append(leftWing, hub, rightWing);
     } else {
-        const splitIdx = Math.ceil(formulas.length / 2);
+        const splitIdx = Math.ceil(contributions.length / 2);
         const leftWing = el("div", "sci-wing sci-wing-left");
         const rightWing = el("div", "sci-wing sci-wing-right");
-        formulas.slice(0, splitIdx).forEach((id, i) => {
-            leftWing.appendChild(createAndTrackNode(id, i));
+        contributions.slice(0, splitIdx).forEach((c, i) => {
+            leftWing.appendChild(createAndTrackNode(c, i));
         });
-        formulas.slice(splitIdx).forEach((id, i) => {
-            rightWing.appendChild(createAndTrackNode(id, splitIdx + i));
+        contributions.slice(splitIdx).forEach((c, i) => {
+            rightWing.appendChild(createAndTrackNode(c, splitIdx + i));
         });
         stage.append(leftWing, hub, rightWing);
     }

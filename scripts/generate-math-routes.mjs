@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync, mkdirSync, existsSync, rmSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync, existsSync, rmSync, readdirSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { getFormulaUrl, CATEGORY_SLUGS } from "../src/math/math-routes.js";
@@ -82,6 +82,12 @@ function buildScientistsHtml(titleText) {
 let sciCount = 0;
 const sciRootDir = join(root, "math", "scientists");
 mkdirSync(sciRootDir, { recursive: true });
+const validSlugs = new Set(SCIENTISTS.map((s) => s.slug));
+for (const entry of readdirSync(sciRootDir, { withFileTypes: true })) {
+    if (entry.isDirectory() && !validSlugs.has(entry.name)) {
+        rmSync(join(sciRootDir, entry.name), { recursive: true, force: true });
+    }
+}
 writeFileSync(join(sciRootDir, "index.html"), buildScientistsHtml("Ilmuwan"));
 sciCount++;
 

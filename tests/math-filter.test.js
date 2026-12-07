@@ -13,7 +13,11 @@ import {
     openScientist,
     getViewState
 } from "../src/math/math-filter.js";
-import { SCIENTISTS } from "../src/math/math-scientists.js";
+import {
+    SCIENTISTS,
+    getScientistsForFormula,
+    getScientistContributions
+} from "../src/math/math-scientists.js";
 import { parseScientistUrl, isMathMenuUrl } from "../src/math/math-routes.js";
 
 describe("Math Hub Catalog UI and Filter Unit Tests", () => {
@@ -187,16 +191,20 @@ describe("Math Hub Catalog UI and Filter Unit Tests", () => {
         expect(getSearchQuery()).toBe("");
     });
 
-    it("verifies scientists dataset integrity, portrait files, and generated static routes", () => {
-        expect(SCIENTISTS.length).toBe(27);
+    it("verifies scientists dataset integrity, historical accuracy, portrait files, and generated static routes", () => {
+        expect(SCIENTISTS.length).toBe(40);
         const slugs = new Set();
         for (const s of SCIENTISTS) {
             expect(slugs.has(s.slug)).toBe(false);
             slugs.add(s.slug);
             expect(s.formulas.length).toBeGreaterThanOrEqual(1);
-            for (const fid of s.formulas) {
-                expect(fid).toBeGreaterThanOrEqual(1);
-                expect(fid).toBeLessThanOrEqual(42);
+            const contribs = getScientistContributions(s);
+            expect(contribs.map((c) => c.id)).toEqual(s.formulas);
+            for (const c of contribs) {
+                expect(c.id).toBeGreaterThanOrEqual(1);
+                expect(c.id).toBeLessThanOrEqual(42);
+                expect(c.role.length).toBeGreaterThan(3);
+                expect(c.source.length).toBeGreaterThan(3);
             }
             if (s.portrait) {
                 const rel = s.portrait.replace(/^\.\//, "");
@@ -206,19 +214,36 @@ describe("Math Hub Catalog UI and Filter Unit Tests", () => {
             expect(fs.existsSync(routePath)).toBe(true);
         }
 
+        expect(slugs.has("dmitri-mendeleev")).toBe(false);
+        expect(slugs.has("joseph-lagrange")).toBe(false);
+        expect(fs.existsSync(path.resolve(process.cwd(), "math", "scientists", "dmitri-mendeleev"))).toBe(false);
+        expect(fs.existsSync(path.resolve(process.cwd(), "math", "scientists", "joseph-lagrange"))).toBe(false);
+
+        expect(getScientistsForFormula(41).map((s) => s.slug)).toEqual(["john-slater", "linus-pauling"]);
+        expect(getScientistsForFormula(24).map((s) => s.slug)).toEqual(["democritus", "eudoxus"]);
+        expect(getScientistsForFormula(3)).toEqual([]);
+        expect(getScientistsForFormula(5)).toEqual([]);
+        expect(getScientistsForFormula(6)).toEqual([]);
+        expect(getScientistsForFormula(23)).toEqual([]);
+        expect(getScientistsForFormula(11).map((s) => s.slug)).toEqual(["carl-gauss", "karl-pearson", "friedrich-bessel"]);
+        expect(getScientistsForFormula(14).map((s) => s.slug)).toEqual(["euclid", "baudhayana", "pythagoras"]);
+        expect(getScientistsForFormula(36).map((s) => s.slug)).toEqual(["daniel-fahrenheit", "rene-reaumur", "anders-celsius", "lord-kelvin"]);
+        expect(getScientistsForFormula(38).map((s) => s.slug)).toEqual(["ludwig-boltzmann", "nicholas-metropolis", "scott-kirkpatrick"]);
+
         const sciIndexPath = path.resolve(process.cwd(), "math", "scientists", "index.html");
         expect(fs.existsSync(sciIndexPath)).toBe(true);
         const sciIndexHtml = fs.readFileSync(sciIndexPath, "utf8");
         expect(sciIndexHtml).toContain("<title>Ilmuwan - Meteor</title>");
 
-        const newtonHtml = fs.readFileSync(
-            path.resolve(process.cwd(), "math", "scientists", "isaac-newton", "index.html"),
+        const slaterHtml = fs.readFileSync(
+            path.resolve(process.cwd(), "math", "scientists", "john-slater", "index.html"),
             "utf8"
         );
-        expect(newtonHtml).toContain("<title>Sir Isaac Newton - Meteor</title>");
+        expect(slaterHtml).toContain("<title>John Clarke Slater - Meteor</title>");
 
         expect(parseScientistUrl("/math/scientists")).toEqual({ view: "scientists", slug: null });
         expect(parseScientistUrl("/math/scientists/isaac-newton")).toEqual({ view: "scientists", slug: "isaac-newton" });
+        expect(parseScientistUrl("/math/scientists/dmitri-mendeleev")).toEqual({ view: "scientists", slug: null });
         expect(isMathMenuUrl("/math/scientists/john-holland")).toBe(true);
     });
 
@@ -242,11 +267,11 @@ describe("Math Hub Catalog UI and Filter Unit Tests", () => {
         expect(tabScientists.getAttribute("aria-selected")).toBe("true");
         expect(container.querySelector("#math-subjects-panel").classList.contains("hidden")).toBe(true);
         expect(container.querySelector("#math-scientists-panel").classList.contains("hidden")).toBe(false);
-        expect(container.querySelectorAll("#math-scientist-grid .sci-card").length).toBe(27);
+        expect(container.querySelectorAll("#math-scientist-grid .sci-card").length).toBe(40);
 
         const calcGroupBtn = container.querySelector('.math-sci-filter-btn[data-sci-group="Kalkulus & Aljabar"]');
         calcGroupBtn.click();
-        expect(container.querySelectorAll("#math-scientist-grid .sci-card").length).toBe(7);
+        expect(container.querySelectorAll("#math-scientist-grid .sci-card").length).toBe(6);
 
         setSearchQuery("Newton");
         const cards = container.querySelectorAll("#math-scientist-grid .sci-card");
@@ -257,7 +282,7 @@ describe("Math Hub Catalog UI and Filter Unit Tests", () => {
         expect(getViewState().mode).toBe("subjects");
     });
 
-    it("renders adaptive radial constellation levels and prevents duplicate element IDs", () => {
+    it("renders adaptive radial constellation levels with role & source provenance badges", () => {
         initFilters();
         setViewMode("scientists", { pushHistory: false });
 
@@ -274,12 +299,10 @@ describe("Math Hub Catalog UI and Filter Unit Tests", () => {
         openScientist("john-holland", { pushHistory: false });
         stage = container.querySelector(".sci-constellation-stage");
         expect(stage.dataset.layout).toBe("radial");
-        expect(stage.querySelectorAll(".sci-constellation-node").length).toBe(6);
+        expect(stage.querySelectorAll(".sci-constellation-node").length).toBe(3);
         expect(container.querySelector(".sci-hub-frame .sci-monogram-svg")).not.toBeNull();
-
-        openScientist("euclid", { pushHistory: false });
-        expect(container.querySelectorAll("#cube-card-thumb").length).toBe(1);
-        expect(container.querySelector('.sci-constellation-node[data-formula="23"] .cone-card-icon')).not.toBeNull();
+        expect(stage.querySelector(".sci-node-role").textContent).toContain("1975");
+        expect(stage.querySelector(".sci-node-source").textContent).toContain("Adaptation");
 
         const backBtn = container.querySelector("#sci-detail-back-btn");
         backBtn.click();
