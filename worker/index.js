@@ -5,6 +5,7 @@ import { handleDropRoomRequest } from "./drop-route.js";
 import { handleTableSyncRoomRequest } from "./tablesync-route.js";
 import { handleControlRoomRequest } from "./control-route.js";
 import { handleBillingRequest } from "./billing-route.js";
+import { handleDlRequest } from "./dl-route.js";
 
 function jsonError(message, status) {
     return new Response(JSON.stringify({ error: { message } }), {
@@ -75,6 +76,10 @@ export default {
 
         if (url.pathname.startsWith("/api/billing/")) {
             return await handleBillingRequest(request, env, url);
+        }
+
+        if (url.pathname.startsWith("/api/dl/")) {
+            return await handleDlRequest(request, env, url);
         }
 
         if (url.pathname.startsWith("/api/")) {

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<base href="/">
+<meta name="theme-color" content="#000000">
+<meta name="description" content="Meteor Downloader - Unduh video YouTube dan web menjadi MP4 atau MP3 langsung di browser tanpa login dan tanpa terminal.">
+<title>Meteor Downloader - Unduh Video &amp; Audio</title>
+<link rel="icon" href="./assets/icons/icon-48.png" type="image/png" sizes="48x48">
+<link rel="stylesheet" href="./vendor/remixicon/remixicon.css">
+<link rel="stylesheet" href="./styles/dl.css">
+</head>
+<body>
+<main class="dl-app">
+    <header class="dl-header">
+        <div class="dl-header-left">
+            <a href="/tools" class="dl-back" aria-label="Kembali ke Tools">
+                <img src="./assets/svg/back.svg" alt="Kembali" width="36" height="36">
+            </a>
+            <div class="dl-brand">
+                <h1><i class="ri-download-cloud-2-line" aria-hidden="true"></i> Meteor Downloader</h1>
+                <p>Tempel link video YouTube atau web lain, pilih kualitas MP4/MP3, langsung unduh.</p>
+            </div>
+        </div>
+        <span id="dl-status-pill" class="dl-status-pill" role="status" aria-live="polite">Memeriksa server...</span>
+    </header>
+
+    <section class="dl-card" aria-label="Input Tautan Media">
+        <form id="dl-form" class="dl-form" novalidate>
+            <div class="dl-input-wrap">
+                <input type="url" id="dl-url-input" class="dl-input" placeholder="https://www.youtube.com/watch?v=..." autocomplete="off" spellcheck="false" aria-label="URL Video">
+                <button type="button" id="dl-paste-btn" class="dl-icon-btn" title="Tempel dari Clipboard" aria-label="Tempel link">
+                    <i class="ri-clipboard-line" aria-hidden="true"></i>
+                </button>
+            </div>
+            <button type="submit" id="dl-check-btn" class="dl-btn primary">
+                <i class="ri-search-line" aria-hidden="true"></i> Cek Video
+            </button>
+        </form>
+        <div id="dl-msg" class="dl-banner hidden" role="status" aria-live="polite"></div>
+    </section>
+
+    <section id="dl-result-card" class="dl-card hidden" aria-label="Hasil Media Siap Unduh">
+        <div class="dl-preview">
+            <img id="dl-thumb" class="dl-thumb hidden" alt="Thumbnail video">
+            <div class="dl-meta">
+                <h2 id="dl-title" class="dl-title"></h2>
+                <div id="dl-submeta" class="dl-submeta"></div>
+            </div>
+        </div>
+        <div id="dl-formats" class="dl-formats-grid"></div>
+        <p class="dl-note"><i class="ri-information-line" aria-hidden="true"></i> Audio &amp; video HD (720p/1080p) digabungkan otomatis oleh server sebelum dikirim ke perangkatmu.</p>
+    </section>
+</main>
+<script type="module" src="./src/dl/dl-app.js"></script>
+</body>
+</html>

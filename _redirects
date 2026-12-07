@@ -12,6 +12,7 @@
 /meet/:code /meet?room=:code 302
 /lab/drop /drop 301
 /drop/:code /drop?room=:code 302
+/lab/dl /dl 301
 /math/14 /math/1 301
 /math/21 /math/2 301
 /math/22 /math/3 301

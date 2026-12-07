@@ -11,6 +11,8 @@ tests
 scripts
 proofs
 worker
+backend
+bridge
 package.json
 package-lock.json
 eslint.config.js

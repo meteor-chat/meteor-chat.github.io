@@ -86,6 +86,16 @@ export const CATALOG = Object.freeze([
         keywords: ["control", "webcam", "mic", "trackpad", "keyboard", "remote", "hp jadi webcam"]
     },
     {
+        id: "dl",
+        title: "Meteor Downloader",
+        href: "/dl",
+        hub: "tools",
+        section: "Media",
+        badge: "Video • Audio",
+        summary: "Download YouTube and web videos as MP4 or MP3 directly in your browser without a terminal.",
+        keywords: ["download", "youtube", "ytdlp", "video", "mp4", "mp3", "audio", "media"]
+    },
+    {
         id: "math",
         title: "Math Lab",
         href: "/math",
