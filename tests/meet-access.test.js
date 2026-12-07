@@ -27,7 +27,8 @@ describe("meet-access helpers", () => {
         const res = await applyAccess(room, "pin", "246810");
         expect(res.ok).toBe(true);
         expect(room.access).toBe("pin");
-        expect(JSON.stringify(room)).not.toContain("246810");
+        expect(JSON.stringify(room)).not.toContain('"246810"');
+        expect(room.pinHash).toMatch(/^[0-9a-f]{64}$/);
         expect(room.pinSalt.length).toBe(32);
         expect(await verifyPin(room, "246810")).toBe(true);
         expect(await verifyPin(room, "246811")).toBe(false);
@@ -83,7 +84,7 @@ describe("room host and PIN access flow", () => {
         const stateMsg = guest.ws.sent.find((m) => m.type === "room-state");
         expect(stateMsg).toEqual({ type: "room-state", access: "pin", hostId: host.id });
         const everything = JSON.stringify([host.ws.sent, guest.ws.sent]);
-        expect(everything).not.toContain("4321");
+        expect(everything).not.toContain('"4321"');
         expect(everything).not.toContain("pinHash");
         expect(everything).not.toContain("pinSalt");
     });

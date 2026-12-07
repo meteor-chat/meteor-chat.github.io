@@ -47,6 +47,7 @@ About 6,400 files under `node_modules/` were committed in October 2026 even thou
 | `/api/drop/room/{code}` | `MeetRoom` named `DROP-ROOM:{code}` | Yes | |
 | `/api/tablesync/room/{code}` | `MeetRoom` named `TABLESYNC-ROOM:{code}` | Yes | `worker/tablesync-route.js` |
 | `/api/control/room/{code}` | `MeetRoom` named `CONTROL-ROOM:{code}` | Yes | `worker/control-route.js` |
+| `/api/dl/health`, `/api/dl/info`, `/api/dl/download` | `worker/dl-route.js` | Yes | Media Downloader. Forwards to the external yt-dlp backend at `YTDLP_BACKEND_URL` |
 | `/api/billing/webhook` | `worker/billing-route.js` | No, Midtrans calls it | POST only. Midtrans signature check |
 | `/api/billing/checkout`, `/api/billing/order-status`, `/api/billing/activate`, `/api/billing/me` | `worker/billing-route.js` | Yes | |
 | Any other `/api/*` | `worker/index.js` | | 404 JSON |
@@ -81,6 +82,8 @@ Set with `npx.cmd wrangler secret put NAME`. Local values go in `.dev.vars` (see
 | `TURN_USERNAME`, `TURN_CREDENTIAL` | No | Fixed TURN account. Testing only |
 | `METERED_TURN_URL` | No | Metered.ca credential endpoint |
 | `TURN_ICE_SERVERS` | No | Raw JSON list of ICE servers |
+| `YTDLP_BACKEND_URL` | For `/dl` | Base URL of the yt-dlp media backend |
+| `YTDLP_BACKEND_SECRET` | For `/dl` | Shared secret sent to the yt-dlp backend |
 
 ### Data
 
