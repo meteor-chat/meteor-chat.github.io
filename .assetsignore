@@ -1,4 +1,6 @@
 .git
+.gitattributes
+.githooks
 .github
 .gitignore
 .prettierrc

@@ -20,7 +20,7 @@ GitHub Pages is turned off for this repo, so `https://meteor-chat.github.io` ret
 | Path | Purpose |
 | --- | --- |
 | `index.html`, `*.html` | Feature pages. Most features also ship `<name>/index.html` so `/name/` works. Each pair must keep the same content |
-| `src/<feature>/` | Browser modules per feature: `chat`, `core`, `doc`, `scan`, `drop`, `meet`, `tablesync`, `control`, `plot`, `pro`, `math`, `lab`, `ai` |
+| `src/<feature>/` | Browser modules per feature: `ai`, `chat`, `control`, `core`, `dl`, `doc`, `drop`, `lab`, `math`, `meet`, `plot`, `pro`, `record`, `scan`, `tablesync` |
 | `src/core/catalog.js` | Single source for the Tools, Learn, and Explore hubs and the All Features page |
 | `styles/` | One stylesheet per feature |
 | `worker/` | Cloudflare Worker code. Never served as an asset |
@@ -39,7 +39,8 @@ About 6,400 files under `node_modules/` were committed in October 2026 even thou
 | Route | Handler | Origin check | Notes |
 | --- | --- | --- | --- |
 | `/api/chat` | `worker/chat-proxy.js` | Yes | Streams chat completions. Pro users get the `pro` route |
-| `/api/meet/ice` | `handleIceRequest` in `worker/meet-room-core.js` | Yes, in `worker/index.js` | STUN list plus optional TURN |
+| `/api/meet/ice` | `handleIceRequest` in `worker/meet-room-core.js` | Yes, in `worker/index.js` | STUN list plus optional TURN (including Cloudflare Realtime TURN) |
+| `/api/meet/sfu/sessions/new`, `/api/meet/sfu/sessions/{id}/tracks/new`, `/api/meet/sfu/sessions/{id}/renegotiate`, `/api/meet/sfu/sessions/{id}/tracks/close` | `handleMeetSfuRequest` in `worker/meet-sfu-route.js` | Yes | Proxies Cloudflare Realtime SFU calls for Meet |
 | `/api/drop/ice` | same | Yes | |
 | `/api/tablesync/ice` | same | Yes | |
 | `/api/control/ice` | same | Yes | |
@@ -85,6 +86,10 @@ Set with `npx.cmd wrangler secret put NAME`. Local values go in `.dev.vars` (see
 | `TURN_ICE_SERVERS` | No | Raw JSON list of ICE servers |
 | `YTDLP_BACKEND_URL` | For `/dl` | Base URL of the yt-dlp media backend |
 | `YTDLP_BACKEND_SECRET` | For `/dl` | Shared secret sent to the yt-dlp backend |
+| `CF_SFU_APP_ID` | For Meet SFU | Cloudflare Realtime Calls app ID used by `/api/meet/sfu/*` |
+| `CF_SFU_APP_TOKEN` | For Meet SFU | Cloudflare Realtime Calls API token for SFU session and track calls |
+| `CF_TURN_TOKEN_ID` | No | Cloudflare Realtime TURN token ID. Generates 3600 second ICE credentials |
+| `CF_TURN_API_TOKEN` | No | Cloudflare Realtime TURN API token paired with `CF_TURN_TOKEN_ID` |
 
 ### Data
 
@@ -115,7 +120,8 @@ Breaking any of these has caused or would cause a real incident. Each row names 
 
 ## 6. Working rules
 
-- Run `npm run lint` and `npx vitest run` before every push. Both must pass with zero errors.
+- Run `npm run verify` (`npm run lint` and `npm run test:run`) before every push. Both must pass with zero errors.
+- Keep the local pre-push hook active (`npm run hooks:install`, configured automatically by `npm install` via `.githooks/pre-push`) so broken commits cannot be pushed.
 - Push after each finished task. Stage files by name, never `git add .`, and run `git pull --rebase --autostash origin main` first.
 - Several sessions may edit this repo at the same time. Never commit or deploy files you did not change.
 - Commit messages and identifiers are in English.
@@ -124,7 +130,7 @@ Breaking any of these has caused or would cause a real incident. Each row names 
 
 | Workflow | Trigger | What it does |
 | --- | --- | --- |
-| `.github/workflows/ci.yml` | Every push, pull request, and manual run | `npm ci`, `npm run lint`, and `npx vitest run` on Node 24. On `main`, a green run deploys with Wrangler 4.171.0 and runs a production smoke test |
+| `.github/workflows/ci.yml` | Every push, pull request, and manual run | `npm ci`, `npm run lint`, and `npm run test:run` on Node 24. On `main`, a green run deploys with Wrangler 4.171.0 and runs a production smoke test |
 | `.github/workflows/sync-aa.yml` | Daily at 00:15 UTC and manual | Refreshes `assets/data/aa-snapshot.json`, commits it, and dispatches `ci.yml` so the snapshot is deployed |
 
 Deploy rules:

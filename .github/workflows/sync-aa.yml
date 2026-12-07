@@ -14,17 +14,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
-          node-version: "20"
+          node-version: "24"
 
       - name: Fetch Artificial Analysis Free-tier snapshot
         env:
           AA_API_KEY: ${{ secrets.AA_API_KEY }}
-        run: node scripts/sync-aa-snapshot.mjs
+        run: |
+          node scripts/sync-aa-snapshot.mjs
+          node -e 'const fs=require("fs"); const d=JSON.parse(fs.readFileSync("assets/data/aa-snapshot.json","utf8")); if(!Array.isArray(d.languageModels)||d.languageModels.length===0) process.exit(1);'
 
       - name: Commit updated snapshot
         run: |
@@ -36,6 +38,7 @@ jobs:
           fi
           git add assets/data/aa-snapshot.json
           git commit -m "chore(ai): sync Artificial Analysis free-tier snapshot"
+          git pull --rebase origin main
           git push
           gh workflow run ci.yml --ref main
         env:
