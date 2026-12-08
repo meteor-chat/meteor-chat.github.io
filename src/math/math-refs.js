@@ -166,10 +166,12 @@ const IDS = {
     m41Grid: "math41-periodic-stage",
     m41Steps: "math41-steps-container",
     m42InN: "math42-in-n",
-    m42Steps: "math42-steps-container"
+    m42Steps: "math42-steps-container",
+    m43Rows: "math43-tabulate-body",
+    m43Steps: "math43-steps-container"
 };
 
-export const FORM_COUNT = 42;
+export const FORM_COUNT = 43;
 
 export function bindMathRefs() {
     refs.mathMenu = document.getElementById("math-menu-view");

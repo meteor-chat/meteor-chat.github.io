@@ -108,7 +108,7 @@ describe("Formula 41: Tren Periodik Unsur (Kimia)", () => {
     });
 
     it("registers Kimia category, Formula 41 routes, and static HTML builds", () => {
-        expect(FORM_COUNT).toBe(42);
+        expect(FORM_COUNT).toBe(43);
         expect(FORMULA_NAMES[41]).toBe("Tren Periodik Unsur");
         expect(FORMULAS[41]).toContain("Z_{\\text{eff}}");
         expect(hasForm(41)).toBe(true);

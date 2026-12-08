@@ -83,7 +83,7 @@ describe("Formula 42: Deret Fibonacci (Matematika Dasar)", () => {
     });
 
     it("registers Matematika Dasar Formula 42 routes, aliases, and static HTML", () => {
-        expect(FORM_COUNT).toBe(42);
+        expect(FORM_COUNT).toBe(43);
         expect(FORMULA_NAMES[42]).toBe("Deret Fibonacci");
         expect(FORMULAS[42]).toContain("F_0 = 0");
         expect(FORMULA_CATEGORIES[42]).toBe("Matematika Dasar");
@@ -101,7 +101,7 @@ describe("Formula 42: Deret Fibonacci (Matematika Dasar)", () => {
         const katexLib = loadKatex(pathToFileURL(path.resolve(process.cwd(), "vendor/katex/katex.min.js")));
         const rawHtml = fs.readFileSync(path.resolve(process.cwd(), "math.html"), "utf-8");
         const start42 = rawHtml.indexOf("<div id=\"math-calc-form-42\"");
-        const end42 = rawHtml.indexOf("</template>", start42);
+        const end42 = rawHtml.indexOf("<div id=\"math-calc-form-43\"", start42);
         const form42Html = rawHtml.slice(start42, end42);
         const texCache = new Map();
 

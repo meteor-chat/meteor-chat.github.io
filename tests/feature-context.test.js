@@ -35,6 +35,12 @@ describe("Client-Side Intent JIT (Feature Context)", () => {
         expect(ctx).toContain("/logistic.html");
     });
 
+    it("should return decision tree context when user asks about decision tree, entropy, or gain ratio", () => {
+        const ctx = getFeatureContext("bagaimana cara menghitung entropy dan information gain decision tree?", []);
+        expect(ctx).toContain("/math/ai/13");
+        expect(ctx).toContain("Decision Tree");
+    });
+
     it("should return ecosystem context when user asks about global features or capabilities", () => {
         const text = "Fitur apa saja yang ada di website ini?";
         const ctx = getFeatureContext(text, []);

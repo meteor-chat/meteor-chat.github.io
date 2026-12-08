@@ -70,7 +70,8 @@ export const FORMULA_CATEGORIES = [
     "Kecerdasan Artifisial",
     "Kecerdasan Artifisial",
     "Kimia",
-    "Matematika Dasar"
+    "Matematika Dasar",
+    "Kecerdasan Artifisial"
 ];
 
 export const FORMULA_URLS = [
@@ -116,7 +117,8 @@ export const FORMULA_URLS = [
     "/math/ai/11",
     "/math/ai/12",
     "/math/chem/1",
-    "/math/4"
+    "/math/4",
+    "/math/ai/13"
 ];
 
 const URL_TO_ID = {
@@ -196,7 +198,10 @@ const URL_TO_ID = {
     "/math/4": 42,
     "/math/bm/4": 42,
     "/math/bm/42": 42,
-    "/math/42": 42
+    "/math/42": 42,
+    "/math/ai/13": 43,
+    "/math/ai/43": 43,
+    "/math/43": 43
 };
 
 export function getFormulaUrl(id) {

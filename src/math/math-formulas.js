@@ -41,5 +41,6 @@ export const FORMULAS = [
     "\\hat{y} = w_0 + w_1 x",
     "p = \\sigma(w_0 + w_1 x)",
     "Z_{\\text{eff}} = Z - S, \\;\\; \\Delta\\chi = |\\chi_A - \\chi_B|",
-    "F_0 = 0, \\; F_1 = 1, \\; F_n = F_{n-1} + F_{n-2}"
+    "F_0 = 0, \\; F_1 = 1, \\; F_n = F_{n-1} + F_{n-2}",
+    "\\text{Gain}(S,A) = H(S) - \\sum_v \\frac{n_v}{n} H(S_v)"
 ];

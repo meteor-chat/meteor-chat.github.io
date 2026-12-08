@@ -84,7 +84,7 @@ describe("Formula 40: Logistic Regression", () => {
     });
 
     it("registers Formula 40 routes and builds /math/ai/12", () => {
-        expect(FORM_COUNT).toBe(42);
+        expect(FORM_COUNT).toBe(43);
         expect(FORMULA_NAMES[40]).toBe("Logistic Regression");
         expect(FORMULAS[40]).toBe("p = \\sigma(w_0 + w_1 x)");
         expect(hasForm(40)).toBe(true);

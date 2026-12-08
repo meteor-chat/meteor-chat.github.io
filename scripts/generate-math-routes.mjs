@@ -75,7 +75,7 @@ function buildScientistsHtml(titleText) {
         'id="math-scientists-panel" class="math-mode-panel hidden"',
         'id="math-scientists-panel" class="math-mode-panel"'
     );
-    html = html.replace("Menampilkan 42 rumus", `Menampilkan ${SCIENTISTS.length} ilmuwan`);
+    html = html.replace(/Menampilkan \d+ rumus/, `Menampilkan ${SCIENTISTS.length} ilmuwan`);
     return html;
 }
 
