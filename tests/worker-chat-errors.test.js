@@ -31,7 +31,7 @@ describe("worker chat errors", () => {
     });
 
     it("answers every failure with a generic coded error that names no vendor", async () => {
-        const leak = /openrouter|gemini|cloudflare|provider|secret|api key|nvidia|google/i;
+        const leak = /openrouter|gemini|gemma|cloudflare|workers\.ai|groq|z\.ai|zhipu|glm|provider|secret|api key|nvidia|google/i;
         const check = async (res, code, status) => {
             expect(res.status).toBe(status);
             const text = await res.text();
@@ -77,6 +77,7 @@ describe("cloudflare hosting security and config hygiene", () => {
 
         const wrangler = JSON.parse(readFileSync("wrangler.jsonc", "utf8"));
         expect(wrangler.main).toBe("worker/index.js");
+        expect(wrangler.ai?.binding).toBe("AI");
         expect(wrangler.assets.run_worker_first).toEqual(["/api/*"]);
         expect(wrangler.assets.not_found_handling).toBe("404-page");
 

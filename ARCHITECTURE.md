@@ -64,6 +64,7 @@ Room codes never contain `:`, so Meet rooms cannot collide with the prefixed Dro
 
 | Binding | Type | Use |
 | --- | --- | --- |
+| `AI` | Cloudflare Workers AI | Last-resort serverless edge fallback when external free providers fail or hit rate limits |
 | `ASSETS` | Static assets | The site |
 | `DB` | D1 database `meteor-db` | Billing: `payments`, `licenses`, `usage_daily` |
 | `MEET_ROOMS` | Durable Object class `MeetRoom` (SQLite) | Meet, Drop, TableSync, and Control rooms |
@@ -74,8 +75,10 @@ Set with `npx.cmd wrangler secret put NAME`. Local values go in `.dev.vars` (see
 
 | Name | Required | Use |
 | --- | --- | --- |
-| `OPENROUTER_API_KEYS` | Yes, or a Gemini key | Comma separated keys for the free model pool and the Pro route. `OPENROUTER_API_KEY` is the single key form |
-| `GEMINI_API_KEYS` | No | Fallback when the pool fails. `GEMINI_API_KEY` is the single key form |
+| `GROQ_API_KEYS` | No | Comma separated Groq keys for primary fast Free Tier (`GROQ_API_KEY` is the single key form) |
+| `OPENROUTER_API_KEYS` | No (or `AI` binding / other free keys) | Comma separated keys for the OpenRouter pool and the `pro` route. `OPENROUTER_API_KEY` is the single key form |
+| `GEMINI_API_KEYS` | No | Google AI Studio fallback (Gemma 4 / Gemini 2.5). `GEMINI_API_KEY` is the single key form |
+| `ZAI_API_KEYS` | No | Z.ai GLM Flash fallback (`ZAI_API_KEY` is the single key form) |
 | `ALLOWED_ORIGINS` | No | Extra origins allowed by `isAllowedOrigin` |
 | `MIDTRANS_SERVER_KEY` | For billing | Snap checkout and webhook signature |
 | `MIDTRANS_IS_PRODUCTION` | For billing | `true` uses the production Snap endpoint |

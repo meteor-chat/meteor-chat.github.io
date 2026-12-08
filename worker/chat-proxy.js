@@ -6,17 +6,23 @@ import { withMeteorPrompt } from "./meteor-prompt.js";
 import { scrubStream } from "./sse-scrub.js";
 import {
     computeKeyCooldown,
+    fetchWithHeaderTimeout,
     getOrderedActiveKeys,
     markKeyFailed,
     markKeyHealthy,
     parseApiKeys,
     parseGeminiKeys,
+    parseGroqKeys,
+    parseZaiKeys,
     resetKeyHealth
 } from "./proxy-keys.js";
+import { tryGroqKeys } from "./proxy-groq.js";
 import { tryGeminiKeys } from "./proxy-gemini.js";
+import { tryZaiKeys } from "./proxy-zai.js";
+import { tryCloudflareAi } from "./proxy-cf-ai.js";
 import { checkProEntitlement, incrementProUsage } from "./billing-route.js";
 
-export { isAllowedOrigin, parseApiKeys, parseGeminiKeys, sanitizePayload };
+export { isAllowedOrigin, parseApiKeys, parseGeminiKeys, parseGroqKeys, parseZaiKeys, sanitizePayload };
 
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
 
@@ -68,6 +74,95 @@ async function readJsonBody(request, originCheck) {
     }
 }
 
+async function tryOpenRouterKeys({
+    keys,
+    payload,
+    effectiveRoute,
+    avoid,
+    referer,
+    requestSignal,
+    fetchImpl,
+    allowFallback,
+    chargePro,
+    proStatus,
+    env
+}) {
+    let selected = workerPool.select(effectiveRoute, avoid);
+    const activeKeys = getOrderedActiveKeys(keys, Date.now(), "openrouter");
+    const requester = allowFallback ? fetchWithHeaderTimeout : (fn, url, init) => fn(url, init);
+    let serialized = JSON.stringify({ models: selected, ...payload });
+    let retried404 = false;
+
+    let lastStatus = 502;
+    let lastBody = errorBody("busy");
+    let lastRetryAfter = null;
+
+    for (let i = 0; i < activeKeys.length; i++) {
+        if (requestSignal?.aborted) return { ok: false, aborted: true };
+        const key = activeKeys[i];
+        let upstream;
+        try {
+            upstream = await requester(fetchImpl, OPENROUTER_URL, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${key}`,
+                    "HTTP-Referer": referer,
+                    "X-Title": "Meteor"
+                },
+                body: serialized,
+                signal: requestSignal
+            });
+        } catch {
+            if (requestSignal?.aborted) return { ok: false, aborted: true };
+            lastStatus = 502;
+            lastBody = errorBody("busy");
+            continue;
+        }
+
+        if (upstream.ok) {
+            markKeyHealthy(key);
+            if (chargePro) {
+                await incrementProUsage(env, proStatus.licenseId);
+            }
+            return { ok: true, body: upstream.body, status: upstream.status };
+        }
+
+        const errText = await upstream.text().catch(() => "");
+        const retryAfter = upstream.headers.get("Retry-After");
+        const keyCooldown = computeKeyCooldown(upstream.status, retryAfter, errText);
+
+        if (keyCooldown > 0) {
+            markKeyFailed(key, keyCooldown);
+            lastStatus = upstream.status;
+            lastBody = errText;
+            lastRetryAfter = retryAfter;
+            continue;
+        }
+
+        const modelCooldown = modelCooldownFor(upstream.status);
+        if (modelCooldown > 0) workerPool.markFailed(selected, modelCooldown);
+        if (upstream.status === 404 && !retried404) {
+            retried404 = true;
+            const failedAliases = selected.map(workerPool.aliasFor).filter(Boolean);
+            selected = workerPool.select(effectiveRoute, [...avoid, ...failedAliases]);
+            serialized = JSON.stringify({ models: selected, ...payload });
+            i--;
+            continue;
+        }
+        return {
+            ok: false,
+            hardStop: !allowFallback,
+            status: upstream.status,
+            body: errText,
+            retryAfter,
+            failedModels: modelCooldown > 0 ? selected : []
+        };
+    }
+
+    return { ok: false, hardStop: false, status: lastStatus, body: lastBody, retryAfter: lastRetryAfter, failedModels: [] };
+}
+
 export async function handleChatRequest(request, env, fetchImpl = fetch) {
     const originCheck = isAllowedOrigin(request, env);
 
@@ -95,88 +190,113 @@ export async function handleChatRequest(request, env, fetchImpl = fetch) {
     }
     const payload = legacy ? clean : { ...clean, messages: withMeteorPrompt(clean.messages, route) };
 
+    const groqKeys = parseGroqKeys(env);
+    const openRouterKeys = parseApiKeys(env);
     const geminiKeys = parseGeminiKeys(env);
-    const keys = parseApiKeys(env);
-    if (geminiKeys.length === 0 && keys.length === 0) {
+    const zaiKeys = parseZaiKeys(env);
+    const hasCfAi = Boolean(env?.AI && typeof env.AI.run === "function");
+
+    if (groqKeys.length === 0 && openRouterKeys.length === 0 && geminiKeys.length === 0 && zaiKeys.length === 0 && !hasCfAi) {
         return errorResponse("not_configured", 503, originCheck);
     }
 
-    if (keys.length === 0 && geminiKeys.length > 0) {
-        const geminiRes = await tryGeminiKeys(geminiKeys, payload, request.signal, fetchImpl);
-        if (geminiRes.ok) return streamResponse(geminiRes.body, geminiRes.status, originCheck);
-        return errorResponse("busy", 502, originCheck);
+    const proStatus = await checkProEntitlement(request, env);
+    const isPro = Boolean(proStatus.active && proStatus.withinQuota);
+    const referer = `${originCheck.origin || new URL(request.url).origin}/`;
+    const hasDownstreamAfterOpenRouter = geminiKeys.length > 0 || zaiKeys.length > 0 || hasCfAi;
+    const hasDownstreamForPro = groqKeys.length > 0 || hasDownstreamAfterOpenRouter;
+    let openRouterResult = null;
+
+    if (isPro && openRouterKeys.length > 0) {
+        openRouterResult = await tryOpenRouterKeys({
+            keys: openRouterKeys,
+            payload,
+            effectiveRoute: "pro",
+            avoid,
+            referer,
+            requestSignal: request.signal,
+            fetchImpl,
+            allowFallback: hasDownstreamForPro,
+            chargePro: true,
+            proStatus,
+            env
+        });
+        if (openRouterResult.ok) return streamResponse(openRouterResult.body, openRouterResult.status, originCheck);
+        if (openRouterResult.aborted) return errorResponse("busy", 502, originCheck);
+        if (openRouterResult.hardStop) {
+            return upstreamErrorResponse(
+                openRouterResult.status,
+                openRouterResult.body,
+                openRouterResult.retryAfter,
+                originCheck,
+                openRouterResult.failedModels
+            );
+        }
     }
 
-    const proStatus = await checkProEntitlement(request, env);
-    const effectiveRoute = proStatus.active && proStatus.withinQuota ? "pro" : route;
-    let selected = workerPool.select(effectiveRoute, avoid);
-    const activeKeys = getOrderedActiveKeys(keys, Date.now());
-    const referer = `${originCheck.origin || new URL(request.url).origin}/`;
-    let serialized = JSON.stringify({ models: selected, ...payload });
-    let retried404 = false;
+    if (groqKeys.length > 0) {
+        const hasGroqFallback = (!isPro && openRouterKeys.length > 0) || hasDownstreamAfterOpenRouter;
+        const groqRes = await tryGroqKeys(groqKeys, payload, route, request.signal, fetchImpl, hasGroqFallback);
+        if (groqRes.ok) return streamResponse(groqRes.body, groqRes.status, originCheck);
+        if (groqRes.aborted) return errorResponse("busy", 502, originCheck);
+    }
 
-    let lastStatus = 502;
-    let lastBody = errorBody("busy");
-    let lastRetryAfter = null;
-
-    for (let i = 0; i < activeKeys.length; i++) {
-        const key = activeKeys[i];
-        let upstream;
-        try {
-            upstream = await fetchImpl(OPENROUTER_URL, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    Authorization: `Bearer ${key}`,
-                    "HTTP-Referer": referer,
-                    "X-Title": "Meteor"
-                },
-                body: serialized,
-                signal: request.signal
-            });
-        } catch {
-            lastStatus = 502;
-            lastBody = errorBody("busy");
-            continue;
+    if (!isPro && openRouterKeys.length > 0) {
+        openRouterResult = await tryOpenRouterKeys({
+            keys: openRouterKeys,
+            payload,
+            effectiveRoute: route,
+            avoid,
+            referer,
+            requestSignal: request.signal,
+            fetchImpl,
+            allowFallback: hasDownstreamAfterOpenRouter,
+            chargePro: false,
+            proStatus,
+            env
+        });
+        if (openRouterResult.ok) return streamResponse(openRouterResult.body, openRouterResult.status, originCheck);
+        if (openRouterResult.aborted) return errorResponse("busy", 502, originCheck);
+        if (openRouterResult.hardStop) {
+            return upstreamErrorResponse(
+                openRouterResult.status,
+                openRouterResult.body,
+                openRouterResult.retryAfter,
+                originCheck,
+                openRouterResult.failedModels
+            );
         }
-
-        if (upstream.ok) {
-            markKeyHealthy(key);
-            if (proStatus.active && proStatus.withinQuota) {
-                await incrementProUsage(env, proStatus.licenseId);
-            }
-            return streamResponse(upstream.body, upstream.status, originCheck);
-        }
-
-        const errText = await upstream.text().catch(() => "");
-        const retryAfter = upstream.headers.get("Retry-After");
-        const keyCooldown = computeKeyCooldown(upstream.status, retryAfter, errText);
-
-        if (keyCooldown > 0) {
-            markKeyFailed(key, keyCooldown);
-            lastStatus = upstream.status;
-            lastBody = errText;
-            lastRetryAfter = retryAfter;
-            continue;
-        }
-
-        const modelCooldown = modelCooldownFor(upstream.status);
-        if (modelCooldown > 0) workerPool.markFailed(selected, modelCooldown);
-        if (upstream.status === 404 && !retried404) {
-            retried404 = true;
-            const failedAliases = selected.map(workerPool.aliasFor).filter(Boolean);
-            selected = workerPool.select(effectiveRoute, [...avoid, ...failedAliases]);
-            serialized = JSON.stringify({ models: selected, ...payload });
-            i--;
-            continue;
-        }
-        return upstreamErrorResponse(upstream.status, errText, retryAfter, originCheck, modelCooldown > 0 ? selected : []);
     }
 
     if (geminiKeys.length > 0) {
-        const geminiFallback = await tryGeminiKeys(geminiKeys, payload, request.signal, fetchImpl);
-        if (geminiFallback.ok) return streamResponse(geminiFallback.body, geminiFallback.status, originCheck);
+        const geminiRes = await tryGeminiKeys(geminiKeys, payload, request.signal, fetchImpl, {
+            route,
+            hasFallback: zaiKeys.length > 0 || hasCfAi
+        });
+        if (geminiRes.ok) return streamResponse(geminiRes.body, geminiRes.status, originCheck);
+        if (geminiRes.aborted) return errorResponse("busy", 502, originCheck);
     }
 
-    return upstreamErrorResponse(lastStatus, lastBody, lastRetryAfter, originCheck);
+    if (zaiKeys.length > 0) {
+        const zaiRes = await tryZaiKeys(zaiKeys, payload, route, request.signal, fetchImpl, hasCfAi);
+        if (zaiRes.ok) return streamResponse(zaiRes.body, zaiRes.status, originCheck);
+        if (zaiRes.aborted) return errorResponse("busy", 502, originCheck);
+    }
+
+    if (hasCfAi) {
+        const cfRes = await tryCloudflareAi(env.AI, payload, route, request.signal);
+        if (cfRes.ok) return streamResponse(cfRes.body, cfRes.status, originCheck);
+    }
+
+    if (openRouterResult && openRouterResult.status) {
+        return upstreamErrorResponse(
+            openRouterResult.status,
+            openRouterResult.body,
+            openRouterResult.retryAfter,
+            originCheck,
+            openRouterResult.failedModels
+        );
+    }
+
+    return errorResponse("busy", 502, originCheck);
 }

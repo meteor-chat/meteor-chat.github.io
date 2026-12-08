@@ -1,9 +1,29 @@
-import { KEY_COOLDOWN, getOrderedActiveKeys, markKeyFailed, markKeyHealthy } from "./proxy-keys.js";
+import {
+    KEY_COOLDOWN,
+    computeRetryCooldown,
+    fetchWithHeaderTimeout,
+    getOrderedActiveKeys,
+    isHealthCooling,
+    markKeyFailed,
+    markKeyHealthy,
+    scopedHealthKey
+} from "./proxy-keys.js";
 
 const GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/models";
 export const GEMINI_MODEL = "gemini-2.5-flash";
 
-function buildVertexBody(payload) {
+export const GEMINI_MODELS = Object.freeze({
+    heavy: Object.freeze(["gemma-4-31b-it", "gemini-2.5-flash", "gemma-4-26b-a4b-it"]),
+    fast: Object.freeze(["gemma-4-26b-a4b-it", "gemma-4-31b-it", "gemini-2.5-flash"])
+});
+
+function gemmaThinkingLevel(route) {
+    if (route === "heavy") return "HIGH";
+    if (route === "micro" || route === "summary") return "MINIMAL";
+    return "LOW";
+}
+
+function buildVertexBody(payload, model = GEMINI_MODEL, route = "standard") {
     const systemParts = [];
     const contents = [];
     for (const msg of payload.messages) {
@@ -16,14 +36,18 @@ function buildVertexBody(payload) {
             });
         }
     }
-    const body = {
-        contents,
-        generationConfig: {
-            maxOutputTokens: payload.max_tokens,
-            temperature: payload.temperature,
-            topP: payload.top_p
-        }
+    const generationConfig = {
+        maxOutputTokens: payload.max_tokens,
+        temperature: payload.temperature,
+        topP: payload.top_p
     };
+    if (model.startsWith("gemma-4-")) {
+        generationConfig.thinkingConfig = {
+            includeThoughts: true,
+            thinkingLevel: gemmaThinkingLevel(route)
+        };
+    }
+    const body = { contents, generationConfig };
     if (systemParts.length > 0) {
         body.systemInstruction = { parts: systemParts };
     }
@@ -50,11 +74,21 @@ function transformGeminiSseToOpenAI(upstreamBody) {
                 }
                 const cand = parsed.candidates?.[0];
                 const parts = cand?.content?.parts || [];
-                const text = parts.filter((p) => !p.thought && typeof p.text === "string").map((p) => p.text).join("");
+                const thoughtText = parts
+                    .filter((p) => p.thought && typeof p.text === "string")
+                    .map((p) => p.text)
+                    .join("");
+                const text = parts
+                    .filter((p) => !p.thought && typeof p.text === "string")
+                    .map((p) => p.text)
+                    .join("");
                 const finish = cand?.finishReason === "STOP" ? "stop" : cand?.finishReason === "MAX_TOKENS" ? "length" : null;
-                if (text || finish) {
+                if (thoughtText || text || finish) {
+                    const delta = {};
+                    if (thoughtText) delta.reasoning = thoughtText;
+                    if (text) delta.content = text;
                     const chunk = {
-                        choices: [{ delta: text ? { content: text } : {}, finish_reason: finish }]
+                        choices: [{ delta, finish_reason: finish }]
                     };
                     controller.enqueue(encoder.encode(`data: ${JSON.stringify(chunk)}\n\n`));
                 }
@@ -78,29 +112,54 @@ function transformGeminiSseToOpenAI(upstreamBody) {
     });
 }
 
-export async function tryGeminiKeys(keys, payload, requestSignal, fetchImpl) {
-    const active = getOrderedActiveKeys(keys, Date.now());
-    const bodyStr = JSON.stringify(buildVertexBody(payload));
-    const url = `${GEMINI_BASE_URL}/${GEMINI_MODEL}:streamGenerateContent?alt=sse`;
+export async function tryGeminiKeys(keys, payload, requestSignal, fetchImpl, options = {}) {
+    if (!Array.isArray(keys) || keys.length === 0) return { ok: false };
+    const { route = "standard", hasFallback = false } = options;
+    const now = Date.now();
+    const active = getOrderedActiveKeys(keys, now, "gemini");
+    const models = route === "heavy" ? GEMINI_MODELS.heavy : GEMINI_MODELS.fast;
+    const requester = hasFallback ? fetchWithHeaderTimeout : (fn, url, init) => fn(url, init);
+    const maxAttempts = hasFallback ? 3 : active.length * models.length;
+    let attempts = 0;
+
     for (const key of active) {
-        try {
-            const upstream = await fetchImpl(url, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    "x-goog-api-key": key
-                },
-                body: bodyStr,
-                signal: requestSignal
-            });
-            if (upstream.ok) {
-                markKeyHealthy(key);
-                return { ok: true, body: transformGeminiSseToOpenAI(upstream.body), status: upstream.status };
+        const keyHealthId = scopedHealthKey("gemini", key);
+        if (isHealthCooling(keyHealthId, now)) continue;
+        for (const model of models) {
+            if (requestSignal?.aborted) return { ok: false, aborted: true };
+            const modelHealthId = scopedHealthKey("gemini", key, model);
+            if (isHealthCooling(modelHealthId, now)) continue;
+            if (attempts >= maxAttempts) return { ok: false };
+            attempts++;
+
+            const url = `${GEMINI_BASE_URL}/${model}:streamGenerateContent?alt=sse`;
+            const bodyStr = JSON.stringify(buildVertexBody(payload, model, route));
+            try {
+                const upstream = await requester(fetchImpl, url, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "x-goog-api-key": key
+                    },
+                    body: bodyStr,
+                    signal: requestSignal
+                });
+                if (upstream.ok) {
+                    markKeyHealthy(keyHealthId);
+                    markKeyHealthy(modelHealthId);
+                    return { ok: true, body: transformGeminiSseToOpenAI(upstream.body), status: upstream.status };
+                }
+                if (upstream.status === 401 || upstream.status === 403) {
+                    markKeyFailed(keyHealthId, KEY_COOLDOWN.auth);
+                    break;
+                }
+                const errText = await upstream.text().catch(() => "");
+                const retryAfter = upstream.headers?.get?.("Retry-After") || null;
+                markKeyFailed(modelHealthId, computeRetryCooldown(upstream.status, retryAfter, errText));
+            } catch {
+                if (requestSignal?.aborted) return { ok: false, aborted: true };
+                markKeyFailed(modelHealthId, KEY_COOLDOWN.rate);
             }
-            const cd = upstream.status === 401 || upstream.status === 403 ? KEY_COOLDOWN.auth : KEY_COOLDOWN.rate;
-            markKeyFailed(key, cd);
-        } catch {
-            markKeyFailed(key, KEY_COOLDOWN.rate);
         }
     }
     return { ok: false };
