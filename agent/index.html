@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<base href="/">
+<meta name="theme-color" content="#000000">
+<meta name="description" content="Meteor Agent - AI coding workspace lokal di browser dengan editor diff, checkpoint rollback, File System Access API, dan jembatan terminal opsional tanpa login.">
+<title>Meteor Agent - AI Coding Workspace Lokal</title>
+<link rel="icon" href="./assets/icons/icon-48.png" type="image/png" sizes="48x48">
+<link rel="stylesheet" href="./vendor/remixicon/remixicon.css">
+<link rel="stylesheet" href="./styles/meteor-ui.css">
+<link rel="stylesheet" href="./styles/agent.css">
+</head>
+<body data-hub="tools">
+<main id="ag-app" class="ag-shell">
+    <section class="ag-topbar" aria-label="Kontrol Workspace">
+        <div class="ag-title-group">
+            <h1 class="ag-title">Meteor Agent</h1>
+            <span id="ag-ws-pill" class="ag-pill">Scratchpad</span>
+            <span id="ag-rules-pill" class="ag-pill hidden">AGENTS.md</span>
+        </div>
+        <div class="ag-controls">
+            <button type="button" id="ag-open-folder" class="ag-btn"><i class="ri-folder-open-line" aria-hidden="true"></i> Open Folder</button>
+            <button type="button" id="ag-use-scratch" class="ag-btn">Scratchpad</button>
+            <button type="button" id="ag-bridge-btn" class="ag-btn"><span id="ag-bridge-dot" class="ag-dot"></span>Terminal Bridge</button>
+            <button type="button" id="ag-undo-btn" class="ag-btn" disabled>Undo Turn (0)</button>
+            <label class="ag-toggle"><input type="checkbox" id="ag-auto-edit"> Auto-Edit</label>
+        </div>
+    </section>
+
+    <div class="ag-mobile-tabs" role="tablist" aria-label="Panel Mobile">
+        <button type="button" class="ag-mob-tab active" data-ag-pane="chat">Composer</button>
+        <button type="button" class="ag-mob-tab" data-ag-pane="files">Files</button>
+        <button type="button" class="ag-mob-tab" data-ag-pane="editor">Code &amp; Diff</button>
+        <button type="button" class="ag-mob-tab" data-ag-pane="terminal">Terminal</button>
+    </div>
+
+    <div id="ag-workbench" class="ag-workbench">
+        <aside id="ag-pane-files" class="ag-pane ag-files-pane" aria-label="Daftar File Workspace">
+            <div class="ag-pane-head">
+                <input type="search" id="ag-file-filter" class="ag-input" placeholder="Cari file..." aria-label="Filter file workspace">
+                <button type="button" id="ag-refresh-tree" class="ag-icon-btn" aria-label="Muat ulang daftar file"><i class="ri-refresh-line"></i></button>
+            </div>
+            <div id="ag-file-tree" class="ag-file-tree" role="tree"></div>
+        </aside>
+
+        <section id="ag-pane-editor" class="ag-pane ag-center-pane" aria-label="Editor, Diff, dan Terminal">
+            <div class="ag-editor-card">
+                <div class="ag-editor-head">
+                    <div class="ag-tabs" role="tablist" aria-label="Tampilan File">
+                        <button type="button" id="ag-tab-code" class="ag-tab active" data-view="code" role="tab" aria-selected="true">Code</button>
+                        <button type="button" id="ag-tab-diff" class="ag-tab" data-view="diff" role="tab" aria-selected="false">Diff <span id="ag-diff-badge"></span></button>
+                    </div>
+                    <span id="ag-active-path" class="ag-path-pill">Pilih file untuk dilihat</span>
+                    <button type="button" id="ag-cite-btn" class="ag-btn small" disabled>@ Sisipkan</button>
+                </div>
+                <div id="ag-code-view" class="ag-code-scroll" aria-live="polite"></div>
+                <div id="ag-diff-view" class="ag-code-scroll hidden" aria-live="polite"></div>
+            </div>
+
+            <div id="ag-pane-terminal" class="ag-term-card">
+                <div class="ag-term-head">
+                    <div class="ag-term-title-wrap">
+                        <span class="ag-term-title">Terminal</span>
+                        <span id="ag-term-status" class="ag-hint">Bridge offline</span>
+                    </div>
+                    <form id="ag-term-form" class="ag-term-form">
+                        <input type="text" id="ag-term-input" class="ag-input mono" placeholder="Jalankan perintah saat Bridge aktif (mis. npm test)" aria-label="Perintah terminal manual">
+                        <button type="submit" id="ag-term-run" class="ag-btn small" disabled>Run</button>
+                    </form>
+                </div>
+                <pre id="ag-term-output" class="ag-term-output"></pre>
+            </div>
+        </section>
+
+        <section id="ag-pane-chat" class="ag-pane ag-chat-pane active-mobile" aria-label="Fast Composer Agent">
+            <div id="ag-feed" class="ag-feed" aria-live="polite">
+                <div id="ag-empty-chat" class="ag-empty-chat">
+                    <strong>Fast Composer</strong>
+                    <p>Buka folder lokal atau gunakan Scratchpad, lalu beri perintah. Agen akan membaca konteks kode, mengusulkan diff terarah, dan menjalankan verifikasi setelah kamu menyetujui.</p>
+                    <div class="ag-starters">
+                        <button type="button" class="ag-starter" data-prompt="Jelaskan struktur proyek ini dan file utamanya.">Jelaskan workspace</button>
+                        <button type="button" class="ag-starter" data-prompt="Cari potensi bug di workspace ini dan perbaiki dengan patch minimal.">Cari &amp; perbaiki bug</button>
+                        <button type="button" class="ag-starter" data-prompt="Tambahkan fungsi baru lalu jalankan tes verifikasi.">Tambah fitur &amp; tes</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="ag-approval-card" class="ag-approval hidden" role="alertdialog" aria-label="Persetujuan Aksi Agen">
+                <div class="ag-approval-head">
+                    <strong id="ag-approval-title">Konfirmasi Perubahan</strong>
+                    <span id="ag-approval-meta" class="ag-hint mono"></span>
+                </div>
+                <pre id="ag-approval-preview" class="ag-approval-preview"></pre>
+                <div class="ag-approval-actions">
+                    <button type="button" id="ag-approve-once" class="ag-btn primary">Approve</button>
+                    <button type="button" id="ag-approve-auto" class="ag-btn">Approve &amp; Auto-Edit</button>
+                    <button type="button" id="ag-deny-btn" class="ag-btn danger">Deny</button>
+                </div>
+            </div>
+
+            <div class="ag-composer">
+                <div id="ag-mention-menu" class="ag-mention-menu hidden" role="listbox" aria-label="Pilih file workspace"></div>
+                <textarea id="ag-prompt" class="ag-prompt" rows="2" placeholder="Perintah ke Meteor Agent... (ketik @ untuk lampirkan file)" aria-label="Prompt Meteor Agent"></textarea>
+                <div class="ag-composer-bar">
+                    <span id="ag-run-status" class="ag-hint">Siap</span>
+                    <div class="ag-composer-btns">
+                        <button type="button" id="ag-stop-btn" class="ag-btn danger hidden">Stop</button>
+                        <button type="button" id="ag-send-btn" class="ag-btn primary">Jalankan</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <div id="ag-bridge-modal" class="ag-modal hidden" role="dialog" aria-modal="true" aria-label="Hubungkan Terminal Bridge">
+        <div class="ag-modal-box">
+            <div class="ag-modal-head">
+                <strong>Terminal Bridge Lokal (Opsional)</strong>
+                <button type="button" id="ag-bridge-close" class="ag-icon-btn" aria-label="Tutup"><i class="ri-close-line"></i></button>
+            </div>
+            <p class="ag-modal-desc">Untuk menjalankan perintah terminal (`npm test`, `git`, Python), jalankan bridge ringan di folder proyekmu:</p>
+            <div class="ag-cmd-row">
+                <code id="ag-bridge-cmd" class="ag-code-pill">npx meteor-agent-bridge@1</code>
+                <button type="button" id="ag-bridge-copy" class="ag-btn small">Copy</button>
+            </div>
+            <label class="ag-field">
+                <span>Token Sesi dari Terminal</span>
+                <input type="password" id="ag-bridge-token" class="ag-input mono" placeholder="Tempel token sesi...">
+            </label>
+            <p id="ag-bridge-msg" class="ag-hint"></p>
+            <div class="ag-modal-actions">
+                <button type="button" id="ag-bridge-disconnect" class="ag-btn">Putuskan</button>
+                <button type="button" id="ag-bridge-connect" class="ag-btn primary">Hubungkan</button>
+            </div>
+        </div>
+    </div>
+</main>
+<script type="module" src="./src/agent/agent-app.js"></script>
+</body>
+</html>

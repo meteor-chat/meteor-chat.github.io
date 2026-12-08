@@ -1,0 +1,291 @@
+import { CHAT_ENDPOINT } from "../core/config.js";
+import { parseAgentStream } from "./agent-stream.js";
+import {
+    AGENT_TOOL_DEFINITIONS,
+    MUTATING_FILE_TOOLS,
+    READ_ONLY_TOOLS,
+    applyExactPatch,
+    computeLineDiff,
+    summarizeDiff
+} from "./agent-tools.js";
+
+const MAX_AGENT_STEPS = 12;
+const MAX_TOOL_OUTPUT_CHARS = 16000;
+
+function safeParseArgs(raw) {
+    if (raw && typeof raw === "object") return { ok: true, args: raw };
+    try {
+        const parsed = JSON.parse(String(raw || "{}"));
+        return parsed && typeof parsed === "object" ? { ok: true, args: parsed } : { ok: false, error: "Argumen tool harus berupa objek JSON." };
+    } catch (err) {
+        return { ok: false, error: `Format argumen JSON tidak valid: ${err.message}` };
+    }
+}
+
+function buildSystemInstruction(workspace, rulesText) {
+    const caps = [
+        `Workspace aktif: ${workspace.label} (mode: ${workspace.kind}).`,
+        workspace.supportsTerminal
+            ? "Terminal Bridge aktif: Anda dapat menjalankan shell command melalui run_command setelah izin pengguna."
+            : "Terminal Bridge belum tersambung: operasi baca/cari/patch/write file tersedia penuh di workspace browser, sedangkan run_command membutuhkan Terminal Bridge."
+    ];
+    if (rulesText) {
+        caps.push(`Aturan proyek terdeteksi:\n${rulesText}`);
+    }
+    return caps.join("\n\n");
+}
+
+async function previewFileEdit(workspace, name, args) {
+    const path = String(args.path || "").trim();
+    if (!path) throw new Error("Parameter path wajib diisi.");
+
+    let before = null;
+    try {
+        const existing = await workspace.readFile({ path, startLine: 1, endLine: 100000 });
+        before = typeof existing?.raw === "string" ? existing.raw : existing?.content || "";
+    } catch {}
+
+    let after;
+    if (name === "patch_file") {
+        if (before === null) throw new Error(`File tidak ditemukan: ${path}`);
+        const patched = applyExactPatch(before, args.search, args.replace);
+        if (patched.error) throw new Error(patched.error);
+        after = patched.after;
+    } else {
+        if (typeof args.content !== "string") throw new Error("Parameter content wajib berupa string.");
+        after = args.content;
+    }
+
+    const diffRows = computeLineDiff(before ?? "", after);
+    const stats = summarizeDiff(diffRows);
+    return { path, before, after, diffRows, stats };
+}
+
+function clipResult(obj) {
+    const str = JSON.stringify(obj);
+    if (str.length <= MAX_TOOL_OUTPUT_CHARS) return str;
+    return `${str.slice(0, MAX_TOOL_OUTPUT_CHARS)}\n[truncated]`;
+}
+
+export async function runAgentTurn({
+    workspace,
+    history = [],
+    rulesText = "",
+    autoApproveEdits = false,
+    checkpoints = null,
+    requestApproval = async () => ({ approved: true }),
+    onDeltaText = () => {},
+    onThinking = () => {},
+    onToolEvent = () => {},
+    onTerminalChunk = () => {},
+    signal = null,
+    fetchImpl = fetch,
+    endpoint = CHAT_ENDPOINT
+}) {
+    const sysMsg = { role: "system", content: buildSystemInstruction(workspace, rulesText) };
+    const loopMessages = history.map((m) => ({ ...m }));
+    let steps = 0;
+    let finalText = "";
+    checkpoints?.beginTurn("Agent Composer");
+
+    try {
+        while (steps < MAX_AGENT_STEPS) {
+            if (signal?.aborted) {
+                const err = new Error("Dibatalkan oleh pengguna.");
+                err.name = "AbortError";
+                throw err;
+            }
+            steps++;
+            onToolEvent({ type: "step", step: steps });
+
+            const res = await fetchImpl(endpoint, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    route: "agent",
+                    messages: [sysMsg, ...loopMessages],
+                    tools: AGENT_TOOL_DEFINITIONS,
+                    tool_choice: "auto",
+                    stream: true,
+                    max_tokens: 4096
+                }),
+                signal
+            });
+
+            if (!res.ok) {
+                const errText = await res.text().catch(() => "");
+                let message = "Gagal menghubungi Meteor Agent.";
+                try {
+                    const parsed = JSON.parse(errText);
+                    if (parsed?.error?.message) message = parsed.error.message;
+                } catch {}
+                throw new Error(message);
+            }
+
+            const streamed = await parseAgentStream(res.body, {
+                onText: (t) => onDeltaText(t, steps),
+                onThinking,
+                signal
+            });
+
+            if (streamed.text) finalText = streamed.text;
+
+            if (!streamed.toolCalls || streamed.toolCalls.length === 0) {
+                checkpoints?.commitTurn();
+                return { text: finalText, messages: loopMessages, steps };
+            }
+
+            loopMessages.push({
+                role: "assistant",
+                content: streamed.text || null,
+                tool_calls: streamed.toolCalls
+            });
+
+            for (const tc of streamed.toolCalls) {
+                const name = tc.function?.name || "";
+                const parsedArgs = safeParseArgs(tc.function?.arguments);
+                if (!parsedArgs.ok) {
+                    const errOut = { error: parsedArgs.error };
+                    onToolEvent({ type: "tool_done", id: tc.id, name, ok: false, error: parsedArgs.error });
+                    loopMessages.push({ role: "tool", tool_call_id: tc.id, name, content: JSON.stringify(errOut) });
+                    continue;
+                }
+                const args = parsedArgs.args;
+                onToolEvent({ type: "tool_start", id: tc.id, name, args });
+
+                if (READ_ONLY_TOOLS.has(name)) {
+                    try {
+                        let resObj;
+                        if (name === "list_files") {
+                            resObj = await workspace.listFiles({ dir: args.dir, maxDepth: args.max_depth });
+                        } else if (name === "search_files") {
+                            resObj = await workspace.searchFiles({ query: args.query, dir: args.dir, isRegex: Boolean(args.is_regex) });
+                        } else {
+                            const r = await workspace.readFile({ path: args.path, startLine: args.start_line, endLine: args.end_line });
+                            resObj = { path: r.path, startLine: r.startLine, endLine: r.endLine, totalLines: r.totalLines, content: r.content };
+                        }
+                        onToolEvent({ type: "tool_done", id: tc.id, name, args, ok: true, summary: resObj });
+                        loopMessages.push({ role: "tool", tool_call_id: tc.id, name, content: clipResult(resObj) });
+                    } catch (err) {
+                        onToolEvent({ type: "tool_done", id: tc.id, name, args, ok: false, error: err.message });
+                        loopMessages.push({ role: "tool", tool_call_id: tc.id, name, content: JSON.stringify({ error: err.message }) });
+                    }
+                    continue;
+                }
+
+                if (MUTATING_FILE_TOOLS.has(name)) {
+                    try {
+                        const preview = await previewFileEdit(workspace, name, args);
+                        let approved = autoApproveEdits;
+                        if (!approved) {
+                            const decision = await requestApproval({
+                                kind: "file",
+                                toolCallId: tc.id,
+                                name,
+                                path: preview.path,
+                                before: preview.before,
+                                after: preview.after,
+                                diffRows: preview.diffRows,
+                                stats: preview.stats
+                            });
+                            approved = Boolean(decision?.approved);
+                            if (decision?.autoApproveEdits) autoApproveEdits = true;
+                        }
+                        if (!approved) {
+                            onToolEvent({ type: "tool_done", id: tc.id, name, args, ok: false, error: "Ditolak oleh pengguna." });
+                            loopMessages.push({
+                                role: "tool",
+                                tool_call_id: tc.id,
+                                name,
+                                content: JSON.stringify({ rejected: true, message: "Pengguna menolak perubahan ini." })
+                            });
+                            continue;
+                        }
+                        checkpoints?.recordBefore(preview.path, preview.before);
+                        if (name === "patch_file") {
+                            await workspace.patchFile({ path: preview.path, search: args.search, replace: args.replace });
+                        } else {
+                            await workspace.writeFile({ path: preview.path, content: preview.after });
+                        }
+                        onToolEvent({
+                            type: "tool_done",
+                            id: tc.id,
+                            name,
+                            args,
+                            ok: true,
+                            diff: preview
+                        });
+                        loopMessages.push({
+                            role: "tool",
+                            tool_call_id: tc.id,
+                            name,
+                            content: JSON.stringify({
+                                ok: true,
+                                path: preview.path,
+                                added: preview.stats.added,
+                                removed: preview.stats.removed
+                            })
+                        });
+                    } catch (err) {
+                        onToolEvent({ type: "tool_done", id: tc.id, name, args, ok: false, error: err.message });
+                        loopMessages.push({ role: "tool", tool_call_id: tc.id, name, content: JSON.stringify({ error: err.message }) });
+                    }
+                    continue;
+                }
+
+                if (name === "run_command") {
+                    const command = String(args.command || "").trim();
+                    if (!workspace.supportsTerminal || typeof workspace.runCommand !== "function") {
+                        const msg = "Terminal Bridge belum tersambung. Minta pengguna menyalakan Meteor Agent Bridge bila perlu menjalankan perintah OS.";
+                        onToolEvent({ type: "tool_done", id: tc.id, name, args, ok: false, error: msg });
+                        loopMessages.push({ role: "tool", tool_call_id: tc.id, name, content: JSON.stringify({ error: msg }) });
+                        continue;
+                    }
+                    const decision = await requestApproval({
+                        kind: "command",
+                        toolCallId: tc.id,
+                        name,
+                        command
+                    });
+                    if (!decision?.approved) {
+                        onToolEvent({ type: "tool_done", id: tc.id, name, args, ok: false, error: "Perintah ditolak oleh pengguna." });
+                        loopMessages.push({
+                            role: "tool",
+                            tool_call_id: tc.id,
+                            name,
+                            content: JSON.stringify({ rejected: true, message: "Pengguna menolak menjalankan perintah." })
+                        });
+                        continue;
+                    }
+                    try {
+                        const cmdRes = await workspace.runCommand({
+                            command,
+                            signal,
+                            onChunk: onTerminalChunk
+                        });
+                        onToolEvent({ type: "tool_done", id: tc.id, name, args, ok: cmdRes.exitCode === 0, commandResult: cmdRes });
+                        loopMessages.push({ role: "tool", tool_call_id: tc.id, name, content: clipResult(cmdRes) });
+                    } catch (err) {
+                        if (err?.name === "AbortError") throw err;
+                        onToolEvent({ type: "tool_done", id: tc.id, name, args, ok: false, error: err.message });
+                        loopMessages.push({ role: "tool", tool_call_id: tc.id, name, content: JSON.stringify({ error: err.message }) });
+                    }
+                    continue;
+                }
+
+                loopMessages.push({
+                    role: "tool",
+                    tool_call_id: tc.id,
+                    name,
+                    content: JSON.stringify({ error: `Tool tidak dikenal: ${name}` })
+                });
+            }
+        }
+
+        checkpoints?.commitTurn();
+        return { text: finalText || "Batas langkah agen tercapai untuk giliran ini.", messages: loopMessages, steps, limitReached: true };
+    } catch (err) {
+        checkpoints?.commitTurn();
+        throw err;
+    }
+}

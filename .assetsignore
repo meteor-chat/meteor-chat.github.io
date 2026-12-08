@@ -15,6 +15,7 @@ proofs
 worker
 backend
 bridge
+agent-bridge
 package.json
 package-lock.json
 eslint.config.js

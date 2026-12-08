@@ -69,7 +69,7 @@ export function createModelPool({ tiers = MODEL_TIERS, now = () => Date.now() } 
 
     const select = (route, avoidAliases = []) => {
         const isPro = route === "pro";
-        const isHeavy = route === "heavy";
+        const isHeavy = route === "heavy" || route === "agent";
         const proList = isPro && Array.isArray(tiers.pro) && tiers.pro.length > 0 ? tiers.pro : null;
         const primaryAll = unique(proList || (isHeavy ? tiers.heavy : tiers.fast));
         const restAll = unique([...(isHeavy ? tiers.fast : tiers.heavy), ...tiers.last]).filter((m) => !primaryAll.includes(m));

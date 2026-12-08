@@ -11,7 +11,8 @@ const INTENT_RULES = [
     { re: /\b(airdrop|kirim\s*file|transfer\s*file|meteor\s*drop)\b/i, href: "/drop", title: "Meteor Drop: P2P File Transfer", badge: "Instant Tool" },
     { re: /\b(video\s*call|meteor\s*meet|rapat\s*online|teleconference)\b/i, href: "/meet", title: "Meteor Meet: P2P Video Room", badge: "Instant Tool" },
     { re: /\b(tablesync|table\s*sync|sinkronisasi\s*layar|proyektor\s*qr|laser\s*pointer)\b/i, href: "/tablesync", title: "Meteor TableSync: QR Live Sync", badge: "Instant Tool" },
-    { re: /\b(meteor\s*control|webcam\s*hp|hp\s*jadi\s*webcam|mic\s*hp|remote\s*mouse|trackpad\s*hp)\b/i, href: "/control", title: "Meteor Control: Phone Cam, Mic & HID", badge: "Instant Tool" }
+    { re: /\b(meteor\s*control|webcam\s*hp|hp\s*jadi\s*webcam|mic\s*hp|remote\s*mouse|trackpad\s*hp)\b/i, href: "/control", title: "Meteor Control: Phone Cam, Mic & HID", badge: "Instant Tool" },
+    { re: /\b(meteor\s*agent|coding\s*agent|ai\s*agent|buka\s*agent|edit\s*folder|buka\s*ide)\b/i, href: "/agent", title: "Meteor Agent: AI Coding Workspace", badge: "Instant Agent" }
 ];
 
 export function matchToolIntent(query) {

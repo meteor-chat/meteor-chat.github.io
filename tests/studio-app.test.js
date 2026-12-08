@@ -230,7 +230,7 @@ describe("Meteor Studio AI BG compositing, Magic Erase, Batch 100, and Handoff",
         const toolsHtml = readFileSync(resolve(ROOT, "tools.html"), "utf8");
         const toolsIdxHtml = readFileSync(resolve(ROOT, "tools/index.html"), "utf8");
         expect(toolsHtml).toBe(toolsIdxHtml);
-        expect(toolsHtml).toContain("11 utilities");
+        expect(toolsHtml).toContain("12 utilities");
 
         const catalog = readFileSync(resolve(ROOT, "src/core/catalog.js"), "utf8");
         expect(catalog).toContain('href: "/studio"');

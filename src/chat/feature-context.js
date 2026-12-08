@@ -77,9 +77,16 @@ const MANIFESTS = {
         "- Arahkan pengguna dengan tautan markdown: [Buka Meteor Studio](/studio)"
     ].join("\n"),
 
+    agent: [
+        "Fitur: Meteor Agent (/agent)",
+        "- AI coding workspace lokal di browser (tanpa login, kode tidak disimpan di server).",
+        "- Fitur: buka folder lokal langsung di Chrome/Edge atau pakai Scratchpad browser, Fast Composer edit multi-file lewat native tool calls, peninjau line diff + persetujuan perubahan, checkpoint rollback 1-klik per giliran, deteksi AGENTS.md, dan dukungan opsional Meteor Agent Bridge untuk menjalankan perintah terminal & tes lokal.",
+        "- Arahkan pengguna dengan tautan markdown: [Buka Meteor Agent](/agent)"
+    ].join("\n"),
+
     ecosystem: [
         "Ekosistem Web Meteor dikelompokkan menjadi tiga pintu berbasis tujuan:",
-        "- [Tools](/tools): alat kerja sehari-hari (Doc, Scan, Studio, Drop, Meet, Record, Web to Markdown, Plot).",
+        "- [Tools](/tools): alat kerja sehari-hari (Agent, Doc, Scan, Studio, Drop, Meet, Record, Web to Markdown, Plot).",
         "- [Learn](/learn): lab STEM dan algoritma (Math, DSA, regresi, cipher, pola bilangan, centrality, LCG).",
         "- [Explore](/explore): dunia 3D, simulasi, dan benchmark (Voxel, Los Santos 3D, Solar System, Boids, Obstacle Paradox, Multiple Window, AI Benchmarks).",
         "- [All Features](/lab): semua fitur dalam satu halaman yang bisa dicari.",
@@ -104,6 +111,7 @@ const PATTERNS = {
     drop: /\b(meteor\s*drop|airdrop|kirim\s*file|transfer\s*file|share\s*file|p2p\s*file|kirim\s*video|pindah\s*file|pairdrop|toffeeshare)\b/i,
     record: /\b(screen\s*record(er)?|rekam\s*layar|merekam\s*layar|perekam\s*layar|rekam\s*video|meteor\s*record|screen\s*capture)\b/i,
     studio: /\b(remove\s*bg|hapus\s*(latar|background|bg|objek)|magic\s*erase|heic|hapus\s*exif|foto\s*produk|meteor\s*studio)\b/i,
+    agent: /\b(meteor\s*agent|coding\s*agent|ai\s*agent|workspace\s*kode|edit\s*(folder|repo|proyek)|diff\s*viewer|agent\s*ide)\b/i,
     ecosystem: /\b(fitur|menu|halaman|bisa\s+apa|kemampuan|fasilitas|website\s+ini|web\s+ini|aplikasi\s+ini|navigation|navigasi)\b/i
 };
 
@@ -179,6 +187,12 @@ export function getFeatureContext(userText, messages = []) {
     if (PATTERNS.studio.test(userText)) {
         if (!hasRecentContext(messages, "studio")) {
             return MANIFESTS.studio;
+        }
+    }
+
+    if (PATTERNS.agent.test(userText)) {
+        if (!hasRecentContext(messages, "agent")) {
+            return MANIFESTS.agent;
         }
     }
 

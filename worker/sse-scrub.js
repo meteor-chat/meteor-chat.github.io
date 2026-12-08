@@ -22,6 +22,38 @@ function contentText(choice) {
     return typeof value === "string" ? value : "";
 }
 
+function cleanToolCalls(rawCalls, idToIndex) {
+    if (!Array.isArray(rawCalls) || rawCalls.length === 0) return null;
+    const out = [];
+    for (const tc of rawCalls) {
+        if (!tc || typeof tc !== "object") continue;
+        let idx;
+        if (Number.isInteger(tc.index)) {
+            idx = tc.index;
+        } else if (typeof tc.id === "string" && tc.id) {
+            if (!idToIndex.has(tc.id)) idToIndex.set(tc.id, idToIndex.size);
+            idx = idToIndex.get(tc.id);
+        } else {
+            idx = Math.max(0, idToIndex.size - 1);
+        }
+        if (typeof tc.id === "string" && tc.id && !idToIndex.has(tc.id)) {
+            idToIndex.set(tc.id, idx);
+        }
+        const entry = { index: idx };
+        if (typeof tc.id === "string" && tc.id) entry.id = tc.id;
+        if (tc.type === "function") entry.type = "function";
+        if (tc.function && typeof tc.function === "object") {
+            const fn = {};
+            if (typeof tc.function.name === "string" && tc.function.name) fn.name = tc.function.name;
+            if (typeof tc.function.arguments === "string") fn.arguments = tc.function.arguments;
+            if (typeof tc.function.sig === "string" && tc.function.sig) fn.sig = tc.function.sig;
+            if (Object.keys(fn).length > 0) entry.function = fn;
+        }
+        if (entry.id || entry.function || entry.type) out.push(entry);
+    }
+    return out.length > 0 ? out : null;
+}
+
 function cleanUsage(usage) {
     if (!usage || typeof usage !== "object") return null;
     const num = (v) => (Number.isFinite(v) ? v : 0);
@@ -47,6 +79,7 @@ export function createSseScrubber({ aliasFor = () => null } = {}) {
     let route = null;
     let lastStage = null;
     let lastChars = 0;
+    const toolIdToIndex = new Map();
 
     const send = (controller, text) => controller.enqueue(encoder.encode(text));
     const sendData = (controller, obj) => send(controller, `data: ${JSON.stringify(obj)}\n\n`);
@@ -75,9 +108,12 @@ export function createSseScrubber({ aliasFor = () => null } = {}) {
         sendData(controller, thinkingEvent());
     };
 
-    const sendChunk = (controller, content, finishReason, usage) => {
-        if (!content && !finishReason && !usage) return;
-        const chunk = { choices: [{ delta: content ? { content } : {}, finish_reason: finishReason || null }] };
+    const sendChunk = (controller, content, finishReason, usage, toolCalls = null) => {
+        if (!content && !finishReason && !usage && !toolCalls) return;
+        const delta = {};
+        if (content) delta.content = content;
+        if (toolCalls) delta.tool_calls = toolCalls;
+        const chunk = { choices: [{ delta, finish_reason: finishReason || null }] };
         if (route) chunk.route = route;
         if (usage) chunk.usage = usage;
         sendData(controller, chunk);
@@ -94,6 +130,7 @@ export function createSseScrubber({ aliasFor = () => null } = {}) {
         noteThinking(controller, reasoningText(choice?.delta));
         const { visible, hidden } = filter.push(contentText(choice));
         noteThinking(controller, hidden);
+        const toolCalls = cleanToolCalls(choice?.delta?.tool_calls, toolIdToIndex);
         const finishReason = typeof choice?.finish_reason === "string" ? choice.finish_reason : null;
         let content = visible;
         if (finishReason) {
@@ -102,7 +139,7 @@ export function createSseScrubber({ aliasFor = () => null } = {}) {
             noteThinking(controller, tail.hidden);
             finalizeThinking(controller);
         }
-        sendChunk(controller, content, finishReason, cleanUsage(parsed.usage));
+        sendChunk(controller, content, finishReason, cleanUsage(parsed.usage), toolCalls);
     };
 
     const handleLine = (controller, rawLine) => {

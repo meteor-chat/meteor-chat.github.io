@@ -1,5 +1,5 @@
 import { POOL_COOLDOWN, createModelPool } from "./model-pool.js";
-import { MAX_BODY_BYTES, sanitizePayload } from "./proxy-payload.js";
+import { MAX_AGENT_BODY_BYTES, MAX_BODY_BYTES, sanitizePayload, stripProviderSignatures } from "./proxy-payload.js";
 import { corsHeaders, isAllowedOrigin } from "./proxy-http.js";
 import { classifyUpstream, errorBody, errorResponse, publicStatus } from "./error-map.js";
 import { withMeteorPrompt } from "./meteor-prompt.js";
@@ -59,19 +59,24 @@ function upstreamErrorResponse(status, body, retryAfter, originCheck, failed = [
 async function readJsonBody(request, originCheck) {
     const tooLarge = () => ({ response: errorResponse("payload_too_large", 413, originCheck) });
     const contentLength = parseInt(request.headers.get("Content-Length") || "0", 10);
-    if (contentLength > MAX_BODY_BYTES) return tooLarge();
+    if (contentLength > MAX_AGENT_BODY_BYTES) return tooLarge();
     let rawText;
     try {
         rawText = await request.text();
     } catch {
         return { response: errorResponse("bad_request", 400, originCheck) };
     }
-    if (rawText.length > MAX_BODY_BYTES) return tooLarge();
+    if (rawText.length > MAX_AGENT_BODY_BYTES) return tooLarge();
+    let parsed;
     try {
-        return { body: JSON.parse(rawText) };
+        parsed = JSON.parse(rawText);
     } catch {
         return { response: errorResponse("bad_request", 400, originCheck) };
     }
+    if (parsed?.route !== "agent" && (contentLength > MAX_BODY_BYTES || rawText.length > MAX_BODY_BYTES)) {
+        return tooLarge();
+    }
+    return { body: parsed };
 }
 
 async function tryOpenRouterKeys({
@@ -87,10 +92,11 @@ async function tryOpenRouterKeys({
     proStatus,
     env
 }) {
+    const cleanPayload = stripProviderSignatures(payload);
     let selected = workerPool.select(effectiveRoute, avoid);
     const activeKeys = getOrderedActiveKeys(keys, Date.now(), "openrouter");
     const requester = allowFallback ? fetchWithHeaderTimeout : (fn, url, init) => fn(url, init);
-    let serialized = JSON.stringify({ models: selected, ...payload });
+    let serialized = JSON.stringify({ models: selected, ...cleanPayload });
     let retried404 = false;
 
     let lastStatus = 502;
@@ -146,7 +152,7 @@ async function tryOpenRouterKeys({
             retried404 = true;
             const failedAliases = selected.map(workerPool.aliasFor).filter(Boolean);
             selected = workerPool.select(effectiveRoute, [...avoid, ...failedAliases]);
-            serialized = JSON.stringify({ models: selected, ...payload });
+            serialized = JSON.stringify({ models: selected, ...cleanPayload });
             i--;
             continue;
         }

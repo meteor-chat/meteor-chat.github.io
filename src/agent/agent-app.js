@@ -1,0 +1,438 @@
+import { mountMeteorShell } from "../core/meteor-shell.js";
+import { createMemoryWorkspace } from "./workspace-idb.js";
+import { createFsaWorkspace, isFsaSupported } from "./workspace-fsa.js";
+import { AgentBridgeClient, buildAgentBridgeCommand } from "./workspace-bridge.js";
+import { loadWorkspaceRules } from "./rules-loader.js";
+import { createCheckpointStore } from "./checkpoint-store.js";
+import { runAgentTurn } from "./agent-loop.js";
+import { createToolCard, renderCodeLines, renderDiffRows, renderFileTree } from "./agent-view.js";
+
+mountMeteorShell(document, { activeNav: "tools" });
+
+const el = {
+    wsPill: document.getElementById("ag-ws-pill"),
+    rulesPill: document.getElementById("ag-rules-pill"),
+    openFolder: document.getElementById("ag-open-folder"),
+    useScratch: document.getElementById("ag-use-scratch"),
+    bridgeBtn: document.getElementById("ag-bridge-btn"),
+    bridgeDot: document.getElementById("ag-bridge-dot"),
+    undoBtn: document.getElementById("ag-undo-btn"),
+    autoEdit: document.getElementById("ag-auto-edit"),
+    fileFilter: document.getElementById("ag-file-filter"),
+    refreshTree: document.getElementById("ag-refresh-tree"),
+    fileTree: document.getElementById("ag-file-tree"),
+    tabCode: document.getElementById("ag-tab-code"),
+    tabDiff: document.getElementById("ag-tab-diff"),
+    diffBadge: document.getElementById("ag-diff-badge"),
+    activePath: document.getElementById("ag-active-path"),
+    citeBtn: document.getElementById("ag-cite-btn"),
+    codeView: document.getElementById("ag-code-view"),
+    diffView: document.getElementById("ag-diff-view"),
+    termStatus: document.getElementById("ag-term-status"),
+    termForm: document.getElementById("ag-term-form"),
+    termInput: document.getElementById("ag-term-input"),
+    termRun: document.getElementById("ag-term-run"),
+    termOutput: document.getElementById("ag-term-output"),
+    feed: document.getElementById("ag-feed"),
+    emptyChat: document.getElementById("ag-empty-chat"),
+    approvalCard: document.getElementById("ag-approval-card"),
+    approvalTitle: document.getElementById("ag-approval-title"),
+    approvalMeta: document.getElementById("ag-approval-meta"),
+    approvalPreview: document.getElementById("ag-approval-preview"),
+    approveOnce: document.getElementById("ag-approve-once"),
+    approveAuto: document.getElementById("ag-approve-auto"),
+    denyBtn: document.getElementById("ag-deny-btn"),
+    mentionMenu: document.getElementById("ag-mention-menu"),
+    prompt: document.getElementById("ag-prompt"),
+    runStatus: document.getElementById("ag-run-status"),
+    stopBtn: document.getElementById("ag-stop-btn"),
+    sendBtn: document.getElementById("ag-send-btn"),
+    bridgeModal: document.getElementById("ag-bridge-modal"),
+    bridgeClose: document.getElementById("ag-bridge-close"),
+    bridgeCmd: document.getElementById("ag-bridge-cmd"),
+    bridgeCopy: document.getElementById("ag-bridge-copy"),
+    bridgeToken: document.getElementById("ag-bridge-token"),
+    bridgeMsg: document.getElementById("ag-bridge-msg"),
+    bridgeDisconnect: document.getElementById("ag-bridge-disconnect"),
+    bridgeConnect: document.getElementById("ag-bridge-connect")
+};
+
+const scratchWs = createMemoryWorkspace();
+const checkpoints = createCheckpointStore();
+const modifiedFiles = new Map();
+let activeWs = scratchWs;
+let treeItems = [];
+let activeFilePath = "";
+let rulesText = "";
+let chatHistory = [];
+let runningAbort = null;
+let pendingApproval = null;
+
+const bridgeClient = new AgentBridgeClient({
+    onState({ state, error }) {
+        el.bridgeDot.classList.toggle("online", state === "online");
+        el.bridgeDot.classList.toggle("error", state === "auth_error" || state === "blocked");
+        if (state === "online") {
+            el.termStatus.textContent = "Bridge aktif";
+            el.termRun.disabled = false;
+            el.bridgeMsg.textContent = `Tersambung ke ${bridgeClient.info?.cwd || "lokal"}`;
+            el.bridgeModal.classList.add("hidden");
+            switchWorkspace(bridgeClient.asWorkspace());
+        } else {
+            el.termStatus.textContent = state === "connecting" ? "Menghubungkan..." : "Bridge offline";
+            el.termRun.disabled = true;
+            if (error) el.bridgeMsg.textContent = error;
+            if (activeWs.kind === "bridge") switchWorkspace(scratchWs);
+        }
+    }
+});
+
+if (el.bridgeCmd) {
+    el.bridgeCmd.textContent = buildAgentBridgeCommand(window.location.origin);
+}
+
+function updateUndoBtn() {
+    const n = checkpoints.count();
+    el.undoBtn.disabled = n === 0 || Boolean(runningAbort);
+    el.undoBtn.textContent = `Undo Turn (${n})`;
+}
+
+function setEditorTab(view) {
+    const showDiff = view === "diff";
+    el.tabCode.classList.toggle("active", !showDiff);
+    el.tabDiff.classList.toggle("active", showDiff);
+    el.codeView.classList.toggle("hidden", showDiff);
+    el.diffView.classList.toggle("hidden", !showDiff);
+}
+
+async function openFileInViewer(path, preferDiff = false) {
+    activeFilePath = path;
+    el.activePath.textContent = path;
+    el.citeBtn.disabled = false;
+    try {
+        const res = await activeWs.readFile({ path, startLine: 1, endLine: 2000 });
+        renderCodeLines(el.codeView, res.raw ?? res.content);
+    } catch (err) {
+        renderCodeLines(el.codeView, `Gagal membaca ${path}: ${err.message}`);
+    }
+    const diff = modifiedFiles.get(path);
+    renderDiffRows(el.diffView, diff?.diffRows || []);
+    el.diffBadge.textContent = diff ? `+${diff.stats.added} -${diff.stats.removed}` : "";
+    setEditorTab(preferDiff && diff ? "diff" : "code");
+    refreshTreeView();
+}
+
+function refreshTreeView() {
+    renderFileTree(el.fileTree, treeItems, {
+        filter: el.fileFilter.value,
+        activePath: activeFilePath,
+        modifiedSet: new Set(modifiedFiles.keys()),
+        onSelect: (p) => openFileInViewer(p, false),
+        onCite: (p) => insertMention(p)
+    });
+}
+
+async function loadWorkspaceTree() {
+    el.wsPill.textContent = activeWs.label;
+    try {
+        const res = await activeWs.listFiles({ dir: ".", maxDepth: 4 });
+        treeItems = res.items || [];
+        const rules = await loadWorkspaceRules(activeWs, treeItems);
+        rulesText = rules.text;
+        const ruleParts = [];
+        if (rules.hasAgentsMd) ruleParts.push("AGENTS.md");
+        if (rules.skillsCount > 0) ruleParts.push(`${rules.skillsCount} skills`);
+        if (ruleParts.length > 0) {
+            el.rulesPill.textContent = ruleParts.join(" + ");
+            el.rulesPill.classList.remove("hidden");
+        } else {
+            el.rulesPill.classList.add("hidden");
+        }
+    } catch {
+        treeItems = [];
+        rulesText = "";
+        el.rulesPill.classList.add("hidden");
+    }
+    refreshTreeView();
+}
+
+async function switchWorkspace(ws) {
+    activeWs = ws;
+    if (typeof ws.init === "function") await ws.init();
+    modifiedFiles.clear();
+    checkpoints.clear();
+    activeFilePath = "";
+    renderCodeLines(el.codeView, null);
+    renderDiffRows(el.diffView, []);
+    el.activePath.textContent = "Pilih file untuk dilihat";
+    el.citeBtn.disabled = true;
+    updateUndoBtn();
+    await loadWorkspaceTree();
+}
+
+function insertMention(filePath) {
+    const val = el.prompt.value;
+    const at = val.lastIndexOf("@");
+    const next = at >= 0 && !val.slice(at).includes(" ")
+        ? `${val.slice(0, at)}@${filePath} `
+        : `${val}${val && !val.endsWith(" ") ? " " : ""}@${filePath} `;
+    el.prompt.value = next;
+    el.mentionMenu.classList.add("hidden");
+    el.prompt.focus();
+}
+
+function updateMentionMenu() {
+    const val = el.prompt.value;
+    const match = /(?:^|\s)@([^\s]*)$/.exec(val);
+    if (!match) {
+        el.mentionMenu.classList.add("hidden");
+        return;
+    }
+    const q = match[1].toLowerCase();
+    const hits = treeItems.filter((i) => i.type === "file" && (!q || i.path.toLowerCase().includes(q))).slice(0, 8);
+    if (hits.length === 0) {
+        el.mentionMenu.classList.add("hidden");
+        return;
+    }
+    el.mentionMenu.textContent = "";
+    for (const item of hits) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "ag-mention-item";
+        btn.textContent = item.path;
+        btn.addEventListener("click", () => insertMention(item.path));
+        el.mentionMenu.appendChild(btn);
+    }
+    el.mentionMenu.classList.remove("hidden");
+}
+
+function appendMessage(role, text) {
+    el.emptyChat?.classList.add("hidden");
+    const msg = document.createElement("div");
+    msg.className = `ag-msg ${role}`;
+    msg.textContent = text;
+    el.feed.appendChild(msg);
+    el.feed.scrollTop = el.feed.scrollHeight;
+    return msg;
+}
+
+function appendTerminal(text) {
+    el.termOutput.textContent += text;
+    el.termOutput.scrollTop = el.termOutput.scrollHeight;
+}
+
+function requestUserApproval(req) {
+    return new Promise((resolve) => {
+        pendingApproval = { resolve, autoApproveEdits: false };
+        el.approvalTitle.textContent = req.kind === "command" ? "Jalankan Perintah Terminal?" : `Terapkan Edit: ${req.path}`;
+        el.approvalMeta.textContent = req.kind === "command"
+            ? "Terminal Bridge"
+            : `+${req.stats.added} -${req.stats.removed}`;
+        el.approveAuto.classList.toggle("hidden", req.kind === "command");
+        if (req.kind === "command") {
+            el.approvalPreview.textContent = `$ ${req.command}`;
+        } else {
+            const preview = req.diffRows
+                .filter((r) => r.type !== "ctx")
+                .slice(0, 14)
+                .map((r) => `${r.type === "add" ? "+" : "-"} ${r.text}`)
+                .join("\n");
+            el.approvalPreview.textContent = preview || "(perubahan file)";
+            renderDiffRows(el.diffView, req.diffRows);
+            el.activePath.textContent = req.path;
+            el.diffBadge.textContent = `+${req.stats.added} -${req.stats.removed}`;
+            setEditorTab("diff");
+        }
+        el.approvalCard.classList.remove("hidden");
+        el.feed.scrollTop = el.feed.scrollHeight;
+    });
+}
+
+function resolveApproval(approved, autoApprove = false) {
+    if (!pendingApproval) return;
+    const { resolve } = pendingApproval;
+    pendingApproval = null;
+    el.approvalCard.classList.add("hidden");
+    resolve({ approved, autoApproveEdits: autoApprove });
+}
+
+el.approveOnce.addEventListener("click", () => resolveApproval(true, false));
+el.approveAuto.addEventListener("click", () => {
+    el.autoEdit.checked = true;
+    resolveApproval(true, true);
+});
+el.denyBtn.addEventListener("click", () => resolveApproval(false, false));
+
+async function handleRun(rawText) {
+    const prompt = String(rawText ?? el.prompt.value).trim();
+    if (!prompt || runningAbort) return;
+    el.prompt.value = "";
+    el.mentionMenu.classList.add("hidden");
+
+    appendMessage("user", prompt);
+    chatHistory.push({ role: "user", content: prompt });
+
+    const assistantEl = appendMessage("assistant", "");
+    runningAbort = new AbortController();
+    el.sendBtn.classList.add("hidden");
+    el.stopBtn.classList.remove("hidden");
+    el.runStatus.textContent = "Agen bekerja...";
+    updateUndoBtn();
+
+    const activeCards = new Map();
+
+    try {
+        const res = await runAgentTurn({
+            workspace: activeWs,
+            history: chatHistory,
+            rulesText,
+            autoApproveEdits: el.autoEdit.checked,
+            checkpoints,
+            requestApproval: requestUserApproval,
+            signal: runningAbort.signal,
+            onDeltaText(t) {
+                assistantEl.textContent = t;
+                el.feed.scrollTop = el.feed.scrollHeight;
+            },
+            onThinking(t) {
+                el.runStatus.textContent = `Berpikir (${t.stage || "analyze"})...`;
+            },
+            onToolEvent(ev) {
+                if (ev.type === "step") {
+                    el.runStatus.textContent = `Langkah ${ev.step}...`;
+                } else if (ev.type === "tool_start") {
+                    const card = createToolCard(ev.name, ev.args, () => {
+                        if (ev.args?.path) openFileInViewer(ev.args.path, true);
+                    });
+                    activeCards.set(ev.id, card);
+                    el.feed.insertBefore(card.el, assistantEl);
+                    el.feed.scrollTop = el.feed.scrollHeight;
+                } else if (ev.type === "tool_done") {
+                    const card = activeCards.get(ev.id);
+                    if (card) {
+                        const meta = ev.diff
+                            ? `+${ev.diff.stats.added} -${ev.diff.stats.removed}`
+                            : ev.commandResult
+                                ? `exit ${ev.commandResult.exitCode}`
+                                : "";
+                        card.finish(ev.ok, ev.ok ? meta : "ditolak");
+                    }
+                    if (ev.diff) {
+                        modifiedFiles.set(ev.diff.path, ev.diff);
+                        loadWorkspaceTree();
+                        openFileInViewer(ev.diff.path, true);
+                    }
+                }
+            },
+            onTerminalChunk(chunk) {
+                appendTerminal(chunk.data || "");
+            }
+        });
+        if (res.text) {
+            assistantEl.textContent = res.text;
+            chatHistory.push({ role: "assistant", content: res.text });
+        } else {
+            chatHistory.pop();
+        }
+        el.runStatus.textContent = `Selesai (${res.steps} langkah)`;
+    } catch (err) {
+        resolveApproval(false, false);
+        chatHistory.pop();
+        assistantEl.textContent = err?.name === "AbortError" ? "Eksekusi dihentikan." : `Error: ${err.message}`;
+        el.runStatus.textContent = err?.name === "AbortError" ? "Dihentikan" : "Gagal";
+    } finally {
+        runningAbort = null;
+        el.stopBtn.classList.add("hidden");
+        el.sendBtn.classList.remove("hidden");
+        updateUndoBtn();
+    }
+}
+
+el.openFolder.addEventListener("click", async () => {
+    if (!isFsaSupported()) {
+        el.runStatus.textContent = "Browser tidak mendukung Open Folder. Gunakan Chrome/Edge atau Terminal Bridge.";
+        return;
+    }
+    try {
+        const handle = await window.showDirectoryPicker({ mode: "readwrite" });
+        await switchWorkspace(createFsaWorkspace(handle));
+    } catch {}
+});
+
+el.useScratch.addEventListener("click", () => switchWorkspace(scratchWs));
+el.refreshTree.addEventListener("click", () => loadWorkspaceTree());
+el.fileFilter.addEventListener("input", () => refreshTreeView());
+el.tabCode.addEventListener("click", () => setEditorTab("code"));
+el.tabDiff.addEventListener("click", () => setEditorTab("diff"));
+el.citeBtn.addEventListener("click", () => {
+    if (activeFilePath) insertMention(activeFilePath);
+});
+el.undoBtn.addEventListener("click", async () => {
+    const res = await checkpoints.rollbackLast(activeWs);
+    if (!res) return;
+    for (const item of res.restored) modifiedFiles.delete(item.path);
+    await loadWorkspaceTree();
+    if (activeFilePath) await openFileInViewer(activeFilePath, false);
+    updateUndoBtn();
+    appendMessage("assistant", `Checkpoint dikembalikan (${res.restored.length} file).`);
+});
+
+el.sendBtn.addEventListener("click", () => handleRun());
+el.stopBtn.addEventListener("click", () => runningAbort?.abort());
+el.prompt.addEventListener("input", updateMentionMenu);
+el.prompt.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        handleRun();
+    }
+});
+
+document.querySelectorAll(".ag-starter").forEach((btn) => {
+    btn.addEventListener("click", () => handleRun(btn.dataset.prompt || ""));
+});
+
+el.bridgeBtn.addEventListener("click", () => el.bridgeModal.classList.remove("hidden"));
+el.bridgeClose.addEventListener("click", () => el.bridgeModal.classList.add("hidden"));
+el.bridgeCopy.addEventListener("click", async () => {
+    try {
+        await navigator.clipboard?.writeText(el.bridgeCmd.textContent || "");
+        el.bridgeMsg.textContent = "Perintah disalin.";
+    } catch {}
+});
+el.bridgeConnect.addEventListener("click", () => {
+    bridgeClient.connect(el.bridgeToken.value);
+});
+el.bridgeDisconnect.addEventListener("click", () => {
+    bridgeClient.disconnect();
+    el.bridgeModal.classList.add("hidden");
+});
+
+el.termForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const command = el.termInput.value.trim();
+    if (!command || !activeWs.supportsTerminal) return;
+    el.termInput.value = "";
+    appendTerminal(`\n$ ${command}\n`);
+    try {
+        const res = await activeWs.runCommand({ command, onChunk: (c) => appendTerminal(c.data || "") });
+        appendTerminal(`\n[exit ${res.exitCode}]\n`);
+    } catch (err) {
+        appendTerminal(`\n[error: ${err.message}]\n`);
+    }
+});
+
+document.querySelectorAll(".ag-mob-tab").forEach((tab) => {
+    tab.addEventListener("click", () => {
+        const pane = tab.dataset.agPane;
+        document.querySelectorAll(".ag-mob-tab").forEach((b) => b.classList.toggle("active", b === tab));
+        const filesPane = document.getElementById("ag-pane-files");
+        const editorPane = document.getElementById("ag-pane-editor");
+        const chatPane = document.getElementById("ag-pane-chat");
+        filesPane.classList.toggle("active-mobile", pane === "files");
+        chatPane.classList.toggle("active-mobile", pane === "chat");
+        editorPane.classList.toggle("active-mobile", pane === "editor" || pane === "terminal");
+        editorPane.classList.toggle("show-terminal-mobile", pane === "terminal");
+    });
+});
+
+switchWorkspace(scratchWs);

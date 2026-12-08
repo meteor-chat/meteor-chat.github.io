@@ -1,4 +1,5 @@
 import { KEY_COOLDOWN, isHealthCooling, markKeyFailed, markKeyHealthy } from "./proxy-keys.js";
+import { stripProviderSignatures } from "./proxy-payload.js";
 
 export const CF_AI_MODELS = Object.freeze({
     heavy: Object.freeze(["@cf/openai/gpt-oss-120b", "@cf/google/gemma-4-26b-a4b-it"]),
@@ -12,8 +13,10 @@ function normalizeDelta(choice) {
     const delta = {};
     const content = choice?.delta?.content ?? choice?.message?.content ?? choice?.text ?? "";
     const reasoning = choice?.delta?.reasoning ?? choice?.delta?.reasoning_content ?? "";
+    const toolCalls = choice?.delta?.tool_calls;
     if (typeof reasoning === "string" && reasoning) delta.reasoning = reasoning;
     if (typeof content === "string" && content) delta.content = content;
+    if (Array.isArray(toolCalls) && toolCalls.length > 0) delta.tool_calls = toolCalls;
     return delta;
 }
 
@@ -63,9 +66,24 @@ export function transformWorkersAiSseToOpenAI(upstreamBody) {
             }
             return;
         }
-        if (typeof parsed.response === "string" || parsed.usage) {
-            const delta = typeof parsed.response === "string" && parsed.response ? { content: parsed.response } : {};
-            const out = { choices: [{ delta, finish_reason: null }] };
+        if (typeof parsed.response === "string" || Array.isArray(parsed.tool_calls) || parsed.usage) {
+            const delta = {};
+            if (typeof parsed.response === "string" && parsed.response) delta.content = parsed.response;
+            if (Array.isArray(parsed.tool_calls) && parsed.tool_calls.length > 0) {
+                delta.tool_calls = parsed.tool_calls.map((tc, idx) => ({
+                    index: idx,
+                    id: tc.id || `call_${idx + 1}`,
+                    type: "function",
+                    function: {
+                        name: tc.name || tc.function?.name || "tool",
+                        arguments: typeof tc.arguments === "string"
+                            ? tc.arguments
+                            : JSON.stringify(tc.arguments || tc.function?.arguments || {})
+                    }
+                }));
+            }
+            const finish = Array.isArray(parsed.tool_calls) && parsed.tool_calls.length > 0 ? "tool_calls" : null;
+            const out = { choices: [{ delta, finish_reason: finish }] };
             if (parsed.usage) out.usage = parsed.usage;
             emitOpenAIChunk(controller, out);
         }
@@ -100,9 +118,25 @@ export function transformWorkersAiSseToOpenAI(upstreamBody) {
 function wrapSingleResponseStream(result) {
     const encoder = new TextEncoder();
     const text = typeof result?.response === "string" ? result.response : "";
+    const toolCalls = Array.isArray(result?.tool_calls) && result.tool_calls.length > 0
+        ? result.tool_calls.map((tc, idx) => ({
+            index: idx,
+            id: tc.id || `call_${idx + 1}`,
+            type: "function",
+            function: {
+                name: tc.name || tc.function?.name || "tool",
+                arguments: typeof tc.arguments === "string"
+                    ? tc.arguments
+                    : JSON.stringify(tc.arguments || tc.function?.arguments || {})
+            }
+        }))
+        : null;
     return new ReadableStream({
         start(controller) {
-            const chunk = { choices: [{ delta: text ? { content: text } : {}, finish_reason: "stop" }] };
+            const delta = {};
+            if (text) delta.content = text;
+            if (toolCalls) delta.tool_calls = toolCalls;
+            const chunk = { choices: [{ delta, finish_reason: toolCalls ? "tool_calls" : "stop" }] };
             if (result?.usage) chunk.usage = result.usage;
             controller.enqueue(encoder.encode(`data: ${JSON.stringify(chunk)}\n\ndata: [DONE]\n\n`));
             controller.close();
@@ -110,31 +144,44 @@ function wrapSingleResponseStream(result) {
     });
 }
 
+function toWorkersAiTools(tools) {
+    if (!Array.isArray(tools) || tools.length === 0) return null;
+    return tools.map((t) => ({
+        name: t.function.name,
+        description: t.function.description || "",
+        parameters: t.function.parameters || { type: "object", properties: {} }
+    }));
+}
+
 export async function tryCloudflareAi(aiBinding, payload, route, requestSignal) {
     if (!aiBinding || typeof aiBinding.run !== "function") return { ok: false };
     const now = Date.now();
     if (isHealthCooling(QUOTA_HEALTH_KEY, now)) return { ok: false };
 
-    const models = route === "heavy" ? CF_AI_MODELS.heavy : CF_AI_MODELS.fast;
+    const clean = stripProviderSignatures(payload);
+    const cfTools = toWorkersAiTools(clean.tools);
+    const models = route === "heavy" || route === "agent" ? CF_AI_MODELS.heavy : CF_AI_MODELS.fast;
     for (const model of models) {
         if (requestSignal?.aborted) return { ok: false, aborted: true };
         const modelHealthId = `cf-ai:${model}`;
         if (isHealthCooling(modelHealthId, now)) continue;
 
         try {
-            const result = await aiBinding.run(model, {
-                messages: payload.messages,
+            const input = {
+                messages: clean.messages,
                 stream: true,
-                max_tokens: payload.max_tokens,
-                temperature: payload.temperature,
-                top_p: payload.top_p
-            });
+                max_tokens: clean.max_tokens,
+                temperature: clean.temperature,
+                top_p: clean.top_p
+            };
+            if (cfTools) input.tools = cfTools;
+            const result = await aiBinding.run(model, input);
             markKeyHealthy(QUOTA_HEALTH_KEY);
             markKeyHealthy(modelHealthId);
             if (typeof result?.getReader === "function") {
                 return { ok: true, body: transformWorkersAiSseToOpenAI(result), status: 200 };
             }
-            if (result && typeof result.response === "string") {
+            if (result && (typeof result.response === "string" || Array.isArray(result.tool_calls))) {
                 return { ok: true, body: wrapSingleResponseStream(result), status: 200 };
             }
             markKeyFailed(modelHealthId, KEY_COOLDOWN.rate);

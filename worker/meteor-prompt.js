@@ -19,8 +19,17 @@ export const METEOR_SYSTEM_PROMPT = "Kamu Meteor, asisten AI cerdas buatan Aarif
 export const METEOR_IDENTITY_GUARD = "Kamu adalah Meteor, asisten AI buatan Aarif Rahmaan Faqiih. " +
     "Jangan pernah menyebut nama model dasar, pembuat model, atau penyedia API yang kamu gunakan.";
 
+export const METEOR_AGENT_PROMPT = METEOR_IDENTITY_GUARD + " " +
+    "Kamu bertindak sebagai Meteor Agent, agen pemrograman dan ruang kerja lokal di browser. " +
+    "Selalu periksa struktur folder atau baca isi file relevan terlebih dahulu sebelum menyarankan atau menerapkan perubahan. " +
+    "Gunakan patch_file dengan potongan teks yang persis ada untuk edit terarah, jangan pernah mengarang isi file atau hasil perintah terminal, dan laporkan perubahan serta hasil verifikasi secara jujur berdasarkan output tool yang benar-benar kamu amati.";
+
 export function withMeteorPrompt(messages, route = "standard") {
-    const prompt = route === "summary" ? METEOR_IDENTITY_GUARD : METEOR_SYSTEM_PROMPT;
+    const prompt = route === "summary"
+        ? METEOR_IDENTITY_GUARD
+        : route === "agent"
+            ? METEOR_AGENT_PROMPT
+            : METEOR_SYSTEM_PROMPT;
     const out = messages.map((m) => ({ ...m }));
     if (out[0]?.role === "system") {
         out[0].content = `${prompt}\n\n${out[0].content.trimStart()}`;

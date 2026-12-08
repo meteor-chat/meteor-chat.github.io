@@ -8,6 +8,7 @@ import {
     markKeyHealthy,
     scopedHealthKey
 } from "./proxy-keys.js";
+import { stripProviderSignatures } from "./proxy-payload.js";
 
 const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
 export const GROQ_MAX_CHARS = 18000;
@@ -17,16 +18,20 @@ export const GROQ_MODELS = Object.freeze({
     fast: Object.freeze(["qwen/qwen3.8-27b", "openai/gpt-oss-20b"])
 });
 
-function totalMessageChars(messages) {
+function totalMessageChars(messages, tools) {
     let total = 0;
     for (const msg of messages) {
         total += typeof msg?.content === "string" ? msg.content.length : 0;
+        if (Array.isArray(msg?.tool_calls)) total += JSON.stringify(msg.tool_calls).length;
+    }
+    if (Array.isArray(tools) && tools.length > 0) {
+        total += JSON.stringify(tools).length;
     }
     return total;
 }
 
 function groqReasoningEffort(payload, route) {
-    if (route === "heavy" || payload.reasoning?.max_tokens || payload.reasoning?.effort === "high") {
+    if (route === "heavy" || route === "agent" || payload.reasoning?.max_tokens || payload.reasoning?.effort === "high") {
         return "high";
     }
     if (payload.reasoning?.effort === "medium") return "medium";
@@ -34,26 +39,31 @@ function groqReasoningEffort(payload, route) {
 }
 
 function buildGroqBody(payload, model, route) {
+    const clean = stripProviderSignatures(payload);
     const body = {
         model,
-        messages: payload.messages,
-        stream: payload.stream,
-        max_completion_tokens: payload.max_tokens,
-        temperature: payload.temperature,
-        top_p: payload.top_p
+        messages: clean.messages,
+        stream: clean.stream,
+        max_completion_tokens: clean.max_tokens,
+        temperature: clean.temperature,
+        top_p: clean.top_p
     };
-    if (payload.stream_options) {
-        body.stream_options = payload.stream_options;
+    if (clean.stream_options) {
+        body.stream_options = clean.stream_options;
+    }
+    if (Array.isArray(clean.tools) && clean.tools.length > 0) {
+        body.tools = clean.tools;
+        if (clean.tool_choice) body.tool_choice = clean.tool_choice;
     }
     if (model.startsWith("openai/gpt-oss-")) {
         body.include_reasoning = true;
-        body.reasoning_effort = groqReasoningEffort(payload, route);
+        body.reasoning_effort = groqReasoningEffort(clean, route);
     } else if (model.startsWith("qwen/")) {
         body.reasoning_format = "parsed";
-        if (route === "micro" || route === "summary" || !payload.reasoning) {
+        if (route === "micro" || route === "summary" || !clean.reasoning) {
             body.reasoning_effort = "none";
         } else {
-            body.reasoning_effort = groqReasoningEffort(payload, route);
+            body.reasoning_effort = groqReasoningEffort(clean, route);
         }
     }
     return body;
@@ -61,12 +71,12 @@ function buildGroqBody(payload, model, route) {
 
 export async function tryGroqKeys(keys, payload, route, requestSignal, fetchImpl, hasFallback = false) {
     if (!Array.isArray(keys) || keys.length === 0) return { ok: false };
-    if (totalMessageChars(payload.messages) > GROQ_MAX_CHARS) {
+    if (totalMessageChars(payload.messages, payload.tools) > GROQ_MAX_CHARS) {
         return { ok: false, skipped: true };
     }
 
     const now = Date.now();
-    const models = route === "heavy" ? GROQ_MODELS.heavy : GROQ_MODELS.fast;
+    const models = route === "heavy" || route === "agent" ? GROQ_MODELS.heavy : GROQ_MODELS.fast;
     const orderedKeys = getOrderedActiveKeys(keys, now, "groq");
     const requester = hasFallback ? fetchWithHeaderTimeout : (fn, url, init) => fn(url, init);
     const maxAttempts = hasFallback ? 2 : orderedKeys.length * models.length;

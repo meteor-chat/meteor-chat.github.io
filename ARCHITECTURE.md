@@ -20,11 +20,12 @@ GitHub Pages is turned off for this repo, so `https://meteor-chat.github.io` ret
 | Path | Purpose |
 | --- | --- |
 | `index.html`, `*.html` | Feature pages. Most features also ship `<name>/index.html` so `/name/` works. Each pair must keep the same content |
-| `src/<feature>/` | Browser modules per feature: `ai`, `chat`, `control`, `core`, `dl`, `doc`, `drop`, `lab`, `math`, `meet`, `plot`, `pro`, `record`, `scan`, `tablesync` |
+| `src/<feature>/` | Browser modules per feature: `agent`, `ai`, `chat`, `control`, `core`, `dl`, `doc`, `drop`, `lab`, `math`, `meet`, `plot`, `pro`, `record`, `scan`, `studio`, `tablesync` |
 | `src/core/catalog.js` | Single source for the Tools, Learn, and Explore hubs and the All Features page |
 | `styles/` | One stylesheet per feature |
 | `worker/` | Cloudflare Worker code. Never served as an asset |
 | `bridge/` | npm package `meteor-control-bridge`: local Node helper that turns Control commands from the phone into mouse, keyboard, media, and clipboard input. Never served as an asset, see section 7 for releases |
+| `agent-bridge/` | npm package `meteor-agent-bridge`: local Node helper for `/agent` providing root-jailed workspace access and live terminal execution over `127.0.0.1:47891` with session token auth. Never served as an asset |
 | `migrations/` | D1 schema migrations |
 | `tests/` | Vitest suites. `tests/helpers/` holds shared mocks |
 | `scripts/` | Build and sync scripts (math cards, Artificial Analysis snapshot) |
@@ -38,7 +39,7 @@ About 6,400 files under `node_modules/` were committed in October 2026 even thou
 
 | Route | Handler | Origin check | Notes |
 | --- | --- | --- | --- |
-| `/api/chat` | `worker/chat-proxy.js` | Yes | Streams chat completions. Pro users get the `pro` route |
+| `/api/chat` | `worker/chat-proxy.js` | Yes | Streams chat completions and `agent` tool-calling turns. Pro users get the `pro` route |
 | `/api/meet/ice` | `handleIceRequest` in `worker/meet-room-core.js` | Yes, in `worker/index.js` | STUN list plus optional TURN (including Cloudflare Realtime TURN) |
 | `/api/meet/sfu/sessions/new`, `/api/meet/sfu/sessions/{id}/tracks/new`, `/api/meet/sfu/sessions/{id}/renegotiate`, `/api/meet/sfu/sessions/{id}/tracks/close` | `handleMeetSfuRequest` in `worker/meet-sfu-route.js` | Yes | Proxies Cloudflare Realtime SFU calls for Meet |
 | `/api/drop/ice` | same | Yes | |
@@ -116,7 +117,7 @@ Breaking any of these has caused or would cause a real incident. Each row names 
 | 8 | The room PIN is stored only as a salted hash and never appears in any message | PINs would leak to every participant | `tests/meet-access.test.js` |
 | 9 | Pending sockets in PIN or approval rooms receive no broadcast and cannot relay signaling | A locked room must stay closed until admitted | `tests/meet-access.test.js`, `tests/meet-waiting-room.test.js` |
 | 10 | Connect and message rate limits stay in place, and join codes shorter than 6 characters are refused | Room enumeration and flooding | `tests/meet-security.test.js` |
-| 11 | `.assetsignore` keeps `worker`, `tests`, `.dev.vars`, and this file out of the deploy | Server code and secrets must never be served | `tests/worker-chat-errors.test.js`, `tests/architecture-doc.test.js` |
+| 11 | `.assetsignore` keeps `worker`, `tests`, `bridge`, `agent-bridge`, `.dev.vars`, and this file out of the deploy | Server code and secrets must never be served | `tests/worker-chat-errors.test.js`, `tests/architecture-doc.test.js` |
 | 12 | Every `x.html` that has an `x/index.html` copy keeps the same content, ignoring line endings | `/x` and `/x/` are served from different files | `tests/architecture-doc.test.js` |
 | 13 | Code files have zero comments and zero em dashes, CSS font weight stays at 600 or below, and files stay at 1000 lines or fewer | Repository style rules | Feature suites such as `tests/meet-app.test.js`, `tests/meteor-ui-shell.test.js`, `tests/doc-app.test.js` |
 | 14 | The Control bridge listens only on `127.0.0.1`, refuses any `Origin` outside its allowlist and any non loopback `Host`, and accepts only validated commands from a fixed key and media list. The laptop forwards commands only from the paired phone | Any website open in the browser could otherwise move the mouse and type on the user's computer | `tests/control-bridge.test.js`, `tests/control-app.test.js` |

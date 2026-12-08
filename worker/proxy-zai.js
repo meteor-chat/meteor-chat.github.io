@@ -8,6 +8,7 @@ import {
     markKeyHealthy,
     scopedHealthKey
 } from "./proxy-keys.js";
+import { stripProviderSignatures } from "./proxy-payload.js";
 
 const ZAI_URL = "https://api.z.ai/api/paas/v4/chat/completions";
 export const ZAI_MODELS = Object.freeze(["glm-4.7-flash", "glm-4.5-flash"]);
@@ -19,15 +20,21 @@ function clampZaiTemperature(value) {
 }
 
 function buildZaiBody(payload, model, route) {
-    const thinkingEnabled = Boolean(payload.reasoning) && route !== "micro" && route !== "summary";
-    return {
+    const clean = stripProviderSignatures(payload);
+    const thinkingEnabled = Boolean(clean.reasoning) && route !== "micro" && route !== "summary";
+    const body = {
         model,
-        messages: payload.messages,
-        stream: payload.stream,
-        max_tokens: payload.max_tokens,
-        temperature: clampZaiTemperature(payload.temperature),
+        messages: clean.messages,
+        stream: clean.stream,
+        max_tokens: clean.max_tokens,
+        temperature: clampZaiTemperature(clean.temperature),
         thinking: { type: thinkingEnabled ? "enabled" : "disabled" }
     };
+    if (Array.isArray(clean.tools) && clean.tools.length > 0) {
+        body.tools = clean.tools;
+        if (clean.tool_choice) body.tool_choice = clean.tool_choice;
+    }
+    return body;
 }
 
 function isZaiConcurrencyError(status, errText) {

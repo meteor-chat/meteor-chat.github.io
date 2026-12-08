@@ -1,0 +1,33 @@
+{
+  "name": "meteor-agent-bridge",
+  "version": "1.0.0",
+  "description": "Jembatan lokal aman untuk Meteor AI Agent: baca, cari, patch file workspace, dan jalankan terminal di direktori proyek.",
+  "type": "module",
+  "bin": {
+    "meteor-agent-bridge": "bin/meteor-agent-bridge.js"
+  },
+  "main": "src/server.js",
+  "files": [
+    "bin",
+    "src",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "meteor",
+    "agent",
+    "workspace",
+    "coding"
+  ],
+  "license": "ISC",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/meteor-chat/meteor-chat.github.io.git",
+    "directory": "agent-bridge"
+  },
+  "dependencies": {
+    "ws": "8.23.1"
+  }
+}

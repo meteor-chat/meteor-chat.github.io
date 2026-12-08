@@ -1,6 +1,6 @@
 import js from "@eslint/js";
 export default [
-    { ignores: ["vendor/**", ".wrangler/**"] },
+    { ignores: ["vendor/**", ".wrangler/**", ".agents/**"] },
     js.configs.recommended,
     {
         files: ["worker/**/*.js"],
@@ -30,7 +30,7 @@ export default [
         }
     },
     {
-        files: ["bridge/**/*.js"],
+        files: ["bridge/**/*.js", "agent-bridge/**/*.js"],
         languageOptions: {
             ecmaVersion: 2022,
             sourceType: "module",
@@ -39,6 +39,7 @@ export default [
                 console: "readonly",
                 Buffer: "readonly",
                 URL: "readonly",
+                TextDecoder: "readonly",
                 setTimeout: "readonly",
                 clearTimeout: "readonly",
                 setInterval: "readonly",

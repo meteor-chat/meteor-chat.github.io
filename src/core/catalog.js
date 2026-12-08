@@ -116,6 +116,16 @@ export const CATALOG = Object.freeze([
         keywords: ["studio", "remove bg", "hapus latar", "hapus background", "magic erase", "hapus objek", "heic", "batch", "exif", "foto produk"]
     },
     {
+        id: "agent",
+        title: "Meteor Agent",
+        href: "/agent",
+        hub: "tools",
+        section: "Workspace",
+        badge: "AI Agent • Diff",
+        summary: "Inspect local folders, edit multi-file projects with Fast Composer tool calls, review line diffs, and undo turns with checkpoints.",
+        keywords: ["agent", "coding agent", "ai agent", "composer", "workspace", "diff", "patch", "terminal", "ide"]
+    },
+    {
         id: "math",
         title: "Math Lab",
         href: "/math",
