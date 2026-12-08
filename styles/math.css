@@ -815,6 +815,7 @@ body.sci-modal-open { overflow: hidden; }
 .dt-glow-pass { text-shadow: 0 0 14px rgba(110, 231, 183, 0.85); filter: brightness(1.18); }
 .dt-glow-fail { text-shadow: 0 0 14px rgba(253, 164, 175, 0.85); filter: brightness(1.18); }
 .dt-mode-tabs { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; width: 100%; margin-bottom: 10px; }
+.dt-mode-tabs.hidden, .lr40-tool-btn.hidden { display: none; }
 .dt-mode-tab { min-height: 38px; padding: 6px 14px; border-radius: 10px; border: 1px solid #2e3440; background: #0a0c12; color: #cbd5e1; font-family: 'Google Sans', sans-serif; font-size: 13px; font-weight: 500; cursor: pointer; transition: border-color 0.15s, background 0.15s, color 0.15s; }
 .dt-mode-tab:hover { border-color: #38bdf8; color: #ffffff; }
 .dt-mode-tab.is-active { border-color: #38bdf8; background: rgba(56, 189, 248, 0.14); color: #38bdf8; font-weight: 600; }
@@ -827,7 +828,7 @@ body.sci-modal-open { overflow: hidden; }
 .dt-cell-select:focus { outline: none; border-color: #38bdf8; }
 .dt-target-select { border-color: rgba(251, 191, 36, 0.38); }
 .dt-inline-controls { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; width: 100%; margin: 4px 0; }
-.dt-pair-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; width: 100%; }
+.dt-pair-cards { display: grid; grid-template-columns: 1fr; gap: 12px; width: 100%; }
 .dt-check-strip { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 6px; }
 .dt-check-pill { padding: 3px 10px; border-radius: 999px; font-family: 'Google Sans', sans-serif; font-size: 11.5px; color: #cbd5e1; background: #0c1018; border: 1px solid #2a3140; }
 .dt-check-pill.is-ok { color: #a7f3d0; border-color: rgba(52, 211, 153, 0.45); background: rgba(52, 211, 153, 0.1); }

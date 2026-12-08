@@ -539,9 +539,7 @@ export function createPracticeController43({ container, getState, onSwitchPreset
         const tracksBar = makeEl("div", "lr40-prac-stepper dt-prac-tracks");
         [
             { id: "micro", label: "1. Entropy & Gain (Micro-Step)" },
-            { id: "gainRatio", label: "2. Gain Ratio (C4.5)" },
-            { id: "regression", label: "3. Regresi SSE (CART)" },
-            { id: "selfCheck", label: "4. Cek Konsep CBP 2 (10 Soal)" }
+            { id: "selfCheck", label: "2. Cek Konsep CBP 2 (10 Soal)" }
         ].forEach((t) => {
             const btn = makeEl("button", "lr40-step-pill");
             btn.type = "button";

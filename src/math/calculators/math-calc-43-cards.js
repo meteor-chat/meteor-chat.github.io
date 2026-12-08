@@ -264,7 +264,8 @@ function renderClassificationSteps(frag, state, callbacks) {
                 [
                     { label: "cabang" },
                     { label: "data" },
-                    { tex: "\\text{pass / fail}" },
+                    { tex: "\\text{pass}" },
+                    { tex: "\\text{fail}" },
                     { tex: "n_v" },
                     { tex: `${metricSym}(v)` },
                     { tex: `\\frac{n_v}{n}\\cdot ${metricSym}(v)` }
@@ -276,7 +277,8 @@ function renderClassificationSteps(frag, state, callbacks) {
                     return [
                         { rawText: b.value },
                         { rawText: b.ids.join(", ") },
-                        { rawText: `${b.pass} / ${b.fail}` },
+                        { tex: String(b.pass) },
+                        { tex: String(b.fail) },
                         { tex: String(b.n) },
                         { tex: `${fmtFixed(impVal, 4)}${pureTag}`, cls: "lr-calc-cell" },
                         { tex: `\\frac{${b.n}}{${ev.n}}\\cdot ${fmtFixed(impVal, 4)} = ${fmtFixed(wTerm, 4)}`, cls: "lr-calc-cell" }
@@ -285,7 +287,8 @@ function renderClassificationSteps(frag, state, callbacks) {
                 [
                     { rawText: "total" },
                     { rawText: "" },
-                    { rawText: `${ev.pass} / ${ev.fail}` },
+                    { tex: String(ev.pass) },
+                    { tex: String(ev.fail) },
                     { tex: String(ev.checks.sumN) },
                     { rawText: `Weighted ${criterion === "gini" ? "Gini" : "H"}` },
                     { tex: `\\htmlClass{dt-tok-w}{${fmtFixed(ev.weightedImpurity, 4)}}`, cls: "lr-calc-cell" }

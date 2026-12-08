@@ -29,6 +29,12 @@ import { FORM_COUNT } from "../src/math/math-refs.js";
 import { getFormulaUrl, parseFormulaUrl, FORMULA_CATEGORIES } from "../src/math/math-routes.js";
 import { hasForm } from "../src/math/math-modules.js";
 
+function visibleText(el) {
+    const clone = el.cloneNode(true);
+    clone.querySelectorAll(".katex-mathml").forEach((n) => n.remove());
+    return clone.textContent.replace(/\s+/g, " ").trim();
+}
+
 function proseOnlyText(el) {
     const clone = el.cloneNode(true);
     clone.querySelectorAll(".katex, .lr-explain-tag").forEach((n) => n.remove());
@@ -221,8 +227,13 @@ describe("Formula 43: Decision Tree (Kecerdasan Artifisial)", () => {
             const steps = document.getElementById("math43-steps-container");
 
             expect(tbody.children.length).toBe(15);
+            expect(form.querySelector(".dt-mode-tabs").classList.contains("hidden")).toBe(true);
+            expect(document.getElementById("math43-btn-preset-reg8").classList.contains("hidden")).toBe(true);
             expect(document.getElementById("math43-n-val").querySelector(".katex-html").textContent).toBe("14");
             expect(steps.querySelectorAll(".dt-tree-node").length).toBe(13);
+            const firstFeatureHeaders = Array.from(steps.querySelectorAll(".dt-feature-eval-card thead th")).map((th) => visibleText(th));
+            expect(firstFeatureHeaders).toContain("pass");
+            expect(firstFeatureHeaders).toContain("fail");
             expect(document.getElementById("math43-live-pred-badge").textContent).toContain("PASS");
             assertAllDtExplanationsUseKatex(form);
 
