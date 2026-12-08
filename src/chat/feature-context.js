@@ -70,9 +70,16 @@ const MANIFESTS = {
         "- Arahkan pengguna dengan tautan markdown: [Buka Meteor Record](/record)"
     ].join("\n"),
 
+    studio: [
+        "Fitur: Meteor Studio (/studio)",
+        "- Studio foto AI 100% lokal di browser (0 byte upload, resolusi asli penuh, Rp 0, tanpa login).",
+        "- Fitur: 1-klik hapus latar (briaai/RMBG-1.4 WebGPU/WASM) + bayangan studio UMKM, kuas Magic Erase hapus objek mengganggu, batch hingga 100 foto (.heic iPhone ke JPG/PNG/WebP + hapus EXIF lokasi GPS otomatis + unduh ZIP), serta estafet 1-klik ke Meteor Doc (/doc) untuk Pas Foto 3x4 dan Katalog PDF.",
+        "- Arahkan pengguna dengan tautan markdown: [Buka Meteor Studio](/studio)"
+    ].join("\n"),
+
     ecosystem: [
         "Ekosistem Web Meteor dikelompokkan menjadi tiga pintu berbasis tujuan:",
-        "- [Tools](/tools): alat kerja sehari-hari (Doc, Scan, Drop, Meet, Record, Web to Markdown, Plot).",
+        "- [Tools](/tools): alat kerja sehari-hari (Doc, Scan, Studio, Drop, Meet, Record, Web to Markdown, Plot).",
         "- [Learn](/learn): lab STEM dan algoritma (Math, DSA, regresi, cipher, pola bilangan, centrality, LCG).",
         "- [Explore](/explore): dunia 3D, simulasi, dan benchmark (Voxel, Los Santos 3D, Solar System, Boids, Obstacle Paradox, Multiple Window, AI Benchmarks).",
         "- [All Features](/lab): semua fitur dalam satu halaman yang bisa dicari.",
@@ -96,6 +103,7 @@ const PATTERNS = {
     scan: /\b(scan\s*dokumen|fotokopi|scan\s*ktp|luruskan|hapus\s*bayangan|perspektif|jahit\s*screenshot|gabung\s*screenshot|sensor|redact|pixelate|blur|bukti\s*chat|sambung\s*screenshot)\b/i,
     drop: /\b(meteor\s*drop|airdrop|kirim\s*file|transfer\s*file|share\s*file|p2p\s*file|kirim\s*video|pindah\s*file|pairdrop|toffeeshare)\b/i,
     record: /\b(screen\s*record(er)?|rekam\s*layar|merekam\s*layar|perekam\s*layar|rekam\s*video|meteor\s*record|screen\s*capture)\b/i,
+    studio: /\b(remove\s*bg|hapus\s*(latar|background|bg|objek)|magic\s*erase|heic|hapus\s*exif|foto\s*produk|meteor\s*studio)\b/i,
     ecosystem: /\b(fitur|menu|halaman|bisa\s+apa|kemampuan|fasilitas|website\s+ini|web\s+ini|aplikasi\s+ini|navigation|navigasi)\b/i
 };
 
@@ -165,6 +173,12 @@ export function getFeatureContext(userText, messages = []) {
     if (PATTERNS.record.test(userText)) {
         if (!hasRecentContext(messages, "record")) {
             return MANIFESTS.record;
+        }
+    }
+
+    if (PATTERNS.studio.test(userText)) {
+        if (!hasRecentContext(messages, "studio")) {
+            return MANIFESTS.studio;
         }
     }
 

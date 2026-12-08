@@ -23,6 +23,7 @@ import {
 import { drawWatermarkCanvas } from "./doc-watermark.js";
 import { SignaturePadController, extractSignatureFromPhoto } from "./doc-sign.js";
 import { renderPasFotoCanvas, buildPrintSheetCanvas } from "./doc-pasfoto.js";
+import { consumeStudioHandoff } from "../studio/studio-handoff.js";
 
 const VALID_TABS = new Set(["pdf", "compress", "ktp", "sign", "pasfoto"]);
 
@@ -775,6 +776,33 @@ export function createDocApp(doc = document) {
     const initialTab = params.get("tab");
     if (initialTab && VALID_TABS.has(initialTab)) {
         activateTab(initialTab);
+    }
+
+    if (params.get("handoff") === "studio") {
+        consumeStudioHandoff("studio-latest").then(async (handoff) => {
+            if (!handoff?.items?.length) return;
+            const target = handoff.targetTab || initialTab;
+            if (target === "pasfoto") {
+                try {
+                    pfState.img = await loadImageFromFile(handoff.items[0].blob);
+                    pfDlSingle.disabled = false;
+                    pfDl4r.disabled = false;
+                    pfDlA4.disabled = false;
+                    redrawPasFoto();
+                    showToast("Foto dari Meteor Studio siap diatur menjadi Pas Foto!");
+                } catch {}
+            } else if (target === "pdf") {
+                const files = handoff.items.map((it) => {
+                    try {
+                        return new globalThis.File([it.blob], it.name || "studio.jpg", { type: it.mime || "image/jpeg" });
+                    } catch {
+                        return Object.assign(it.blob, { name: it.name || "studio.jpg" });
+                    }
+                });
+                await addPdfStudioFiles(files);
+                showToast(`${files.length} foto dari Meteor Studio dimuat ke PDF Studio!`);
+            }
+        }).catch(() => {});
     }
 
     scheduleDocPrewarm(prewarmDocEngine);

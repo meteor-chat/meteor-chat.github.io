@@ -51,7 +51,7 @@ describe("Meteor feature catalog contract", () => {
         for (const id of HUB_IDS) {
             const count = featuresByHub(id).length;
             expect(count, id).toBeGreaterThan(0);
-            expect(count, id).toBeLessThanOrEqual(10);
+            expect(count, id).toBeLessThanOrEqual(12);
         }
     });
 

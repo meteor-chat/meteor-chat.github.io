@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<base href="/">
+<meta name="theme-color" content="#000000">
+<meta name="description" content="Meteor Studio - Hapus latar belakang foto resolusi penuh dengan AI lokal, kuas penghapus objek Magic Erase, konversi HEIC iPhone, hapus EXIF GPS, dan proses batch 100 foto tanpa upload ke server.">
+<title>Meteor Studio - AI Hapus Latar, Magic Erase &amp; Batch Lokal</title>
+<link rel="icon" href="./assets/icons/icon-48.png" type="image/png" sizes="48x48">
+<link rel="stylesheet" href="./vendor/remixicon/remixicon.css">
+<link rel="stylesheet" href="./styles/meteor-ui.css">
+<link rel="stylesheet" href="./styles/studio.css">
+</head>
+<body data-hub="tools">
+<main id="stu-app" class="stu-page">
+    <header class="stu-top">
+        <div class="stu-title-wrap">
+            <h1 class="stu-title">Meteor Studio</h1>
+            <p class="stu-sub">Potong subjek resolusi penuh, hapus objek mengganggu, dan olah hingga 100 foto iPhone/Android langsung di perangkat.</p>
+        </div>
+        <div class="stu-pills">
+            <span class="stu-pill"><i class="ri-lock-line" aria-hidden="true"></i> 0 Byte Upload</span>
+            <span id="studio-hw-pill" class="stu-pill">Memeriksa GPU</span>
+            <span id="studio-dim-pill" class="stu-pill">Belum ada foto</span>
+        </div>
+    </header>
+
+    <div class="stu-tabs" role="tablist" aria-label="Mode Meteor Studio">
+        <button type="button" id="studio-tab-single" class="stu-tab active" data-stu-tab="single" role="tab" aria-selected="true">Editor Foto</button>
+        <button type="button" id="studio-tab-batch" class="stu-tab" data-stu-tab="batch" role="tab" aria-selected="false">Batch 100 Foto &amp; HEIC</button>
+    </div>
+
+    <section id="studio-single-view" class="stu-grid" aria-label="Editor Foto Tunggal">
+        <div class="stu-card">
+            <div class="stu-toolbar">
+                <div class="stu-tool-group">
+                    <button type="button" id="studio-pick-btn" class="stu-btn">Pilih Foto</button>
+                    <input type="file" id="studio-file-input" class="hidden" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif">
+                    <button type="button" id="studio-undo-btn" class="stu-btn" disabled>Undo</button>
+                    <button type="button" id="studio-redo-btn" class="stu-btn" disabled>Redo</button>
+                    <button type="button" id="studio-compare-btn" class="stu-btn" disabled aria-pressed="false">Bandingkan</button>
+                </div>
+                <div class="stu-tool-group">
+                    <button type="button" id="studio-zoom-out" class="stu-btn" disabled aria-label="Perkecil">-</button>
+                    <button type="button" id="studio-zoom-reset" class="stu-btn" disabled>100%</button>
+                    <button type="button" id="studio-zoom-in" class="stu-btn" disabled aria-label="Perbesar">+</button>
+                </div>
+            </div>
+
+            <div id="studio-viewport" class="stu-viewport">
+                <div id="studio-canvas-wrap" class="stu-canvas-wrap hidden">
+                    <canvas id="studio-display-canvas" class="stu-canvas"></canvas>
+                    <canvas id="studio-mask-canvas" class="stu-mask-canvas hidden"></canvas>
+                </div>
+                <div id="studio-empty" class="stu-empty" tabindex="0" role="button" aria-label="Pilih atau seret foto untuk mulai mengedit">
+                    <span class="stu-empty-icon" aria-hidden="true"><i class="ri-image-edit-line"></i></span>
+                    <strong>Seret foto ke sini atau klik untuk memilih</strong>
+                    <p>Mendukung JPG, PNG, WebP, dan foto iPhone (.heic). Semua pemrosesan berjalan 100% di browser tanpa upload.</p>
+                </div>
+                <div id="studio-progress-overlay" class="stu-progress-overlay hidden" role="status" aria-live="polite">
+                    <div class="stu-progress-box">
+                        <strong id="studio-progress-label">Mempersiapkan model AI lokal...</strong>
+                        <div class="stu-progress-track">
+                            <div id="studio-progress-fill" class="stu-progress-fill"></div>
+                        </div>
+                        <span id="studio-progress-pct" class="stu-hint">0%</span>
+                    </div>
+                </div>
+            </div>
+
+            <div id="studio-compare-bar" class="stu-compare-bar hidden">
+                <span>Asli</span>
+                <input type="range" id="studio-compare-range" class="stu-range" min="0" max="100" value="50" aria-label="Geser pembanding sebelum dan sesudah">
+                <span>Hasil</span>
+            </div>
+        </div>
+
+        <aside class="stu-card" aria-label="Alat Studio">
+            <div class="stu-section">
+                <div class="stu-head">
+                    <span class="stu-label">1. Potong Subjek (Hapus Latar AI)</span>
+                    <span class="stu-hint">Resolusi penuh</span>
+                </div>
+                <button type="button" id="studio-rmbg-btn" class="stu-btn primary stu-full" disabled>Hapus Latar Otomatis</button>
+                <div class="stu-head">
+                    <span class="stu-hint">Latar Studio</span>
+                    <label class="stu-hint">Halus Tepi <strong id="studio-feather-val">1 px</strong></label>
+                </div>
+                <input type="range" id="studio-feather" class="stu-range" min="0" max="6" step="0.5" value="1" aria-label="Haluskan tepi potongan">
+                <div class="stu-swatches" role="group" aria-label="Pilih warna latar studio">
+                    <button type="button" class="stu-swatch active" data-bg="transparent">Transparan</button>
+                    <button type="button" class="stu-swatch" data-bg="#ffffff"><span class="stu-dot" style="background:#ffffff"></span>Putih</button>
+                    <button type="button" class="stu-swatch" data-bg="#db1514"><span class="stu-dot" style="background:#db1514"></span>Merah</button>
+                    <button type="button" class="stu-swatch" data-bg="#0b5ed7"><span class="stu-dot" style="background:#0b5ed7"></span>Biru</button>
+                    <button type="button" class="stu-swatch" data-bg="#0b0b0b"><span class="stu-dot" style="background:#0b0b0b"></span>Obsidian</button>
+                    <button type="button" class="stu-swatch" data-bg="grad-studio">Studio</button>
+                    <button type="button" class="stu-swatch" data-bg="grad-warm">Krem</button>
+                    <input type="color" id="studio-custom-color" class="stu-color-input" value="#f5f5f5" aria-label="Pilih warna latar kustom">
+                </div>
+                <div class="stu-grid-2">
+                    <button type="button" id="studio-shadow-btn" class="stu-btn" aria-pressed="false" disabled>Bayangan Studio</button>
+                    <select id="studio-aspect-select" class="stu-select" aria-label="Rasio kanvas">
+                        <option value="original">Rasio Asli</option>
+                        <option value="1:1">1:1 Marketplace</option>
+                        <option value="3:4">3:4 Katalog</option>
+                        <option value="16:9">16:9 Presentasi</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="stu-section">
+                <div class="stu-head">
+                    <span class="stu-label">2. Kuas Ajaib (Magic Erase)</span>
+                    <span class="stu-hint">Hapus objek/kabel</span>
+                </div>
+                <div class="stu-grid-2">
+                    <button type="button" id="studio-erase-toggle" class="stu-btn" aria-pressed="false" disabled>Aktifkan Kuas</button>
+                    <select id="studio-erase-engine" class="stu-select" aria-label="Mesin penghapus objek">
+                        <option value="fast">Cepat (0 MB Instan)</option>
+                        <option value="ai">AI HD (MI-GAN 30 MB)</option>
+                    </select>
+                </div>
+                <label class="stu-head">
+                    <span class="stu-hint">Ukuran Kuas</span>
+                    <strong id="studio-brush-val" class="stu-hint">32 px</strong>
+                </label>
+                <input type="range" id="studio-brush-size" class="stu-range" min="10" max="100" value="32" aria-label="Ukuran kuas penghapus">
+                <div class="stu-grid-2">
+                    <button type="button" id="studio-erase-apply" class="stu-btn primary" disabled>Terapkan Hapus</button>
+                    <button type="button" id="studio-erase-clear" class="stu-btn" disabled>Bersihkan Sapuan</button>
+                </div>
+            </div>
+
+            <div class="stu-section">
+                <div class="stu-head">
+                    <span class="stu-label">3. Ekspor &amp; Lanjut ke Meteor Doc</span>
+                    <span class="stu-hint">EXIF GPS otomatis dihapus</span>
+                </div>
+                <div class="stu-grid-2">
+                    <select id="studio-export-format" class="stu-select" aria-label="Format ekspor">
+                        <option value="image/png">PNG (Transparan / Penuh)</option>
+                        <option value="image/jpeg">JPG (Ringan Tanpa EXIF)</option>
+                        <option value="image/webp">WebP (Modern Hemat)</option>
+                    </select>
+                    <select id="studio-export-quality" class="stu-select" aria-label="Kualitas ekspor">
+                        <option value="0.96">Kualitas Maksimal (96%)</option>
+                        <option value="0.88" selected>Seimbang (88%)</option>
+                        <option value="0.75">Hemat (75%)</option>
+                    </select>
+                </div>
+                <button type="button" id="studio-download-btn" class="stu-btn primary stu-full" disabled>Unduh Resolusi Penuh</button>
+                <div class="stu-grid-2">
+                    <button type="button" id="studio-to-pasfoto" class="stu-btn" disabled>Jadikan Pas Foto 3x4</button>
+                    <button type="button" id="studio-to-pdf" class="stu-btn" disabled>Buat PDF di /doc</button>
+                </div>
+            </div>
+        </aside>
+    </section>
+
+    <section id="studio-batch-view" class="stu-grid hidden" aria-label="Batch 100 Foto">
+        <div class="stu-card">
+            <div id="batch-dropzone" class="stu-dropzone" tabindex="0" role="button" aria-label="Pilih hingga 100 foto JPG, PNG, WebP, atau HEIC">
+                <span class="stu-empty-icon" aria-hidden="true"><i class="ri-stack-line"></i></span>
+                <strong>Seret &amp; Lepas Hingga 100 Foto Sekaligus</strong>
+                <span class="stu-hint">Mendukung .heic iPhone, .jpg, .png, dan .webp. Memori dijaga aman secara berurutan &amp; semua lokasi GPS EXIF dihapus.</span>
+                <input type="file" id="batch-file-input" class="hidden" multiple accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif">
+            </div>
+
+            <div class="stu-toolbar">
+                <span id="batch-summary" class="stu-hint">0 foto dipilih</span>
+                <div class="stu-progress-track">
+                    <div id="batch-progress-fill" class="stu-progress-fill" style="background:var(--ui-text-emphasis)"></div>
+                </div>
+            </div>
+
+            <div id="batch-list" class="stu-batch-list"></div>
+        </div>
+
+        <aside class="stu-card" aria-label="Pengaturan Batch">
+            <div class="stu-section">
+                <span class="stu-label">Aksi Massal (Maks. 100 Foto)</span>
+                <div class="stu-seg stu-seg-2" role="group" aria-label="Pilih mode proses massal">
+                    <button type="button" class="stu-seg-btn active" data-batch-mode="optimize" aria-pressed="true">Konversi &amp; Hapus EXIF</button>
+                    <button type="button" class="stu-seg-btn" data-batch-mode="rmbg" aria-pressed="false">Hapus Latar AI + EXIF</button>
+                </div>
+            </div>
+
+            <div class="stu-section">
+                <div class="stu-grid-2">
+                    <label>
+                        <span class="stu-hint">Format Keluaran</span>
+                        <select id="batch-format" class="stu-select">
+                            <option value="image/jpeg" selected>JPG (Paling Kompatibel)</option>
+                            <option value="image/png">PNG (Transparan)</option>
+                            <option value="image/webp">WebP (Ultra Hemat)</option>
+                        </select>
+                    </label>
+                    <label>
+                        <span class="stu-hint">Batas Sisi Terpanjang</span>
+                        <select id="batch-max-edge" class="stu-select">
+                            <option value="0" selected>Ukuran Asli Penuh</option>
+                            <option value="2048">2048 px (HD Tajam)</option>
+                            <option value="1600">1600 px (Marketplace)</option>
+                            <option value="1080">1080 px (Ringan)</option>
+                        </select>
+                    </label>
+                </div>
+                <div class="stu-grid-2">
+                    <label>
+                        <span class="stu-hint">Rasio Kanvas</span>
+                        <select id="batch-aspect" class="stu-select">
+                            <option value="original" selected>Asli</option>
+                            <option value="1:1">1:1 Kotak Produk</option>
+                            <option value="3:4">3:4 Katalog</option>
+                        </select>
+                    </label>
+                    <label>
+                        <span class="stu-hint">Latar (Mode Hapus Latar)</span>
+                        <select id="batch-bg" class="stu-select">
+                            <option value="transparent">Transparan (PNG)</option>
+                            <option value="#ffffff" selected>Putih Studio UMKM</option>
+                            <option value="grad-studio">Studio Abu Halus</option>
+                            <option value="grad-warm">Krem Hangat</option>
+                        </select>
+                    </label>
+                </div>
+            </div>
+
+            <div class="stu-section">
+                <button type="button" id="batch-run-btn" class="stu-btn primary stu-full" disabled>Proses Semua Foto</button>
+                <button type="button" id="batch-cancel-btn" class="stu-btn stu-full hidden">Batalkan Antrean</button>
+                <div class="stu-grid-2">
+                    <button type="button" id="batch-zip-btn" class="stu-btn" disabled>Unduh ZIP</button>
+                    <button type="button" id="batch-folder-btn" class="stu-btn" disabled>Simpan ke Folder</button>
+                </div>
+                <button type="button" id="batch-to-pdf-btn" class="stu-btn stu-full" disabled>Gabung Jadi PDF Katalog (/doc)</button>
+            </div>
+        </aside>
+    </section>
+</main>
+
+<div id="studio-brush-ring" class="stu-brush-ring hidden" aria-hidden="true"></div>
+<div id="studio-toast" class="stu-toast hidden" role="status" aria-live="polite"></div>
+
+<script type="module" src="./src/studio/studio-app.js"></script>
+</body>
+</html>

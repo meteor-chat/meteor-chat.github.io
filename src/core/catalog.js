@@ -106,6 +106,16 @@ export const CATALOG = Object.freeze([
         keywords: ["record", "screen recorder", "rekam layar", "webcam", "video", "mp4", "webm", "capture"]
     },
     {
+        id: "studio",
+        title: "Meteor Studio",
+        href: "/studio",
+        hub: "tools",
+        section: "Media",
+        badge: "AI BG • Erase • 100x",
+        summary: "Remove backgrounds in full resolution, erase objects, convert iPhone HEIC, and strip EXIF across 100 photos locally.",
+        keywords: ["studio", "remove bg", "hapus latar", "hapus background", "magic erase", "hapus objek", "heic", "batch", "exif", "foto produk"]
+    },
+    {
         id: "math",
         title: "Math Lab",
         href: "/math",

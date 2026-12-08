@@ -17,7 +17,8 @@ if (PAGE_HUB === "tools") {
             { label: "Charts", href: "/plot" },
             { label: "TableSync", href: "/tablesync" },
             { label: "Control", href: "/control" },
-            { label: "Record", href: "/record" }
+            { label: "Record", href: "/record" },
+            { label: "Studio", href: "/studio" }
         ]
     });
 }
