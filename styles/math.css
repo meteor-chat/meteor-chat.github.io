@@ -797,7 +797,12 @@ body.sci-modal-open { overflow: hidden; }
 .lr40-prac-sum-title { font-family: 'Google Sans', sans-serif; font-size: 14.5px; font-weight: 600; color: #6ee7b7; }
 .lr40-prac-sum-note { margin: 0; font-family: 'Google Sans', sans-serif; font-size: 13px; color: #cbd5e1; line-height: 1.55; }
 @media (max-width: 639px) { .lr40-toolbar { justify-content: flex-start; } .lr40-basics-panel, .lr40-prac-panel { padding: 10px; } }
-.dt-page.lr-page { max-width: 1060px; }
+.dt-page.lr-page { max-width: 1140px; }
+.dt-page .lr-flow { max-width: 100%; }
+.dt-page .lr-tab-brace-row { justify-content: center; }
+.dt-page .lr-sheet-table th, .dt-page .lr-sheet-table td { padding: 7px 10px; }
+.dt-page .lr-table-scroll { scrollbar-width: none; }
+.dt-page .lr-table-scroll::-webkit-scrollbar { display: none; }
 .dt-tok-h { color: #38bdf8; transition: text-shadow 0.16s, filter 0.16s; cursor: default; }
 .dt-tok-w { color: #fbbf24; transition: text-shadow 0.16s, filter 0.16s; cursor: default; }
 .dt-tok-gain { color: #34d399; transition: text-shadow 0.16s, filter 0.16s; cursor: default; }
