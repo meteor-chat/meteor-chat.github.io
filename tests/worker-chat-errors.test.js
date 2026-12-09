@@ -86,5 +86,7 @@ describe("cloudflare hosting security and config hygiene", () => {
         expect(ignore).toContain("worker");
         expect(ignore).toContain("tests");
         expect(ignore).toContain("package.json");
+        expect(ignore.split(/\r?\n/).map((line) => line.trim())).toContain(".kiro");
+        expect(ignore.split(/\r?\n/).map((line) => line.trim())).toContain("evals");
     });
 });

@@ -1,6 +1,6 @@
 import js from "@eslint/js";
 export default [
-    { ignores: ["vendor/**", ".wrangler/**", ".agents/**"] },
+    { ignores: ["vendor/**", ".wrangler/**", ".agents/**", ".kiro/**", "evals/fixtures/**", "evals/results/**"] },
     js.configs.recommended,
     {
         files: ["worker/**/*.js"],
@@ -44,6 +44,26 @@ export default [
                 clearTimeout: "readonly",
                 setInterval: "readonly",
                 clearInterval: "readonly"
+            }
+        }
+    },
+    {
+        files: ["evals/**/*.js", "evals/**/*.mjs"],
+        languageOptions: {
+            ecmaVersion: 2022,
+            sourceType: "module",
+            globals: {
+                process: "readonly",
+                console: "readonly",
+                Buffer: "readonly",
+                URL: "readonly",
+                TextDecoder: "readonly",
+                TextEncoder: "readonly",
+                Request: "readonly",
+                Response: "readonly",
+                ReadableStream: "readonly",
+                setTimeout: "readonly",
+                clearTimeout: "readonly"
             }
         }
     },

@@ -22,5 +22,7 @@ eslint.config.js
 vitest.config.js
 wrangler.jsonc
 .agents
+.kiro
+evals
 skills-lock.json
 ARCHITECTURE.md

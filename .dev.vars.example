@@ -1,4 +1,7 @@
 OPENROUTER_API_KEYS=sk-or-v1-replace-with-key-1,sk-or-v1-replace-with-key-2
+GROQ_API_KEYS=
+GEMINI_API_KEYS=
+ZAI_API_KEYS=
 ALLOWED_ORIGINS=
 TURN_URL=
 TURN_STATIC_SECRET=
