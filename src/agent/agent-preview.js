@@ -1,13 +1,17 @@
 const LINK_TAG = /<link\b[^>]*>/gi;
 const SCRIPT_SRC = /<script\b([^>]*?)\s+src\s*=\s*["']([^"']+)["']([^>]*)>\s*<\/script>/gi;
+const IMG_TAG = /<img\b[^>]*>/gi;
+const LOAD_ATTR = /\s+(?:defer|async)(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+))?/gi;
+const HTML_FILE = /\.html?$/i;
+const ASSET_FILE = /\.(?:css|js|mjs|svg)$/i;
 
 function isExternal(ref) {
     return /^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(ref);
 }
 
-function resolveRef(baseDir, ref) {
-    const clean = ref.split(/[?#]/)[0];
-    const parts = clean.startsWith("/") ? [] : baseDir.split("/").filter(Boolean);
+export function resolveRef(baseDir, ref) {
+    const clean = String(ref).split(/[?#]/)[0];
+    const parts = clean.startsWith("/") ? [] : String(baseDir || "").split("/").filter(Boolean);
     for (const seg of clean.split("/")) {
         if (!seg || seg === ".") continue;
         if (seg === "..") {
@@ -37,13 +41,20 @@ async function replaceAsync(text, re, fn) {
     return parts.join("");
 }
 
+function insertBeforeBodyEnd(html, extra) {
+    if (!extra) return html;
+    const idx = html.toLowerCase().lastIndexOf("</body>");
+    return idx < 0 ? `${html}${extra}` : `${html.slice(0, idx)}${extra}${html.slice(idx)}`;
+}
+
 export async function buildPreviewDocument(workspace, rawPath = "index.html") {
     const htmlPath = String(rawPath || "index.html").replace(/\\/g, "/").replace(/^\.?\/+/, "");
-    if (!/\.html?$/i.test(htmlPath)) throw new Error(`preview_html hanya untuk file .html: ${htmlPath}`);
+    if (!HTML_FILE.test(htmlPath)) throw new Error(`preview_html hanya untuk file .html: ${htmlPath}`);
     const html = await readRaw(workspace, htmlPath);
     const baseDir = htmlPath.includes("/") ? htmlPath.slice(0, htmlPath.lastIndexOf("/")) : "";
     const inlined = [];
     const missing = [];
+    const unsupported = [];
 
     const load = async (ref) => {
         if (isExternal(ref)) return null;
@@ -70,11 +81,46 @@ export async function buildPreviewDocument(workspace, rawPath = "index.html") {
         const css = await load(href);
         return css === null ? tag : `<style>${css.replace(/<\/style/gi, "<\\/style")}</style>`;
     });
+
+    const deferred = [];
     out = await replaceAsync(out, SCRIPT_SRC, async (m) => {
+        const attrs = `${m[1]}${m[3]}`;
+        const isModule = /\btype\s*=\s*["']?module/i.test(attrs);
+        const delayed = !isModule && /\s(?:defer|async)\b/i.test(attrs);
         const js = await load(m[2]);
-        return js === null ? m[0] : `<script${m[1]}${m[3]}>${js.replace(/<\/script/gi, "<\\/script")}</script>`;
+        if (js === null) return m[0];
+        const tag = `<script${attrs.replace(LOAD_ATTR, "")}>${js.replace(/<\/script/gi, "<\\/script")}</script>`;
+        if (!delayed) return tag;
+        deferred.push(tag);
+        return "";
+    });
+    out = insertBeforeBodyEnd(out, deferred.join(""));
+
+    out = await replaceAsync(out, IMG_TAG, async (m) => {
+        const tag = m[0];
+        const src = /\bsrc\s*=\s*["']([^"']+)["']/i.exec(tag)?.[1];
+        if (!src || isExternal(src)) return tag;
+        const rel = resolveRef(baseDir, src);
+        if (!rel || !/\.svg$/i.test(rel)) {
+            unsupported.push(rel || src);
+            return tag;
+        }
+        const svg = await load(src);
+        if (svg === null) return tag;
+        const dataUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+        return tag.replace(/\bsrc\s*=\s*["'][^"']+["']/i, `src="${dataUrl}"`);
     });
 
     const title = /<title[^>]*>([^<]*)<\/title>/i.exec(html)?.[1]?.trim() || "";
-    return { path: htmlPath, html: out, title, inlined, missing };
+    return { path: htmlPath, html: out, title, inlined, missing, unsupported };
+}
+
+export function previewTargetFor(editedPath, { lastPreviewPath = null, files = [] } = {}) {
+    const path = String(editedPath || "");
+    if (HTML_FILE.test(path)) return path;
+    if (!ASSET_FILE.test(path)) return null;
+    if (lastPreviewPath && files.includes(lastPreviewPath)) return lastPreviewPath;
+    const index = files.find((f) => /^index\.html?$/i.test(f));
+    if (index) return index;
+    return files.filter((f) => HTML_FILE.test(f)).sort()[0] || null;
 }

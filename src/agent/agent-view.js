@@ -1,3 +1,5 @@
+import { renderAssistantText } from "./agent-markdown.js";
+
 export function renderFileTree(container, items, { filter = "", activePath = "", modifiedSet = new Set(), onSelect, onCite }) {
     container.textContent = "";
     const q = String(filter || "").trim().toLowerCase();
@@ -80,13 +82,16 @@ export function renderDiffRows(container, rows) {
     }
 }
 
+export function toolTarget(args) {
+    return String(args?.path || args?.command || args?.query || args?.dir || ".");
+}
+
 export function createToolCard(name, args, onInspect) {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "ag-tool-card";
     const left = document.createElement("span");
-    const target = args?.path || args?.command || args?.query || args?.dir || ".";
-    left.textContent = `${name} -> ${String(target).slice(0, 60)}`;
+    left.textContent = `${name} -> ${toolTarget(args).slice(0, 60)}`;
     const right = document.createElement("span");
     right.textContent = "running";
     btn.append(left, right);
@@ -151,4 +156,33 @@ export function createTurnMeta(telemetry) {
         details.appendChild(row);
     }
     return details;
+}
+
+function messageEl(role, text) {
+    const msg = document.createElement("div");
+    msg.className = `ag-msg ${role}`;
+    msg.textContent = String(text ?? "");
+    return msg;
+}
+
+export function renderStoredFeed(container, entries = []) {
+    for (const entry of entries) {
+        if (entry?.type === "note") {
+            container.appendChild(messageEl("assistant", entry.text));
+            continue;
+        }
+        if (entry?.type !== "turn") continue;
+        container.appendChild(messageEl("user", entry.prompt));
+        for (const tool of entry.tools || []) {
+            const card = createToolCard(String(tool.name || "tool"), { path: String(tool.target || ".") });
+            card.finish(tool.ok === true, String(tool.meta || (tool.ok === null ? "dihentikan" : "")));
+            container.appendChild(card.el);
+        }
+        const answer = messageEl("assistant", "");
+        if (entry.error) answer.textContent = String(entry.error);
+        else renderAssistantText(answer, String(entry.answer || ""));
+        container.appendChild(answer);
+        const meta = createTurnMeta(entry.telemetry);
+        if (meta) container.appendChild(meta);
+    }
 }

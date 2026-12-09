@@ -34,6 +34,12 @@ describe("meteor agent system prompt", () => {
         expect(METEOR_AGENT_PROMPT).toMatch(/tanpa menempel isi file lengkap/i);
     });
 
+    it("tells the agent to preview static pages itself and fix blank or broken results", () => {
+        expect(METEOR_AGENT_PROMPT).toContain("preview_html");
+        expect(METEOR_AGENT_PROMPT).toMatch(/blank, ada errors, atau missing, perbaiki lalu panggil preview_html lagi/);
+        expect(METEOR_AGENT_PROMPT.length).toBeLessThan(2000);
+    });
+
     it("is prepended to the client system message on the agent route", () => {
         const out = withMeteorPrompt([{ role: "system", content: "Workspace aktif: X" }, { role: "user", content: "hai" }], "agent");
         expect(out[0].content).toBe(`${METEOR_AGENT_PROMPT}\n\nWorkspace aktif: X`);

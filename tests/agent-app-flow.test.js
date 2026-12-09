@@ -1,8 +1,27 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { readFileSync } from "fs";
-import { IDBFactory } from "fake-indexeddb";
+import { IDBFactory, IDBObjectStore } from "fake-indexeddb";
 
-const { ReadableStream, Response, TextEncoder } = globalThis;
+const RESTORED = "Percakapan ini dipulihkan dari sesi sebelumnya. File bisa sudah berubah, jadi baca ulang file sebelum mengubahnya. Undo dari sesi sebelumnya tidak tersedia.";
+const feedTexts = () => [...document.querySelectorAll("#ag-feed .ag-msg")].map((m) => m.textContent);
+const notFound = () => Object.assign(new Error("A requested file or directory could not be found."), { name: "NotFoundError" });
+const fakeDir = () => ({
+    kind: "directory",
+    name: "proj",
+    async *entries() {},
+    async getDirectoryHandle() { throw notFound(); },
+    async getFileHandle() { throw notFound(); },
+    async isSameEntry() { return false; }
+});
+
+function sendFrameMessage(frame, data) {
+    const ev = new Event("message");
+    Object.defineProperty(ev, "data", { value: data });
+    Object.defineProperty(ev, "source", { value: frame.contentWindow });
+    window.dispatchEvent(ev);
+}
+
+const { ReadableStream, Response, TextEncoder, DOMException } = globalThis;
 const encoder = new TextEncoder();
 const pageHtml = readFileSync("agent.html", "utf8");
 const bodyHtml = /<body[^>]*>([\s\S]*)<\/body>/i.exec(pageHtml)[1].replace(/<script[\s\S]*?<\/script>/gi, "");
@@ -175,37 +194,110 @@ describe("meteor agent page flow", () => {
         expect([...document.querySelectorAll("script")].some((s) => /marked/.test(s.src))).toBe(true);
     });
 
-    it("adds a one-time system note after switching to another workspace", async () => {
-        const notFound = () => Object.assign(new Error("A requested file or directory could not be found."), { name: "NotFoundError" });
-        const fakeDir = {
-            kind: "directory",
-            name: "proj",
-            async *entries() {},
-            async getDirectoryHandle() { throw notFound(); },
-            async getFileHandle() { throw notFound(); }
-        };
-        window.showDirectoryPicker = async () => fakeDir;
+    it("keeps a separate chat per workspace and restores it when switching back", async () => {
+        window.showDirectoryPicker = async () => fakeDir();
         try {
             await boot();
-            $("ag-auto-edit").checked = true;
-            queue.push(toolStep("w1", "write_file", { path: "index.html", content: "<h1>x</h1>\n" }), textStep("index.html dibuat."));
-            await runPrompt("buatlah file html");
+            queue.push(textStep("Halo dari scratchpad."));
+            await runPrompt("halo");
 
             $("ag-open-folder").click();
             await waitFor(() => $("ag-ws-pill").textContent === "proj");
-
+            await settle();
+            expect(feedTexts()).toEqual([]);
             queue.push(textStep("Oke."));
             await runPrompt("lanjut");
-            const afterSwitch = requests[2].messages;
-            expect(afterSwitch.some((m) => m.role === "tool")).toBe(false);
-            expect(afterSwitch.at(-1).content).toMatch(/^\[Catatan sistem\]\n- Workspace diganti ke proj \(mode fsa\)/);
-            expect(afterSwitch.at(-1).content.endsWith("\n\nlanjut")).toBe(true);
+            expect(requests.at(-1).messages.some((m) => m.role === "user" && m.content === "halo")).toBe(false);
+            expect(requests.at(-1).messages.at(-1)).toEqual({ role: "user", content: "lanjut" });
 
+            $("ag-use-scratch").click();
+            await waitFor(() => $("ag-ws-pill").textContent === "Browser Scratchpad");
+            await settle();
+            expect(feedTexts()).toEqual(["halo", "Halo dari scratchpad."]);
             queue.push(textStep("Siap."));
             await runPrompt("berikutnya");
-            expect(requests[3].messages.at(-1)).toEqual({ role: "user", content: "berikutnya" });
+            expect(requests.at(-1).messages.at(-1).content).toBe(`[Catatan sistem]\n- ${RESTORED}\n\nberikutnya`);
         } finally {
             delete window.showDirectoryPicker;
         }
+    });
+
+    it("restores the chat after a page reload and tells the agent files may have changed", async () => {
+        await boot();
+        $("ag-auto-edit").checked = true;
+        queue.push(toolStep("w1", "write_file", { path: "index.html", content: "<h1>x</h1>\n" }), textStep("index.html dibuat."));
+        await runPrompt("buat html");
+        await settle();
+
+        await boot();
+        expect(feedTexts()).toEqual(["buat html", "index.html dibuat."]);
+        expect($("ag-feed").querySelector(".ag-tool-card").textContent).toContain("write_file -> index.html");
+        expect($("ag-feed").querySelector(".ag-turn-meta")).not.toBeNull();
+        queue.push(textStep("Oke."));
+        await runPrompt("lanjut");
+        const sent = requests.at(-1).messages;
+        expect(sent.at(-1).content).toBe(`[Catatan sistem]\n- ${RESTORED}\n\nlanjut`);
+        expect(sent.some((m) => m.role === "tool")).toBe(false);
+        expect(sent.some((m) => m.role === "user" && m.content === "buat html")).toBe(true);
+    });
+
+    it("starts a new empty chat that stays empty after reload", async () => {
+        await boot();
+        queue.push(textStep("A."));
+        await runPrompt("halo");
+        $("ag-new-chat").click();
+        await settle();
+        expect(feedTexts()).toEqual([]);
+        await boot();
+        expect(feedTexts()).toEqual([]);
+        queue.push(textStep("B."));
+        await runPrompt("x");
+        expect(requests.at(-1).messages.at(-1)).toEqual({ role: "user", content: "x" });
+        expect(requests.at(-1).messages.some((m) => m.content === "halo")).toBe(false);
+    });
+
+    it("finishes the turn and says so when the chat cannot be saved", async () => {
+        await boot();
+        const spy = vi.spyOn(IDBObjectStore.prototype, "put").mockImplementation(() => {
+            throw new DOMException("penuh", "QuotaExceededError");
+        });
+        try {
+            queue.push(textStep("Oke."));
+            await runPrompt("halo");
+            await waitFor(() => $("ag-run-status").textContent.endsWith("· riwayat chat tidak tersimpan"));
+            expect($("ag-run-status").textContent.startsWith("Selesai")).toBe(true);
+        } finally {
+            spy.mockRestore();
+        }
+    });
+
+    it("switches to Preview after an html edit and shows the runtime report", async () => {
+        await boot();
+        $("ag-auto-edit").checked = true;
+        queue.push(toolStep("w1", "write_file", { path: "index.html", content: "<h1>Halo</h1>\n" }), textStep("Dibuat."));
+        await runPrompt("buat index.html");
+        await waitFor(() => $("ag-tab-preview").classList.contains("active"));
+        const frame = $("ag-preview-frame");
+        await waitFor(() => String(frame.srcdoc).includes("<h1>Halo</h1>"));
+        expect(frame.srcdoc).toContain("meteor-preview");
+        expect(frame.classList.contains("hidden")).toBe(false);
+        const token = /"token":"([^"]+)"/.exec(frame.srcdoc)[1];
+        sendFrameMessage(frame, {
+            source: "meteor-preview",
+            token,
+            type: "report",
+            report: { ok: false, blank: false, title: "", textChars: 4, visibleTextChars: 4, visibleMedia: 0, errors: [{ message: "x is not defined", source: "", line: 1 }], failedResources: [], blockedNavigations: [] }
+        });
+        await waitFor(() => $("ag-active-path").textContent === "index.html (preview · 1 error)");
+    });
+
+    it("stays on Diff after a css edit when the workspace has no html page", async () => {
+        await boot();
+        $("ag-auto-edit").checked = true;
+        queue.push(toolStep("w1", "write_file", { path: "style.css", content: "h1{}\n" }), textStep("Ok."));
+        await runPrompt("buat css");
+        await settle();
+        expect($("ag-tab-diff").classList.contains("active")).toBe(true);
+        expect($("ag-tab-preview").classList.contains("active")).toBe(false);
     });
 });

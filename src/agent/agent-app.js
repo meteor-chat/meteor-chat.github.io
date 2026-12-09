@@ -7,9 +7,11 @@ import { createCheckpointStore } from "./checkpoint-store.js";
 import { runAgentTurn } from "./agent-loop.js";
 import { buildAgentHistory, createTurnRecord, markAllTurnsCompact, markTurnUndone } from "./agent-history.js";
 import { renderAssistantText } from "./agent-markdown.js";
-import { buildPreviewDocument } from "./agent-preview.js";
+import { buildPreviewDocument, previewTargetFor, resolveRef } from "./agent-preview.js";
+import { createPreviewHost, previewSummary } from "./preview-host.js";
+import { createChatStore } from "./chat-store.js";
 import { ensureMarkdownLibs } from "../core/lazy-assets.js";
-import { createToolCard, createTurnMeta, describeTurnStatus, renderCodeLines, renderDiffRows, renderFileTree } from "./agent-view.js";
+import { createToolCard, createTurnMeta, describeTurnStatus, renderCodeLines, renderDiffRows, renderFileTree, renderStoredFeed, toolTarget } from "./agent-view.js";
 
 mountMeteorShell(document, { activeNav: "tools" });
 ensureMarkdownLibs().catch(() => {});
@@ -53,6 +55,7 @@ const el = {
     prompt: document.getElementById("ag-prompt"),
     runStatus: document.getElementById("ag-run-status"),
     stopBtn: document.getElementById("ag-stop-btn"),
+    newChat: document.getElementById("ag-new-chat"),
     sendBtn: document.getElementById("ag-send-btn"),
     bridgeModal: document.getElementById("ag-bridge-modal"),
     bridgeClose: document.getElementById("ag-bridge-close"),
@@ -72,7 +75,12 @@ let treeItems = [];
 let activeFilePath = "";
 let rulesText = "";
 const turns = [];
-let workspaceNote = "";
+const chatStore = createChatStore();
+const RESTORED_NOTE = "Percakapan ini dipulihkan dari sesi sebelumnya. File bisa sudah berubah, jadi baca ulang file sebelum mengubahnya. Undo dari sesi sebelumnya tidak tersedia.";
+let chatKey = "";
+let chatLabel = "";
+let feedEntries = [];
+let restoredNote = "";
 let runningAbort = null;
 let pendingApproval = null;
 
@@ -119,10 +127,43 @@ function escapeText(text) {
     return String(text).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" })[c]);
 }
 
-function showPreview(doc) {
-    el.previewFrame.srcdoc = doc.html;
+const isHtmlPath = (p) => /\.html?$/i.test(String(p || ""));
+const workspaceFiles = () => treeItems.filter((i) => i.type === "file").map((i) => i.path);
+
+const previewHost = createPreviewHost({
+    frame: el.previewFrame,
+    onNavigate: (href, fromPath) => navigatePreview(href, fromPath),
+    onReport(report) {
+        if (el.tabPreview.classList.contains("active")) el.activePath.textContent = `${report.path} (${previewSummary(report)})`;
+    }
+});
+
+function showPreview(doc, options) {
     el.activePath.textContent = `${doc.path} (preview)`;
     setEditorTab("preview");
+    return previewHost.render(doc, options);
+}
+
+async function navigatePreview(href, fromPath) {
+    const hashAt = href.indexOf("#");
+    const rawPath = hashAt >= 0 ? href.slice(0, hashAt) : href;
+    if (!rawPath) return;
+    const baseDir = fromPath && fromPath.includes("/") ? fromPath.slice(0, fromPath.lastIndexOf("/")) : "";
+    const rel = resolveRef(baseDir, rawPath);
+    if (!rel || !isHtmlPath(rel) || !workspaceFiles().includes(rel)) return;
+    try {
+        await showPreview(await buildPreviewDocument(activeWs, rel), { initialHash: hashAt >= 0 ? href.slice(hashAt + 1) : "" });
+    } catch {}
+}
+
+async function refreshAfterEdit(path) {
+    await loadWorkspaceTree();
+    await openFileInViewer(path, true);
+    const target = previewTargetFor(path, { lastPreviewPath: previewHost.currentPath(), files: workspaceFiles() });
+    if (!target) return;
+    try {
+        showPreview(await buildPreviewDocument(activeWs, target));
+    } catch {}
 }
 
 function previewMessage(text) {
@@ -131,11 +172,11 @@ function previewMessage(text) {
 }
 
 async function openPreviewTab() {
-    const isHtml = (p) => /\.html?$/i.test(p);
-    const files = treeItems.filter((i) => i.type === "file").map((i) => i.path);
-    const target = isHtml(activeFilePath)
+    const files = workspaceFiles();
+    const last = previewHost.currentPath();
+    const target = isHtmlPath(activeFilePath)
         ? activeFilePath
-        : files.find((p) => /(^|\/)index\.html?$/i.test(p)) || files.find(isHtml);
+        : (last && files.includes(last) ? last : null) || files.find((p) => /(^|\/)index\.html?$/i.test(p)) || files.find(isHtmlPath);
     if (!target) {
         previewMessage("Tidak ada file HTML untuk dipreview.");
         return;
@@ -198,17 +239,51 @@ async function loadWorkspaceTree() {
     refreshTreeView();
 }
 
+async function workspaceKey(ws) {
+    if (ws.kind === "scratchpad") return "scratchpad";
+    if (ws.kind === "bridge") return `bridge:${ws.label}`;
+    return chatStore.folderKey(ws.handle);
+}
+
+async function persistChat() {
+    if (!chatKey) return { ok: true };
+    if (turns.length === 0 && feedEntries.length === 0) {
+        await chatStore.clear(chatKey);
+        return { ok: true };
+    }
+    return chatStore.save(chatKey, { label: chatLabel, turns, feed: feedEntries });
+}
+
+function clearFeedView() {
+    for (const child of [...el.feed.children]) {
+        if (child !== el.emptyChat) child.remove();
+    }
+    el.emptyChat?.classList.toggle("hidden", feedEntries.length > 0);
+}
+
+async function loadChat(ws) {
+    chatKey = await workspaceKey(ws).catch(() => "");
+    chatLabel = ws.label;
+    const record = chatKey ? await chatStore.load(chatKey) : null;
+    turns.length = 0;
+    feedEntries = Array.isArray(record?.feed) ? [...record.feed] : [];
+    for (const t of record?.turns || []) turns.push({ ...t, compactOnly: true });
+    markAllTurnsCompact(turns);
+    restoredNote = turns.length > 0 ? RESTORED_NOTE : "";
+    clearFeedView();
+    renderStoredFeed(el.feed, feedEntries);
+    el.feed.scrollTop = el.feed.scrollHeight;
+}
+
 async function switchWorkspace(ws) {
     if (ws === activeWs) {
         await loadWorkspaceTree();
         return;
     }
-    if (turns.length > 0) {
-        markAllTurnsCompact(turns);
-        workspaceNote = `Workspace diganti ke ${ws.label} (mode ${ws.kind}). Aktivitas di riwayat sebelumnya terjadi di workspace lama, jadi periksa ulang file sebelum mengubahnya.`;
-    }
+    if (activeWs) await persistChat();
     activeWs = ws;
     if (typeof ws.init === "function") await ws.init();
+    await loadChat(ws);
     modifiedFiles.clear();
     checkpoints.clear();
     activeFilePath = "";
@@ -327,14 +402,18 @@ async function handleRun(rawText) {
     el.mentionMenu.classList.add("hidden");
 
     appendMessage("user", prompt);
-    const history = buildAgentHistory(turns, prompt, { notes: workspaceNote ? [workspaceNote] : [] });
+    const history = buildAgentHistory(turns, prompt, { notes: restoredNote ? [restoredNote] : [] });
     const userContent = history[history.length - 1].content;
     const turnWs = activeWs;
+    const turnKey = chatKey;
+    const entry = { type: "turn", prompt, tools: [], answer: "", error: "", telemetry: null };
+    const entryTools = new Map();
 
     const assistantEl = appendMessage("assistant", "");
     runningAbort = new AbortController();
     el.sendBtn.classList.add("hidden");
     el.stopBtn.classList.remove("hidden");
+    if (el.newChat) el.newChat.disabled = true;
     el.runStatus.textContent = "Agen bekerja...";
     updateUndoBtn();
 
@@ -364,22 +443,26 @@ async function handleRun(rawText) {
                         if (ev.args?.path) openFileInViewer(ev.args.path, true);
                     });
                     activeCards.set(ev.id, card);
+                    const stored = { name: ev.name, target: toolTarget(ev.args), ok: null, meta: "" };
+                    entry.tools.push(stored);
+                    entryTools.set(ev.id, stored);
                     el.feed.insertBefore(card.el, assistantEl);
                     el.feed.scrollTop = el.feed.scrollHeight;
                 } else if (ev.type === "tool_done") {
-                    const card = activeCards.get(ev.id);
-                    if (card) {
-                        const meta = ev.diff
-                            ? `+${ev.diff.stats.added} -${ev.diff.stats.removed}`
-                            : ev.commandResult
-                                ? `exit ${ev.commandResult.exitCode}`
-                                : "";
-                        card.finish(ev.ok, ev.ok ? meta : "ditolak");
+                    const meta = ev.diff
+                        ? `+${ev.diff.stats.added} -${ev.diff.stats.removed}`
+                        : ev.commandResult
+                            ? `exit ${ev.commandResult.exitCode}`
+                            : "";
+                    activeCards.get(ev.id)?.finish(ev.ok, ev.ok ? meta : "ditolak");
+                    const stored = entryTools.get(ev.id);
+                    if (stored) {
+                        stored.ok = Boolean(ev.ok);
+                        stored.meta = ev.ok ? meta : "ditolak";
                     }
                     if (ev.diff) {
                         modifiedFiles.set(ev.diff.path, ev.diff);
-                        loadWorkspaceTree();
-                        openFileInViewer(ev.diff.path, true);
+                        refreshAfterEdit(ev.diff.path);
                     }
                 }
             },
@@ -396,23 +479,32 @@ async function handleRun(rawText) {
                 turnMessages: res.turnMessages || [],
                 checkpointId: res.checkpointId
             });
-            if (turnWs === activeWs) workspaceNote = "";
+            if (turnWs === activeWs) restoredNote = "";
             else record.compactOnly = true;
-            turns.push(record);
+            if (turnKey === chatKey) turns.push(record);
         }
+        entry.answer = res.text || "";
+        entry.telemetry = res.telemetry || null;
         el.runStatus.textContent = describeTurnStatus(res.steps, res.telemetry);
         appendTurnMeta(assistantEl, res.telemetry);
     } catch (err) {
         resolveApproval(false, false);
         assistantEl.textContent = err?.name === "AbortError" ? "Eksekusi dihentikan." : `Error: ${err.message}`;
+        entry.error = assistantEl.textContent;
+        entry.telemetry = err?.telemetry || null;
         el.runStatus.textContent = err?.name === "AbortError" ? "Dihentikan" : "Gagal";
         appendTurnMeta(assistantEl, err?.telemetry);
     } finally {
         runningAbort = null;
         el.stopBtn.classList.add("hidden");
         el.sendBtn.classList.remove("hidden");
+        if (el.newChat) el.newChat.disabled = false;
         updateUndoBtn();
     }
+    if (turnKey !== chatKey) return;
+    feedEntries.push(entry);
+    const saved = await persistChat();
+    if (!saved.ok) el.runStatus.textContent += " · riwayat chat tidak tersimpan";
 }
 
 el.openFolder.addEventListener("click", async () => {
@@ -443,7 +535,19 @@ el.undoBtn.addEventListener("click", async () => {
     await loadWorkspaceTree();
     if (activeFilePath) await openFileInViewer(activeFilePath, false);
     updateUndoBtn();
-    appendMessage("assistant", `Checkpoint dikembalikan (${res.restored.length} file).`);
+    const note = `Checkpoint dikembalikan (${res.restored.length} file).`;
+    appendMessage("assistant", note);
+    feedEntries.push({ type: "note", text: note });
+    await persistChat();
+});
+
+el.newChat?.addEventListener("click", async () => {
+    if (runningAbort) return;
+    turns.length = 0;
+    feedEntries = [];
+    restoredNote = "";
+    clearFeedView();
+    await chatStore.clear(chatKey);
 });
 
 el.sendBtn.addEventListener("click", () => handleRun());

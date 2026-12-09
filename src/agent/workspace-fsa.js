@@ -41,6 +41,7 @@ export function isFsaSupported() {
 export function createFsaWorkspace(rootHandle) {
     return {
         kind: "fsa",
+        handle: rootHandle,
         label: rootHandle.name || "Local Folder",
         supportsTerminal: false,
         async listFiles({ dir = ".", maxDepth = 4 } = {}) {

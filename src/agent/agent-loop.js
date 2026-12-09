@@ -282,8 +282,16 @@ export async function runAgentTurn({
                     try {
                         if (typeof openPreview !== "function") throw new Error("Preview tidak tersedia di mode ini.");
                         const doc = await buildPreviewDocument(workspace, args.path || "index.html");
-                        await openPreview(doc);
-                        const resObj = { ok: true, path: doc.path, title: doc.title, inlined: doc.inlined, missing: doc.missing };
+                        const runtime = (await openPreview(doc)) || null;
+                        const resObj = {
+                            ok: Boolean(runtime?.ok ?? !runtime?.blank),
+                            path: doc.path,
+                            title: doc.title,
+                            inlined: doc.inlined,
+                            missing: doc.missing,
+                            unsupported: doc.unsupported,
+                            runtime
+                        };
                         tel.tool(name, "ok");
                         onToolEvent({ type: "tool_done", id: tc.id, name, args, ok: true, summary: resObj });
                         loopMessages.push({ role: "tool", tool_call_id: tc.id, name, content: JSON.stringify(resObj) });
