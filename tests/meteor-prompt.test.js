@@ -30,6 +30,14 @@ describe("METEOR_SYSTEM_PROMPT", () => {
         expect(METEOR_SYSTEM_PROMPT).not.toContain("jabarkan penjelasan secara terstruktur sebelum solusi akhir");
     });
 
+    it("checks answer uniqueness and handles underdetermined questions", () => {
+        expect(METEOR_SYSTEM_PROMPT).toContain("cek keunikannya");
+        expect(METEOR_SYSTEM_PROMPT).toContain("alasan itu belum menentukan jawabannya");
+        expect(METEOR_SYSTEM_PROMPT).toContain("tidak bisa ditentukan atau tidak ada");
+        expect(METEOR_SYSTEM_PROMPT).toContain("pengguna tidak mewajibkan memilih salah satu opsi");
+        expect(METEOR_SYSTEM_PROMPT).toContain("versi soal yang paling mungkin dimaksud");
+    });
+
     it("defines the reply language for formula-only or code-only messages", () => {
         expect(METEOR_SYSTEM_PROMPT).toContain("no natural-language body");
         expect(METEOR_SYSTEM_PROMPT).toContain("or in Indonesian if there are none");

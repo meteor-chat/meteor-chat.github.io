@@ -212,10 +212,23 @@ export function isHardMathQuery(text) {
     return CONTEXTUAL_MATH_WORDS.test(trimmed) && hasMathExpression(trimmed);
 }
 
+const RELATIVE_DAY_TERMS = [
+    /\b(?:tomorrow|besok|esok)\b/i,
+    /\b(?:yesterday|kemarin)\b/i,
+    /(?<!\b(?:kemarin|besok)\s+)\blusa\b/i
+];
+
+const DAY_QUESTION = /\b(?:what|which)\s+day\b|\bhari\s+apa\b/i;
+
+function isRelativeDayRiddle(text) {
+    if (!DAY_QUESTION.test(text)) return false;
+    return RELATIVE_DAY_TERMS.filter((pattern) => pattern.test(text)).length >= 2;
+}
+
 export function isLogicQuery(text) {
     const trimmed = (text || "").trim();
     if (!trimmed) return false;
-    return LOGIC_PATTERNS.some((pattern) => pattern.test(trimmed));
+    return LOGIC_PATTERNS.some((pattern) => pattern.test(trimmed)) || isRelativeDayRiddle(trimmed);
 }
 
 export function isLogicOrMathQuery(text) {
