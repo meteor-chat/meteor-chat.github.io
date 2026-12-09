@@ -1,11 +1,13 @@
 import { CHAT_ENDPOINT } from "../core/config.js";
 import { parseAgentStream } from "./agent-stream.js";
+import { createTurnTelemetry } from "./agent-telemetry.js";
 import {
     AGENT_TOOL_DEFINITIONS,
     MUTATING_FILE_TOOLS,
     READ_ONLY_TOOLS,
     applyExactPatch,
     computeLineDiff,
+    isMissingFileError,
     summarizeDiff
 } from "./agent-tools.js";
 
@@ -43,7 +45,11 @@ async function previewFileEdit(workspace, name, args) {
     try {
         const existing = await workspace.readFile({ path, startLine: 1, endLine: 100000 });
         before = typeof existing?.raw === "string" ? existing.raw : existing?.content || "";
-    } catch {}
+    } catch (err) {
+        if (!isMissingFileError(err)) {
+            throw new Error(`Isi lama ${path} tidak bisa dibaca (${err?.message || "error tidak dikenal"}). Perubahan dibatalkan agar Undo tetap aman.`);
+        }
+    }
 
     let after;
     if (name === "patch_file") {
@@ -80,13 +86,20 @@ export async function runAgentTurn({
     onTerminalChunk = () => {},
     signal = null,
     fetchImpl = fetch,
-    endpoint = CHAT_ENDPOINT
+    endpoint = CHAT_ENDPOINT,
+    now = () => Date.now()
 }) {
+    const tel = createTurnTelemetry(now);
     const sysMsg = { role: "system", content: buildSystemInstruction(workspace, rulesText) };
     const loopMessages = history.map((m) => ({ ...m }));
     let steps = 0;
     let finalText = "";
     checkpoints?.beginTurn("Agent Composer");
+    const finishCheckpoint = () => {
+        const committed = checkpoints?.commitTurn();
+        return committed && committed.files.size > 0 ? committed.id : null;
+    };
+    const turnMessages = () => loopMessages.slice(history.length);
 
     try {
         while (steps < MAX_AGENT_STEPS) {
@@ -115,11 +128,17 @@ export async function runAgentTurn({
             if (!res.ok) {
                 const errText = await res.text().catch(() => "");
                 let message = "Gagal menghubungi Meteor Agent.";
+                let code = null;
                 try {
                     const parsed = JSON.parse(errText);
                     if (parsed?.error?.message) message = parsed.error.message;
+                    if (typeof parsed?.error?.code === "string") code = parsed.error.code;
                 } catch {}
-                throw new Error(message);
+                tel.step({ step: steps, route: null, finishReason: null, toolCalls: 0, textChars: 0, usage: null, httpStatus: res.status });
+                const httpErr = new Error(message);
+                if (code) httpErr.code = code;
+                httpErr.status = res.status;
+                throw httpErr;
             }
 
             const streamed = await parseAgentStream(res.body, {
@@ -128,11 +147,27 @@ export async function runAgentTurn({
                 signal
             });
 
+            tel.step({
+                step: steps,
+                route: streamed.route || null,
+                finishReason: streamed.finishReason || null,
+                toolCalls: streamed.toolCalls?.length || 0,
+                textChars: streamed.text.length,
+                usage: streamed.usage || null
+            });
+
             if (streamed.text) finalText = streamed.text;
 
             if (!streamed.toolCalls || streamed.toolCalls.length === 0) {
-                checkpoints?.commitTurn();
-                return { text: finalText, messages: loopMessages, steps };
+                const checkpointId = finishCheckpoint();
+                return {
+                    text: finalText,
+                    messages: loopMessages,
+                    turnMessages: turnMessages(),
+                    steps,
+                    checkpointId,
+                    telemetry: tel.finish()
+                };
             }
 
             loopMessages.push({
@@ -146,6 +181,7 @@ export async function runAgentTurn({
                 const parsedArgs = safeParseArgs(tc.function?.arguments);
                 if (!parsedArgs.ok) {
                     const errOut = { error: parsedArgs.error };
+                    tel.tool(name, "invalid_args");
                     onToolEvent({ type: "tool_done", id: tc.id, name, ok: false, error: parsedArgs.error });
                     loopMessages.push({ role: "tool", tool_call_id: tc.id, name, content: JSON.stringify(errOut) });
                     continue;
@@ -164,9 +200,11 @@ export async function runAgentTurn({
                             const r = await workspace.readFile({ path: args.path, startLine: args.start_line, endLine: args.end_line });
                             resObj = { path: r.path, startLine: r.startLine, endLine: r.endLine, totalLines: r.totalLines, content: r.content };
                         }
+                        tel.tool(name, "ok");
                         onToolEvent({ type: "tool_done", id: tc.id, name, args, ok: true, summary: resObj });
                         loopMessages.push({ role: "tool", tool_call_id: tc.id, name, content: clipResult(resObj) });
                     } catch (err) {
+                        tel.tool(name, "error");
                         onToolEvent({ type: "tool_done", id: tc.id, name, args, ok: false, error: err.message });
                         loopMessages.push({ role: "tool", tool_call_id: tc.id, name, content: JSON.stringify({ error: err.message }) });
                     }
@@ -176,6 +214,7 @@ export async function runAgentTurn({
                 if (MUTATING_FILE_TOOLS.has(name)) {
                     try {
                         const preview = await previewFileEdit(workspace, name, args);
+                        if (name === "write_file" && preview.before !== null) tel.overwrite();
                         let approved = autoApproveEdits;
                         if (!approved) {
                             const decision = await requestApproval({
@@ -192,6 +231,7 @@ export async function runAgentTurn({
                             if (decision?.autoApproveEdits) autoApproveEdits = true;
                         }
                         if (!approved) {
+                            tel.tool(name, "rejected");
                             onToolEvent({ type: "tool_done", id: tc.id, name, args, ok: false, error: "Ditolak oleh pengguna." });
                             loopMessages.push({
                                 role: "tool",
@@ -207,6 +247,8 @@ export async function runAgentTurn({
                         } else {
                             await workspace.writeFile({ path: preview.path, content: preview.after });
                         }
+                        tel.mutation();
+                        tel.tool(name, "ok");
                         onToolEvent({
                             type: "tool_done",
                             id: tc.id,
@@ -227,6 +269,7 @@ export async function runAgentTurn({
                             })
                         });
                     } catch (err) {
+                        tel.tool(name, "error");
                         onToolEvent({ type: "tool_done", id: tc.id, name, args, ok: false, error: err.message });
                         loopMessages.push({ role: "tool", tool_call_id: tc.id, name, content: JSON.stringify({ error: err.message }) });
                     }
@@ -237,6 +280,8 @@ export async function runAgentTurn({
                     const command = String(args.command || "").trim();
                     if (!workspace.supportsTerminal || typeof workspace.runCommand !== "function") {
                         const msg = "Terminal Bridge belum tersambung. Minta pengguna menyalakan Meteor Agent Bridge bila perlu menjalankan perintah OS.";
+                        tel.tool(name, "error");
+                        tel.command(command, { error: msg });
                         onToolEvent({ type: "tool_done", id: tc.id, name, args, ok: false, error: msg });
                         loopMessages.push({ role: "tool", tool_call_id: tc.id, name, content: JSON.stringify({ error: msg }) });
                         continue;
@@ -248,6 +293,8 @@ export async function runAgentTurn({
                         command
                     });
                     if (!decision?.approved) {
+                        tel.tool(name, "rejected");
+                        tel.command(command, { rejected: true });
                         onToolEvent({ type: "tool_done", id: tc.id, name, args, ok: false, error: "Perintah ditolak oleh pengguna." });
                         loopMessages.push({
                             role: "tool",
@@ -263,16 +310,21 @@ export async function runAgentTurn({
                             signal,
                             onChunk: onTerminalChunk
                         });
+                        tel.tool(name, cmdRes.exitCode === 0 ? "ok" : "nonzero_exit");
+                        tel.command(command, { exitCode: Number.isInteger(cmdRes.exitCode) ? cmdRes.exitCode : null });
                         onToolEvent({ type: "tool_done", id: tc.id, name, args, ok: cmdRes.exitCode === 0, commandResult: cmdRes });
                         loopMessages.push({ role: "tool", tool_call_id: tc.id, name, content: clipResult(cmdRes) });
                     } catch (err) {
                         if (err?.name === "AbortError") throw err;
+                        tel.tool(name, "error");
+                        tel.command(command, { error: err.message });
                         onToolEvent({ type: "tool_done", id: tc.id, name, args, ok: false, error: err.message });
                         loopMessages.push({ role: "tool", tool_call_id: tc.id, name, content: JSON.stringify({ error: err.message }) });
                     }
                     continue;
                 }
 
+                tel.tool(name, "unknown_tool");
                 loopMessages.push({
                     role: "tool",
                     tool_call_id: tc.id,
@@ -282,10 +334,19 @@ export async function runAgentTurn({
             }
         }
 
-        checkpoints?.commitTurn();
-        return { text: finalText || "Batas langkah agen tercapai untuk giliran ini.", messages: loopMessages, steps, limitReached: true };
+        const checkpointId = finishCheckpoint();
+        return {
+            text: finalText || "Batas langkah agen tercapai untuk giliran ini.",
+            messages: loopMessages,
+            turnMessages: turnMessages(),
+            steps,
+            limitReached: true,
+            checkpointId,
+            telemetry: tel.finish({ limitReached: true })
+        };
     } catch (err) {
-        checkpoints?.commitTurn();
+        finishCheckpoint();
+        if (err && typeof err === "object") err.telemetry = tel.finish({ error: err });
         throw err;
     }
 }

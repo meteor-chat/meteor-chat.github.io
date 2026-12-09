@@ -5,9 +5,13 @@ import { AgentBridgeClient, buildAgentBridgeCommand } from "./workspace-bridge.j
 import { loadWorkspaceRules } from "./rules-loader.js";
 import { createCheckpointStore } from "./checkpoint-store.js";
 import { runAgentTurn } from "./agent-loop.js";
-import { createToolCard, renderCodeLines, renderDiffRows, renderFileTree } from "./agent-view.js";
+import { buildAgentHistory, createTurnRecord, markAllTurnsCompact, markTurnUndone } from "./agent-history.js";
+import { renderAssistantText } from "./agent-markdown.js";
+import { ensureMarkdownLibs } from "../core/lazy-assets.js";
+import { createToolCard, createTurnMeta, describeTurnStatus, renderCodeLines, renderDiffRows, renderFileTree } from "./agent-view.js";
 
 mountMeteorShell(document, { activeNav: "tools" });
+ensureMarkdownLibs().catch(() => {});
 
 const el = {
     wsPill: document.getElementById("ag-ws-pill"),
@@ -60,11 +64,12 @@ const el = {
 const scratchWs = createMemoryWorkspace();
 const checkpoints = createCheckpointStore();
 const modifiedFiles = new Map();
-let activeWs = scratchWs;
+let activeWs = null;
 let treeItems = [];
 let activeFilePath = "";
 let rulesText = "";
-let chatHistory = [];
+const turns = [];
+let workspaceNote = "";
 let runningAbort = null;
 let pendingApproval = null;
 
@@ -82,7 +87,7 @@ const bridgeClient = new AgentBridgeClient({
             el.termStatus.textContent = state === "connecting" ? "Menghubungkan..." : "Bridge offline";
             el.termRun.disabled = true;
             if (error) el.bridgeMsg.textContent = error;
-            if (activeWs.kind === "bridge") switchWorkspace(scratchWs);
+            if (activeWs?.kind === "bridge") switchWorkspace(scratchWs);
         }
     }
 });
@@ -157,6 +162,14 @@ async function loadWorkspaceTree() {
 }
 
 async function switchWorkspace(ws) {
+    if (ws === activeWs) {
+        await loadWorkspaceTree();
+        return;
+    }
+    if (turns.length > 0) {
+        markAllTurnsCompact(turns);
+        workspaceNote = `Workspace diganti ke ${ws.label} (mode ${ws.kind}). Aktivitas di riwayat sebelumnya terjadi di workspace lama, jadi periksa ulang file sebelum mengubahnya.`;
+    }
     activeWs = ws;
     if (typeof ws.init === "function") await ws.init();
     modifiedFiles.clear();
@@ -216,6 +229,13 @@ function appendMessage(role, text) {
     return msg;
 }
 
+function appendTurnMeta(afterEl, telemetry) {
+    const meta = createTurnMeta(telemetry);
+    if (!meta) return;
+    afterEl.after(meta);
+    el.feed.scrollTop = el.feed.scrollHeight;
+}
+
 function appendTerminal(text) {
     el.termOutput.textContent += text;
     el.termOutput.scrollTop = el.termOutput.scrollHeight;
@@ -270,7 +290,9 @@ async function handleRun(rawText) {
     el.mentionMenu.classList.add("hidden");
 
     appendMessage("user", prompt);
-    chatHistory.push({ role: "user", content: prompt });
+    const history = buildAgentHistory(turns, prompt, { notes: workspaceNote ? [workspaceNote] : [] });
+    const userContent = history[history.length - 1].content;
+    const turnWs = activeWs;
 
     const assistantEl = appendMessage("assistant", "");
     runningAbort = new AbortController();
@@ -283,8 +305,8 @@ async function handleRun(rawText) {
 
     try {
         const res = await runAgentTurn({
-            workspace: activeWs,
-            history: chatHistory,
+            workspace: turnWs,
+            history,
             rulesText,
             autoApproveEdits: el.autoEdit.checked,
             checkpoints,
@@ -328,18 +350,25 @@ async function handleRun(rawText) {
                 appendTerminal(chunk.data || "");
             }
         });
-        if (res.text) {
-            assistantEl.textContent = res.text;
-            chatHistory.push({ role: "assistant", content: res.text });
-        } else {
-            chatHistory.pop();
+        if (res.text) renderAssistantText(assistantEl, res.text);
+        if (res.text || res.turnMessages?.length > 0) {
+            const record = createTurnRecord({
+                user: userContent,
+                text: res.text,
+                turnMessages: res.turnMessages || [],
+                checkpointId: res.checkpointId
+            });
+            if (turnWs === activeWs) workspaceNote = "";
+            else record.compactOnly = true;
+            turns.push(record);
         }
-        el.runStatus.textContent = `Selesai (${res.steps} langkah)`;
+        el.runStatus.textContent = describeTurnStatus(res.steps, res.telemetry);
+        appendTurnMeta(assistantEl, res.telemetry);
     } catch (err) {
         resolveApproval(false, false);
-        chatHistory.pop();
         assistantEl.textContent = err?.name === "AbortError" ? "Eksekusi dihentikan." : `Error: ${err.message}`;
         el.runStatus.textContent = err?.name === "AbortError" ? "Dihentikan" : "Gagal";
+        appendTurnMeta(assistantEl, err?.telemetry);
     } finally {
         runningAbort = null;
         el.stopBtn.classList.add("hidden");
@@ -370,6 +399,7 @@ el.citeBtn.addEventListener("click", () => {
 el.undoBtn.addEventListener("click", async () => {
     const res = await checkpoints.rollbackLast(activeWs);
     if (!res) return;
+    markTurnUndone(turns, res.turnId, res.restored);
     for (const item of res.restored) modifiedFiles.delete(item.path);
     await loadWorkspaceTree();
     if (activeFilePath) await openFileInViewer(activeFilePath, false);

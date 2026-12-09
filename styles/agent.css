@@ -469,6 +469,82 @@
     word-break: break-word;
 }
 
+.ag-msg.assistant.md {
+    white-space: normal;
+    gap: 8px;
+}
+
+.ag-msg.assistant.md > * {
+    margin: 0;
+}
+
+.ag-msg.assistant.md ul,
+.ag-msg.assistant.md ol {
+    padding-left: 20px;
+}
+
+.ag-msg.assistant.md li + li {
+    margin-top: 2px;
+}
+
+.ag-msg.assistant.md h1,
+.ag-msg.assistant.md h2,
+.ag-msg.assistant.md h3,
+.ag-msg.assistant.md h4 {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ui-text-emphasis);
+}
+
+.ag-msg.assistant.md strong {
+    font-weight: 600;
+    color: var(--ui-text-emphasis);
+}
+
+.ag-msg.assistant.md a {
+    color: var(--ui-accent-blue);
+}
+
+.ag-msg.assistant.md code {
+    font-family: var(--ui-font-mono);
+    font-size: 12px;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: var(--ui-surface-3);
+}
+
+.ag-msg.assistant.md pre {
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--ui-border-subtle);
+    background: var(--ui-surface-2);
+    overflow-x: auto;
+    white-space: pre;
+}
+
+.ag-msg.assistant.md pre code {
+    padding: 0;
+    background: none;
+}
+
+.ag-msg.assistant.md blockquote {
+    padding-left: 10px;
+    border-left: 2px solid var(--ui-border);
+    color: var(--ui-text-muted);
+}
+
+.ag-msg.assistant.md table {
+    border-collapse: collapse;
+    font-size: 12.5px;
+}
+
+.ag-msg.assistant.md th,
+.ag-msg.assistant.md td {
+    padding: 4px 8px;
+    border: 1px solid var(--ui-border-subtle);
+    text-align: left;
+}
+
 .ag-tool-card {
     display: flex;
     align-items: center;
@@ -487,6 +563,27 @@
 
 .ag-tool-card.ok {
     border-color: rgba(4, 184, 76, 0.35);
+}
+
+.ag-turn-meta {
+    font-family: var(--ui-font-mono);
+    font-size: 11.5px;
+    color: var(--ui-text-muted);
+}
+
+.ag-turn-meta summary {
+    cursor: pointer;
+    color: var(--ui-text-dim);
+}
+
+.ag-turn-meta[open] summary {
+    margin-bottom: 4px;
+}
+
+.ag-turn-meta-row {
+    padding: 2px 0 2px 12px;
+    border-left: 1px solid var(--ui-border-subtle);
+    word-break: break-word;
 }
 
 .ag-tool-card.err {

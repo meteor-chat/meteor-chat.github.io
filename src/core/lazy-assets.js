@@ -1,7 +1,10 @@
+const MARKED_SRC = "https://cdn.jsdelivr.net/npm/marked/marked.min.js";
+const PURIFY_SRC = "https://cdn.jsdelivr.net/npm/dompurify@3.0.6/dist/purify.min.js";
+
 const LIBRARIES = [
     "https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js",
-    "https://cdn.jsdelivr.net/npm/marked/marked.min.js",
-    "https://cdn.jsdelivr.net/npm/dompurify@3.0.6/dist/purify.min.js",
+    MARKED_SRC,
+    PURIFY_SRC,
     "https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"
 ];
 
@@ -53,6 +56,10 @@ export function loadStylesheet(href) {
         };
         document.head.appendChild(el);
     }));
+}
+
+export function ensureMarkdownLibs() {
+    return once("markdown-libs", () => Promise.all([MARKED_SRC, PURIFY_SRC].map(loadScript)));
 }
 
 export function ensureChatAssets() {

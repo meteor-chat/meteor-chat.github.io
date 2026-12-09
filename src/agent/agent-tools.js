@@ -33,7 +33,7 @@ export const AGENT_TOOL_DEFINITIONS = Object.freeze([
         type: "function",
         function: {
             name: "read_file",
-            description: "Read numbered lines from a workspace file. Always read before patching.",
+            description: "Read lines from a workspace file. Each returned line starts with a \"N: \" line number prefix; strip it before using the text as patch_file search. Always read before patching.",
             parameters: {
                 type: "object",
                 properties: {
@@ -65,7 +65,7 @@ export const AGENT_TOOL_DEFINITIONS = Object.freeze([
         type: "function",
         function: {
             name: "write_file",
-            description: "Create a new file or completely replace a small file.",
+            description: "Create a new file, or fully rewrite a file only when the user explicitly asks for it. For changes to an existing file use patch_file.",
             parameters: {
                 type: "object",
                 properties: {
@@ -94,6 +94,12 @@ export const AGENT_TOOL_DEFINITIONS = Object.freeze([
 
 export const READ_ONLY_TOOLS = new Set(["list_files", "search_files", "read_file"]);
 export const MUTATING_FILE_TOOLS = new Set(["patch_file", "write_file"]);
+
+export function isMissingFileError(err) {
+    if (!err) return false;
+    if (err.name === "NotFoundError" || err.code === "ENOENT") return true;
+    return /ENOENT|tidak ditemukan|not found/i.test(String(err.message || ""));
+}
 
 export function applyExactPatch(before, search, replace) {
     if (typeof before !== "string" || typeof search !== "string" || typeof replace !== "string" || !search) {

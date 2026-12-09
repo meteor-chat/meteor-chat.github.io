@@ -40,35 +40,73 @@ export function createMemoryWorkspace(initialFiles = STARTER_FILES) {
         files.set(cleanRel(k), String(v));
     }
 
-    async function persist(path, content) {
-        const db = await openDb().catch(() => null);
-        if (!db) return;
-        const tx = db.transaction(STORE_NAME, "readwrite");
-        if (content === null) tx.objectStore(STORE_NAME).delete(path);
-        else tx.objectStore(STORE_NAME).put({ path, content });
+    let dbPromise = null;
+    let initPromise = null;
+
+    function getDb() {
+        if (!dbPromise) dbPromise = openDb().catch(() => null);
+        return dbPromise;
+    }
+
+    function writeRows(db, rows) {
+        return new Promise((resolve) => {
+            try {
+                const tx = db.transaction(STORE_NAME, "readwrite");
+                const store = tx.objectStore(STORE_NAME);
+                for (const row of rows) {
+                    if (row.content === null) store.delete(row.path);
+                    else store.put({ path: row.path, content: row.content });
+                }
+                tx.oncomplete = () => resolve(true);
+                tx.onerror = () => resolve(false);
+                tx.onabort = () => resolve(false);
+            } catch {
+                resolve(false);
+            }
+        });
+    }
+
+    function readAllRows(db) {
+        return new Promise((resolve) => {
+            try {
+                const req = db.transaction(STORE_NAME, "readonly").objectStore(STORE_NAME).getAll();
+                req.onsuccess = () => resolve(req.result || []);
+                req.onerror = () => resolve([]);
+            } catch {
+                resolve([]);
+            }
+        });
     }
 
     async function loadFromDb() {
-        const db = await openDb().catch(() => null);
+        const db = await getDb();
         if (!db) return;
-        const rows = await new Promise((resolve) => {
-            const tx = db.transaction(STORE_NAME, "readonly");
-            const req = tx.objectStore(STORE_NAME).getAll();
-            req.onsuccess = () => resolve(req.result || []);
-            req.onerror = () => resolve([]);
-        });
-        if (rows.length > 0) {
-            files.clear();
-            for (const r of rows) files.set(cleanRel(r.path), String(r.content));
+        const rows = await readAllRows(db);
+        if (rows.length === 0) {
+            await writeRows(db, [...files.entries()].map(([path, content]) => ({ path, content })));
+            return;
         }
+        files.clear();
+        for (const r of rows) files.set(cleanRel(r.path), String(r.content));
+    }
+
+    function ready() {
+        if (!initPromise) initPromise = loadFromDb();
+        return initPromise;
+    }
+
+    async function persist(path, content) {
+        const db = await getDb();
+        if (db) await writeRows(db, [{ path, content }]);
     }
 
     return {
         kind: "scratchpad",
         label: "Browser Scratchpad",
         supportsTerminal: false,
-        init: loadFromDb,
+        init: ready,
         async listFiles({ dir = ".", maxDepth = 4 } = {}) {
+            await ready();
             const prefix = cleanRel(dir);
             const scope = prefix === "." ? "" : prefix;
             const dirs = new Set();
@@ -91,6 +129,7 @@ export function createMemoryWorkspace(initialFiles = STARTER_FILES) {
         },
         async readFile({ path, startLine = 1, endLine = 250 } = {}) {
             const rel = cleanRel(path);
+            await ready();
             if (!files.has(rel)) throw new Error(`File tidak ditemukan: ${rel}`);
             const raw = files.get(rel);
             const formatted = formatNumberedLines(raw, startLine, endLine);
@@ -98,6 +137,7 @@ export function createMemoryWorkspace(initialFiles = STARTER_FILES) {
         },
         async searchFiles({ query, dir = ".", isRegex = false } = {}) {
             if (!query) throw new Error("Parameter query wajib diisi.");
+            await ready();
             const scope = cleanRel(dir);
             const cleanScope = scope === "." ? "" : scope;
             const pattern = isRegex ? new RegExp(query, "i") : null;
@@ -119,6 +159,7 @@ export function createMemoryWorkspace(initialFiles = STARTER_FILES) {
         async writeFile({ path, content } = {}) {
             const rel = cleanRel(path);
             if (!rel || rel.includes("..")) throw new Error("Path file tidak valid.");
+            await ready();
             const previous = files.has(rel) ? files.get(rel) : null;
             files.set(rel, String(content));
             await persist(rel, String(content));
@@ -126,6 +167,7 @@ export function createMemoryWorkspace(initialFiles = STARTER_FILES) {
         },
         async patchFile({ path, search, replace } = {}) {
             const rel = cleanRel(path);
+            await ready();
             if (!files.has(rel)) throw new Error(`File tidak ditemukan: ${rel}`);
             const before = files.get(rel);
             const patched = applyExactPatch(before, search, replace);
@@ -136,6 +178,7 @@ export function createMemoryWorkspace(initialFiles = STARTER_FILES) {
         },
         async deleteFile(path) {
             const rel = cleanRel(path);
+            await ready();
             files.delete(rel);
             await persist(rel, null);
         }

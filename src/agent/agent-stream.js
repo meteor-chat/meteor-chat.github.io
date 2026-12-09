@@ -11,6 +11,7 @@ export async function parseAgentStream(body, { onText, onThinking, onToolDelta, 
     let text = "";
     let finishReason = null;
     let usage = null;
+    let route = null;
     const toolMap = new Map();
     const idToIndex = new Map();
 
@@ -73,6 +74,7 @@ export async function parseAgentStream(body, { onText, onThinking, onToolDelta, 
             err.code = parsed.error.code || "busy";
             throw err;
         }
+        if (!route && typeof parsed.route === "string" && parsed.route) route = parsed.route;
         if (parsed.meteor?.thinking && onThinking) {
             onThinking(parsed.meteor.thinking);
         }
@@ -113,5 +115,5 @@ export async function parseAgentStream(body, { onText, onThinking, onToolDelta, 
         function: fn
     }));
 
-    return { text, toolCalls, finishReason, usage };
+    return { text, toolCalls, finishReason, usage, route };
 }

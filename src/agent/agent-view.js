@@ -99,3 +99,56 @@ export function createToolCard(name, args, onInspect) {
         }
     };
 }
+
+function failedTools(telemetry) {
+    const total = telemetry?.tools?.total || 0;
+    return total - (telemetry?.tools?.byOutcome?.ok || 0);
+}
+
+function formatSeconds(ms) {
+    return `${(Math.max(0, Number(ms) || 0) / 1000).toFixed(1).replace(".", ",")} dtk`;
+}
+
+function describeStep(s) {
+    if (s.httpStatus) return `Langkah ${s.step} · HTTP ${s.httpStatus}`;
+    return `Langkah ${s.step} · ${s.route || "-"} · ${s.finishReason || "-"} · ${s.toolCalls || 0} tool`;
+}
+
+function describeCommand(c) {
+    const outcome = c.rejected ? "ditolak" : c.error ? c.error : `exit ${c.exitCode ?? "?"}`;
+    return `$ ${c.command}: ${outcome}`;
+}
+
+export function describeTurnStatus(steps, telemetry) {
+    const parts = [`Selesai (${steps} langkah)`];
+    const failed = failedTools(telemetry);
+    if (failed > 0) parts.push(`${failed} tool gagal`);
+    if (telemetry?.lengthStops > 0) parts.push("jawaban terpotong batas token");
+    return parts.join(" · ");
+}
+
+export function createTurnMeta(telemetry) {
+    if (!telemetry || !Array.isArray(telemetry.steps)) return null;
+    const details = document.createElement("details");
+    details.className = "ag-turn-meta";
+    const failed = failedTools(telemetry);
+    const parts = [`${telemetry.steps.length} langkah`, failed > 0 ? `${failed} tool gagal` : `${telemetry.tools?.total || 0} tool`];
+    if (telemetry.lengthStops > 0) parts.push(`${telemetry.lengthStops}x terpotong`);
+    if (telemetry.limitReached) parts.push("batas langkah");
+    parts.push(formatSeconds(telemetry.durationMs));
+    const summary = document.createElement("summary");
+    summary.textContent = parts.join(" · ");
+    details.appendChild(summary);
+    const lines = [
+        ...telemetry.steps.map(describeStep),
+        ...(telemetry.commands || []).map(describeCommand)
+    ];
+    if (telemetry.error) lines.push(`Error: ${telemetry.error}`);
+    for (const line of lines) {
+        const row = document.createElement("div");
+        row.className = "ag-turn-meta-row";
+        row.textContent = line;
+        details.appendChild(row);
+    }
+    return details;
+}
