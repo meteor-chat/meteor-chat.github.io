@@ -43,7 +43,13 @@ describe("METEOR_SYSTEM_PROMPT", () => {
         expect(METEOR_SYSTEM_PROMPT).toContain("or in Indonesian if there are none");
     });
 
-    it("contains no em-dash", () => {
+    it("contains no em-dash or en-dash", () => {
         expect(METEOR_SYSTEM_PROMPT).not.toContain("\u2014");
+        expect(METEOR_SYSTEM_PROMPT).not.toContain("\u2013");
+    });
+
+    it("forbids both em-dash and en-dash as sentence punctuation", () => {
+        expect(METEOR_SYSTEM_PROMPT).toContain("em-dash (U+2014) dan en-dash (U+2013) sebagai tanda baca kalimat");
+        expect(METEOR_SYSTEM_PROMPT).toContain("gunakan tanda hubung biasa (-)");
     });
 });
