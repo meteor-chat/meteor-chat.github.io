@@ -47,25 +47,40 @@ export function openExternalLink(win, href) {
     return true;
 }
 
-export function previewSummary(report) {
-    if (!report || report.timedOut) return "preview · belum ada laporan";
-    if (report.blank) return "preview · kosong";
-    const n = (report.errors?.length || 0) + (report.failedResources?.length || 0);
-    return n > 0 ? `preview · ${n} error` : "preview";
+export function previewSummary(report, missing = []) {
+    const parts = ["preview"];
+    if (!report || report.timedOut) parts.push("belum ada laporan");
+    else if (report.blank) parts.push("kosong");
+    else {
+        const n = (report.errors?.length || 0) + (report.failedResources?.length || 0);
+        if (n > 0) parts.push(`${n} error`);
+    }
+    const names = (Array.isArray(missing) ? missing : []).slice(0, 3).map((m) => text(m, 80));
+    if (names.length > 0) parts.push(`${names.join(", ")} tidak ditemukan`);
+    return parts.join(" · ");
 }
 
 function defaultToken() {
     return globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
-export function createPreviewHost({ frame, win = window, timeoutMs = 5000, reportDelayMs = 1000, onNavigate = null, onReport = null, newToken = defaultToken } = {}) {
+function freshFrame(old) {
+    if (typeof old?.cloneNode !== "function" || !old.parentNode) return old;
+    const next = old.cloneNode(false);
+    next.removeAttribute("srcdoc");
+    old.replaceWith(next);
+    return next;
+}
+
+export function createPreviewHost({ frame: initialFrame, win = window, timeoutMs = 5000, reportDelayMs = 1000, onNavigate = null, onReport = null, newToken = defaultToken } = {}) {
+    let frame = initialFrame;
     let current = null;
 
     const finish = (state, report) => {
         if (state.done) return;
         state.done = true;
         clearTimeout(state.timer);
-        const full = { ...report, path: state.path };
+        const full = { ...report, path: state.path, missing: state.missing };
         if (state === current) onReport?.(full);
         for (const resolve of state.resolvers) resolve(full);
     };
@@ -82,7 +97,7 @@ export function createPreviewHost({ frame, win = window, timeoutMs = 5000, repor
     return {
         render(doc, { initialHash = "" } = {}) {
             const prev = current;
-            const state = { token: newToken(), path: doc.path, done: false, resolvers: [], timer: null };
+            const state = { token: newToken(), path: doc.path, missing: Array.isArray(doc.missing) ? doc.missing.slice(0, MAX_ITEMS) : [], done: false, resolvers: [], timer: null };
             current = state;
             if (prev && !prev.done) {
                 if (prev.path === state.path) {
@@ -95,11 +110,15 @@ export function createPreviewHost({ frame, win = window, timeoutMs = 5000, repor
             }
             const promise = new Promise((resolve) => state.resolvers.push(resolve));
             state.timer = setTimeout(() => finish(state, timeoutReport()), timeoutMs);
+            frame = freshFrame(frame);
             frame.srcdoc = injectPreviewRuntime(doc.html, { token: state.token, initialHash, reportDelayMs });
             return promise;
         },
         currentPath() {
             return current?.path || null;
+        },
+        element() {
+            return frame;
         }
     };
 }

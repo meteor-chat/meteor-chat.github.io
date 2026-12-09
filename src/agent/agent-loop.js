@@ -1,7 +1,7 @@
 import { CHAT_ENDPOINT } from "../core/config.js";
 import { parseAgentStream } from "./agent-stream.js";
 import { createTurnTelemetry } from "./agent-telemetry.js";
-import { buildPreviewDocument } from "./agent-preview.js";
+import { buildPreviewDocument, previewTargetFor } from "./agent-preview.js";
 import {
     AGENT_TOOL_DEFINITIONS,
     MUTATING_FILE_TOOLS,
@@ -14,6 +14,19 @@ import {
 
 const MAX_AGENT_STEPS = 12;
 const MAX_TOOL_OUTPUT_CHARS = 16000;
+const MAX_AUTO_PREVIEWS = 2;
+const WEB_FILE = /\.(?:html?|css|m?js|svg)$/i;
+
+function previewIssues(doc, runtime) {
+    const issues = [];
+    if (runtime?.blank) issues.push("halaman tampil kosong, tidak ada teks atau gambar yang terlihat (misalnya elemen masih opacity 0 karena script tidak jalan)");
+    const errors = (runtime?.errors || []).slice(0, 3).map((e) => String(e?.message || e));
+    if (errors.length > 0) issues.push(`error JS: ${errors.join(" | ")}`);
+    if (doc.missing?.length > 0) issues.push(`file dirujuk tetapi tidak ada di workspace: ${doc.missing.join(", ")}`);
+    const failed = (runtime?.failedResources || []).filter((f) => !doc.missing?.includes(f));
+    if (failed.length > 0) issues.push(`gagal dimuat: ${failed.slice(0, 5).join(", ")}`);
+    return issues;
+}
 
 function safeParseArgs(raw) {
     if (raw && typeof raw === "object") return { ok: true, args: raw };
@@ -102,6 +115,35 @@ export async function runAgentTurn({
         return committed && committed.files.size > 0 ? committed.id : null;
     };
     const turnMessages = () => loopMessages.slice(history.length);
+    let webEditPending = false;
+    let lastWebPath = "";
+    let lastPreviewPath = null;
+    let autoChecks = 0;
+
+    const autoPreview = async () => {
+        webEditPending = false;
+        const listing = await workspace.listFiles({ dir: ".", maxDepth: 6 }).catch(() => ({ items: [] }));
+        const files = (listing?.items || []).filter((i) => i.type === "file").map((i) => i.path);
+        const target = previewTargetFor(lastWebPath, { lastPreviewPath, files });
+        if (!target) return null;
+        const id = `auto_preview_${autoChecks}`;
+        const args = { path: target };
+        onToolEvent({ type: "tool_start", id, name: "preview_html", args });
+        try {
+            const doc = await buildPreviewDocument(workspace, target);
+            const runtime = (await openPreview(doc)) || null;
+            lastPreviewPath = doc.path;
+            const issues = previewIssues(doc, runtime);
+            tel.tool("preview_html", issues.length > 0 ? "error" : "ok");
+            onToolEvent({ type: "tool_done", id, name: "preview_html", args, ok: issues.length === 0, summary: { path: doc.path, issues } });
+            if (issues.length === 0) return null;
+            return `Preview otomatis ${doc.path} bermasalah: ${issues.join("; ")}. Perbaiki file yang perlu, lalu panggil preview_html untuk memastikan sebelum melapor.`;
+        } catch (err) {
+            tel.tool("preview_html", "error");
+            onToolEvent({ type: "tool_done", id, name: "preview_html", args, ok: false, error: err.message });
+            return null;
+        }
+    };
 
     try {
         while (steps < MAX_AGENT_STEPS) {
@@ -161,6 +203,15 @@ export async function runAgentTurn({
             if (streamed.text) finalText = streamed.text;
 
             if (!streamed.toolCalls || streamed.toolCalls.length === 0) {
+                if (webEditPending && typeof openPreview === "function" && autoChecks < MAX_AUTO_PREVIEWS) {
+                    autoChecks++;
+                    const problem = await autoPreview();
+                    if (problem && steps < MAX_AGENT_STEPS) {
+                        loopMessages.push({ role: "assistant", content: streamed.text || "(selesai)" });
+                        loopMessages.push({ role: "user", content: `[Catatan sistem]\n- ${problem}` });
+                        continue;
+                    }
+                }
                 const checkpointId = finishCheckpoint();
                 return {
                     text: finalText,
@@ -251,6 +302,10 @@ export async function runAgentTurn({
                         }
                         tel.mutation();
                         tel.tool(name, "ok");
+                        if (WEB_FILE.test(preview.path)) {
+                            webEditPending = true;
+                            lastWebPath = preview.path;
+                        }
                         onToolEvent({
                             type: "tool_done",
                             id: tc.id,
@@ -283,6 +338,8 @@ export async function runAgentTurn({
                         if (typeof openPreview !== "function") throw new Error("Preview tidak tersedia di mode ini.");
                         const doc = await buildPreviewDocument(workspace, args.path || "index.html");
                         const runtime = (await openPreview(doc)) || null;
+                        webEditPending = false;
+                        lastPreviewPath = doc.path;
                         const resObj = {
                             ok: Boolean(runtime?.ok ?? !runtime?.blank),
                             path: doc.path,

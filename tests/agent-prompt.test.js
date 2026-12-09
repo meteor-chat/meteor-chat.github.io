@@ -37,6 +37,8 @@ describe("meteor agent system prompt", () => {
     it("tells the agent to preview static pages itself and fix blank or broken results", () => {
         expect(METEOR_AGENT_PROMPT).toContain("preview_html");
         expect(METEOR_AGENT_PROMPT).toMatch(/blank, ada errors, atau missing, perbaiki lalu panggil preview_html lagi/);
+        expect(METEOR_AGENT_PROMPT).toMatch(/Setelah membuat atau mengubah halaman web statis/);
+        expect(METEOR_AGENT_PROMPT).toMatch(/setiap file yang dirujuk HTML benar-benar dibuat/);
         expect(METEOR_AGENT_PROMPT.length).toBeLessThan(2000);
     });
 

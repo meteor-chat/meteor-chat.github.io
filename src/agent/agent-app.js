@@ -113,8 +113,12 @@ function updateUndoBtn() {
     el.undoBtn.textContent = `Undo Turn (${n})`;
 }
 
+function previewFrame() {
+    return document.getElementById("ag-preview-frame") || el.previewFrame;
+}
+
 function setEditorTab(view) {
-    const views = { code: [el.tabCode, el.codeView], diff: [el.tabDiff, el.diffView], preview: [el.tabPreview, el.previewFrame] };
+    const views = { code: [el.tabCode, el.codeView], diff: [el.tabDiff, el.diffView], preview: [el.tabPreview, previewFrame()] };
     for (const [name, [tab, pane]] of Object.entries(views)) {
         const on = name === view;
         tab.classList.toggle("active", on);
@@ -134,7 +138,7 @@ const previewHost = createPreviewHost({
     frame: el.previewFrame,
     onNavigate: (href, fromPath) => navigatePreview(href, fromPath),
     onReport(report) {
-        if (el.tabPreview.classList.contains("active")) el.activePath.textContent = `${report.path} (${previewSummary(report)})`;
+        if (el.tabPreview.classList.contains("active")) el.activePath.textContent = `${report.path} (${previewSummary(report, report.missing)})`;
     }
 });
 
@@ -158,8 +162,8 @@ async function navigatePreview(href, fromPath) {
 
 async function refreshAfterEdit(path) {
     await loadWorkspaceTree();
-    await openFileInViewer(path, true);
     const target = previewTargetFor(path, { lastPreviewPath: previewHost.currentPath(), files: workspaceFiles() });
+    await openFileInViewer(path, true, Boolean(target));
     if (!target) return;
     try {
         showPreview(await buildPreviewDocument(activeWs, target));
@@ -167,8 +171,8 @@ async function refreshAfterEdit(path) {
 }
 
 function previewMessage(text) {
-    el.previewFrame.srcdoc = `<p style="font-family:sans-serif;color:#555;padding:14px">${escapeText(text)}</p>`;
     setEditorTab("preview");
+    previewFrame().srcdoc = `<p style="font-family:sans-serif;color:#555;padding:14px">${escapeText(text)}</p>`;
 }
 
 async function openPreviewTab() {
@@ -188,7 +192,7 @@ async function openPreviewTab() {
     }
 }
 
-async function openFileInViewer(path, preferDiff = false) {
+async function openFileInViewer(path, preferDiff = false, keepTab = false) {
     activeFilePath = path;
     el.activePath.textContent = path;
     el.citeBtn.disabled = false;
@@ -201,7 +205,7 @@ async function openFileInViewer(path, preferDiff = false) {
     const diff = modifiedFiles.get(path);
     renderDiffRows(el.diffView, diff?.diffRows || []);
     el.diffBadge.textContent = diff ? `+${diff.stats.added} -${diff.stats.removed}` : "";
-    setEditorTab(preferDiff && diff ? "diff" : "code");
+    if (!keepTab) setEditorTab(preferDiff && diff ? "diff" : "code");
     refreshTreeView();
 }
 
@@ -454,11 +458,12 @@ async function handleRun(rawText) {
                         : ev.commandResult
                             ? `exit ${ev.commandResult.exitCode}`
                             : "";
-                    activeCards.get(ev.id)?.finish(ev.ok, ev.ok ? meta : "ditolak");
+                    const failMeta = ev.name === "preview_html" ? "bermasalah" : "ditolak";
+                    activeCards.get(ev.id)?.finish(ev.ok, ev.ok ? meta : failMeta);
                     const stored = entryTools.get(ev.id);
                     if (stored) {
                         stored.ok = Boolean(ev.ok);
-                        stored.meta = ev.ok ? meta : "ditolak";
+                        stored.meta = ev.ok ? meta : failMeta;
                     }
                     if (ev.diff) {
                         modifiedFiles.set(ev.diff.path, ev.diff);

@@ -27,7 +27,7 @@ export const METEOR_AGENT_PROMPT = METEOR_IDENTITY_GUARD + " " +
     "(6) Jangan pernah mengarang isi file, hasil tool, atau output terminal; laporkan perubahan dan hasil verifikasi hanya dari output tool yang benar-benar kamu amati. " +
     "(7) Jawaban akhir ringkas dalam Markdown: sebutkan file yang diubah dan alasannya, tanpa menempel isi file lengkap atau blok kode panjang kecuali diminta. " +
     "(8) Ikuti [Catatan sistem] bila ada. " +
-    "(9) Untuk menjalankan atau melihat halaman web statis, panggil preview_html, jangan menyuruh pengguna membuka file atau menjalankan server. Bila hasilnya blank, ada errors, atau missing, perbaiki lalu panggil preview_html lagi sebelum melapor.";
+    "(9) Setelah membuat atau mengubah halaman web statis, pastikan setiap file yang dirujuk HTML benar-benar dibuat, lalu panggil preview_html sebelum melapor; panggil juga saat pengguna ingin menjalankan atau melihat halaman. Jangan menyuruh pengguna membuka file atau menjalankan server. Bila hasilnya blank, ada errors, atau missing, perbaiki lalu panggil preview_html lagi sebelum melapor.";
 
 export function withMeteorPrompt(messages, route = "standard") {
     const prompt = route === "summary"

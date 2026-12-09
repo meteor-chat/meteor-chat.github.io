@@ -62,8 +62,23 @@ async function waitFor(check, timeout = 3000) {
 
 const settle = () => new Promise((r) => setTimeout(r, 40));
 
+const OK_FRAME_REPORT = { ok: true, blank: false, title: "", textChars: 4, visibleTextChars: 4, visibleMedia: 0, errors: [], failedResources: [], blockedNavigations: [] };
+let frameReport = OK_FRAME_REPORT;
+
+function answerPreviewRenders(container) {
+    const answered = new Set();
+    new MutationObserver(() => {
+        const frame = $("ag-preview-frame");
+        const token = /"token":"([^"]+)"/.exec(String(frame?.srcdoc))?.[1];
+        if (!token || answered.has(token)) return;
+        answered.add(token);
+        setTimeout(() => sendFrameMessage(frame, { source: "meteor-preview", token, type: "report", report: frameReport }), 0);
+    }).observe(container, { subtree: true, childList: true, attributes: true, attributeFilter: ["srcdoc"] });
+}
+
 async function boot() {
     document.body.innerHTML = bodyHtml;
+    answerPreviewRenders($("ag-preview-frame").parentElement);
     vi.resetModules();
     await import("../src/agent/agent-app.js");
     await waitFor(() => $("ag-file-tree").textContent.includes("README.md"));
@@ -82,6 +97,7 @@ describe("meteor agent page flow", () => {
     beforeEach(() => {
         requests = [];
         queue = [];
+        frameReport = OK_FRAME_REPORT;
         window.indexedDB = new IDBFactory();
         vi.stubGlobal("fetch", vi.fn(async (url, init) => {
             if (url !== "/api/chat") return new Response("", { status: 404 });
@@ -274,21 +290,18 @@ describe("meteor agent page flow", () => {
     it("switches to Preview after an html edit and shows the runtime report", async () => {
         await boot();
         $("ag-auto-edit").checked = true;
-        queue.push(toolStep("w1", "write_file", { path: "index.html", content: "<h1>Halo</h1>\n" }), textStep("Dibuat."));
+        frameReport = { ...OK_FRAME_REPORT, ok: false, errors: [{ message: "x is not defined", source: "", line: 1 }] };
+        queue.push(toolStep("w1", "write_file", { path: "index.html", content: "<h1>Halo</h1>\n" }), textStep("Dibuat."), textStep("Error sudah dicek."));
         await runPrompt("buat index.html");
-        await waitFor(() => $("ag-tab-preview").classList.contains("active"));
+        expect($("ag-tab-preview").classList.contains("active")).toBe(true);
         const frame = $("ag-preview-frame");
-        await waitFor(() => String(frame.srcdoc).includes("<h1>Halo</h1>"));
+        expect(frame.srcdoc).toContain("<h1>Halo</h1>");
         expect(frame.srcdoc).toContain("meteor-preview");
         expect(frame.classList.contains("hidden")).toBe(false);
-        const token = /"token":"([^"]+)"/.exec(frame.srcdoc)[1];
-        sendFrameMessage(frame, {
-            source: "meteor-preview",
-            token,
-            type: "report",
-            report: { ok: false, blank: false, title: "", textChars: 4, visibleTextChars: 4, visibleMedia: 0, errors: [{ message: "x is not defined", source: "", line: 1 }], failedResources: [], blockedNavigations: [] }
-        });
         await waitFor(() => $("ag-active-path").textContent === "index.html (preview · 1 error)");
+        const note = requests[2].messages.at(-1);
+        expect(note.content).toMatch(/^\[Catatan sistem\]\n- Preview otomatis index\.html bermasalah: error JS: x is not defined/);
+        expect([...$("ag-feed").querySelectorAll(".ag-tool-card")].map((c) => c.textContent)).toContain("preview_html -> index.htmlbermasalah");
     });
 
     it("stays on Diff after a css edit when the workspace has no html page", async () => {

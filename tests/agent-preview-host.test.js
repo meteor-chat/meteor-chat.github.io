@@ -100,6 +100,12 @@ describe("previewSummary", () => {
         expect(previewSummary({ ...goodReport, blank: true })).toBe("preview · kosong");
         expect(previewSummary({ timedOut: true })).toBe("preview · belum ada laporan");
     });
+
+    it("names local files the page needs but the workspace does not have", () => {
+        expect(previewSummary({ ...goodReport, blank: true }, ["script.js"])).toBe("preview · kosong · script.js tidak ditemukan");
+        expect(previewSummary({ ...goodReport }, ["a.css", "b.js"])).toBe("preview · a.css, b.js tidak ditemukan");
+        expect(previewSummary({ ...goodReport }, [])).toBe("preview");
+    });
 });
 
 describe("preview_html tool result", () => {
@@ -121,5 +127,125 @@ describe("preview_html tool result", () => {
         const tool = res.turnMessages.find((m) => m.role === "tool");
         expect(tool.content).toContain("\"blank\":true");
         expect(JSON.parse(tool.content).ok).toBe(false);
+    });
+});
+
+describe("automatic preview check after web edits", () => {
+    const sse = (events) => new Response(new ReadableStream({
+        start(c) {
+            for (const ev of events) c.enqueue(encoder.encode(`data: ${JSON.stringify(ev)}\n\n`));
+            c.close();
+        }
+    }), { status: 200 });
+    const tool = (id, name, args) => () => sse([{ choices: [{ delta: { tool_calls: [{ index: 0, id, type: "function", function: { name, arguments: JSON.stringify(args) } }] }, finish_reason: "tool_calls" }] }]);
+    const text = (t) => () => sse([{ choices: [{ delta: { content: t }, finish_reason: "stop" }] }]);
+    const scripted = (steps) => {
+        const queue = [...steps];
+        const bodies = [];
+        const fn = vi.fn(async (_url, init) => {
+            bodies.push(JSON.parse(init.body));
+            const next = queue.shift();
+            if (!next) throw new Error("tidak ada respons tiruan tersisa");
+            return next();
+        });
+        return { fn, bodies };
+    };
+    const okReport = { ok: true, blank: false, errors: [], failedResources: [] };
+    const page = "<html><body><h1 class=\"fade\">Halo</h1><script src=\"script.js\"></script></body></html>";
+
+    it("previews after the agent stops, sends the problems back, and stops once the page is fine", async () => {
+        const ws = createMemoryWorkspace({});
+        const { fn, bodies } = scripted([
+            tool("w1", "write_file", { path: "index.html", content: page }),
+            text("Selesai."),
+            tool("w2", "write_file", { path: "script.js", content: "document.querySelector('.fade').style.opacity = 1;" }),
+            text("script.js dibuat.")
+        ]);
+        const openPreview = vi.fn()
+            .mockResolvedValueOnce({ ok: false, blank: true, errors: [], failedResources: ["script.js"] })
+            .mockResolvedValueOnce(okReport);
+        const events = [];
+        const res = await runAgentTurn({ workspace: ws, history: [{ role: "user", content: "buat landing" }], fetchImpl: fn, openPreview, autoApproveEdits: true, onToolEvent: (e) => events.push(e) });
+        expect(fn).toHaveBeenCalledTimes(4);
+        expect(openPreview).toHaveBeenCalledTimes(2);
+        expect(openPreview.mock.calls[0][0].path).toBe("index.html");
+        const note = bodies[2].messages.at(-1);
+        expect(note.role).toBe("user");
+        expect(note.content).toMatch(/^\[Catatan sistem\]/);
+        expect(note.content).toContain("script.js");
+        expect(note.content).toMatch(/kosong/);
+        expect(bodies[2].messages.at(-2)).toEqual({ role: "assistant", content: "Selesai." });
+        expect(res.text).toBe("script.js dibuat.");
+        expect(events.filter((e) => e.type === "tool_start" && e.name === "preview_html")).toHaveLength(2);
+        expect(res.telemetry.tools.byName.preview_html).toEqual({ total: 2, failed: 1 });
+    });
+
+    it("gives up after two automatic checks", async () => {
+        const ws = createMemoryWorkspace({});
+        const { fn } = scripted([
+            tool("w1", "write_file", { path: "index.html", content: page }),
+            text("a"),
+            tool("w2", "write_file", { path: "style.css", content: "h1{}" }),
+            text("b"),
+            tool("w3", "write_file", { path: "style.css", content: "h1{color:red}" }),
+            text("c")
+        ]);
+        const openPreview = vi.fn(async () => ({ ok: false, blank: true, errors: [], failedResources: [] }));
+        const res = await runAgentTurn({ workspace: ws, history: [{ role: "user", content: "x" }], fetchImpl: fn, openPreview, autoApproveEdits: true });
+        expect(openPreview).toHaveBeenCalledTimes(2);
+        expect(fn).toHaveBeenCalledTimes(6);
+        expect(res.text).toBe("c");
+    });
+
+    it("skips the check when the agent already previewed after its last edit or when preview is unavailable", async () => {
+        const ws = createMemoryWorkspace({});
+        const first = scripted([
+            tool("w1", "write_file", { path: "index.html", content: "<h1>x</h1>" }),
+            tool("p1", "preview_html", { path: "index.html" }),
+            text("Dicek.")
+        ]);
+        const openPreview = vi.fn(async () => okReport);
+        await runAgentTurn({ workspace: ws, history: [{ role: "user", content: "x" }], fetchImpl: first.fn, openPreview, autoApproveEdits: true });
+        expect(openPreview).toHaveBeenCalledTimes(1);
+        expect(first.fn).toHaveBeenCalledTimes(3);
+
+        const second = scripted([tool("w2", "write_file", { path: "index.html", content: "<h1>y</h1>" }), text("Ok.")]);
+        const res = await runAgentTurn({ workspace: ws, history: [{ role: "user", content: "y" }], fetchImpl: second.fn, autoApproveEdits: true });
+        expect(second.fn).toHaveBeenCalledTimes(2);
+        expect(res.text).toBe("Ok.");
+    });
+
+    it("does not check edits to non-web files", async () => {
+        const ws = createMemoryWorkspace({ "index.html": "<h1>x</h1>" });
+        const { fn } = scripted([tool("w1", "write_file", { path: "README.md", content: "# x" }), text("Ok.")]);
+        const openPreview = vi.fn(async () => okReport);
+        await runAgentTurn({ workspace: ws, history: [{ role: "user", content: "x" }], fetchImpl: fn, openPreview, autoApproveEdits: true });
+        expect(openPreview).not.toHaveBeenCalled();
+    });
+});
+
+describe("fresh preview frame per render", () => {
+    it("replaces the iframe on every render, keeps its attributes, and listens to the new one", async () => {
+        document.body.innerHTML = "<div id=\"wrap\"><iframe id=\"pf\" class=\"ag-preview-frame hidden\" sandbox=\"allow-scripts\" title=\"Preview\"></iframe></div>";
+        const first = document.getElementById("pf");
+        let n = 0;
+        const host = createPreviewHost({ frame: first, win: window, timeoutMs: 200, reportDelayMs: 0, newToken: () => `fresh${++n}` });
+        first.classList.remove("hidden");
+        const p = host.render({ path: "index.html", html: "<h1>a</h1>" });
+        const second = document.getElementById("pf");
+        expect(second).not.toBe(first);
+        expect(first.isConnected).toBe(false);
+        expect(second.getAttribute("sandbox")).toBe("allow-scripts");
+        expect(second.className).toBe("ag-preview-frame");
+        expect(second.getAttribute("title")).toBe("Preview");
+        expect(second.srcdoc).toContain("\"token\":\"fresh1\"");
+        const ev = new Event("message");
+        Object.defineProperty(ev, "data", { value: { source: PREVIEW_SOURCE, token: "fresh1", type: "report", report: goodReport } });
+        Object.defineProperty(ev, "source", { value: second.contentWindow });
+        window.dispatchEvent(ev);
+        expect((await p).ok).toBe(true);
+        host.render({ path: "index.html", html: "<h1>b</h1>" });
+        expect(document.getElementById("pf")).not.toBe(second);
+        expect(document.querySelectorAll("#pf")).toHaveLength(1);
     });
 });
