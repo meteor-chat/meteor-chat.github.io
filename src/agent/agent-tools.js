@@ -79,6 +79,19 @@ export const AGENT_TOOL_DEFINITIONS = Object.freeze([
     {
         type: "function",
         function: {
+            name: "preview_html",
+            description: "Render a static HTML page from the workspace in the user's Preview tab, with linked local CSS and JS inlined. Use it when the user wants to run, open, or see a static web page. Returns missing local assets.",
+            parameters: {
+                type: "object",
+                properties: {
+                    path: { type: "string", description: "Relative path to the HTML file, defaults to index.html" }
+                }
+            }
+        }
+    },
+    {
+        type: "function",
+        function: {
             name: "run_command",
             description: "Execute a shell command in the workspace root via local terminal bridge.",
             parameters: {

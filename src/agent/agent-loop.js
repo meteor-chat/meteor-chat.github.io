@@ -1,6 +1,7 @@
 import { CHAT_ENDPOINT } from "../core/config.js";
 import { parseAgentStream } from "./agent-stream.js";
 import { createTurnTelemetry } from "./agent-telemetry.js";
+import { buildPreviewDocument } from "./agent-preview.js";
 import {
     AGENT_TOOL_DEFINITIONS,
     MUTATING_FILE_TOOLS,
@@ -84,6 +85,7 @@ export async function runAgentTurn({
     onThinking = () => {},
     onToolEvent = () => {},
     onTerminalChunk = () => {},
+    openPreview = null,
     signal = null,
     fetchImpl = fetch,
     endpoint = CHAT_ENDPOINT,
@@ -268,6 +270,23 @@ export async function runAgentTurn({
                                 removed: preview.stats.removed
                             })
                         });
+                    } catch (err) {
+                        tel.tool(name, "error");
+                        onToolEvent({ type: "tool_done", id: tc.id, name, args, ok: false, error: err.message });
+                        loopMessages.push({ role: "tool", tool_call_id: tc.id, name, content: JSON.stringify({ error: err.message }) });
+                    }
+                    continue;
+                }
+
+                if (name === "preview_html") {
+                    try {
+                        if (typeof openPreview !== "function") throw new Error("Preview tidak tersedia di mode ini.");
+                        const doc = await buildPreviewDocument(workspace, args.path || "index.html");
+                        await openPreview(doc);
+                        const resObj = { ok: true, path: doc.path, title: doc.title, inlined: doc.inlined, missing: doc.missing };
+                        tel.tool(name, "ok");
+                        onToolEvent({ type: "tool_done", id: tc.id, name, args, ok: true, summary: resObj });
+                        loopMessages.push({ role: "tool", tool_call_id: tc.id, name, content: JSON.stringify(resObj) });
                     } catch (err) {
                         tel.tool(name, "error");
                         onToolEvent({ type: "tool_done", id: tc.id, name, args, ok: false, error: err.message });

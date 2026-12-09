@@ -51,12 +51,14 @@
                     <div class="ag-tabs" role="tablist" aria-label="Tampilan File">
                         <button type="button" id="ag-tab-code" class="ag-tab active" data-view="code" role="tab" aria-selected="true">Code</button>
                         <button type="button" id="ag-tab-diff" class="ag-tab" data-view="diff" role="tab" aria-selected="false">Diff <span id="ag-diff-badge"></span></button>
+                        <button type="button" id="ag-tab-preview" class="ag-tab" data-view="preview" role="tab" aria-selected="false">Preview</button>
                     </div>
                     <span id="ag-active-path" class="ag-path-pill">Pilih file untuk dilihat</span>
                     <button type="button" id="ag-cite-btn" class="ag-btn small" disabled>@ Sisipkan</button>
                 </div>
                 <div id="ag-code-view" class="ag-code-scroll" aria-live="polite"></div>
                 <div id="ag-diff-view" class="ag-code-scroll hidden" aria-live="polite"></div>
+                <iframe id="ag-preview-frame" class="ag-preview-frame hidden" title="Preview halaman" sandbox="allow-scripts allow-forms allow-modals" referrerpolicy="no-referrer"></iframe>
             </div>
 
             <div id="ag-pane-terminal" class="ag-term-card">

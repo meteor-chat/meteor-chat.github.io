@@ -7,6 +7,7 @@ import { createCheckpointStore } from "./checkpoint-store.js";
 import { runAgentTurn } from "./agent-loop.js";
 import { buildAgentHistory, createTurnRecord, markAllTurnsCompact, markTurnUndone } from "./agent-history.js";
 import { renderAssistantText } from "./agent-markdown.js";
+import { buildPreviewDocument } from "./agent-preview.js";
 import { ensureMarkdownLibs } from "../core/lazy-assets.js";
 import { createToolCard, createTurnMeta, describeTurnStatus, renderCodeLines, renderDiffRows, renderFileTree } from "./agent-view.js";
 
@@ -27,6 +28,8 @@ const el = {
     fileTree: document.getElementById("ag-file-tree"),
     tabCode: document.getElementById("ag-tab-code"),
     tabDiff: document.getElementById("ag-tab-diff"),
+    tabPreview: document.getElementById("ag-tab-preview"),
+    previewFrame: document.getElementById("ag-preview-frame"),
     diffBadge: document.getElementById("ag-diff-badge"),
     activePath: document.getElementById("ag-active-path"),
     citeBtn: document.getElementById("ag-cite-btn"),
@@ -103,11 +106,45 @@ function updateUndoBtn() {
 }
 
 function setEditorTab(view) {
-    const showDiff = view === "diff";
-    el.tabCode.classList.toggle("active", !showDiff);
-    el.tabDiff.classList.toggle("active", showDiff);
-    el.codeView.classList.toggle("hidden", showDiff);
-    el.diffView.classList.toggle("hidden", !showDiff);
+    const views = { code: [el.tabCode, el.codeView], diff: [el.tabDiff, el.diffView], preview: [el.tabPreview, el.previewFrame] };
+    for (const [name, [tab, pane]] of Object.entries(views)) {
+        const on = name === view;
+        tab.classList.toggle("active", on);
+        tab.setAttribute("aria-selected", String(on));
+        pane.classList.toggle("hidden", !on);
+    }
+}
+
+function escapeText(text) {
+    return String(text).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" })[c]);
+}
+
+function showPreview(doc) {
+    el.previewFrame.srcdoc = doc.html;
+    el.activePath.textContent = `${doc.path} (preview)`;
+    setEditorTab("preview");
+}
+
+function previewMessage(text) {
+    el.previewFrame.srcdoc = `<p style="font-family:sans-serif;color:#555;padding:14px">${escapeText(text)}</p>`;
+    setEditorTab("preview");
+}
+
+async function openPreviewTab() {
+    const isHtml = (p) => /\.html?$/i.test(p);
+    const files = treeItems.filter((i) => i.type === "file").map((i) => i.path);
+    const target = isHtml(activeFilePath)
+        ? activeFilePath
+        : files.find((p) => /(^|\/)index\.html?$/i.test(p)) || files.find(isHtml);
+    if (!target) {
+        previewMessage("Tidak ada file HTML untuk dipreview.");
+        return;
+    }
+    try {
+        showPreview(await buildPreviewDocument(activeWs, target));
+    } catch (err) {
+        previewMessage(`Preview gagal: ${err.message}`);
+    }
 }
 
 async function openFileInViewer(path, preferDiff = false) {
@@ -348,7 +385,8 @@ async function handleRun(rawText) {
             },
             onTerminalChunk(chunk) {
                 appendTerminal(chunk.data || "");
-            }
+            },
+            openPreview: (doc) => showPreview(doc)
         });
         if (res.text) renderAssistantText(assistantEl, res.text);
         if (res.text || res.turnMessages?.length > 0) {
@@ -393,6 +431,7 @@ el.refreshTree.addEventListener("click", () => loadWorkspaceTree());
 el.fileFilter.addEventListener("input", () => refreshTreeView());
 el.tabCode.addEventListener("click", () => setEditorTab("code"));
 el.tabDiff.addEventListener("click", () => setEditorTab("diff"));
+el.tabPreview.addEventListener("click", () => openPreviewTab());
 el.citeBtn.addEventListener("click", () => {
     if (activeFilePath) insertMention(activeFilePath);
 });
