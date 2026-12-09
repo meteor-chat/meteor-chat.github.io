@@ -1,7 +1,17 @@
-import { CHAT_ENDPOINT, CHOICE_GUIDE, LOGIC_GUIDE, TUTOR_GUIDE } from "../../core/config.js";
+import { CHAT_ENDPOINT, CHOICE_GUIDE, LOGIC_GUIDE, MATH_GUIDE, TUTOR_GUIDE } from "../../core/config.js";
 import { state } from "../../core/app-state.js";
 import { parseStream } from "./api-stream.js";
-import { stripThinkTags, getMaxTokens, getQueryType, isChoiceQuery, isLogicOrMathQuery, isTutorQuery } from "../../core/text-utils.js";
+import {
+    stripThinkTags,
+    getMaxTokens,
+    getQueryType,
+    hasMathExpression,
+    isChoiceQuery,
+    isHardMathQuery,
+    isLogicOrMathQuery,
+    isLogicQuery,
+    isTutorQuery
+} from "../../core/text-utils.js";
 import { trimMessages, getScheduleContext, getLastUserText } from "../history.js";
 import { ensureJadwal } from "../../core/template-loader.js";
 import { getFeatureContext } from "../feature-context.js";
@@ -45,7 +55,11 @@ async function buildSystemNote(messages, lastText) {
     const tutorActive = isTutorQuery(lastText, messages);
     if (isChoiceQuery(lastText)) note += "\n" + CHOICE_GUIDE;
     if (tutorActive) note += "\n" + TUTOR_GUIDE;
-    if (!tutorActive && isLogicOrMathQuery(lastText)) note += "\n" + LOGIC_GUIDE;
+    if (!tutorActive) {
+        const logic = isLogicQuery(lastText);
+        if (isHardMathQuery(lastText) || (!logic && hasMathExpression(lastText))) note += "\n" + MATH_GUIDE;
+        if (logic) note += "\n" + LOGIC_GUIDE;
+    }
     if (!state.jadwalData) await ensureJadwal();
     const scheduleText = getScheduleContext(lastText, state.jadwalData, messages);
     if (scheduleText) note += `\n[System Note: Berikut adalah data jadwal kuliah saat ini:\n${scheduleText}]`;

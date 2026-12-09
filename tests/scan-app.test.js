@@ -263,8 +263,9 @@ describe("Meteor Scan pages, routing, and Nov 22 standards", () => {
         const notFound = readFileSync("404.html", "utf8");
         expect(notFound).toContain('p === "/scan"');
 
-        const prompt = readFileSync("worker/meteor-prompt.js", "utf8");
-        expect(prompt).toContain("/scan");
+        const featureContext = readFileSync("src/chat/feature-context.js", "utf8");
+        expect(featureContext).toContain("Fitur: Meteor Scan & Sensor (/scan)");
+        expect(featureContext).toContain("[Meteor Scan & Sensor](/scan)");
     });
 
     it("keeps every new Scan file within the Nov 22 standards", () => {

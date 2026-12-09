@@ -197,8 +197,9 @@ describe("Meteor Doc pages, routing, and Nov 22 standards", () => {
         const notFound = readFileSync("404.html", "utf8");
         expect(notFound).toContain('p === "/doc"');
 
-        const prompt = readFileSync("worker/meteor-prompt.js", "utf8");
-        expect(prompt).toContain("/doc");
+        const featureContext = readFileSync("src/chat/feature-context.js", "utf8");
+        expect(featureContext).toContain("Fitur: Meteor Doc (/doc)");
+        expect(featureContext).toContain("[Meteor Doc](/doc)");
     });
 
     it("keeps every new Doc file within the Nov 22 standards", () => {

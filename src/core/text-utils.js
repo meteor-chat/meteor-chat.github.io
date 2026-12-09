@@ -153,6 +153,7 @@ export function getQueryType(text) {
         return regex.test(lower);
     });
     if (wantsExplanation || isChoiceQuery(trimmed) || isTutorQuery(trimmed)) return "standard";
+    if (isLogicOrMathQuery(trimmed) || hasMathExpression(trimmed)) return "standard";
 
     const words = trimmed.split(/\s+/);
     if (words.length <= 6 && trimmed.length <= 45) {
@@ -162,8 +163,8 @@ export function getQueryType(text) {
     return "standard";
 }
 
-const LOGIC_MATH_PATTERNS = [
-    /\b(algebra|logic|logika|puzzle|riddle|teka[\s-]+teki|proof|prove|buktikan|equation|persamaan|integral|matrix|matriks|probability|probabilitas|combinatorics|kombinatorika)\b/i,
+const LOGIC_PATTERNS = [
+    /\b(logic|logika|puzzle|riddle|teka[\s-]+teki|proof|prove|buktikan)\b/i,
     /\b(whole\s+numbers|positive\s+integers|bilangan\s+bulat|product\s+is|sum\s+is|switches|light\s+bulbs|saklar|bola\s+lampu|your\s+mission)\b/i,
     /\b(paradox|paradoks|kontradiksi|contradiction|self[\s-]+referential|referensi[\s-]+diri|silogisme|syllogism|deduksi|deduction|premis|premise|fallacy|sesat\s+pikir|truth\s+table|tabel\s+kebenaran|bukti\s+formal|penalaran\s+formal|formal\s+proof|formal\s+reasoning)\b/i,
     /\bjika\b[\s\S]{1,160}\b(berarti|maka)\b[\s\S]{1,120}\b(salah|benar)\b[\s\S]{1,160}\bjika\b/i,
@@ -171,10 +172,54 @@ const LOGIC_MATH_PATTERNS = [
     /\b(tentukan\s+apakah|determine\s+whether|jangan\s+menggunakan\s+jawaban\s+ambigu|without\s+ambiguity|no\s+ambiguous\s+answer)\b/i
 ];
 
-export function isLogicOrMathQuery(text) {
+const LATEX_COMMAND = /\\(?:int|iint|iiint|oint|frac|dfrac|tfrac|sqrt|sum|prod|lim|infty|partial|nabla|binom|cdot|times|div|pm|mp|leq?|geq?|neq?|approx|equiv|sin|cos|tan|cot|sec|csc|log|ln|exp|pi|theta|alpha|beta|gamma|delta|epsilon|lambda|mu|sigma|omega|vec|mathbb|mathrm|left|right|to|rightarrow|forall|exists|in|subset|cup|cap)(?![a-zA-Z])/;
+
+const MATH_EXPRESSION_PATTERNS = [
+    LATEX_COMMAND,
+    /\\\(|\\\[|\$\$/,
+    /\$(?=\S)[^$\n]{1,200}?(?<=\S)\$/,
+    /[a-zA-Z0-9)\]}]\s*\^\s*[-+]?[a-zA-Z0-9({]/,
+    /[a-zA-Z0-9)]\s?[\u00B2\u00B3\u00B9\u2070\u2074-\u2079]/,
+    /\d\s*[*×÷+/]\s*[-(]?\d/,
+    /(?:\d|\)|(?<![a-zA-Z])[a-zA-Z])\s*[=≠≤≥≈]\s*(?:[-+]?\d|\(|\\|[a-zA-Z](?![a-zA-Z]))/,
+    /(?:\d|(?<![a-zA-Z])[a-zA-Z])\s*[<>]=?\s*-?(?:\d|[a-zA-Z](?![a-zA-Z]))/,
+    /\d[.,]\d+\s*(?:\.{3}|…)/,
+    /\b(?:sin|cos|tan|cot|sec|csc|log|ln|exp|arcsin|arccos|arctan|sinh|cosh|tanh)(?:\s*\(|\s*\d|\s*[a-zA-Zπθ](?![a-zA-Z])|_)/i,
+    /(?:->|→)\s*[-+]?(?:\d|∞|inf(?:inity)?\b)/i,
+    /[π∞]/
+];
+
+const HARD_MATH_PATTERNS = [
+    /\b(algebra|aljabar|equation|persamaan|integral|matrix|matriks|probability|probabilitas|combinatorics|kombinatorika|derivative|derivatif|diferensial|antiturunan)\b/i,
+    /\\(?:int|iint|iiint|oint|frac|dfrac|tfrac|lim|sum|prod|sqrt|partial|nabla|binom)(?![a-zA-Z])/,
+    /[∫∬∭∮∑∏∂∇]/,
+    /√\(?(?:\d|[a-zA-Z](?![a-zA-Z]))/,
+    /\bd[a-z]?\s*\/\s*d[a-z]\b/
+];
+
+const CONTEXTUAL_MATH_WORDS = /\b(turunan|limit|lim|deret|series|peluang|konvergen|konvergensi|divergen)\b/i;
+
+export function hasMathExpression(text) {
     const trimmed = (text || "").trim();
     if (!trimmed) return false;
-    return LOGIC_MATH_PATTERNS.some((pattern) => pattern.test(trimmed));
+    return MATH_EXPRESSION_PATTERNS.some((pattern) => pattern.test(trimmed));
+}
+
+export function isHardMathQuery(text) {
+    const trimmed = (text || "").trim();
+    if (!trimmed) return false;
+    if (HARD_MATH_PATTERNS.some((pattern) => pattern.test(trimmed))) return true;
+    return CONTEXTUAL_MATH_WORDS.test(trimmed) && hasMathExpression(trimmed);
+}
+
+export function isLogicQuery(text) {
+    const trimmed = (text || "").trim();
+    if (!trimmed) return false;
+    return LOGIC_PATTERNS.some((pattern) => pattern.test(trimmed));
+}
+
+export function isLogicOrMathQuery(text) {
+    return isLogicQuery(text) || isHardMathQuery(text);
 }
 
 export function getMaxTokens(text) {
