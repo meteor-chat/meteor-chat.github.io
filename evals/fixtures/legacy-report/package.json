@@ -1,0 +1,10 @@
+{
+  "name": "legacy-report",
+  "version": "3.8.1",
+  "private": true,
+  "type": "module",
+  "description": "Modul laporan lama dengan satu file besar.",
+  "scripts": {
+    "test": "node --test"
+  }
+}

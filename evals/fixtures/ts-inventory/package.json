@@ -1,0 +1,10 @@
+{
+  "name": "ts-inventory",
+  "version": "2.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Modul stok gudang dalam TypeScript, dijalankan langsung oleh Node tanpa build.",
+  "scripts": {
+    "test": "node --test"
+  }
+}

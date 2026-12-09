@@ -1,0 +1,10 @@
+{
+  "name": "wide-repo",
+  "version": "0.9.0",
+  "private": true,
+  "type": "module",
+  "description": "Monorepo layanan toko dengan sepuluh paket.",
+  "scripts": {
+    "test": "node --test"
+  }
+}

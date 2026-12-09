@@ -29,6 +29,7 @@ GitHub Pages is turned off for this repo, so `https://meteor-chat.github.io` ret
 | `migrations/` | D1 schema migrations |
 | `tests/` | Vitest suites. `tests/helpers/` holds shared mocks |
 | `scripts/` | Build and sync scripts (math cards, Artificial Analysis snapshot) |
+| `evals/` | Live eval suite for Meteor Agent (`npm run eval:agent`): repo fixtures, tasks, deterministic checks, and a runner that calls the local worker code with keys from `.dev.vars`. Never run by `npm test` or CI, never served as an asset, results go to the git-ignored `evals/results/`. See `evals/README.md` |
 | `proofs/` | Lean proofs and the Meet security audit |
 | `vendor/`, `fonts/`, `assets/` | Third party libraries, fonts, images, and data snapshots |
 | `.github/workflows/` | CI and scheduled jobs, see section 7 |
