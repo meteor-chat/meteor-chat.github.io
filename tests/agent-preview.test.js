@@ -103,3 +103,71 @@ describe("buildPreviewDocument for php files", () => {
         expect(doc.serverOnly).toBe(false);
     });
 });
+
+describe("buildPreviewDocument sources and local images", () => {
+    const withImages = (files, images) => {
+        const ws = createMemoryWorkspace(files);
+        return {
+            ...ws,
+            readDataUrl: async (path) => {
+                if (!(path in images)) throw Object.assign(new Error(`File tidak ditemukan: ${path}`), { name: "NotFoundError" });
+                return images[path];
+            }
+        };
+    };
+
+    it("returns the raw text of the page and every inlined asset", async () => {
+        const ws = createMemoryWorkspace({
+            "index.html": "<html><head><link rel=\"stylesheet\" href=\"s.css\"></head><body><script src=\"a.js\"></script><img src=\"i.svg\"></body></html>",
+            "s.css": "h1{}",
+            "a.js": "var a=1;",
+            "i.svg": "<svg></svg>"
+        });
+        const doc = await buildPreviewDocument(ws, "index.html");
+        expect(Object.keys(doc.sources).sort()).toEqual(["a.js", "i.svg", "index.html", "s.css"]);
+        expect(doc.sources["s.css"]).toBe("h1{}");
+        expect(doc.sources["index.html"]).toContain("<link rel=\"stylesheet\"");
+    });
+
+    it("keeps the php source and leaves out files that do not exist", async () => {
+        const ws = createMemoryWorkspace({ "p.php": "<?php echo 1; ?><script src=\"gone.js\"></script><p>x</p>", "login.php": "<?php echo 1;" });
+        const doc = await buildPreviewDocument(ws, "p.php");
+        expect(doc.sources["p.php"]).toContain("<?php");
+        expect(Object.keys(doc.sources)).toEqual(["p.php"]);
+        expect(doc.missing).toEqual(["gone.js"]);
+        const only = await buildPreviewDocument(ws, "login.php");
+        expect(only.sources).toEqual({ "login.php": "<?php echo 1;" });
+    });
+
+    it("inlines raster images as data urls when the workspace can read them", async () => {
+        const ws = withImages({ "index.html": "<body><img src=\"img/a.png\" alt=\"a\"><img src=\"b.jpg\"></body>" }, { "img/a.png": "data:image/png;base64,AAAA", "b.jpg": "data:image/jpeg;base64,BBBB" });
+        const doc = await buildPreviewDocument(ws, "index.html");
+        expect(doc.html).toContain("src=\"data:image/png;base64,AAAA\"");
+        expect(doc.html).toContain("src=\"data:image/jpeg;base64,BBBB\"");
+        expect(doc.inlined).toEqual(["img/a.png", "b.jpg"]);
+        expect(doc.sources["img/a.png"]).toBe("data:image/png;base64,AAAA");
+        expect(doc.unsupported).toEqual([]);
+    });
+
+    it("lists images that cannot be read as missing", async () => {
+        const ws = withImages({ "index.html": "<body><img src=\"gone.png\"></body>" }, {});
+        const doc = await buildPreviewDocument(ws, "index.html");
+        expect(doc.missing).toEqual(["gone.png"]);
+        expect(doc.html).toContain("src=\"gone.png\"");
+    });
+
+    it("keeps raster images unsupported for workspaces without readDataUrl", async () => {
+        const ws = createMemoryWorkspace({ "index.html": "<body><img src=\"foto.png\"></body>" });
+        const doc = await buildPreviewDocument(ws, "index.html");
+        expect(doc.unsupported).toEqual(["foto.png"]);
+        expect(doc.missing).toEqual([]);
+    });
+
+    it("stops inlining images once the document would pass 8 MB", async () => {
+        const big = `data:image/png;base64,${"A".repeat(5 * 1024 * 1024)}`;
+        const ws = withImages({ "index.html": "<body><img src=\"a.png\"><img src=\"b.png\"></body>" }, { "a.png": big, "b.png": big });
+        const doc = await buildPreviewDocument(ws, "index.html");
+        expect(doc.inlined).toEqual(["a.png"]);
+        expect(doc.unsupported).toEqual(["b.png"]);
+    });
+});

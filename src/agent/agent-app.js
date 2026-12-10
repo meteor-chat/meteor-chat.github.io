@@ -10,6 +10,7 @@ import { renderAssistantText } from "./agent-markdown.js";
 import { buildPreviewDocument, isPreviewable, previewTargetFor, resolveRef } from "./agent-preview.js";
 import { createPreviewHost, formNotice, previewSummary } from "./preview-host.js";
 import { createChatStore } from "./chat-store.js";
+import { isMissingFileError } from "./agent-tools.js";
 import { ensureMarkdownLibs } from "../core/lazy-assets.js";
 import { createToolCard, createTurnMeta, describeTurnStatus, renderCodeLines, renderDiffRows, renderFileTree, renderStoredFeed, toolTarget } from "./agent-view.js";
 
@@ -21,6 +22,9 @@ const el = {
     rulesPill: document.getElementById("ag-rules-pill"),
     openFolder: document.getElementById("ag-open-folder"),
     useScratch: document.getElementById("ag-use-scratch"),
+    reopen: document.getElementById("ag-reopen"),
+    reopenLabel: document.getElementById("ag-reopen-label"),
+    reopenBtn: document.getElementById("ag-reopen-btn"),
     bridgeBtn: document.getElementById("ag-bridge-btn"),
     bridgeDot: document.getElementById("ag-bridge-dot"),
     undoBtn: document.getElementById("ag-undo-btn"),
@@ -83,6 +87,12 @@ let feedEntries = [];
 let restoredNote = "";
 let runningAbort = null;
 let pendingApproval = null;
+let lastPreviewDoc = null;
+let viewedRaw = null;
+let checking = false;
+let refreshing = 0;
+let reopenHandle = null;
+const externalChanges = new Set();
 
 const bridgeClient = new AgentBridgeClient({
     onState({ state, error }) {
@@ -146,6 +156,7 @@ const previewHost = createPreviewHost({
 });
 
 function showPreview(doc, options) {
+    lastPreviewDoc = doc;
     el.activePath.textContent = `${doc.path} (preview)`;
     setEditorTab("preview");
     return previewHost.render(doc, options);
@@ -164,13 +175,18 @@ async function navigatePreview(href, fromPath) {
 }
 
 async function refreshAfterEdit(path) {
-    await loadWorkspaceTree();
-    const target = previewTargetFor(path, { lastPreviewPath: previewHost.currentPath(), files: workspaceFiles() });
-    await openFileInViewer(path, true, Boolean(target));
-    if (!target) return;
+    refreshing++;
     try {
-        showPreview(await buildPreviewDocument(activeWs, target));
-    } catch {}
+        await loadWorkspaceTree();
+        const target = previewTargetFor(path, { lastPreviewPath: previewHost.currentPath(), files: workspaceFiles() });
+        await openFileInViewer(path, true, Boolean(target));
+        if (!target) return;
+        try {
+            showPreview(await buildPreviewDocument(activeWs, target));
+        } catch {}
+    } finally {
+        refreshing--;
+    }
 }
 
 function previewMessage(text) {
@@ -199,9 +215,11 @@ async function openFileInViewer(path, preferDiff = false, keepTab = false) {
     activeFilePath = path;
     el.activePath.textContent = path;
     el.citeBtn.disabled = false;
+    viewedRaw = null;
     try {
         const res = await activeWs.readFile({ path, startLine: 1, endLine: 2000 });
-        renderCodeLines(el.codeView, res.raw ?? res.content);
+        viewedRaw = res.raw ?? res.content;
+        renderCodeLines(el.codeView, viewedRaw);
     } catch (err) {
         renderCodeLines(el.codeView, `Gagal membaca ${path}: ${err.message}`);
     }
@@ -252,6 +270,72 @@ async function workspaceKey(ws) {
     return chatStore.folderKey(ws.handle);
 }
 
+function externalChangeNote(names) {
+    const sorted = [...names].sort();
+    const shown = sorted.slice(0, 8).join(", ");
+    const rest = sorted.length > 8 ? ` dan ${sorted.length - 8} lainnya` : "";
+    return `File diubah di luar agen sejak pesan terakhir: ${shown}${rest}. Baca ulang file itu sebelum mengubahnya.`;
+}
+
+async function checkExternalChanges() {
+    if (checking || refreshing > 0 || runningAbort || pendingApproval) return;
+    const ws = activeWs;
+    if (!ws || ws.kind === "scratchpad") return;
+    checking = true;
+    const stale = () => ws !== activeWs || refreshing > 0 || Boolean(runningAbort) || Boolean(pendingApproval);
+    const changed = new Set();
+    try {
+        try {
+            const listing = await ws.listFiles({ dir: ".", maxDepth: 4 });
+            const keys = (items) => items.map((i) => `${i.type}:${i.path}`).sort().join("\n");
+            const next = listing.items || [];
+            if (stale()) return;
+            if (keys(next) !== keys(treeItems)) {
+                const before = new Set(workspaceFiles());
+                const after = new Set(next.filter((i) => i.type === "file").map((i) => i.path));
+                for (const p of after) if (!before.has(p)) changed.add(p);
+                for (const p of before) if (!after.has(p)) changed.add(p);
+                await loadWorkspaceTree();
+            }
+        } catch {}
+        if (stale()) return;
+        if (activeFilePath && viewedRaw !== null) {
+            try {
+                const res = await ws.readFile({ path: activeFilePath, startLine: 1, endLine: 2000 });
+                if (stale()) return;
+                if ((res.raw ?? res.content) !== viewedRaw) {
+                    changed.add(activeFilePath);
+                    await openFileInViewer(activeFilePath, false, true);
+                }
+            } catch (err) {
+                if (isMissingFileError(err)) {
+                    changed.add(activeFilePath);
+                    viewedRaw = null;
+                    renderCodeLines(el.codeView, `File dihapus di luar agen: ${activeFilePath}`);
+                }
+            }
+        }
+        if (stale()) return;
+        if (lastPreviewDoc && !lastPreviewDoc.serverOnly) {
+            try {
+                const next = await buildPreviewDocument(ws, lastPreviewDoc.path);
+                if (stale()) return;
+                const prev = lastPreviewDoc.sources || {};
+                const now = next.sources || {};
+                const diff = [...new Set([...Object.keys(prev), ...Object.keys(now)])].filter((n) => prev[n] !== now[n]);
+                if (diff.length > 0 || next.html !== lastPreviewDoc.html) {
+                    for (const n of diff) changed.add(n);
+                    if (el.tabPreview.classList.contains("active")) await showPreview(next);
+                    else lastPreviewDoc = next;
+                }
+            } catch {}
+        }
+        for (const name of changed) externalChanges.add(name);
+    } finally {
+        checking = false;
+    }
+}
+
 async function persistChat() {
     if (!chatKey) return { ok: true };
     if (turns.length === 0 && feedEntries.length === 0) {
@@ -289,6 +373,9 @@ async function switchWorkspace(ws) {
     }
     if (activeWs) await persistChat();
     activeWs = ws;
+    lastPreviewDoc = null;
+    viewedRaw = null;
+    externalChanges.clear();
     if (typeof ws.init === "function") await ws.init();
     await loadChat(ws);
     modifiedFiles.clear();
@@ -409,7 +496,10 @@ async function handleRun(rawText) {
     el.mentionMenu.classList.add("hidden");
 
     appendMessage("user", prompt);
-    const history = buildAgentHistory(turns, prompt, { notes: restoredNote ? [restoredNote] : [] });
+    const externalSnapshot = [...externalChanges];
+    const notes = restoredNote ? [restoredNote] : [];
+    if (turns.length > 0 && externalSnapshot.length > 0) notes.push(externalChangeNote(externalSnapshot));
+    const history = buildAgentHistory(turns, prompt, { notes });
     const userContent = history[history.length - 1].content;
     const turnWs = activeWs;
     const turnKey = chatKey;
@@ -487,8 +577,12 @@ async function handleRun(rawText) {
                 turnMessages: res.turnMessages || [],
                 checkpointId: res.checkpointId
             });
-            if (turnWs === activeWs) restoredNote = "";
-            else record.compactOnly = true;
+            if (turnWs === activeWs) {
+                restoredNote = "";
+                for (const name of externalSnapshot) externalChanges.delete(name);
+            } else {
+                record.compactOnly = true;
+            }
             if (turnKey === chatKey) turns.push(record);
         }
         entry.answer = res.text || "";
@@ -523,10 +617,72 @@ el.openFolder.addEventListener("click", async () => {
     try {
         const handle = await window.showDirectoryPicker({ mode: "readwrite" });
         await switchWorkspace(createFsaWorkspace(handle));
+        await chatStore.rememberFolder(handle);
+        showReopen(null);
     } catch {}
 });
 
-el.useScratch.addEventListener("click", () => switchWorkspace(scratchWs));
+function showReopen(last) {
+    reopenHandle = last?.handle || null;
+    el.reopen.classList.toggle("hidden", !reopenHandle);
+    el.reopenLabel.textContent = last ? `Terakhir: ${last.name}` : "";
+}
+
+el.reopenBtn.addEventListener("click", async () => {
+    const handle = reopenHandle;
+    if (!handle) return;
+    try {
+        const state = await handle.requestPermission({ mode: "readwrite" });
+        if (state !== "granted") {
+            el.runStatus.textContent = "Izin folder ditolak";
+            return;
+        }
+        await switchWorkspace(createFsaWorkspace(handle));
+        showReopen(null);
+    } catch {
+        el.runStatus.textContent = "Izin folder ditolak";
+    }
+});
+
+async function boot() {
+    let last = null;
+    try {
+        last = await chatStore.lastFolder();
+    } catch {}
+    if (!last?.handle || typeof last.handle.queryPermission !== "function") {
+        await switchWorkspace(scratchWs);
+        return;
+    }
+    let state = "denied";
+    try {
+        state = await last.handle.queryPermission({ mode: "readwrite" });
+    } catch {}
+    if (state === "prompt") {
+        await switchWorkspace(scratchWs);
+        showReopen(last);
+        return;
+    }
+    if (state === "granted") {
+        try {
+            await last.handle.entries().next();
+            await switchWorkspace(createFsaWorkspace(last.handle));
+            return;
+        } catch {}
+    }
+    await chatStore.forgetFolder();
+    await switchWorkspace(scratchWs);
+}
+
+el.useScratch.addEventListener("click", async () => {
+    await chatStore.forgetFolder();
+    showReopen(null);
+    await switchWorkspace(scratchWs);
+});
+
+window.addEventListener("focus", () => checkExternalChanges());
+document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") checkExternalChanges();
+});
 el.refreshTree.addEventListener("click", () => loadWorkspaceTree());
 el.fileFilter.addEventListener("input", () => refreshTreeView());
 el.tabCode.addEventListener("click", () => setEditorTab("code"));
@@ -616,4 +772,4 @@ document.querySelectorAll(".ag-mob-tab").forEach((tab) => {
     });
 });
 
-switchWorkspace(scratchWs);
+boot();

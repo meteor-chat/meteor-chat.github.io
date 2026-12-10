@@ -87,3 +87,68 @@ describe("createChatStore", () => {
         expect(await none.folderKey(new FakeDir("app", "A"))).toBe("fsa-name:app");
     });
 });
+
+describe("last folder memory", () => {
+    it("remembers the last folder and returns its name and handle", async () => {
+        const store = createChatStore({ idb: new IDBFactory() });
+        expect(await store.lastFolder()).toBeNull();
+        expect(await store.rememberFolder(new FakeDir("app", "A"))).toBe(true);
+        const last = await store.lastFolder();
+        expect(last.key).toMatch(/^fsa:\d+$/);
+        expect(last.name).toBe("app");
+        expect(last.handle.fid).toBe("A");
+        expect(last.key).toBe(await store.folderKey(new FakeDir("app", "A")));
+    });
+
+    it("keeps only the newest folder as the last one", async () => {
+        const store = createChatStore({ idb: new IDBFactory() });
+        await store.rememberFolder(new FakeDir("one", "A"));
+        await store.rememberFolder(new FakeDir("two", "B"));
+        expect((await store.lastFolder()).name).toBe("two");
+    });
+
+    it("forgets the last folder", async () => {
+        const store = createChatStore({ idb: new IDBFactory() });
+        await store.rememberFolder(new FakeDir("app", "A"));
+        expect(await store.forgetFolder()).toBe(true);
+        expect(await store.lastFolder()).toBeNull();
+    });
+
+    it("does not remember a folder whose handle cannot be stored", async () => {
+        const store = createChatStore({ idb: new IDBFactory() });
+        expect(await store.rememberFolder({ kind: "directory", name: "proj", isSameEntry: async () => false })).toBe(false);
+        expect(await store.lastFolder()).toBeNull();
+    });
+
+    it("reports false without IndexedDB", async () => {
+        const store = createChatStore({ idb: null });
+        expect(await store.rememberFolder(new FakeDir("app", "A"))).toBe(false);
+        expect(await store.lastFolder()).toBeNull();
+        expect(await store.forgetFolder()).toBe(false);
+    });
+
+    it("upgrades a version 1 database and keeps its data", async () => {
+        const idb = new IDBFactory();
+        await new Promise((resolve, reject) => {
+            const req = idb.open("meteor_agent_chats", 1);
+            req.onupgradeneeded = () => {
+                req.result.createObjectStore("chats", { keyPath: "key" });
+                req.result.createObjectStore("folders", { keyPath: "id", autoIncrement: true });
+            };
+            req.onsuccess = () => {
+                const tx = req.result.transaction("chats", "readwrite");
+                tx.objectStore("chats").put({ key: "scratchpad", label: "Scratch", turns: [], feed: [], updatedAt: 1 });
+                tx.oncomplete = () => {
+                    req.result.close();
+                    resolve();
+                };
+                tx.onerror = () => reject(tx.error);
+            };
+            req.onerror = () => reject(req.error);
+        });
+        const store = createChatStore({ idb });
+        expect((await store.load("scratchpad")).label).toBe("Scratch");
+        expect(await store.rememberFolder(new FakeDir("app", "A"))).toBe(true);
+        expect((await store.lastFolder()).name).toBe("app");
+    });
+});

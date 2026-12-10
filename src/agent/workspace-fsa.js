@@ -3,6 +3,16 @@ import { applyExactPatch, formatNumberedLines } from "./agent-tools.js";
 const SKIP_DIRS = new Set([".git", "node_modules", ".wrangler", "dist", ".next", ".venv", "__pycache__"]);
 const MAX_TREE_ITEMS = 400;
 const MAX_READ_BYTES = 512 * 1024;
+const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
+const IMAGE_TYPES = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", gif: "image/gif", webp: "image/webp", avif: "image/avif", bmp: "image/bmp", ico: "image/x-icon" };
+
+function toBase64(bytes) {
+    let binary = "";
+    for (let i = 0; i < bytes.length; i += 0x8000) {
+        binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    }
+    return globalThis.btoa(binary);
+}
 
 function cleanRelParts(rawPath) {
     const clean = String(rawPath || "").replace(/\\/g, "/").replace(/^\.\/+/, "").replace(/^\/+|\/+$/g, "");
@@ -84,6 +94,15 @@ export function createFsaWorkspace(rootHandle) {
             const raw = await file.text();
             const formatted = formatNumberedLines(raw, startLine, endLine);
             return { path: relPath, raw, ...formatted };
+        },
+        async readDataUrl(path) {
+            const { fileHandle, relPath } = await resolveFileHandle(rootHandle, path, false);
+            const file = await fileHandle.getFile();
+            if (file.size > MAX_IMAGE_BYTES) throw new Error("File terlalu besar untuk preview (> 2 MB).");
+            const ext = relPath.split(".").pop().toLowerCase();
+            const type = file.type || IMAGE_TYPES[ext] || "application/octet-stream";
+            const bytes = new Uint8Array(await file.arrayBuffer());
+            return `data:${type};base64,${toBase64(bytes)}`;
         },
         async searchFiles({ query, dir = ".", isRegex = false } = {}) {
             if (!query) throw new Error("Parameter query wajib diisi.");

@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { readFileSync } from "fs";
 import { IDBFactory, IDBObjectStore } from "fake-indexeddb";
+import { createChatStore } from "../src/agent/chat-store.js";
+import { createFakeFolder } from "./helpers/fake-folder.js";
 
 const RESTORED = "Percakapan ini dipulihkan dari sesi sebelumnya. File bisa sudah berubah, jadi baca ulang file sebelum mengubahnya. Undo dari sesi sebelumnya tidak tersedia.";
 const feedTexts = () => [...document.querySelectorAll("#ag-feed .ag-msg")].map((m) => m.textContent);
@@ -76,11 +78,28 @@ function answerPreviewRenders(container) {
     }).observe(container, { subtree: true, childList: true, attributes: true, attributeFilter: ["srcdoc"] });
 }
 
-async function boot() {
+const appListeners = [];
+const realWindowAdd = window.addEventListener.bind(window);
+const realDocumentAdd = document.addEventListener.bind(document);
+window.addEventListener = (type, fn, opts) => {
+    if (type === "focus") appListeners.push([window, type, fn]);
+    return realWindowAdd(type, fn, opts);
+};
+document.addEventListener = (type, fn, opts) => {
+    if (type === "visibilitychange") appListeners.push([document, type, fn]);
+    return realDocumentAdd(type, fn, opts);
+};
+
+async function bootRaw() {
+    for (const [target, type, fn] of appListeners.splice(0)) target.removeEventListener(type, fn);
     document.body.innerHTML = bodyHtml;
     answerPreviewRenders($("ag-preview-frame").parentElement);
     vi.resetModules();
     await import("../src/agent/agent-app.js");
+}
+
+async function boot() {
+    await bootRaw();
     await waitFor(() => $("ag-file-tree").textContent.includes("README.md"));
 }
 
@@ -93,25 +112,28 @@ async function runPrompt(text) {
     await settle();
 }
 
-describe("meteor agent page flow", () => {
-    beforeEach(() => {
-        requests = [];
-        queue = [];
-        frameReport = OK_FRAME_REPORT;
-        window.indexedDB = new IDBFactory();
-        vi.stubGlobal("fetch", vi.fn(async (url, init) => {
-            if (url !== "/api/chat") return new Response("", { status: 404 });
-            requests.push(JSON.parse(init.body));
-            const next = queue.shift();
-            if (!next) throw new Error("Tidak ada respons tiruan tersisa.");
-            return next();
-        }));
-    });
+function setupEnv() {
+    requests = [];
+    queue = [];
+    frameReport = OK_FRAME_REPORT;
+    window.indexedDB = new IDBFactory();
+    vi.stubGlobal("fetch", vi.fn(async (url, init) => {
+        if (url !== "/api/chat") return new Response("", { status: 404 });
+        requests.push(JSON.parse(init.body));
+        const next = queue.shift();
+        if (!next) throw new Error("Tidak ada respons tiruan tersisa.");
+        return next();
+    }));
+}
 
-    afterEach(() => {
-        vi.unstubAllGlobals();
-        delete window.indexedDB;
-    });
+function teardownEnv() {
+    vi.unstubAllGlobals();
+    delete window.indexedDB;
+}
+
+describe("meteor agent page flow", () => {
+    beforeEach(setupEnv);
+    afterEach(teardownEnv);
 
     it("keeps Undo and the file list when Scratchpad is clicked again, and keeps starter files after reload", async () => {
         await boot();
@@ -342,5 +364,259 @@ describe("meteor agent page flow", () => {
         const token = /"token":"([^"]+)"/.exec(frame.srcdoc)[1];
         sendFrameMessage(frame, { source: "meteor-preview", token, type: "form", action: "login.php" });
         await waitFor(() => $("ag-active-path").textContent === "login.html (preview · form ke login.php butuh server PHP)");
+    });
+});
+
+describe("meteor agent open folder flow", () => {
+    const { Event: DomEvent } = globalThis;
+    const treeButtons = () => [...document.querySelectorAll("#ag-file-tree .ag-tree-item")];
+    const clickTree = (name) => treeButtons().find((b) => b.textContent.startsWith(name)).click();
+    const treeHas = (name) => $("ag-file-tree").textContent.includes(name);
+    const focusWindow = () => window.dispatchEvent(new DomEvent("focus"));
+    const lastFolder = () => createChatStore().lastFolder();
+    async function openFolderViaPicker(folder) {
+        await waitFor(() => treeHas("README.md"));
+        window.showDirectoryPicker = vi.fn(async () => folder);
+        $("ag-open-folder").click();
+        await waitFor(() => $("ag-ws-pill").textContent === folder.name);
+        await waitFor(() => treeHas("a.txt") || treeHas("index.html"));
+        for (let i = 0; i < 100 && !(await lastFolder()); i++) await new Promise((r) => setTimeout(r, 5));
+    }
+    beforeEach(() => {
+        setupEnv();
+        vi.stubGlobal("structuredClone", (v) => v);
+    });
+    afterEach(() => {
+        delete window.showDirectoryPicker;
+        teardownEnv();
+    });
+
+    describe("remembering the last folder", () => {
+        it("reopens a granted folder after reload and restores its chat", async () => {
+            const folder = createFakeFolder("proj", { "a.txt": "one" });
+            await bootRaw();
+            await openFolderViaPicker(folder);
+            queue.push(textStep("Halo dari folder."));
+            await runPrompt("halo");
+            await bootRaw();
+            await waitFor(() => $("ag-ws-pill").textContent === "proj" && treeHas("a.txt"));
+            expect(feedTexts()).toContain("Halo dari folder.");
+            expect($("ag-reopen").classList.contains("hidden")).toBe(true);
+        });
+
+        it("offers a reopen button when permission must be asked again", async () => {
+            const folder = createFakeFolder("proj", { "a.txt": "one" });
+            await bootRaw();
+            await openFolderViaPicker(folder);
+            folder.setPermission("prompt");
+            await bootRaw();
+            await waitFor(() => !$("ag-reopen").classList.contains("hidden"));
+            expect($("ag-reopen-label").textContent).toBe("Terakhir: proj");
+            expect($("ag-ws-pill").textContent).not.toBe("proj");
+            $("ag-reopen-btn").click();
+            await waitFor(() => $("ag-ws-pill").textContent === "proj" && treeHas("a.txt"));
+            expect($("ag-reopen").classList.contains("hidden")).toBe(true);
+        });
+
+        it("keeps the reopen row when permission is refused", async () => {
+            const folder = createFakeFolder("proj", { "a.txt": "one" }, { onRequest: "denied" });
+            await bootRaw();
+            await openFolderViaPicker(folder);
+            folder.setPermission("prompt");
+            await bootRaw();
+            await waitFor(() => !$("ag-reopen").classList.contains("hidden"));
+            $("ag-reopen-btn").click();
+            await waitFor(() => $("ag-run-status").textContent === "Izin folder ditolak");
+            expect($("ag-reopen").classList.contains("hidden")).toBe(false);
+        });
+
+        it("forgets a folder whose permission was revoked", async () => {
+            const folder = createFakeFolder("proj", { "a.txt": "one" });
+            await bootRaw();
+            await openFolderViaPicker(folder);
+            folder.setPermission("denied");
+            await boot();
+            expect($("ag-reopen").classList.contains("hidden")).toBe(true);
+            expect(await lastFolder()).toBeNull();
+        });
+
+        it("forgets a folder that cannot be read", async () => {
+            const folder = createFakeFolder("proj", { "a.txt": "one" });
+            await bootRaw();
+            await openFolderViaPicker(folder);
+            folder.failNextLists(1);
+            await boot();
+            expect(await lastFolder()).toBeNull();
+        });
+
+        it("goes back to the Scratchpad for good when Scratchpad is chosen", async () => {
+            const folder = createFakeFolder("proj", { "a.txt": "one" });
+            await bootRaw();
+            await openFolderViaPicker(folder);
+            $("ag-use-scratch").click();
+            await waitFor(() => treeHas("README.md"));
+            await boot();
+            expect($("ag-ws-pill").textContent).not.toBe("proj");
+            expect(await lastFolder()).toBeNull();
+        });
+    });
+
+    describe("local changes", () => {
+        it("lists a new local file after the window is focused again", async () => {
+            const folder = createFakeFolder("proj", { "a.txt": "one" });
+            await bootRaw();
+            await openFolderViaPicker(folder);
+            folder.setFile("new.txt", "x");
+            focusWindow();
+            await waitFor(() => treeHas("new.txt"));
+            folder.setFile("other.txt", "x");
+            Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true });
+            document.dispatchEvent(new DomEvent("visibilitychange"));
+            await waitFor(() => treeHas("other.txt"));
+        });
+
+        it("refreshes the open file without leaving the current tab", async () => {
+            const folder = createFakeFolder("proj", { "a.txt": "one" });
+            await bootRaw();
+            await openFolderViaPicker(folder);
+            clickTree("a.txt");
+            await waitFor(() => $("ag-code-view").textContent.includes("one"));
+            $("ag-tab-diff").click();
+            folder.setFile("a.txt", "two");
+            focusWindow();
+            await waitFor(() => $("ag-code-view").textContent.includes("two"));
+            expect($("ag-tab-diff").classList.contains("active")).toBe(true);
+        });
+
+        it("says so when the open file was deleted", async () => {
+            const folder = createFakeFolder("proj", { "a.txt": "one", "b.txt": "two" });
+            await bootRaw();
+            await openFolderViaPicker(folder);
+            clickTree("a.txt");
+            await waitFor(() => $("ag-code-view").textContent.includes("one"));
+            folder.removeFile("a.txt");
+            focusWindow();
+            await waitFor(() => $("ag-code-view").textContent.includes("File dihapus di luar agen"));
+        });
+
+        it("does not check while the agent is working", async () => {
+            const folder = createFakeFolder("proj", { "a.txt": "one" });
+            await bootRaw();
+            await openFolderViaPicker(folder);
+            let release;
+            const gate = new Promise((r) => {
+                release = r;
+            });
+            queue.push(async () => {
+                await gate;
+                return textStep("Selesai.")();
+            });
+            $("ag-prompt").value = "tunggu";
+            $("ag-send-btn").click();
+            await waitFor(() => requests.length === 1);
+            const lists = folder.stats.lists;
+            focusWindow();
+            await settle();
+            expect(folder.stats.lists).toBe(lists);
+            release();
+            await waitFor(() => /^Selesai/.test($("ag-run-status").textContent));
+        });
+
+        it("keeps checking after a read error", async () => {
+            const folder = createFakeFolder("proj", { "a.txt": "one" });
+            await bootRaw();
+            await openFolderViaPicker(folder);
+            folder.failNextLists(1);
+            focusWindow();
+            await settle();
+            folder.setFile("new.txt", "x");
+            focusWindow();
+            await waitFor(() => treeHas("new.txt"));
+        });
+    });
+
+    describe("preview", () => {
+        const page = { "index.html": "<link rel=\"stylesheet\" href=\"style.css\"><h1>Hi</h1><img src=\"pic.png\">", "style.css": "h1{color:red}" };
+
+        async function openPreview(folder) {
+            await bootRaw();
+            await openFolderViaPicker(folder);
+            clickTree("index.html");
+            await waitFor(() => $("ag-code-view").textContent.includes("Hi"));
+            $("ag-tab-preview").click();
+            await waitFor(() => $("ag-preview-frame").srcdoc.includes("color:red"));
+        }
+
+        it("renders again when a local file used by the page changes", async () => {
+            const folder = createFakeFolder("proj", page);
+            await openPreview(folder);
+            folder.setFile("style.css", "h1{color:blue}");
+            focusWindow();
+            await waitFor(() => $("ag-preview-frame").srcdoc.includes("color:blue"));
+        });
+
+        it("waits for the Preview tab before rendering again", async () => {
+            const folder = createFakeFolder("proj", page);
+            await openPreview(folder);
+            $("ag-tab-code").click();
+            const reads = folder.stats.reads;
+            folder.setFile("style.css", "h1{color:blue}");
+            focusWindow();
+            await waitFor(() => folder.stats.reads > reads);
+            await settle();
+            expect($("ag-preview-frame").srcdoc).toContain("color:red");
+            $("ag-tab-preview").click();
+            await waitFor(() => $("ag-preview-frame").srcdoc.includes("color:blue"));
+        });
+
+        it("shows a local image once it exists", async () => {
+            const folder = createFakeFolder("proj", page);
+            await openPreview(folder);
+            expect($("ag-preview-frame").srcdoc).not.toContain("data:image/png");
+            folder.setFile("pic.png", new Uint8Array([137, 80, 78, 71]), "image/png");
+            focusWindow();
+            await waitFor(() => $("ag-preview-frame").srcdoc.includes("data:image/png;base64,iVBORw=="));
+        });
+    });
+
+    describe("telling the agent", () => {
+        async function openWithOneTurn() {
+            const folder = createFakeFolder("proj", { "a.txt": "one" });
+            await bootRaw();
+            await openFolderViaPicker(folder);
+            clickTree("a.txt");
+            await waitFor(() => $("ag-code-view").textContent.includes("one"));
+            queue.push(textStep("Halo."));
+            await runPrompt("halo");
+            return folder;
+        }
+
+        it("adds a note about files changed outside the agent, once", async () => {
+            const folder = await openWithOneTurn();
+            folder.setFile("a.txt", "two");
+            folder.setFile("new.txt", "x");
+            focusWindow();
+            await waitFor(() => treeHas("new.txt") && $("ag-code-view").textContent.includes("two"));
+            await settle();
+            queue.push(textStep("Oke."));
+            await runPrompt("lanjut");
+            expect(requests.at(-1).messages.at(-1).content).toContain("[Catatan sistem]\n- File diubah di luar agen sejak pesan terakhir: a.txt, new.txt. Baca ulang file itu sebelum mengubahnya.");
+            queue.push(textStep("Oke lagi."));
+            await runPrompt("sekali lagi");
+            expect(requests.at(-1).messages.at(-1).content).toBe("sekali lagi");
+        });
+
+        it("adds no note to the first message of a chat", async () => {
+            const folder = createFakeFolder("proj", { "a.txt": "one" });
+            await bootRaw();
+            await openFolderViaPicker(folder);
+            folder.setFile("new.txt", "x");
+            focusWindow();
+            await waitFor(() => treeHas("new.txt"));
+            await settle();
+            queue.push(textStep("Halo."));
+            await runPrompt("halo");
+            expect(requests.at(-1).messages.at(-1).content).toBe("halo");
+        });
     });
 });

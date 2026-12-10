@@ -7,6 +7,7 @@ const PHP_FILE = /\.php$/i;
 const ASSET_FILE = /\.(?:css|js|mjs|svg)$/i;
 const PHP_BLOCK = /<\?(?:php\b|=|\s)[\s\S]*?(?:\?>|$)/gi;
 const HAS_TAG = /<[a-z!][^>]*>/i;
+const MAX_IMAGE_TOTAL = 8 * 1024 * 1024;
 
 export function isPreviewable(path) {
     return HTML_FILE.test(String(path || "")) || PHP_FILE.test(String(path || ""));
@@ -80,12 +81,14 @@ export async function buildPreviewDocument(workspace, rawPath = "index.html") {
     const source = await readRaw(workspace, htmlPath);
     const html = php ? source.replace(PHP_BLOCK, "") : source;
     if (php && !HAS_TAG.test(html)) {
-        return { path: htmlPath, html: phpServerPage(htmlPath), title: `${htmlPath} perlu server PHP`, inlined: [], missing: [], unsupported: [], php: true, serverOnly: true };
+        return { path: htmlPath, html: phpServerPage(htmlPath), title: `${htmlPath} perlu server PHP`, inlined: [], missing: [], unsupported: [], php: true, serverOnly: true, sources: { [htmlPath]: source } };
     }
     const baseDir = htmlPath.includes("/") ? htmlPath.slice(0, htmlPath.lastIndexOf("/")) : "";
     const inlined = [];
     const missing = [];
     const unsupported = [];
+    const sources = { [htmlPath]: source };
+    let imageBytes = 0;
 
     const load = async (ref) => {
         if (isExternal(ref)) return null;
@@ -97,6 +100,7 @@ export async function buildPreviewDocument(workspace, rawPath = "index.html") {
         try {
             const text = await readRaw(workspace, rel);
             inlined.push(rel);
+            sources[rel] = text;
             return text;
         } catch {
             missing.push(rel);
@@ -132,18 +136,35 @@ export async function buildPreviewDocument(workspace, rawPath = "index.html") {
         const src = /\bsrc\s*=\s*["']([^"']+)["']/i.exec(tag)?.[1];
         if (!src || isExternal(src)) return tag;
         const rel = resolveRef(baseDir, src);
-        if (!rel || !/\.svg$/i.test(rel)) {
+        if (rel && /\.svg$/i.test(rel)) {
+            const svg = await load(src);
+            if (svg === null) return tag;
+            const svgUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+            return tag.replace(/\bsrc\s*=\s*["'][^"']+["']/i, () => `src="${svgUrl}"`);
+        }
+        if (!rel || typeof workspace.readDataUrl !== "function") {
             unsupported.push(rel || src);
             return tag;
         }
-        const svg = await load(src);
-        if (svg === null) return tag;
-        const dataUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
-        return tag.replace(/\bsrc\s*=\s*["'][^"']+["']/i, `src="${dataUrl}"`);
+        let dataUrl;
+        try {
+            dataUrl = await workspace.readDataUrl(rel);
+        } catch {
+            missing.push(rel);
+            return tag;
+        }
+        if (imageBytes + dataUrl.length > MAX_IMAGE_TOTAL) {
+            unsupported.push(rel);
+            return tag;
+        }
+        imageBytes += dataUrl.length;
+        inlined.push(rel);
+        sources[rel] = dataUrl;
+        return tag.replace(/\bsrc\s*=\s*["'][^"']+["']/i, () => `src="${dataUrl}"`);
     });
 
     const title = /<title[^>]*>([^<]*)<\/title>/i.exec(html)?.[1]?.trim() || "";
-    return { path: htmlPath, html: out, title, inlined, missing, unsupported, php, serverOnly: false };
+    return { path: htmlPath, html: out, title, inlined, missing, unsupported, php, serverOnly: false, sources };
 }
 
 export function previewTargetFor(editedPath, { lastPreviewPath = null, files = [] } = {}) {

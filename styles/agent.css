@@ -854,3 +854,18 @@
         display: flex;
     }
 }
+
+.ag-reopen {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 10px;
+    font-size: 12px;
+    color: var(--ui-text-muted, #9ca3af);
+    border-bottom: 1px solid var(--ui-border-strong, rgba(255, 255, 255, 0.12));
+}
+
+.ag-reopen.hidden {
+    display: none;
+}
