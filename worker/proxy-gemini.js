@@ -250,10 +250,10 @@ function transformGeminiSseToOpenAI(upstreamBody) {
 
 export async function tryGeminiKeys(keys, payload, requestSignal, fetchImpl, options = {}) {
     if (!Array.isArray(keys) || keys.length === 0) return { ok: false };
-    const { route = "standard", hasFallback = false } = options;
+    const { route = "standard", hasFallback = false, onlyModel = null } = options;
     const now = Date.now();
     const active = getOrderedActiveKeys(keys, now, "gemini");
-    const models = route === "heavy" || route === "agent" ? GEMINI_MODELS.heavy : GEMINI_MODELS.fast;
+    const models = onlyModel ? [onlyModel] : route === "heavy" || route === "agent" ? GEMINI_MODELS.heavy : GEMINI_MODELS.fast;
     const requester = hasFallback ? fetchWithHeaderTimeout : (fn, url, init) => fn(url, init);
     const maxAttempts = hasFallback ? 3 : active.length * models.length;
     let attempts = 0;
@@ -283,7 +283,7 @@ export async function tryGeminiKeys(keys, payload, requestSignal, fetchImpl, opt
                 if (upstream.ok) {
                     markKeyHealthy(keyHealthId);
                     markKeyHealthy(modelHealthId);
-                    return { ok: true, body: transformGeminiSseToOpenAI(upstream.body), status: upstream.status };
+                    return { ok: true, body: transformGeminiSseToOpenAI(upstream.body), status: upstream.status, model };
                 }
                 if (upstream.status === 401 || upstream.status === 403) {
                     markKeyFailed(keyHealthId, KEY_COOLDOWN.auth);

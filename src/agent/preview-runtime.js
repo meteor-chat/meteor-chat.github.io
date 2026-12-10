@@ -109,8 +109,9 @@ export function previewRuntime(win, config) {
         if (e.defaultPrevented) return;
         e.preventDefault();
         const form = e.target;
-        const action = form && typeof form.getAttribute === "function" ? form.getAttribute("action") : "";
-        if (blocked.length < MAX) blocked.push(String(action || "(form)").slice(0, 200));
+        const action = String((form && typeof form.getAttribute === "function" ? form.getAttribute("action") : "") || "").slice(0, 200);
+        if (blocked.length < MAX) blocked.push(action || "(form)");
+        post("form", { action });
     };
 
     const visibleCache = new Map();

@@ -153,14 +153,14 @@ function toWorkersAiTools(tools) {
     }));
 }
 
-export async function tryCloudflareAi(aiBinding, payload, route, requestSignal) {
+export async function tryCloudflareAi(aiBinding, payload, route, requestSignal, onlyModel = null) {
     if (!aiBinding || typeof aiBinding.run !== "function") return { ok: false };
     const now = Date.now();
     if (isHealthCooling(QUOTA_HEALTH_KEY, now)) return { ok: false };
 
     const clean = stripProviderSignatures(payload);
     const cfTools = toWorkersAiTools(clean.tools);
-    const models = route === "heavy" || route === "agent" ? CF_AI_MODELS.heavy : CF_AI_MODELS.fast;
+    const models = onlyModel ? [onlyModel] : route === "heavy" || route === "agent" ? CF_AI_MODELS.heavy : CF_AI_MODELS.fast;
     for (const model of models) {
         if (requestSignal?.aborted) return { ok: false, aborted: true };
         const modelHealthId = `cf-ai:${model}`;
@@ -179,10 +179,10 @@ export async function tryCloudflareAi(aiBinding, payload, route, requestSignal) 
             markKeyHealthy(QUOTA_HEALTH_KEY);
             markKeyHealthy(modelHealthId);
             if (typeof result?.getReader === "function") {
-                return { ok: true, body: transformWorkersAiSseToOpenAI(result), status: 200 };
+                return { ok: true, body: transformWorkersAiSseToOpenAI(result), status: 200, model };
             }
             if (result && (typeof result.response === "string" || Array.isArray(result.tool_calls))) {
-                return { ok: true, body: wrapSingleResponseStream(result), status: 200 };
+                return { ok: true, body: wrapSingleResponseStream(result), status: 200, model };
             }
             markKeyFailed(modelHealthId, KEY_COOLDOWN.rate);
         } catch (err) {

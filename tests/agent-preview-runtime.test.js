@@ -162,3 +162,25 @@ describe("injectPreviewRuntime", () => {
         expect(injectPreviewRuntime("<p>x</p>", { token: "a" }).startsWith("<script>(")).toBe(true);
     });
 });
+
+describe("previewRuntime form notice", () => {
+    beforeEach(() => {
+        document.body.innerHTML = "";
+        msgs = [];
+        window.addEventListener("message", onMessage);
+    });
+
+    afterEach(() => {
+        dispose?.();
+        dispose = null;
+        window.removeEventListener("message", onMessage);
+    });
+
+    it("tells the host right away when a form submission is blocked", async () => {
+        document.body.innerHTML = "<form id=\"f\" action=\"login.php\"><button>k</button></form><p>isi</p>";
+        start({ reportDelayMs: 5000 });
+        document.getElementById("f").dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+        await wait();
+        expect(msgs).toContainEqual({ source: PREVIEW_SOURCE, token: "t1", type: "form", action: "login.php" });
+    });
+});

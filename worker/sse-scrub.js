@@ -70,7 +70,7 @@ function streamErrorCode(error) {
     return classifyUpstream(status, typeof error?.message === "string" ? error.message : "");
 }
 
-export function createSseScrubber({ aliasFor = () => null } = {}) {
+export function createSseScrubber({ aliasFor = () => null, fixedAlias = null } = {}) {
     const decoder = new TextDecoder();
     const encoder = new TextEncoder();
     const filter = createThinkFilter();
@@ -80,6 +80,7 @@ export function createSseScrubber({ aliasFor = () => null } = {}) {
     let lastStage = null;
     let lastChars = 0;
     const toolIdToIndex = new Map();
+    if (typeof fixedAlias === "string" && fixedAlias) route = fixedAlias;
 
     const send = (controller, text) => controller.enqueue(encoder.encode(text));
     const sendData = (controller, obj) => send(controller, `data: ${JSON.stringify(obj)}\n\n`);

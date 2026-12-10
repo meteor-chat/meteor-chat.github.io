@@ -80,11 +80,11 @@ export const AGENT_TOOL_DEFINITIONS = Object.freeze([
         type: "function",
         function: {
             name: "preview_html",
-            description: "Render a static HTML page from the workspace in the user's Preview tab, with linked local CSS and JS inlined. Use it when the user wants to run, open, or see a static web page. Returns missing local assets.",
+            description: "Render an HTML or PHP page from the workspace in the user's Preview tab, with linked local CSS and JS inlined. PHP code is not executed: PHP blocks are removed and a PHP-only file shows a note that it needs a PHP server. Use it when the user wants to run, open, or see a web page. Returns missing local assets and a runtime report.",
             parameters: {
                 type: "object",
                 properties: {
-                    path: { type: "string", description: "Relative path to the HTML file, defaults to index.html" }
+                    path: { type: "string", description: "Relative path to the .html or .php file, defaults to index.html" }
                 }
             }
         }

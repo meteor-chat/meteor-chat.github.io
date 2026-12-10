@@ -7,8 +7,8 @@ import { createCheckpointStore } from "./checkpoint-store.js";
 import { runAgentTurn } from "./agent-loop.js";
 import { buildAgentHistory, createTurnRecord, markAllTurnsCompact, markTurnUndone } from "./agent-history.js";
 import { renderAssistantText } from "./agent-markdown.js";
-import { buildPreviewDocument, previewTargetFor, resolveRef } from "./agent-preview.js";
-import { createPreviewHost, previewSummary } from "./preview-host.js";
+import { buildPreviewDocument, isPreviewable, previewTargetFor, resolveRef } from "./agent-preview.js";
+import { createPreviewHost, formNotice, previewSummary } from "./preview-host.js";
 import { createChatStore } from "./chat-store.js";
 import { ensureMarkdownLibs } from "../core/lazy-assets.js";
 import { createToolCard, createTurnMeta, describeTurnStatus, renderCodeLines, renderDiffRows, renderFileTree, renderStoredFeed, toolTarget } from "./agent-view.js";
@@ -139,6 +139,9 @@ const previewHost = createPreviewHost({
     onNavigate: (href, fromPath) => navigatePreview(href, fromPath),
     onReport(report) {
         if (el.tabPreview.classList.contains("active")) el.activePath.textContent = `${report.path} (${previewSummary(report, report.missing)})`;
+    },
+    onFormBlocked(action, path) {
+        if (el.tabPreview.classList.contains("active")) el.activePath.textContent = `${path} (preview · ${formNotice(action)})`;
     }
 });
 
@@ -154,7 +157,7 @@ async function navigatePreview(href, fromPath) {
     if (!rawPath) return;
     const baseDir = fromPath && fromPath.includes("/") ? fromPath.slice(0, fromPath.lastIndexOf("/")) : "";
     const rel = resolveRef(baseDir, rawPath);
-    if (!rel || !isHtmlPath(rel) || !workspaceFiles().includes(rel)) return;
+    if (!rel || !isPreviewable(rel) || !workspaceFiles().includes(rel)) return;
     try {
         await showPreview(await buildPreviewDocument(activeWs, rel), { initialHash: hashAt >= 0 ? href.slice(hashAt + 1) : "" });
     } catch {}
@@ -178,7 +181,7 @@ function previewMessage(text) {
 async function openPreviewTab() {
     const files = workspaceFiles();
     const last = previewHost.currentPath();
-    const target = isHtmlPath(activeFilePath)
+    const target = isPreviewable(activeFilePath)
         ? activeFilePath
         : (last && files.includes(last) ? last : null) || files.find((p) => /(^|\/)index\.html?$/i.test(p)) || files.find(isHtmlPath);
     if (!target) {

@@ -57,6 +57,7 @@ export function previewSummary(report, missing = []) {
     }
     const names = (Array.isArray(missing) ? missing : []).slice(0, 3).map((m) => text(m, 80));
     if (names.length > 0) parts.push(`${names.join(", ")} tidak ditemukan`);
+    if (report?.php) parts.push("PHP tidak dijalankan");
     return parts.join(" · ");
 }
 
@@ -72,7 +73,14 @@ function freshFrame(old) {
     return next;
 }
 
-export function createPreviewHost({ frame: initialFrame, win = window, timeoutMs = 5000, reportDelayMs = 1000, onNavigate = null, onReport = null, newToken = defaultToken } = {}) {
+export function formNotice(action) {
+    const target = text(action, 80);
+    if (!target) return "form tidak dikirim di preview";
+    if (/\.php(?:[?#]|$)/i.test(target)) return `form ke ${target} butuh server PHP`;
+    return `form ke ${target} tidak dikirim di preview`;
+}
+
+export function createPreviewHost({ frame: initialFrame, win = window, timeoutMs = 5000, reportDelayMs = 1000, onNavigate = null, onReport = null, onFormBlocked = null, newToken = defaultToken } = {}) {
     let frame = initialFrame;
     let current = null;
 
@@ -80,7 +88,7 @@ export function createPreviewHost({ frame: initialFrame, win = window, timeoutMs
         if (state.done) return;
         state.done = true;
         clearTimeout(state.timer);
-        const full = { ...report, path: state.path, missing: state.missing };
+        const full = { ...report, path: state.path, missing: state.missing, php: state.php };
         if (state === current) onReport?.(full);
         for (const resolve of state.resolvers) resolve(full);
     };
@@ -92,12 +100,13 @@ export function createPreviewHost({ frame: initialFrame, win = window, timeoutMs
         if (data.type === "report") finish(current, sanitizeReport(data.report));
         else if (data.type === "navigate" && typeof data.href === "string") onNavigate?.(data.href.slice(0, 500), current.path);
         else if (data.type === "external" && typeof data.href === "string") openExternalLink(win, data.href);
+        else if (data.type === "form") onFormBlocked?.(text(data.action, 200), current.path);
     });
 
     return {
         render(doc, { initialHash = "" } = {}) {
             const prev = current;
-            const state = { token: newToken(), path: doc.path, missing: Array.isArray(doc.missing) ? doc.missing.slice(0, MAX_ITEMS) : [], done: false, resolvers: [], timer: null };
+            const state = { token: newToken(), path: doc.path, php: Boolean(doc.php), missing: Array.isArray(doc.missing) ? doc.missing.slice(0, MAX_ITEMS) : [], done: false, resolvers: [], timer: null };
             current = state;
             if (prev && !prev.done) {
                 if (prev.path === state.path) {

@@ -41,19 +41,20 @@ function isZaiConcurrencyError(status, errText) {
     return status === 429 || /\b1302\b/.test(errText);
 }
 
-export async function tryZaiKeys(keys, payload, route, requestSignal, fetchImpl, hasFallback = false) {
+export async function tryZaiKeys(keys, payload, route, requestSignal, fetchImpl, hasFallback = false, onlyModel = null) {
     if (!Array.isArray(keys) || keys.length === 0) return { ok: false };
 
     const now = Date.now();
     const orderedKeys = getOrderedActiveKeys(keys, now, "zai");
+    const models = onlyModel ? [onlyModel] : ZAI_MODELS;
     const requester = hasFallback ? fetchWithHeaderTimeout : (fn, url, init) => fn(url, init);
-    const maxAttempts = hasFallback ? 2 : orderedKeys.length * ZAI_MODELS.length;
+    const maxAttempts = hasFallback ? 2 : orderedKeys.length * models.length;
     let attempts = 0;
 
     for (const key of orderedKeys) {
         const keyHealthId = scopedHealthKey("zai", key);
         if (isHealthCooling(keyHealthId, now)) continue;
-        for (const model of ZAI_MODELS) {
+        for (const model of models) {
             if (requestSignal?.aborted) return { ok: false, aborted: true };
             const modelHealthId = scopedHealthKey("zai", key, model);
             if (isHealthCooling(modelHealthId, now)) continue;
@@ -80,7 +81,7 @@ export async function tryZaiKeys(keys, payload, route, requestSignal, fetchImpl,
             if (upstream.ok) {
                 markKeyHealthy(keyHealthId);
                 markKeyHealthy(modelHealthId);
-                return { ok: true, body: upstream.body, status: upstream.status };
+                return { ok: true, body: upstream.body, status: upstream.status, model };
             }
 
             const errText = await upstream.text().catch(() => "");

@@ -2,6 +2,7 @@ import { CHAT_ENDPOINT } from "../core/config.js";
 import { parseAgentStream } from "./agent-stream.js";
 import { createTurnTelemetry } from "./agent-telemetry.js";
 import { buildPreviewDocument, previewTargetFor } from "./agent-preview.js";
+import { reviewTurn, stripFakeActivity } from "./turn-guard.js";
 import {
     AGENT_TOOL_DEFINITIONS,
     MUTATING_FILE_TOOLS,
@@ -102,7 +103,8 @@ export async function runAgentTurn({
     signal = null,
     fetchImpl = fetch,
     endpoint = CHAT_ENDPOINT,
-    now = () => Date.now()
+    now = () => Date.now(),
+    retryDelayMs = 1500
 }) {
     const tel = createTurnTelemetry(now);
     const sysMsg = { role: "system", content: buildSystemInstruction(workspace, rulesText) };
@@ -119,6 +121,36 @@ export async function runAgentTurn({
     let lastWebPath = "";
     let lastPreviewPath = null;
     let autoChecks = 0;
+    let guardUsed = false;
+    let preferRoute = null;
+    const editedPaths = new Set();
+    const lastPrompt = [...history].reverse().find((m) => m.role === "user")?.content || "";
+
+    const guardIssues = async (text) => {
+        if (!text) return [];
+        const listing = await workspace.listFiles({ dir: ".", maxDepth: 6 }).catch(() => ({ items: [] }));
+        const existingFiles = (listing?.items || []).filter((i) => i.type === "file").map((i) => i.path);
+        return reviewTurn({ text, prompt: lastPrompt, editedPaths: [...editedPaths], existingFiles }).issues;
+    };
+
+    const isAbort = (err) => err?.name === "AbortError" || Boolean(signal?.aborted);
+
+    const send = async (init) => {
+        try {
+            return await fetchImpl(endpoint, init);
+        } catch (err) {
+            if (isAbort(err)) throw err;
+        }
+        await new Promise((r) => setTimeout(r, retryDelayMs));
+        try {
+            return await fetchImpl(endpoint, init);
+        } catch (err) {
+            if (isAbort(err)) throw err;
+            const netErr = new Error("Koneksi ke Meteor terputus. Periksa internet lalu coba lagi.");
+            netErr.code = "network";
+            throw netErr;
+        }
+    };
 
     const autoPreview = async () => {
         webEditPending = false;
@@ -155,17 +187,19 @@ export async function runAgentTurn({
             steps++;
             onToolEvent({ type: "step", step: steps });
 
-            const res = await fetchImpl(endpoint, {
+            const payload = {
+                route: "agent",
+                messages: [sysMsg, ...loopMessages],
+                tools: AGENT_TOOL_DEFINITIONS,
+                tool_choice: "auto",
+                stream: true,
+                max_tokens: 4096
+            };
+            if (preferRoute) payload.prefer = preferRoute;
+            const res = await send({
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    route: "agent",
-                    messages: [sysMsg, ...loopMessages],
-                    tools: AGENT_TOOL_DEFINITIONS,
-                    tool_choice: "auto",
-                    stream: true,
-                    max_tokens: 4096
-                }),
+                body: JSON.stringify(payload),
                 signal
             });
 
@@ -200,14 +234,25 @@ export async function runAgentTurn({
                 usage: streamed.usage || null
             });
 
-            if (streamed.text) finalText = streamed.text;
+            if (streamed.route) preferRoute = streamed.route;
+            const cleanText = streamed.text ? stripFakeActivity(streamed.text).text : "";
+            if (cleanText) finalText = cleanText;
 
             if (!streamed.toolCalls || streamed.toolCalls.length === 0) {
+                if (!guardUsed && steps < MAX_AGENT_STEPS) {
+                    const issues = await guardIssues(streamed.text);
+                    if (issues.length > 0) {
+                        guardUsed = true;
+                        loopMessages.push({ role: "assistant", content: cleanText || "(selesai)" });
+                        loopMessages.push({ role: "user", content: `[Catatan sistem]\n${issues.map((i) => `- ${i}`).join("\n")}` });
+                        continue;
+                    }
+                }
                 if (webEditPending && typeof openPreview === "function" && autoChecks < MAX_AUTO_PREVIEWS) {
                     autoChecks++;
                     const problem = await autoPreview();
                     if (problem && steps < MAX_AGENT_STEPS) {
-                        loopMessages.push({ role: "assistant", content: streamed.text || "(selesai)" });
+                        loopMessages.push({ role: "assistant", content: cleanText || "(selesai)" });
                         loopMessages.push({ role: "user", content: `[Catatan sistem]\n- ${problem}` });
                         continue;
                     }
@@ -225,7 +270,7 @@ export async function runAgentTurn({
 
             loopMessages.push({
                 role: "assistant",
-                content: streamed.text || null,
+                content: cleanText || null,
                 tool_calls: streamed.toolCalls
             });
 
@@ -302,6 +347,7 @@ export async function runAgentTurn({
                         }
                         tel.mutation();
                         tel.tool(name, "ok");
+                        editedPaths.add(preview.path);
                         if (WEB_FILE.test(preview.path)) {
                             webEditPending = true;
                             lastWebPath = preview.path;
@@ -349,6 +395,11 @@ export async function runAgentTurn({
                             unsupported: doc.unsupported,
                             runtime
                         };
+                        if (doc.php) {
+                            resObj.note = doc.serverOnly
+                                ? "File ini PHP murni. Preview browser tidak menjalankan PHP, jadi hasilnya belum teruji; sampaikan ke pengguna bahwa file ini perlu dijalankan lewat server PHP seperti XAMPP."
+                                : "Kode PHP dibuang dari preview; hanya HTML, CSS, dan JS yang tampil. Logika PHP belum teruji.";
+                        }
                         tel.tool(name, "ok");
                         onToolEvent({ type: "tool_done", id: tc.id, name, args, ok: true, summary: resObj });
                         loopMessages.push({ role: "tool", tool_call_id: tc.id, name, content: JSON.stringify(resObj) });

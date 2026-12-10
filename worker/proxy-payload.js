@@ -12,6 +12,7 @@ const MAX_TOOLS = 16;
 const MAX_AVOID = 20;
 export const ANSWER_RESERVE_TOKENS = 3072;
 const ALIAS_PATTERN = /^r\d{1,3}$/;
+const PREFER_PATTERN = /^[rgmzc]\d{1,3}$/;
 const TOOL_NAME_PATTERN = /^[a-zA-Z0-9_-]{1,64}$/;
 const ALLOWED_ROLES = new Set(["system", "user", "assistant", "tool"]);
 const ALLOWED_REASONING = new Set(["low", "medium", "high"]);
@@ -214,5 +215,6 @@ export function sanitizePayload(body) {
         }
     }
 
-    return { payload, route, avoid: resolveAvoid(body.avoid), legacy: body.route === undefined };
+    const prefer = typeof body.prefer === "string" && PREFER_PATTERN.test(body.prefer) ? body.prefer : null;
+    return { payload, route, avoid: resolveAvoid(body.avoid), prefer, legacy: body.route === undefined };
 }

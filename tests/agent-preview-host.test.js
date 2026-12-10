@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { createPreviewHost, openExternalLink, previewSummary } from "../src/agent/preview-host.js";
+import { createPreviewHost, formNotice, openExternalLink, previewSummary } from "../src/agent/preview-host.js";
 import { PREVIEW_SOURCE } from "../src/agent/preview-runtime.js";
 import { createMemoryWorkspace } from "../src/agent/workspace-idb.js";
 import { runAgentTurn } from "../src/agent/agent-loop.js";
@@ -99,6 +99,10 @@ describe("previewSummary", () => {
         expect(previewSummary({ ...goodReport, errors: [{}], failedResources: ["a"] })).toBe("preview · 2 error");
         expect(previewSummary({ ...goodReport, blank: true })).toBe("preview · kosong");
         expect(previewSummary({ timedOut: true })).toBe("preview · belum ada laporan");
+    });
+
+    it("notes that php is not run", () => {
+        expect(previewSummary({ ...goodReport, php: true })).toBe("preview · PHP tidak dijalankan");
     });
 
     it("names local files the page needs but the workspace does not have", () => {
@@ -247,5 +251,23 @@ describe("fresh preview frame per render", () => {
         host.render({ path: "index.html", html: "<h1>b</h1>" });
         expect(document.getElementById("pf")).not.toBe(second);
         expect(document.querySelectorAll("#pf")).toHaveLength(1);
+    });
+});
+
+describe("form notices from the preview", () => {
+    it("forwards blocked form actions with the current page", () => {
+        const onFormBlocked = vi.fn();
+        const { host, send } = setup({ onFormBlocked });
+        host.render({ path: "login.html", html: "x" });
+        send({ source: PREVIEW_SOURCE, token: "tok1", type: "form", action: "login.php" });
+        send({ source: PREVIEW_SOURCE, token: "old", type: "form", action: "evil.php" });
+        expect(onFormBlocked).toHaveBeenCalledTimes(1);
+        expect(onFormBlocked).toHaveBeenCalledWith("login.php", "login.html");
+    });
+
+    it("describes blocked forms in a short label", () => {
+        expect(formNotice("login.php")).toBe("form ke login.php butuh server PHP");
+        expect(formNotice("api/kirim")).toBe("form ke api/kirim tidak dikirim di preview");
+        expect(formNotice("")).toBe("form tidak dikirim di preview");
     });
 });

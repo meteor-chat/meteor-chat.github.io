@@ -69,14 +69,14 @@ function buildGroqBody(payload, model, route) {
     return body;
 }
 
-export async function tryGroqKeys(keys, payload, route, requestSignal, fetchImpl, hasFallback = false) {
+export async function tryGroqKeys(keys, payload, route, requestSignal, fetchImpl, hasFallback = false, onlyModel = null) {
     if (!Array.isArray(keys) || keys.length === 0) return { ok: false };
     if (totalMessageChars(payload.messages, payload.tools) > GROQ_MAX_CHARS) {
         return { ok: false, skipped: true };
     }
 
     const now = Date.now();
-    const models = route === "heavy" || route === "agent" ? GROQ_MODELS.heavy : GROQ_MODELS.fast;
+    const models = onlyModel ? [onlyModel] : route === "heavy" || route === "agent" ? GROQ_MODELS.heavy : GROQ_MODELS.fast;
     const orderedKeys = getOrderedActiveKeys(keys, now, "groq");
     const requester = hasFallback ? fetchWithHeaderTimeout : (fn, url, init) => fn(url, init);
     const maxAttempts = hasFallback ? 2 : orderedKeys.length * models.length;
@@ -112,7 +112,7 @@ export async function tryGroqKeys(keys, payload, route, requestSignal, fetchImpl
             if (upstream.ok) {
                 markKeyHealthy(keyHealthId);
                 markKeyHealthy(modelHealthId);
-                return { ok: true, body: upstream.body, status: upstream.status };
+                return { ok: true, body: upstream.body, status: upstream.status, model };
             }
 
             const errText = await upstream.text().catch(() => "");

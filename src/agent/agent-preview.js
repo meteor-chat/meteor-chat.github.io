@@ -3,7 +3,33 @@ const SCRIPT_SRC = /<script\b([^>]*?)\s+src\s*=\s*["']([^"']+)["']([^>]*)>\s*<\/
 const IMG_TAG = /<img\b[^>]*>/gi;
 const LOAD_ATTR = /\s+(?:defer|async)(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+))?/gi;
 const HTML_FILE = /\.html?$/i;
+const PHP_FILE = /\.php$/i;
 const ASSET_FILE = /\.(?:css|js|mjs|svg)$/i;
+const PHP_BLOCK = /<\?(?:php\b|=|\s)[\s\S]*?(?:\?>|$)/gi;
+const HAS_TAG = /<[a-z!][^>]*>/i;
+
+export function isPreviewable(path) {
+    return HTML_FILE.test(String(path || "")) || PHP_FILE.test(String(path || ""));
+}
+
+function escapeHtml(value) {
+    return String(value).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" })[c]);
+}
+
+function phpServerPage(path) {
+    const name = escapeHtml(path);
+    const style = "body{font-family:system-ui,sans-serif;color:#222;padding:20px;line-height:1.55;max-width:640px}code{background:#f1f1f1;padding:1px 5px;border-radius:4px}h1{font-size:18px;font-weight:600}";
+    return [
+        `<!doctype html><html><head><meta charset="utf-8"><title>${name} perlu server PHP</title><style>${style}</style></head><body>`,
+        `<h1>${name} perlu server PHP</h1>`,
+        "<p>Preview di browser hanya menjalankan HTML, CSS, dan JS. File ini berisi kode PHP tanpa HTML, jadi hasilnya baru terlihat saat dijalankan server PHP.</p>",
+        "<ol>",
+        "<li>Salin folder proyek ke <code>C:\\xampp\\htdocs\\nama-proyek</code>.</li>",
+        "<li>Nyalakan Apache dan MySQL di XAMPP Control Panel.</li>",
+        `<li>Buka <code>http://localhost/nama-proyek/${name}</code> di browser.</li>`,
+        "</ol></body></html>"
+    ].join("");
+}
 
 function isExternal(ref) {
     return /^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(ref);
@@ -49,8 +75,13 @@ function insertBeforeBodyEnd(html, extra) {
 
 export async function buildPreviewDocument(workspace, rawPath = "index.html") {
     const htmlPath = String(rawPath || "index.html").replace(/\\/g, "/").replace(/^\.?\/+/, "");
-    if (!HTML_FILE.test(htmlPath)) throw new Error(`preview_html hanya untuk file .html: ${htmlPath}`);
-    const html = await readRaw(workspace, htmlPath);
+    if (!isPreviewable(htmlPath)) throw new Error(`preview_html hanya untuk file .html atau .php: ${htmlPath}`);
+    const php = PHP_FILE.test(htmlPath);
+    const source = await readRaw(workspace, htmlPath);
+    const html = php ? source.replace(PHP_BLOCK, "") : source;
+    if (php && !HAS_TAG.test(html)) {
+        return { path: htmlPath, html: phpServerPage(htmlPath), title: `${htmlPath} perlu server PHP`, inlined: [], missing: [], unsupported: [], php: true, serverOnly: true };
+    }
     const baseDir = htmlPath.includes("/") ? htmlPath.slice(0, htmlPath.lastIndexOf("/")) : "";
     const inlined = [];
     const missing = [];
@@ -112,7 +143,7 @@ export async function buildPreviewDocument(workspace, rawPath = "index.html") {
     });
 
     const title = /<title[^>]*>([^<]*)<\/title>/i.exec(html)?.[1]?.trim() || "";
-    return { path: htmlPath, html: out, title, inlined, missing, unsupported };
+    return { path: htmlPath, html: out, title, inlined, missing, unsupported, php, serverOnly: false };
 }
 
 export function previewTargetFor(editedPath, { lastPreviewPath = null, files = [] } = {}) {

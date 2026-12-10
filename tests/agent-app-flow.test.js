@@ -200,7 +200,7 @@ describe("meteor agent page flow", () => {
         await boot();
         vi.stubGlobal("marked", { parse: (t) => t.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace("<x>", "<img src=x onerror=alert(1)>") });
         vi.stubGlobal("DOMPurify", { sanitize: (h) => h.replace(/<img[^>]*>/g, ""), addHook: () => {} });
-        queue.push(textStep("Berhasil: **index.html** dibuat. <x>"));
+        queue.push(textStep("Berhasil: **index.html** sudah dicek. <x>"));
         await runPrompt("cek");
         const bubbles = $("ag-feed").querySelectorAll(".ag-msg.assistant");
         const last = bubbles[bubbles.length - 1];
@@ -312,5 +312,35 @@ describe("meteor agent page flow", () => {
         await settle();
         expect($("ag-tab-diff").classList.contains("active")).toBe(true);
         expect($("ag-tab-preview").classList.contains("active")).toBe(false);
+    });
+
+    it("previews the open php file instead of jumping to an html page", async () => {
+        await boot();
+        $("ag-auto-edit").checked = true;
+        queue.push(
+            toolStep("w1", "write_file", { path: "login.html", content: "<form action=\"login.php\"><button>Masuk</button></form>\n" }),
+            toolStep("w2", "write_file", { path: "login.php", content: "<?php\necho 'ok';\n" }),
+            textStep("Dibuat.")
+        );
+        await runPrompt("buat login");
+        await waitFor(() => $("ag-file-tree").textContent.includes("login.php"));
+        [...$("ag-file-tree").querySelectorAll(".ag-tree-item")].find((b) => b.textContent.startsWith("login.php")).click();
+        await settle();
+        $("ag-tab-preview").click();
+        await waitFor(() => $("ag-active-path").textContent === "login.php (preview · PHP tidak dijalankan)");
+        expect($("ag-preview-frame").srcdoc).toContain("login.php perlu server PHP");
+    });
+
+    it("says so when a form in the preview is sent to php", async () => {
+        await boot();
+        $("ag-auto-edit").checked = true;
+        queue.push(toolStep("w1", "write_file", { path: "login.html", content: "<form action=\"login.php\"><button>Masuk</button></form>\n" }), textStep("Dibuat."));
+        await runPrompt("buat login");
+        await waitFor(() => $("ag-tab-preview").classList.contains("active"));
+        await settle();
+        const frame = $("ag-preview-frame");
+        const token = /"token":"([^"]+)"/.exec(frame.srcdoc)[1];
+        sendFrameMessage(frame, { source: "meteor-preview", token, type: "form", action: "login.php" });
+        await waitFor(() => $("ag-active-path").textContent === "login.html (preview · form ke login.php butuh server PHP)");
     });
 });

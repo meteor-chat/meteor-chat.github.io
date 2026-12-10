@@ -68,3 +68,38 @@ describe("previewTargetFor", () => {
         expect(previewTargetFor("README.md", { lastPreviewPath: "index.html", files })).toBeNull();
     });
 });
+
+describe("buildPreviewDocument for php files", () => {
+    it("strips php blocks and keeps the html with its css", async () => {
+        const ws = createMemoryWorkspace({
+            "dashboard.php": "<?php session_start(); ?>\n<html><head><link rel=\"stylesheet\" href=\"style.css\"></head><body><h1>Halo <?= $nama ?></h1><?php if (true) { ?><p>isi</p><?php } ?></body></html>",
+            "style.css": "h1{color:red}"
+        });
+        const doc = await buildPreviewDocument(ws, "dashboard.php");
+        expect(doc.php).toBe(true);
+        expect(doc.serverOnly).toBe(false);
+        expect(doc.html).not.toContain("<?");
+        expect(doc.html).toContain("<style>h1{color:red}</style>");
+        expect(doc.html).toContain("<h1>Halo </h1>");
+        expect(doc.html).toContain("<p>isi</p>");
+    });
+
+    it("explains that a php-only file needs a php server", async () => {
+        const ws = createMemoryWorkspace({ "login.php": "<?php\n$conn = new mysqli('localhost', 'root', '', 'db');\necho 'ok';\n" });
+        const doc = await buildPreviewDocument(ws, "login.php");
+        expect(doc.php).toBe(true);
+        expect(doc.serverOnly).toBe(true);
+        expect(doc.html).toContain("login.php perlu server PHP");
+        expect(doc.html).toContain("htdocs");
+        expect(doc.html).toContain("http://localhost/");
+        expect(doc.html).not.toContain("mysqli");
+    });
+
+    it("keeps rejecting non-web files and marks html as not php", async () => {
+        const ws = createMemoryWorkspace({ "a.txt": "x", "index.html": "<p>x</p>" });
+        await expect(buildPreviewDocument(ws, "a.txt")).rejects.toThrow(/\.html/);
+        const doc = await buildPreviewDocument(ws, "index.html");
+        expect(doc.php).toBe(false);
+        expect(doc.serverOnly).toBe(false);
+    });
+});

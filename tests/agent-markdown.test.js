@@ -54,3 +54,55 @@ describe("renderAssistantText", () => {
         expect(el.classList.contains("md")).toBe(false);
     });
 });
+
+describe("copy buttons on code blocks", () => {
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    function renderWith(html) {
+        vi.stubGlobal("marked", { parse: () => html });
+        vi.stubGlobal("DOMPurify", { sanitize: (h) => h, addHook: vi.fn() });
+        const el = bubble();
+        renderAssistantText(el, "x");
+        return el;
+    }
+
+    it("adds one copy button per code block", () => {
+        const el = renderWith("<p>a</p><pre><code>const a = 1;</code></pre><pre><code>b()</code></pre>");
+        const buttons = el.querySelectorAll(".ag-code-block > button.ag-copy-btn");
+        expect(buttons).toHaveLength(2);
+        expect(buttons[0].textContent).toBe("Salin");
+        expect(buttons[0].type).toBe("button");
+        expect(el.querySelectorAll(".ag-code-block > pre")).toHaveLength(2);
+    });
+
+    it("copies the code text and confirms", async () => {
+        const writeText = vi.fn(async () => {});
+        vi.stubGlobal("navigator", { clipboard: { writeText } });
+        const el = renderWith("<pre><code>const a = 1;</code></pre>");
+        const btn = el.querySelector(".ag-copy-btn");
+        btn.click();
+        await new Promise((r) => setTimeout(r, 0));
+        expect(writeText).toHaveBeenCalledWith("const a = 1;");
+        expect(btn.textContent).toBe("Disalin");
+    });
+
+    it("copies a pre block without a code element", async () => {
+        const writeText = vi.fn(async () => {});
+        vi.stubGlobal("navigator", { clipboard: { writeText } });
+        const el = renderWith("<pre>raw text</pre>");
+        el.querySelector(".ag-copy-btn").click();
+        await new Promise((r) => setTimeout(r, 0));
+        expect(writeText).toHaveBeenCalledWith("raw text");
+    });
+
+    it("says so when copying fails", async () => {
+        vi.stubGlobal("navigator", { clipboard: { writeText: vi.fn(async () => { throw new Error("denied"); }) } });
+        const el = renderWith("<pre><code>x</code></pre>");
+        const btn = el.querySelector(".ag-copy-btn");
+        btn.click();
+        await new Promise((r) => setTimeout(r, 0));
+        expect(btn.textContent).toBe("Gagal menyalin");
+    });
+});
