@@ -82,9 +82,7 @@ async function checkBurstLimit(request, route, env) {
                 }
                 return null;
             }
-        } catch {
-            // Fall back to per-isolate memory limiter if D1 is unreachable or not migrated yet.
-        }
+        } catch {}
     }
     return checkMemoryBurstLimit(key, limit, now);
 }

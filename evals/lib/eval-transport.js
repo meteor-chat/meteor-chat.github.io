@@ -102,7 +102,7 @@ export function createEvalTransport({
         stats.requests++;
         const request = new Request(`${LOCAL_ORIGIN}/api/chat`, {
             method: init.method || "POST",
-            headers: { ...(init.headers || {}), Origin: LOCAL_ORIGIN },
+            headers: { "Content-Type": "application/json", ...(init.headers || {}), Origin: LOCAL_ORIGIN },
             body: init.body,
             signal: init.signal || undefined
         });
