@@ -9,6 +9,7 @@ import {
     scopedHealthKey
 } from "./proxy-keys.js";
 import { stripProviderSignatures } from "./proxy-payload.js";
+import { selectCandidateModels } from "./provider-alias.js";
 
 const ZAI_URL = "https://api.z.ai/api/paas/v4/chat/completions";
 export const ZAI_MODELS = Object.freeze(["glm-4.7-flash", "glm-4.5-flash"]);
@@ -41,12 +42,14 @@ function isZaiConcurrencyError(status, errText) {
     return status === 429 || /\b1302\b/.test(errText);
 }
 
-export async function tryZaiKeys(keys, payload, route, requestSignal, fetchImpl, hasFallback = false, onlyModel = null) {
+export async function tryZaiKeys(keys, payload, route, requestSignal, fetchImpl, hasFallback = false, onlyModel = null, options = {}) {
     if (!Array.isArray(keys) || keys.length === 0) return { ok: false };
 
+    const { avoidModels = [], allowSkipAll = false } = options || {};
     const now = Date.now();
     const orderedKeys = getOrderedActiveKeys(keys, now, "zai");
-    const models = onlyModel ? [onlyModel] : ZAI_MODELS;
+    const models = selectCandidateModels(ZAI_MODELS, onlyModel, avoidModels, allowSkipAll);
+    if (models.length === 0) return { ok: false };
     const requester = hasFallback ? fetchWithHeaderTimeout : (fn, url, init) => fn(url, init);
     const maxAttempts = hasFallback ? 2 : orderedKeys.length * models.length;
     let attempts = 0;

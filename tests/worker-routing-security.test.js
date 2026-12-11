@@ -283,4 +283,35 @@ describe("Multi-provider routing security & credential/identity protection", () 
         );
         expect(fallbackRes.status).toBe(200);
     });
+
+    it("rotates agent avoid aliases from g1 to g2 without allowing clients to avoid into Cloudflare Workers AI", async () => {
+        expect(sanitizePayload({ route: "standard", avoid: ["g1"], messages: [{ role: "user", content: "hi" }] }).avoid).toEqual([]);
+        expect(sanitizePayload({ route: "agent", avoid: ["g1", "c1", "m1", "z1"], messages: [{ role: "user", content: "hi" }] }).avoid).toEqual(["g1", "m1"]);
+
+        const sent = [];
+        const fetchMock = vi.fn(async (url, init) => {
+            sent.push({ url, body: JSON.parse(init.body) });
+            return sseOk("OK g2");
+        });
+        const aiRun = vi.fn(async () => ({ response: "CF reply" }));
+
+        const rotated = await handleChatRequest(
+            makeReq({ route: "agent", avoid: ["g1"], messages: [{ role: "user", content: "halo" }] }),
+            { GROQ_API_KEYS: "gsk-1", AI: { run: aiRun } },
+            fetchMock
+        );
+        expect(rotated.status).toBe(200);
+        expect(sent[0].body.model).toBe("qwen/qwen3.8-27b");
+        expect(aiRun).not.toHaveBeenCalled();
+
+        resetWorkerState();
+        const antiBypass = await handleChatRequest(
+            makeReq({ route: "agent", avoid: ["g1", "g2", "c1"], messages: [{ role: "user", content: "halo" }] }),
+            { GROQ_API_KEYS: "gsk-1", AI: { run: aiRun } },
+            fetchMock
+        );
+        expect(antiBypass.status).toBe(200);
+        expect(sent).toHaveLength(2);
+        expect(aiRun).not.toHaveBeenCalled();
+    });
 });

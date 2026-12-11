@@ -162,7 +162,8 @@ describe("runAgentTurn telemetry", () => {
 
     it("marks the step limit", async () => {
         const ws = createMemoryWorkspace({ "a.txt": "a\n" });
-        const fetchImpl = vi.fn(async () => toolStep("r5", [call("c1", "list_files", { dir: "." })])());
+        let n = 0;
+        const fetchImpl = vi.fn(async () => toolStep("r5", [call(`c${++n}`, "list_files", { dir: ".", max_depth: n })])());
         const res = await runAgentTurn({ workspace: ws, history: [{ role: "user", content: "x" }], fetchImpl });
         expect(res.limitReached).toBe(true);
         expect(res.telemetry.limitReached).toBe(true);

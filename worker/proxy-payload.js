@@ -12,7 +12,9 @@ const MAX_TOOLS = 16;
 const MAX_AVOID = 20;
 export const ANSWER_RESERVE_TOKENS = 3072;
 const ALIAS_PATTERN = /^r\d{1,3}$/;
+const AGENT_PROVIDER_AVOID_PATTERN = /^[gmz]\d{1,3}$/;
 const PREFER_PATTERN = /^[rgmzc]\d{1,3}$/;
+const MAX_AGENT_PROVIDER_AVOID = 2;
 const TOOL_NAME_PATTERN = /^[a-zA-Z0-9_-]{1,64}$/;
 const ALLOWED_ROLES = new Set(["system", "user", "assistant", "tool"]);
 const ALLOWED_REASONING = new Set(["low", "medium", "high"]);
@@ -37,11 +39,20 @@ function resolveReasoning(value, maxTokens) {
     return null;
 }
 
-function resolveAvoid(value) {
+function resolveAvoid(value, isAgent = false) {
     if (!Array.isArray(value)) return [];
     const out = [];
+    let providerAvoidCount = 0;
     for (const alias of value) {
-        if (typeof alias === "string" && ALIAS_PATTERN.test(alias) && !out.includes(alias)) out.push(alias);
+        if (typeof alias !== "string" || out.includes(alias)) continue;
+        if (ALIAS_PATTERN.test(alias)) {
+            if (out.length < MAX_AVOID) out.push(alias);
+        } else if (isAgent && AGENT_PROVIDER_AVOID_PATTERN.test(alias) && providerAvoidCount < MAX_AGENT_PROVIDER_AVOID) {
+            if (out.length < MAX_AVOID) {
+                out.push(alias);
+                providerAvoidCount++;
+            }
+        }
         if (out.length >= MAX_AVOID) break;
     }
     return out;
@@ -223,5 +234,5 @@ export function sanitizePayload(body) {
     }
 
     const prefer = isAgent && typeof body.prefer === "string" && PREFER_PATTERN.test(body.prefer) ? body.prefer : null;
-    return { payload, route, avoid: resolveAvoid(body.avoid), prefer, legacy: body.route === undefined };
+    return { payload, route, avoid: resolveAvoid(body.avoid, isAgent), prefer, legacy: body.route === undefined };
 }

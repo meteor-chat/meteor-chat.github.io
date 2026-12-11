@@ -116,6 +116,15 @@ describe("multi-provider free tier failover", () => {
         expect(calls[1].body.model).toBe("qwen/qwen3.8-27b");
         expect(calls[1].body.reasoning_format).toBe("parsed");
         expect(calls[1].body.reasoning_effort).toBe("low");
+
+        const resAgent = await handleChatRequest(
+            makeRequest({ route: "agent", messages: [{ role: "user", content: "edit index.html" }] }),
+            { GROQ_API_KEYS: "gsk-1", OPENROUTER_API_KEYS: "sk-or-1" },
+            fetchMock
+        );
+        expect(resAgent.status).toBe(200);
+        expect(calls[2].body.model).toBe("openai/gpt-oss-120b");
+        expect(calls[2].body.reasoning_effort).toBe("medium");
     });
 
     it("skips Groq automatically when prompt length exceeds the 18K char TPM guard", async () => {

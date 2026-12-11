@@ -182,8 +182,8 @@ async function refreshAfterEdit(path) {
     try {
         await loadWorkspaceTree();
         const target = previewTargetFor(path, { lastPreviewPath: previewHost.currentPath(), files: workspaceFiles() });
-        await openFileInViewer(path, true, Boolean(target));
-        if (!target) return;
+        await openFileInViewer(path, true, Boolean(target) && !runningAbort);
+        if (!target || runningAbort) return;
         try {
             showPreview(await buildPreviewDocument(activeWs, target));
         } catch {}
@@ -598,7 +598,7 @@ async function handleRun(rawText) {
             },
             openPreview: (doc) => showPreview(doc)
         });
-        if (res.text) renderAssistantText(assistantEl, res.text);
+        renderAssistantText(assistantEl, res.text || "Tidak ada jawaban teks dari agen.");
         if (res.text || res.turnMessages?.length > 0) {
             const record = createTurnRecord({
                 user: userContent,

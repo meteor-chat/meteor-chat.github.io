@@ -9,6 +9,7 @@ import {
     scopedHealthKey
 } from "./proxy-keys.js";
 import { stripProviderSignatures } from "./proxy-payload.js";
+import { selectCandidateModels } from "./provider-alias.js";
 
 const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
 export const GROQ_MAX_CHARS = 18000;
@@ -31,10 +32,10 @@ function totalMessageChars(messages, tools) {
 }
 
 function groqReasoningEffort(payload, route) {
-    if (route === "heavy" || route === "agent" || payload.reasoning?.max_tokens || payload.reasoning?.effort === "high") {
+    if (route === "heavy" || payload.reasoning?.max_tokens || payload.reasoning?.effort === "high") {
         return "high";
     }
-    if (payload.reasoning?.effort === "medium") return "medium";
+    if (route === "agent" || payload.reasoning?.effort === "medium") return "medium";
     return "low";
 }
 
@@ -69,14 +70,17 @@ function buildGroqBody(payload, model, route) {
     return body;
 }
 
-export async function tryGroqKeys(keys, payload, route, requestSignal, fetchImpl, hasFallback = false, onlyModel = null) {
+export async function tryGroqKeys(keys, payload, route, requestSignal, fetchImpl, hasFallback = false, onlyModel = null, options = {}) {
     if (!Array.isArray(keys) || keys.length === 0) return { ok: false };
     if (totalMessageChars(payload.messages, payload.tools) > GROQ_MAX_CHARS) {
         return { ok: false, skipped: true };
     }
 
+    const { avoidModels = [], allowSkipAll = false } = options || {};
     const now = Date.now();
-    const models = onlyModel ? [onlyModel] : route === "heavy" || route === "agent" ? GROQ_MODELS.heavy : GROQ_MODELS.fast;
+    const baseModels = route === "heavy" || route === "agent" ? GROQ_MODELS.heavy : GROQ_MODELS.fast;
+    const models = selectCandidateModels(baseModels, onlyModel, avoidModels, allowSkipAll);
+    if (models.length === 0) return { ok: false };
     const orderedKeys = getOrderedActiveKeys(keys, now, "groq");
     const requester = hasFallback ? fetchWithHeaderTimeout : (fn, url, init) => fn(url, init);
     const maxAttempts = hasFallback ? 2 : orderedKeys.length * models.length;

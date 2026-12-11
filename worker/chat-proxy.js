@@ -238,7 +238,19 @@ async function tryOpenRouterKeys({
     return { ok: false, hardStop: false, status: lastStatus, body: lastBody, retryAfter: lastRetryAfter, failedModels: [] };
 }
 
+function avoidModelsFor(avoid, provider) {
+    const out = [];
+    for (const alias of avoid) {
+        const resolved = resolvePreferredAlias(alias);
+        if (resolved && resolved.provider === provider && !out.includes(resolved.model)) {
+            out.push(resolved.model);
+        }
+    }
+    return out;
+}
+
 async function tryPreferred({ prefer, payload, route, avoid, referer, request, fetchImpl, env, keys, proStatus, originCheck }) {
+    if (avoid.includes(prefer)) return null;
     if (prefer.startsWith("r")) {
         const model = workerPool.modelForAlias(prefer);
         if (!model || keys.openRouter.length === 0 || (MODEL_TIERS.pro || []).includes(model)) return null;
@@ -320,6 +332,7 @@ export async function handleChatRequest(request, env, fetchImpl = fetch) {
     const referer = `${originCheck.origin || new URL(request.url).origin}/`;
     const hasDownstreamAfterOpenRouter = geminiKeys.length > 0 || zaiKeys.length > 0 || hasCfAi;
     const hasDownstreamForPro = groqKeys.length > 0 || hasDownstreamAfterOpenRouter;
+    const openRouterAvoid = avoid.filter((a) => a.startsWith("r"));
     let openRouterResult = null;
 
     if (isPro && openRouterKeys.length > 0) {
@@ -327,7 +340,7 @@ export async function handleChatRequest(request, env, fetchImpl = fetch) {
             keys: openRouterKeys,
             payload,
             effectiveRoute: "pro",
-            avoid,
+            avoid: openRouterAvoid,
             referer,
             requestSignal: request.signal,
             fetchImpl,
@@ -354,7 +367,7 @@ export async function handleChatRequest(request, env, fetchImpl = fetch) {
             prefer,
             payload,
             route,
-            avoid,
+            avoid: openRouterAvoid,
             referer,
             request,
             fetchImpl,
@@ -368,7 +381,11 @@ export async function handleChatRequest(request, env, fetchImpl = fetch) {
 
     if (groqKeys.length > 0) {
         const hasGroqFallback = (!isPro && openRouterKeys.length > 0) || hasDownstreamAfterOpenRouter;
-        const groqRes = await tryGroqKeys(groqKeys, payload, route, request.signal, fetchImpl, hasGroqFallback);
+        const hasNonCfAfterGroq = (!isPro && openRouterKeys.length > 0) || geminiKeys.length > 0 || zaiKeys.length > 0;
+        const groqRes = await tryGroqKeys(groqKeys, payload, route, request.signal, fetchImpl, hasGroqFallback, null, {
+            avoidModels: avoidModelsFor(avoid, "groq"),
+            allowSkipAll: hasNonCfAfterGroq
+        });
         if (groqRes.ok) return streamResponse(groqRes.body, groqRes.status, originCheck, aliasForProviderModel("groq", groqRes.model));
         if (groqRes.aborted) return errorResponse("busy", 502, originCheck);
     }
@@ -378,7 +395,7 @@ export async function handleChatRequest(request, env, fetchImpl = fetch) {
             keys: openRouterKeys,
             payload,
             effectiveRoute: route,
-            avoid,
+            avoid: openRouterAvoid,
             referer,
             requestSignal: request.signal,
             fetchImpl,
@@ -403,14 +420,19 @@ export async function handleChatRequest(request, env, fetchImpl = fetch) {
     if (geminiKeys.length > 0) {
         const geminiRes = await tryGeminiKeys(geminiKeys, payload, request.signal, fetchImpl, {
             route,
-            hasFallback: zaiKeys.length > 0 || hasCfAi
+            hasFallback: zaiKeys.length > 0 || hasCfAi,
+            avoidModels: avoidModelsFor(avoid, "gemini"),
+            allowSkipAll: zaiKeys.length > 0
         });
         if (geminiRes.ok) return streamResponse(geminiRes.body, geminiRes.status, originCheck, aliasForProviderModel("gemini", geminiRes.model));
         if (geminiRes.aborted) return errorResponse("busy", 502, originCheck);
     }
 
     if (zaiKeys.length > 0) {
-        const zaiRes = await tryZaiKeys(zaiKeys, payload, route, request.signal, fetchImpl, hasCfAi);
+        const zaiRes = await tryZaiKeys(zaiKeys, payload, route, request.signal, fetchImpl, hasCfAi, null, {
+            avoidModels: avoidModelsFor(avoid, "zai"),
+            allowSkipAll: false
+        });
         if (zaiRes.ok) return streamResponse(zaiRes.body, zaiRes.status, originCheck, aliasForProviderModel("zai", zaiRes.model));
         if (zaiRes.aborted) return errorResponse("busy", 502, originCheck);
     }

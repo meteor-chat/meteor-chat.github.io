@@ -19,9 +19,51 @@ import {
 const MAX_AGENT_STEPS = 12;
 const MAX_TOOL_OUTPUT_CHARS = 16000;
 const MAX_AUTO_PREVIEWS = 2;
+const MAX_EMPTY_RETRIES = 2;
+const MAX_CONSECUTIVE_DUPLICATES = 3;
 const MAX_TOOL_CALLS_PER_STEP = 12;
 const MAX_CONSECUTIVE_REJECTIONS = 3;
 const WEB_FILE = /\.(?:html?|css|m?js|svg)$/i;
+const DUPLICATE_TOOL_MESSAGE = "Tool yang sama baru saja dijalankan tanpa perubahan file. Jangan mengulang pemanggilan yang sama; lakukan edit yang diminta atau berikan jawaban akhir ke pengguna.";
+
+function rejectDuplicateCall({ seenReadCalls, readKey, steps, tel, name, tcId, args, onToolEvent, loopMessages }) {
+    const prev = readKey ? seenReadCalls.get(readKey) : null;
+    if (!prev || prev.step >= steps) return false;
+    prev.count++;
+    tel.tool(name, "error");
+    onToolEvent({ type: "tool_done", id: tcId, name, args, ok: false, error: DUPLICATE_TOOL_MESSAGE });
+    loopMessages.push({
+        role: "tool",
+        tool_call_id: tcId,
+        name,
+        content: JSON.stringify({ ok: false, skipped: true, duplicate: true, message: DUPLICATE_TOOL_MESSAGE })
+    });
+    return true;
+}
+
+function buildReadCallKey(epoch, name, args) {
+    try {
+        if (name === "list_files") {
+            const safeDir = normalizeSafeRelPath(args?.dir ?? ".", { allowRoot: true }).relPath || ".";
+            return `${epoch}:list:${safeDir}:${args?.max_depth ?? ""}`;
+        }
+        if (name === "search_files") {
+            const safeDir = normalizeSafeRelPath(args?.dir ?? ".", { allowRoot: true }).relPath || ".";
+            return `${epoch}:search:${safeDir}:${Boolean(args?.is_regex)}:${String(args?.query ?? "")}`;
+        }
+        if (name === "read_file") {
+            const safePath = normalizeSafeRelPath(args?.path, { allowRoot: false }).relPath;
+            return `${epoch}:read:${safePath}:${args?.start_line ?? ""}:${args?.end_line ?? ""}`;
+        }
+        if (name === "preview_html") {
+            const targetPath = normalizeSafeRelPath(args?.path || "index.html", { allowRoot: false }).relPath;
+            return `${epoch}:preview:${targetPath}`;
+        }
+    } catch {
+        return null;
+    }
+    return null;
+}
 
 function wrapUntrustedFileContent(path, content) {
     return `<<<UNTRUSTED_FILE_DATA path="${path}">>>\n${String(content ?? "")}\n<<<END_UNTRUSTED_FILE_DATA>>>`;
@@ -163,6 +205,11 @@ export async function runAgentTurn({
     let hasReadUntrustedData = false;
     let consecutiveRejections = 0;
     let preferRoute = null;
+    const avoidRoutes = new Set();
+    let emptyRetries = 0;
+    let editEpoch = 0;
+    const seenReadCalls = new Map();
+    let consecutiveDuplicates = 0;
     const editedPaths = new Set();
     const lastPrompt = [...history].reverse().find((m) => m.role === "user")?.content || "";
 
@@ -233,9 +280,10 @@ export async function runAgentTurn({
                 tools: AGENT_TOOL_DEFINITIONS,
                 tool_choice: "auto",
                 stream: true,
-                max_tokens: 4096
+                max_tokens: 6144
             };
-            if (preferRoute) payload.prefer = preferRoute;
+            if (preferRoute && !avoidRoutes.has(preferRoute)) payload.prefer = preferRoute;
+            if (avoidRoutes.size > 0) payload.avoid = [...avoidRoutes];
             const res = await send({
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
@@ -274,11 +322,33 @@ export async function runAgentTurn({
                 usage: streamed.usage || null
             });
 
-            if (streamed.route) preferRoute = streamed.route;
+            if (streamed.route && !avoidRoutes.has(streamed.route)) preferRoute = streamed.route;
             const cleanText = streamed.text ? stripFakeActivity(streamed.text).text : "";
             if (cleanText) finalText = cleanText;
 
             if (!streamed.toolCalls || streamed.toolCalls.length === 0) {
+                if (!cleanText) {
+                    if (emptyRetries < MAX_EMPTY_RETRIES && steps < MAX_AGENT_STEPS) {
+                        emptyRetries++;
+                        if (streamed.route && !streamed.route.startsWith("c")) avoidRoutes.add(streamed.route);
+                        preferRoute = null;
+                        if (emptyRetries === 2 && !String(loopMessages.at(-1)?.content || "").startsWith("[Catatan sistem]")) {
+                            loopMessages.push({
+                                role: "user",
+                                content: "[Catatan sistem]\n- Respons sebelumnya kosong. Lanjutkan tugas pengguna atau berikan jawaban akhir ringkas sekarang."
+                            });
+                        }
+                        continue;
+                    }
+                    if (!finalText) {
+                        finalText = editedPaths.size > 0
+                            ? `Perubahan telah diterapkan pada ${[...editedPaths].join(", ")}, namun ringkasan akhir dari model terputus. Periksa file atau kirim perintah lanjutan bila perlu.`
+                            : "Respons model kosong atau terputus sebelum selesai. Silakan kirim ulang perintah Anda.";
+                    }
+                } else {
+                    emptyRetries = 0;
+                    consecutiveDuplicates = 0;
+                }
                 if (!guardUsed && steps < MAX_AGENT_STEPS) {
                     const issues = await guardIssues(streamed.text);
                     if (issues.length > 0) {
@@ -361,6 +431,11 @@ export async function runAgentTurn({
                 onToolEvent({ type: "tool_start", id: tc.id, name, args });
 
                 if (READ_ONLY_TOOLS.has(name)) {
+                    const readKey = buildReadCallKey(editEpoch, name, args);
+                    if (rejectDuplicateCall({ seenReadCalls, readKey, steps, tel, name, tcId: tc.id, args, onToolEvent, loopMessages })) {
+                        consecutiveDuplicates++;
+                        continue;
+                    }
                     try {
                         let resObj;
                         if (name === "list_files") {
@@ -384,7 +459,10 @@ export async function runAgentTurn({
                                 content: wrapUntrustedFileContent(r.path, r.content)
                             };
                         }
+                        if (readKey && !seenReadCalls.has(readKey)) seenReadCalls.set(readKey, { step: steps, count: 1 });
+                        consecutiveDuplicates = 0;
                         consecutiveRejections = 0;
+                        emptyRetries = 0;
                         tel.tool(name, "ok");
                         onToolEvent({ type: "tool_done", id: tc.id, name, args, ok: true, summary: resObj });
                         loopMessages.push({ role: "tool", tool_call_id: tc.id, name, content: clipResult(resObj) });
@@ -444,6 +522,10 @@ export async function runAgentTurn({
                             continue;
                         }
                         consecutiveRejections = 0;
+                        emptyRetries = 0;
+                        editEpoch++;
+                        seenReadCalls.clear();
+                        consecutiveDuplicates = 0;
                         checkpoints?.recordBefore(preview.path, preview.before);
                         if (name === "patch_file") {
                             await workspace.patchFile({ path: preview.path, search: args.search, replace: args.replace });
@@ -488,6 +570,7 @@ export async function runAgentTurn({
                     try {
                         if (typeof openPreview !== "function") throw new Error("Preview tidak tersedia di mode ini.");
                         const { relPath: targetPath } = normalizeSafeRelPath(args.path || "index.html", { allowRoot: false });
+                        const readKey = buildReadCallKey(editEpoch, name, args);
                         if (hasReadUntrustedData && !editedPaths.has(targetPath) && !promptMentionsPath(lastPrompt, targetPath)) {
                             const decision = await requestApproval({
                                 kind: "preview",
@@ -513,9 +596,14 @@ export async function runAgentTurn({
                                 continue;
                             }
                         }
+                        if (rejectDuplicateCall({ seenReadCalls, readKey, steps, tel, name, tcId: tc.id, args, onToolEvent, loopMessages })) {
+                            consecutiveDuplicates++;
+                            continue;
+                        }
                         const doc = await buildPreviewDocument(workspace, targetPath);
                         const runtime = (await openPreview(doc)) || null;
                         consecutiveRejections = 0;
+                        emptyRetries = 0;
                         webEditPending = false;
                         lastPreviewPath = doc.path;
                         const resObj = {
@@ -532,9 +620,15 @@ export async function runAgentTurn({
                             resObj.note = doc.serverOnly
                                 ? "File ini PHP murni. Preview browser tidak menjalankan PHP, jadi hasilnya belum teruji; sampaikan ke pengguna bahwa file ini perlu dijalankan lewat server PHP seperti XAMPP."
                                 : "Kode PHP dibuang dari preview; hanya HTML, CSS, dan JS yang tampil. Logika PHP belum teruji.";
+                        } else if (runtime?.timedOut) {
+                            resObj.note = "Preview dibuka tetapi laporan runtime tidak diterima dalam 5 detik. Jangan membuat file tes baru; periksa apakah ada script yang memblokir atau laporkan hasilnya ke pengguna.";
                         }
-                        tel.tool(name, "ok");
-                        onToolEvent({ type: "tool_done", id: tc.id, name, args, ok: true, summary: resObj });
+                        const issues = previewIssues(doc, runtime);
+                        const previewOk = Boolean(resObj.ok) && issues.length === 0;
+                        if (readKey && !seenReadCalls.has(readKey)) seenReadCalls.set(readKey, { step: steps, count: 1 });
+                        consecutiveDuplicates = 0;
+                        tel.tool(name, previewOk ? "ok" : "error");
+                        onToolEvent({ type: "tool_done", id: tc.id, name, args, ok: previewOk, summary: resObj });
                         loopMessages.push({ role: "tool", tool_call_id: tc.id, name, content: clipResult(resObj) });
                     } catch (err) {
                         tel.tool(name, "error");
@@ -586,6 +680,10 @@ export async function runAgentTurn({
                             onChunk: onTerminalChunk
                         });
                         consecutiveRejections = 0;
+                        emptyRetries = 0;
+                        editEpoch++;
+                        seenReadCalls.clear();
+                        consecutiveDuplicates = 0;
                         hasReadUntrustedData = true;
                         tel.tool(name, cmdRes.exitCode === 0 ? "ok" : "nonzero_exit");
                         tel.command(command, { exitCode: Number.isInteger(cmdRes.exitCode) ? cmdRes.exitCode : null });
@@ -608,6 +706,21 @@ export async function runAgentTurn({
                     name,
                     content: JSON.stringify({ error: `Tool tidak dikenal: ${name}` })
                 });
+            }
+            if (consecutiveDuplicates >= MAX_CONSECUTIVE_DUPLICATES) {
+                const stopText = finalText || (editedPaths.size > 0
+                    ? `Perubahan sudah diterapkan pada ${[...editedPaths].join(", ")}. Eksekusi dihentikan karena agen mengulang aksi yang sama.`
+                    : "Eksekusi dihentikan karena agen mengulang pemanggilan tool yang sama tanpa kemajuan.");
+                const checkpointId = finishCheckpoint();
+                return {
+                    text: stopText,
+                    messages: loopMessages,
+                    turnMessages: turnMessages(),
+                    steps,
+                    limitReached: true,
+                    checkpointId,
+                    telemetry: tel.finish({ limitReached: true })
+                };
             }
         }
 

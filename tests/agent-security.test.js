@@ -460,6 +460,7 @@ describe("Target (c): preview iframe isolation, CSP network lock & postMessage h
         expect(headers).toMatch(/\/\*\s+[\s\S]*?Content-Security-Policy:\s+default-src 'self'; script-src 'self';/);
         expect(headers).toMatch(/\/agent\s+!\s*Content-Security-Policy\s+Content-Security-Policy:\s+default-src 'self'; script-src 'self';/);
         expect(headers).toMatch(/\/agent\/\*\s+!\s*Content-Security-Policy\s+Content-Security-Policy:\s+default-src 'self'; script-src 'self';/);
+        expect(headers).toMatch(/\/agent\/preview-frame\s+!\s*Content-Security-Policy\s+Content-Security-Policy:\s+default-src 'none'; script-src 'self' 'unsafe-inline' 'unsafe-eval'/);
         expect(headers).toMatch(/\/agent\/preview-frame\.html\s+!\s*Content-Security-Policy\s+Content-Security-Policy:\s+default-src 'none'; script-src 'self' 'unsafe-inline' 'unsafe-eval'/);
         expect(headers).not.toContain("https://cdn.jsdelivr.net;");
         expect(headers).toContain("object-src 'none'");

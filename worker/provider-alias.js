@@ -31,3 +31,12 @@ export function resolvePreferredAlias(alias) {
     }
     return null;
 }
+
+export function selectCandidateModels(baseModels, onlyModel = null, avoidModels = [], allowSkipAll = false) {
+    if (onlyModel) return [onlyModel];
+    if (!Array.isArray(avoidModels) || avoidModels.length === 0) return baseModels;
+    const avoidSet = new Set(avoidModels);
+    const filtered = baseModels.filter((m) => !avoidSet.has(m));
+    if (filtered.length > 0) return filtered;
+    return allowSkipAll ? [] : baseModels;
+}
