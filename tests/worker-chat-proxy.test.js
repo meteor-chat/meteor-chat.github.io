@@ -152,7 +152,7 @@ describe("cloudflare worker chat proxy", () => {
         expect(sanitizePayload(base).payload.models).toBeUndefined();
     });
 
-    it("adds the Meteor system prompt on the server only for route based clients", async () => {
+    it("always prepends the Meteor system prompt on the server, including when route is omitted", async () => {
         const fetchMock = vi.fn(async () => sseOk("Hai"));
         const env = { OPENROUTER_API_KEYS: "sk-1" };
         const note = "[System Note: Current time is 2026-12-02 10:00 UTC]";
@@ -164,7 +164,8 @@ describe("cloudflare worker chat proxy", () => {
         expect(sent[0][0].content.endsWith(note)).toBe(true);
         expect(sent[0]).toHaveLength(2);
         expect(sent[1][0]).toEqual({ role: "system", content: METEOR_SYSTEM_PROMPT });
-        expect(sent[2][0].content).toBe("legacy prompt");
+        expect(sent[2][0].content.startsWith(METEOR_SYSTEM_PROMPT)).toBe(true);
+        expect(sent[2][0].content.endsWith("legacy prompt")).toBe(true);
         expect(METEOR_SYSTEM_PROMPT).toContain("Kamu Meteor");
         expect(METEOR_SYSTEM_PROMPT).toContain("Jangan pernah menyebut nama model dasar");
         await handleChatRequest(makeRequest({ route: "summary", messages: [{ role: "system", content: "Notulen" }, { role: "user", content: "x" }] }), env, fetchMock);

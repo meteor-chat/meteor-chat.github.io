@@ -33,6 +33,14 @@ export function renderFileTree(container, items, { filter = "", activePath = "",
     }
 }
 
+export const MAX_VIEW_LINES = 2000;
+export const MAX_VIEW_LINE_CHARS = 1000;
+
+export function clipDisplayLine(line, maxChars = MAX_VIEW_LINE_CHARS) {
+    const str = String(line ?? "");
+    return str.length > maxChars ? `${str.slice(0, maxChars)} ... [dipotong]` : str;
+}
+
 export function renderCodeLines(container, text) {
     container.textContent = "";
     if (typeof text !== "string") {
@@ -44,7 +52,9 @@ export function renderCodeLines(container, text) {
         return;
     }
     const lines = text.split(/\r?\n/);
-    for (let i = 0; i < lines.length; i++) {
+    const limit = Math.min(lines.length, MAX_VIEW_LINES);
+    const frag = document.createDocumentFragment();
+    for (let i = 0; i < limit; i++) {
         const row = document.createElement("div");
         row.className = "ag-code-row";
         const ln = document.createElement("span");
@@ -52,10 +62,18 @@ export function renderCodeLines(container, text) {
         ln.textContent = String(i + 1);
         const lc = document.createElement("span");
         lc.className = "ag-lc";
-        lc.textContent = lines[i];
+        lc.textContent = clipDisplayLine(lines[i]);
         row.append(ln, lc);
-        container.appendChild(row);
+        frag.appendChild(row);
     }
+    if (lines.length > MAX_VIEW_LINES) {
+        const note = document.createElement("div");
+        note.className = "ag-hint";
+        note.style.padding = "10px 14px";
+        note.textContent = `... +${lines.length - MAX_VIEW_LINES} baris lainnya dipotong agar editor tetap responsif.`;
+        frag.appendChild(note);
+    }
+    container.appendChild(frag);
 }
 
 export function renderDiffRows(container, rows) {
@@ -68,7 +86,10 @@ export function renderDiffRows(container, rows) {
         container.appendChild(empty);
         return;
     }
-    for (const r of rows) {
+    const limit = Math.min(rows.length, MAX_VIEW_LINES);
+    const frag = document.createDocumentFragment();
+    for (let i = 0; i < limit; i++) {
+        const r = rows[i];
         const row = document.createElement("div");
         row.className = `ag-code-row${r.type === "add" ? " add" : r.type === "del" ? " del" : ""}`;
         const ln = document.createElement("span");
@@ -76,10 +97,18 @@ export function renderDiffRows(container, rows) {
         ln.textContent = r.type === "add" ? `+${r.newLine || ""}` : r.type === "del" ? `-${r.oldLine || ""}` : String(r.newLine || r.oldLine || "");
         const lc = document.createElement("span");
         lc.className = "ag-lc";
-        lc.textContent = r.text;
+        lc.textContent = clipDisplayLine(r.text);
         row.append(ln, lc);
-        container.appendChild(row);
+        frag.appendChild(row);
     }
+    if (rows.length > MAX_VIEW_LINES) {
+        const note = document.createElement("div");
+        note.className = "ag-hint";
+        note.style.padding = "10px 14px";
+        note.textContent = `... +${rows.length - MAX_VIEW_LINES} baris diff lainnya dipotong agar editor tetap responsif.`;
+        frag.appendChild(note);
+    }
+    container.appendChild(frag);
 }
 
 export function toolTarget(args) {
@@ -125,7 +154,8 @@ function describeCommand(c) {
 }
 
 export function describeTurnStatus(steps, telemetry) {
-    const parts = [`Selesai (${steps} langkah)`];
+    const head = telemetry?.limitReached ? `Batas langkah tercapai (${steps} langkah)` : `Selesai (${steps} langkah)`;
+    const parts = [head];
     const failed = failedTools(telemetry);
     if (failed > 0) parts.push(`${failed} tool gagal`);
     if (telemetry?.lengthStops > 0) parts.push("jawaban terpotong batas token");

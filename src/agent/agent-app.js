@@ -21,6 +21,7 @@ const el = {
     wsPill: document.getElementById("ag-ws-pill"),
     rulesPill: document.getElementById("ag-rules-pill"),
     openFolder: document.getElementById("ag-open-folder"),
+    forgetFolder: document.getElementById("ag-forget-folder"),
     useScratch: document.getElementById("ag-use-scratch"),
     reopen: document.getElementById("ag-reopen"),
     reopenLabel: document.getElementById("ag-reopen-label"),
@@ -38,6 +39,7 @@ const el = {
     previewFrame: document.getElementById("ag-preview-frame"),
     diffBadge: document.getElementById("ag-diff-badge"),
     activePath: document.getElementById("ag-active-path"),
+    previewStop: document.getElementById("ag-preview-stop"),
     citeBtn: document.getElementById("ag-cite-btn"),
     codeView: document.getElementById("ag-code-view"),
     diffView: document.getElementById("ag-diff-view"),
@@ -71,8 +73,9 @@ const el = {
     bridgeConnect: document.getElementById("ag-bridge-connect")
 };
 
+const MAX_TERMINAL_CHARS = 64000;
 const scratchWs = createMemoryWorkspace();
-const checkpoints = createCheckpointStore();
+let checkpoints = createCheckpointStore();
 const modifiedFiles = new Map();
 let activeWs = null;
 let treeItems = [];
@@ -86,6 +89,7 @@ let chatLabel = "";
 let feedEntries = [];
 let restoredNote = "";
 let runningAbort = null;
+let undoInProgress = false;
 let pendingApproval = null;
 let lastPreviewDoc = null;
 let viewedRaw = null;
@@ -119,7 +123,7 @@ if (el.bridgeCmd) {
 
 function updateUndoBtn() {
     const n = checkpoints.count();
-    el.undoBtn.disabled = n === 0 || Boolean(runningAbort);
+    el.undoBtn.disabled = n === 0 || Boolean(runningAbort) || undoInProgress;
     el.undoBtn.textContent = `Undo Turn (${n})`;
 }
 
@@ -135,17 +139,16 @@ function setEditorTab(view) {
         tab.setAttribute("aria-selected", String(on));
         pane.classList.toggle("hidden", !on);
     }
-}
-
-function escapeText(text) {
-    return String(text).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" })[c]);
+    el.previewStop?.classList.toggle("hidden", view !== "preview");
 }
 
 const isHtmlPath = (p) => /\.html?$/i.test(String(p || ""));
 const workspaceFiles = () => treeItems.filter((i) => i.type === "file").map((i) => i.path);
+const isBrowserRuntime = typeof navigator !== "undefined" && !/jsdom/i.test(navigator.userAgent || "");
 
 const previewHost = createPreviewHost({
     frame: el.previewFrame,
+    useShell: isBrowserRuntime,
     onNavigate: (href, fromPath) => navigatePreview(href, fromPath),
     onReport(report) {
         if (el.tabPreview.classList.contains("active")) el.activePath.textContent = `${report.path} (${previewSummary(report, report.missing)})`;
@@ -191,8 +194,13 @@ async function refreshAfterEdit(path) {
 
 function previewMessage(text) {
     setEditorTab("preview");
-    previewFrame().srcdoc = `<p style="font-family:sans-serif;color:#555;padding:14px">${escapeText(text)}</p>`;
+    previewHost.stop(text);
 }
+
+el.previewStop?.addEventListener("click", () => {
+    previewHost.stop("Preview dihentikan.");
+    el.activePath.textContent = "Preview dihentikan.";
+});
 
 async function openPreviewTab() {
     const files = workspaceFiles();
@@ -371,6 +379,11 @@ async function switchWorkspace(ws) {
         await loadWorkspaceTree();
         return;
     }
+    if (runningAbort) {
+        runningAbort.abort();
+        resolveApproval(false, false);
+    }
+    checkpoints = createCheckpointStore();
     if (activeWs) await persistChat();
     activeWs = ws;
     lastPreviewDoc = null;
@@ -379,7 +392,6 @@ async function switchWorkspace(ws) {
     if (typeof ws.init === "function") await ws.init();
     await loadChat(ws);
     modifiedFiles.clear();
-    checkpoints.clear();
     activeFilePath = "";
     renderCodeLines(el.codeView, null);
     renderDiffRows(el.diffView, []);
@@ -443,27 +455,43 @@ function appendTurnMeta(afterEl, telemetry) {
 }
 
 function appendTerminal(text) {
-    el.termOutput.textContent += text;
+    const next = el.termOutput.textContent + String(text ?? "");
+    el.termOutput.textContent = next.length > MAX_TERMINAL_CHARS
+        ? `[output lama dipotong]\n${next.slice(-MAX_TERMINAL_CHARS)}`
+        : next;
     el.termOutput.scrollTop = el.termOutput.scrollHeight;
 }
 
 function requestUserApproval(req) {
     return new Promise((resolve) => {
         pendingApproval = { resolve, autoApproveEdits: false };
-        el.approvalTitle.textContent = req.kind === "command" ? "Jalankan Perintah Terminal?" : `Terapkan Edit: ${req.path}`;
-        el.approvalMeta.textContent = req.kind === "command"
-            ? "Terminal Bridge"
-            : `+${req.stats.added} -${req.stats.removed}`;
-        el.approveAuto.classList.toggle("hidden", req.kind === "command");
         if (req.kind === "command") {
-            el.approvalPreview.textContent = `$ ${req.command}`;
+            el.approvalTitle.textContent = "Jalankan Perintah Terminal?";
+            el.approvalMeta.textContent = req.riskWarning ? "Terminal Bridge · Periksa risiko" : "Terminal Bridge";
+        } else if (req.kind === "preview") {
+            el.approvalTitle.textContent = `Buka Preview: ${req.path}`;
+            el.approvalMeta.textContent = req.riskWarning ? "Preview Sandbox · Periksa risiko" : "Preview Sandbox";
+        } else {
+            el.approvalTitle.textContent = `Terapkan Edit: ${req.path}`;
+            const diffMeta = `+${req.stats.added} -${req.stats.removed}`;
+            el.approvalMeta.textContent = req.riskWarning ? `${diffMeta} · Periksa risiko` : diffMeta;
+        }
+        el.approveAuto.classList.toggle("hidden", req.kind === "command" || req.kind === "preview" || Boolean(req.forceManual));
+        const warnPrefix = req.riskWarning ? `[PERINGATAN KEAMANAN] ${req.riskWarning}\n\n` : "";
+        if (req.kind === "command") {
+            el.approvalPreview.textContent = `${warnPrefix}$ ${req.command}`;
+        } else if (req.kind === "preview") {
+            el.approvalPreview.textContent = `${warnPrefix}File: ${req.path}`;
         } else {
             const preview = req.diffRows
                 .filter((r) => r.type !== "ctx")
                 .slice(0, 14)
-                .map((r) => `${r.type === "add" ? "+" : "-"} ${r.text}`)
+                .map((r) => {
+                    const line = r.text.length > 240 ? `${r.text.slice(0, 240)} ...` : r.text;
+                    return `${r.type === "add" ? "+" : "-"} ${line}`;
+                })
                 .join("\n");
-            el.approvalPreview.textContent = preview || "(perubahan file)";
+            el.approvalPreview.textContent = `${warnPrefix}${preview || "(perubahan file)"}`.slice(0, 4000);
             renderDiffRows(el.diffView, req.diffRows);
             el.activePath.textContent = req.path;
             el.diffBadge.textContent = `+${req.stats.added} -${req.stats.removed}`;
@@ -491,7 +519,7 @@ el.denyBtn.addEventListener("click", () => resolveApproval(false, false));
 
 async function handleRun(rawText) {
     const prompt = String(rawText ?? el.prompt.value).trim();
-    if (!prompt || runningAbort) return;
+    if (!prompt || runningAbort || undoInProgress) return;
     el.prompt.value = "";
     el.mentionMenu.classList.add("hidden");
 
@@ -503,6 +531,7 @@ async function handleRun(rawText) {
     const userContent = history[history.length - 1].content;
     const turnWs = activeWs;
     const turnKey = chatKey;
+    const turnCheckpoints = checkpoints;
     const entry = { type: "turn", prompt, tools: [], answer: "", error: "", telemetry: null };
     const entryTools = new Map();
 
@@ -522,7 +551,7 @@ async function handleRun(rawText) {
             history,
             rulesText,
             autoApproveEdits: el.autoEdit.checked,
-            checkpoints,
+            checkpoints: turnCheckpoints,
             requestApproval: requestUserApproval,
             signal: runningAbort.signal,
             onDeltaText(t) {
@@ -609,6 +638,10 @@ async function handleRun(rawText) {
     if (!saved.ok) el.runStatus.textContent += " · riwayat chat tidak tersimpan";
 }
 
+function setRememberedFolder(on) {
+    el.forgetFolder?.classList.toggle("hidden", !on);
+}
+
 el.openFolder.addEventListener("click", async () => {
     if (!isFsaSupported()) {
         el.runStatus.textContent = "Browser tidak mendukung Open Folder. Gunakan Chrome/Edge atau Terminal Bridge.";
@@ -618,8 +651,17 @@ el.openFolder.addEventListener("click", async () => {
         const handle = await window.showDirectoryPicker({ mode: "readwrite" });
         await switchWorkspace(createFsaWorkspace(handle));
         await chatStore.rememberFolder(handle);
+        setRememberedFolder(true);
         showReopen(null);
     } catch {}
+});
+
+el.forgetFolder?.addEventListener("click", async () => {
+    await chatStore.forgetAllFolders();
+    setRememberedFolder(false);
+    showReopen(null);
+    if (activeWs?.kind === "fsa") await switchWorkspace(scratchWs);
+    el.runStatus.textContent = "Folder lokal dilupakan";
 });
 
 function showReopen(last) {
@@ -638,6 +680,7 @@ el.reopenBtn.addEventListener("click", async () => {
             return;
         }
         await switchWorkspace(createFsaWorkspace(handle));
+        setRememberedFolder(true);
         showReopen(null);
     } catch {
         el.runStatus.textContent = "Izin folder ditolak";
@@ -650,6 +693,7 @@ async function boot() {
         last = await chatStore.lastFolder();
     } catch {}
     if (!last?.handle || typeof last.handle.queryPermission !== "function") {
+        setRememberedFolder(false);
         await switchWorkspace(scratchWs);
         return;
     }
@@ -658,6 +702,7 @@ async function boot() {
         state = await last.handle.queryPermission({ mode: "readwrite" });
     } catch {}
     if (state === "prompt") {
+        setRememberedFolder(true);
         await switchWorkspace(scratchWs);
         showReopen(last);
         return;
@@ -665,16 +710,19 @@ async function boot() {
     if (state === "granted") {
         try {
             await last.handle.entries().next();
+            setRememberedFolder(true);
             await switchWorkspace(createFsaWorkspace(last.handle));
             return;
         } catch {}
     }
     await chatStore.forgetFolder();
+    setRememberedFolder(false);
     await switchWorkspace(scratchWs);
 }
 
 el.useScratch.addEventListener("click", async () => {
     await chatStore.forgetFolder();
+    setRememberedFolder(false);
     showReopen(null);
     await switchWorkspace(scratchWs);
 });
@@ -692,17 +740,28 @@ el.citeBtn.addEventListener("click", () => {
     if (activeFilePath) insertMention(activeFilePath);
 });
 el.undoBtn.addEventListener("click", async () => {
-    const res = await checkpoints.rollbackLast(activeWs);
-    if (!res) return;
-    markTurnUndone(turns, res.turnId, res.restored);
-    for (const item of res.restored) modifiedFiles.delete(item.path);
-    await loadWorkspaceTree();
-    if (activeFilePath) await openFileInViewer(activeFilePath, false);
+    if (runningAbort || undoInProgress) return;
+    undoInProgress = true;
+    el.sendBtn.disabled = true;
     updateUndoBtn();
-    const note = `Checkpoint dikembalikan (${res.restored.length} file).`;
-    appendMessage("assistant", note);
-    feedEntries.push({ type: "note", text: note });
-    await persistChat();
+    try {
+        const res = await checkpoints.rollbackLast(activeWs);
+        if (!res) return;
+        markTurnUndone(turns, res.turnId, res.restored);
+        for (const item of res.restored) modifiedFiles.delete(item.path);
+        await loadWorkspaceTree();
+        if (activeFilePath) await openFileInViewer(activeFilePath, false);
+        const note = `Checkpoint dikembalikan (${res.restored.length} file).`;
+        appendMessage("assistant", note);
+        feedEntries.push({ type: "note", text: note });
+        await persistChat();
+    } catch (err) {
+        el.runStatus.textContent = `Undo gagal: ${err?.message || "error tidak dikenal"}`;
+    } finally {
+        undoInProgress = false;
+        el.sendBtn.disabled = false;
+        updateUndoBtn();
+    }
 });
 
 el.newChat?.addEventListener("click", async () => {

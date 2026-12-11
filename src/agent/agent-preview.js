@@ -1,3 +1,5 @@
+import { hasControlChar, isMissingFileError, normalizeSafeRelPath } from "./agent-tools.js";
+
 const LINK_TAG = /<link\b[^>]*>/gi;
 const SCRIPT_SRC = /<script\b([^>]*?)\s+src\s*=\s*["']([^"']+)["']([^>]*)>\s*<\/script>/gi;
 const IMG_TAG = /<img\b[^>]*>/gi;
@@ -8,6 +10,9 @@ const ASSET_FILE = /\.(?:css|js|mjs|svg)$/i;
 const PHP_BLOCK = /<\?(?:php\b|=|\s)[\s\S]*?(?:\?>|$)/gi;
 const HAS_TAG = /<[a-z!][^>]*>/i;
 const MAX_IMAGE_TOTAL = 8 * 1024 * 1024;
+const MAX_IMAGE_FILE = 2 * 1024 * 1024;
+const MAX_PREVIEW_TEXT_TOTAL = 2 * 1024 * 1024;
+const MAX_INLINED_ASSETS = 40;
 
 export function isPreviewable(path) {
     return HTML_FILE.test(String(path || "")) || PHP_FILE.test(String(path || ""));
@@ -37,8 +42,9 @@ function isExternal(ref) {
 }
 
 export function resolveRef(baseDir, ref) {
-    const clean = String(ref).split(/[?#]/)[0];
-    const parts = clean.startsWith("/") ? [] : String(baseDir || "").split("/").filter(Boolean);
+    const clean = String(ref || "").split(/[?#]/)[0].replace(/\\/g, "/");
+    if (!clean || hasControlChar(clean) || /^[a-zA-Z]:/.test(clean)) return null;
+    const parts = clean.startsWith("/") ? [] : String(baseDir || "").replace(/\\/g, "/").split("/").filter(Boolean);
     for (const seg of clean.split("/")) {
         if (!seg || seg === ".") continue;
         if (seg === "..") {
@@ -75,7 +81,7 @@ function insertBeforeBodyEnd(html, extra) {
 }
 
 export async function buildPreviewDocument(workspace, rawPath = "index.html") {
-    const htmlPath = String(rawPath || "index.html").replace(/\\/g, "/").replace(/^\.?\/+/, "");
+    const { relPath: htmlPath } = normalizeSafeRelPath(rawPath || "index.html", { allowRoot: false });
     if (!isPreviewable(htmlPath)) throw new Error(`preview_html hanya untuk file .html atau .php: ${htmlPath}`);
     const php = PHP_FILE.test(htmlPath);
     const source = await readRaw(workspace, htmlPath);
@@ -88,22 +94,56 @@ export async function buildPreviewDocument(workspace, rawPath = "index.html") {
     const missing = [];
     const unsupported = [];
     const sources = { [htmlPath]: source };
+    const textCache = new Map();
+    const imageCache = new Map();
+    let textBytes = html.length;
     let imageBytes = 0;
+
+    const pushUnique = (list, item) => {
+        if (!list.includes(item)) list.push(item);
+    };
 
     const load = async (ref) => {
         if (isExternal(ref)) return null;
         const rel = resolveRef(baseDir, ref);
         if (!rel) {
-            missing.push(ref);
+            pushUnique(missing, ref);
+            return null;
+        }
+        if (textCache.has(rel)) {
+            const cached = textCache.get(rel);
+            if (textBytes + cached.length > MAX_PREVIEW_TEXT_TOTAL) {
+                pushUnique(unsupported, rel);
+                return null;
+            }
+            textBytes += cached.length;
+            return cached;
+        }
+        if (inlined.length >= MAX_INLINED_ASSETS || textBytes >= MAX_PREVIEW_TEXT_TOTAL) {
+            pushUnique(unsupported, rel);
             return null;
         }
         try {
+            if (typeof workspace.statFile === "function") {
+                const st = await workspace.statFile(rel);
+                if (st.size > 512 * 1024 || textBytes + st.size > MAX_PREVIEW_TEXT_TOTAL) {
+                    pushUnique(unsupported, rel);
+                    return null;
+                }
+            }
             const text = await readRaw(workspace, rel);
-            inlined.push(rel);
+            if (textBytes + text.length > MAX_PREVIEW_TEXT_TOTAL) {
+                pushUnique(unsupported, rel);
+                return null;
+            }
+            textCache.set(rel, text);
+            textBytes += text.length;
+            pushUnique(inlined, rel);
             sources[rel] = text;
             return text;
-        } catch {
-            missing.push(rel);
+        } catch (err) {
+            if (isMissingFileError(err)) pushUnique(missing, rel);
+            else pushUnique(unsupported, rel);
             return null;
         }
     };
@@ -143,22 +183,53 @@ export async function buildPreviewDocument(workspace, rawPath = "index.html") {
             return tag.replace(/\bsrc\s*=\s*["'][^"']+["']/i, () => `src="${svgUrl}"`);
         }
         if (!rel || typeof workspace.readDataUrl !== "function") {
-            unsupported.push(rel || src);
+            pushUnique(unsupported, rel || src);
             return tag;
+        }
+        if (imageCache.has(rel)) {
+            const cached = imageCache.get(rel);
+            if (imageBytes + cached.length > MAX_IMAGE_TOTAL) {
+                pushUnique(unsupported, rel);
+                return tag;
+            }
+            imageBytes += cached.length;
+            return tag.replace(/\bsrc\s*=\s*["'][^"']+["']/i, () => `src="${cached}"`);
+        }
+        if (inlined.length >= MAX_INLINED_ASSETS || imageBytes >= MAX_IMAGE_TOTAL) {
+            pushUnique(unsupported, rel);
+            return tag;
+        }
+        if (typeof workspace.statFile === "function") {
+            let st;
+            try {
+                st = await workspace.statFile(rel);
+            } catch (err) {
+                if (isMissingFileError(err)) pushUnique(missing, rel);
+                else pushUnique(unsupported, rel);
+                return tag;
+            }
+            const estLen = Math.ceil(st.size / 3) * 4 + 64;
+            if (st.size > MAX_IMAGE_FILE || imageBytes + estLen > MAX_IMAGE_TOTAL) {
+                pushUnique(unsupported, rel);
+                return tag;
+            }
         }
         let dataUrl;
         try {
-            dataUrl = await workspace.readDataUrl(rel);
-        } catch {
-            missing.push(rel);
+            const remainingBytes = Math.floor(((MAX_IMAGE_TOTAL - imageBytes) * 3) / 4);
+            dataUrl = await workspace.readDataUrl(rel, { maxBytes: Math.min(MAX_IMAGE_FILE, remainingBytes) });
+        } catch (err) {
+            if (isMissingFileError(err)) pushUnique(missing, rel);
+            else pushUnique(unsupported, rel);
             return tag;
         }
         if (imageBytes + dataUrl.length > MAX_IMAGE_TOTAL) {
-            unsupported.push(rel);
+            pushUnique(unsupported, rel);
             return tag;
         }
+        imageCache.set(rel, dataUrl);
         imageBytes += dataUrl.length;
-        inlined.push(rel);
+        pushUnique(inlined, rel);
         sources[rel] = dataUrl;
         return tag.replace(/\bsrc\s*=\s*["'][^"']+["']/i, () => `src="${dataUrl}"`);
     });

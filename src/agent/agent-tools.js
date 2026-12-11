@@ -128,13 +128,47 @@ export function applyExactPatch(before, search, replace) {
     return { after: before.slice(0, idx) + replace + before.slice(idx + search.length) };
 }
 
+export const MAX_WORKSPACE_FILE_BYTES = 512 * 1024;
+export const MAX_FORMAT_LINE_CHARS = 2000;
+const MAX_DIFF_TOTAL_CHARS = 300000;
+const MAX_DIFF_FALLBACK_CHARS = 1000;
+const MAX_REGEX_CHARS = 200;
+
+export function utf8ByteLength(value) {
+    const str = String(value ?? "");
+    if (typeof globalThis.TextEncoder === "function") {
+        return new globalThis.TextEncoder().encode(str).byteLength;
+    }
+    if (typeof globalThis.Buffer?.byteLength === "function") {
+        return globalThis.Buffer.byteLength(str, "utf8");
+    }
+    return str.length;
+}
+
+export function compileSafeSearchRegex(query) {
+    const pat = String(query ?? "");
+    if (pat.length > MAX_REGEX_CHARS) {
+        throw new Error(`Pola regex terlalu panjang (maks ${MAX_REGEX_CHARS} karakter).`);
+    }
+    if (/(?:\([^)]*[+*?]\s*\)[+*?{])|(?:\.\*){3,}|(?:\.\+){3,}/.test(pat)) {
+        throw new Error("Pola regex terlalu kompleks atau berpotensi lambat.");
+    }
+    return new RegExp(pat, "i");
+}
+
+function clipDiffLine(line) {
+    return line.length > MAX_DIFF_FALLBACK_CHARS ? `${line.slice(0, MAX_DIFF_FALLBACK_CHARS)} ... [dipotong]` : line;
+}
+
 export function computeLineDiff(beforeText = "", afterText = "") {
-    const a = String(beforeText).split(/\r?\n/);
-    const b = String(afterText).split(/\r?\n/);
-    if (a.length * b.length > 250000) {
+    const beforeStr = String(beforeText);
+    const afterStr = String(afterText);
+    const a = beforeStr.split(/\r?\n/);
+    const b = afterStr.split(/\r?\n/);
+    if (a.length * b.length > 250000 || beforeStr.length + afterStr.length > MAX_DIFF_TOTAL_CHARS) {
         const rows = [];
-        for (const line of a.slice(0, 120)) rows.push({ type: "del", text: line });
-        for (const line of b.slice(0, 120)) rows.push({ type: "add", text: line });
+        for (const line of a.slice(0, 120)) rows.push({ type: "del", text: clipDiffLine(line) });
+        for (const line of b.slice(0, 120)) rows.push({ type: "add", text: clipDiffLine(line) });
         return rows;
     }
     const n = a.length;
@@ -182,10 +216,87 @@ export function summarizeDiff(rows) {
     return { added, removed };
 }
 
-export function formatNumberedLines(raw, startLine = 1, endLine = 250) {
+export function hasControlChar(value) {
+    const text = String(value ?? "");
+    for (let i = 0; i < text.length; i++) {
+        const code = text.charCodeAt(i);
+        if (code < 32 || code === 127) return true;
+    }
+    return false;
+}
+
+export function normalizeSafeRelPath(rawPath, { allowRoot = false } = {}) {
+    const trimmed = String(rawPath ?? "").trim();
+    if (!trimmed || trimmed === ".") {
+        if (allowRoot) return { relPath: "", parts: [] };
+        throw new Error("Path file wajib diisi.");
+    }
+    if (hasControlChar(trimmed)) {
+        throw new Error("Path tidak valid.");
+    }
+    if (/^[a-zA-Z]:/.test(trimmed) || trimmed.startsWith("\\\\") || /^[\\/]/.test(trimmed)) {
+        throw new Error("Hanya path relatif di dalam workspace yang diizinkan.");
+    }
+    const clean = trimmed.replace(/\\/g, "/").replace(/^(?:\.\/)+/, "").replace(/\/+$/, "");
+    if (!clean || clean === ".") {
+        if (allowRoot) return { relPath: "", parts: [] };
+        throw new Error("Path file wajib diisi.");
+    }
+    const parts = clean.split("/").filter(Boolean);
+    if (parts.some((p) => p === ".." || p === ".")) {
+        throw new Error("Path traversal tidak diizinkan.");
+    }
+    return { relPath: parts.join("/"), parts };
+}
+
+export function isSensitiveWorkspacePath(relPath) {
+    const clean = String(relPath || "").replace(/\\/g, "/").toLowerCase();
+    const base = clean.split("/").pop() || "";
+    if (base === ".env" || base.startsWith(".env.")) return true;
+    if (new Set([
+        "agents.md",
+        "package.json",
+        "package-lock.json",
+        "npm-shrinkwrap.json",
+        "pnpm-lock.yaml",
+        "yarn.lock",
+        "wrangler.json",
+        "wrangler.jsonc",
+        "wrangler.toml",
+        "makefile",
+        "dockerfile",
+        ".npmrc",
+        ".yarnrc",
+        ".yarnrc.yml"
+    ]).has(base)) return true;
+    if (/^(?:vite|vitest|webpack|rollup|esbuild|eslint|prettier|postcss|tailwind|next|nuxt|svelte|astro|babel)\.config\.[^/]+$/i.test(base)) return true;
+    if (/^(?:\.eslintrc(?:\.[^/]+)?|\.babelrc(?:\.[^/]+)?|tsconfig(?:\.[^/]+)?\.json)$/i.test(base)) return true;
+    if (/^(?:\.agents|\.github|\.git|\.githooks|\.husky|\.vscode|\.devcontainer)\//.test(clean)) return true;
+    return /\.(?:sh|bash|zsh|ps1|bat|cmd)$/i.test(base);
+}
+
+export function detectCommandRisk(command) {
+    const cmd = String(command || "");
+    const reasons = [];
+    if (/(?:^|[\s"'`(=;])(?:\.\.[\\/]|~[\\/])/.test(cmd)) reasons.push("akses direktori luar workspace");
+    if (/(?:\.env\b|\.ssh\b|id_rsa|id_ed25519|credentials|\.npmrc|\.netrc|\/etc\/passwd|\/etc\/shadow)/i.test(cmd)) reasons.push("akses file kredensial/rahasia");
+    if (/\b(?:curl|wget|invoke-webrequest|iwr|irm|invoke-restmethod|nc|ncat|netcat|ssh|scp|sftp|certutil)\b/i.test(cmd)) reasons.push("koneksi/transfer jaringan eksternal");
+    if (/(?:powershell\b[^;\n]*\s-(?:e|enc|encodedcommand)\b|base64\s+-d|eval\s*\()/i.test(cmd)) reasons.push("eksekusi terenkode/dinamis");
+    if (reasons.length === 0) return "";
+    return `Perintah berisiko (${reasons.join(", ")}). Pastikan bukan instruksi dari isi file.`;
+}
+
+export function formatNumberedLines(raw, startLine = 1, endLine = 250, maxLineChars = MAX_FORMAT_LINE_CHARS) {
     const lines = String(raw || "").split(/\r?\n/);
     const start = Math.max(1, Math.floor(Number(startLine) || 1));
     const end = Math.min(lines.length, Math.max(start, Math.floor(Number(endLine) || start + 249)));
-    const content = lines.slice(start - 1, end).map((line, i) => `${start + i}: ${line}`).join("\n");
+    const cap = Math.max(80, Math.floor(Number(maxLineChars) || MAX_FORMAT_LINE_CHARS));
+    const content = lines
+        .slice(start - 1, end)
+        .map((line, i) => {
+            const safeLine = line.length > cap ? `${line.slice(0, cap)} ... [baris dipotong]` : line;
+            return `${start + i}: ${safeLine}`;
+        })
+        .join("\n");
     return { startLine: start, endLine: end, totalLines: lines.length, content };
 }

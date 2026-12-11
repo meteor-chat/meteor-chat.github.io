@@ -151,8 +151,12 @@ export function sanitizePayload(body) {
 
     let totalChars = 0;
     const messages = [];
-    for (const msg of body.messages) {
+    for (let i = 0; i < body.messages.length; i++) {
+        const msg = body.messages[i];
         if (!msg || typeof msg !== "object" || !ALLOWED_ROLES.has(msg.role)) {
+            return { error: "Struktur pesan tidak valid." };
+        }
+        if (msg.role === "system" && i > 0) {
             return { error: "Struktur pesan tidak valid." };
         }
         if (msg.role === "tool") {
@@ -185,6 +189,9 @@ export function sanitizePayload(body) {
         if (typeof msg.content !== "string") {
             return { error: "Struktur pesan tidak valid." };
         }
+        if (msg.role === "user" && !msg.content.trim()) {
+            return { error: "Pesan pengguna tidak boleh kosong." };
+        }
         totalChars += msg.content.length;
         if (totalChars > maxTotalChars) {
             return { error: "Total panjang pesan melebihi batas maksimum." };
@@ -215,6 +222,6 @@ export function sanitizePayload(body) {
         }
     }
 
-    const prefer = typeof body.prefer === "string" && PREFER_PATTERN.test(body.prefer) ? body.prefer : null;
+    const prefer = isAgent && typeof body.prefer === "string" && PREFER_PATTERN.test(body.prefer) ? body.prefer : null;
     return { payload, route, avoid: resolveAvoid(body.avoid), prefer, legacy: body.route === undefined };
 }

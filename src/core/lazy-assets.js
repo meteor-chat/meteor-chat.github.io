@@ -1,17 +1,17 @@
-const MARKED_SRC = "https://cdn.jsdelivr.net/npm/marked/marked.min.js";
-const PURIFY_SRC = "https://cdn.jsdelivr.net/npm/dompurify@3.0.6/dist/purify.min.js";
+const MARKED_SRC = new URL("../../vendor/marked/marked.min.js", import.meta.url).href;
+const PURIFY_SRC = new URL("../../vendor/dompurify/purify.min.js", import.meta.url).href;
 
 const LIBRARIES = [
     "https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js",
     MARKED_SRC,
     PURIFY_SRC,
-    "https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"
+    new URL("../../vendor/katex/katex.min.js", import.meta.url).href
 ];
 
 const STYLESHEETS = [
     new URL("../../styles/chat.css", import.meta.url).href,
     new URL("../../styles/fonts.css", import.meta.url).href,
-    "https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css"
+    new URL("../../vendor/katex/katex.min.css", import.meta.url).href
 ];
 
 const pending = new Map();

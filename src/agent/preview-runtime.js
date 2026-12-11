@@ -1,7 +1,14 @@
 export const PREVIEW_SOURCE = "meteor-preview";
+export const PREVIEW_CSP = "default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-src 'none'; object-src 'none';";
 
 export function previewRuntime(win, config) {
     const doc = win.document;
+    try {
+        doc.currentScript?.remove();
+    } catch {}
+    const parentPost = win.parent && typeof win.parent.postMessage === "function"
+        ? win.parent.postMessage.bind(win.parent)
+        : null;
     const errors = [];
     const failed = [];
     const blocked = [];
@@ -9,8 +16,9 @@ export function previewRuntime(win, config) {
     let timer = null;
 
     const post = (type, extra) => {
+        if (!parentPost) return null;
         try {
-            win.parent.postMessage({ source: config.source, token: config.token, type, ...extra }, "*");
+            parentPost({ source: config.source, token: config.token, type, ...extra }, "*");
         } catch (err) {
             return err;
         }
@@ -190,13 +198,41 @@ export function previewRuntime(win, config) {
     };
 }
 
+function findInjectionAnchor(text) {
+    let i = 0;
+    const lower = text.toLowerCase();
+    let doctypeMatch = null;
+    while (i < text.length) {
+        const lt = text.indexOf("<", i);
+        if (lt < 0) break;
+        if (lower.startsWith("<!--", lt)) {
+            const endComment = text.indexOf("-->", lt + 4);
+            if (endComment < 0) break;
+            i = endComment + 3;
+            continue;
+        }
+        const slice = text.slice(lt);
+        if (!doctypeMatch) {
+            const dt = /^<!doctype[^>]*>/i.exec(slice);
+            if (dt) {
+                doctypeMatch = { at: lt + dt[0].length };
+                i = lt + dt[0].length;
+                continue;
+            }
+        }
+        const head = /^<head\b[^>]*>/i.exec(slice);
+        if (head) return lt + head[0].length;
+        i = lt + 1;
+    }
+    return doctypeMatch ? doctypeMatch.at : 0;
+}
+
 export function injectPreviewRuntime(html, config = {}) {
     const json = JSON.stringify({ source: PREVIEW_SOURCE, token: "", initialHash: "", reportDelayMs: 1000, ...config }).replace(/</g, "\\u003c");
     const tag = `<script>(${previewRuntime.toString()})(window, ${json});</script>`;
+    const cspMeta = `<meta http-equiv="Content-Security-Policy" content="${PREVIEW_CSP}">`;
+    const inject = `${tag}${cspMeta}`;
     const text = String(html || "");
-    const head = /<head\b[^>]*>/i.exec(text);
-    const anchor = head || /<!doctype[^>]*>/i.exec(text);
-    if (!anchor) return `${tag}${text}`;
-    const at = anchor.index + anchor[0].length;
-    return `${text.slice(0, at)}${tag}${text.slice(at)}`;
+    const at = findInjectionAnchor(text);
+    return at === 0 ? `${inject}${text}` : `${text.slice(0, at)}${inject}${text.slice(at)}`;
 }

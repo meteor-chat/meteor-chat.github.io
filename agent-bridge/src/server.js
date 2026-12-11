@@ -109,11 +109,16 @@ export function createAgentBridgeServer({
                 let truncated = false;
                 const appendChunk = (stream, buf) => {
                     const text = buf.toString("utf8");
-                    sendJson(ws, { type: "shell_chunk", id, stream, data: text });
                     if (output.length < MAX_SHELL_OUTPUT_BYTES) {
                         const room = MAX_SHELL_OUTPUT_BYTES - output.length;
-                        output += text.slice(0, room);
-                        if (text.length > room) truncated = true;
+                        const slice = text.slice(0, room);
+                        output += slice;
+                        if (text.length > room) {
+                            truncated = true;
+                            sendJson(ws, { type: "shell_chunk", id, stream, data: `${slice}\n[output dipotong > 64 KB]\n` });
+                        } else {
+                            sendJson(ws, { type: "shell_chunk", id, stream, data: slice });
+                        }
                     } else {
                         truncated = true;
                     }

@@ -3,6 +3,26 @@ import { PREVIEW_SOURCE, injectPreviewRuntime } from "./preview-runtime.js";
 const MAX_ITEMS = 10;
 const MAX_TEXT = 300;
 const SAFE_PROTOCOLS = new Set(["http:", "https:", "mailto:"]);
+const FORBIDDEN_SANDBOX_TOKENS = new Set([
+    "allow-same-origin",
+    "allow-top-navigation",
+    "allow-top-navigation-by-user-activation",
+    "allow-popups",
+    "allow-popups-to-escape-sandbox",
+    "allow-modals"
+]);
+
+export function enforceSafeSandbox(frame) {
+    if (!frame || typeof frame.setAttribute !== "function") return frame;
+    const raw = typeof frame.getAttribute === "function" ? frame.getAttribute("sandbox") : "";
+    const tokens = String(raw || "allow-scripts allow-forms")
+        .split(/\s+/)
+        .map((t) => t.trim().toLowerCase())
+        .filter((t) => t && !FORBIDDEN_SANDBOX_TOKENS.has(t));
+    if (!tokens.includes("allow-scripts")) tokens.unshift("allow-scripts");
+    frame.setAttribute("sandbox", [...new Set(tokens)].join(" "));
+    return frame;
+}
 
 const text = (value, max = MAX_TEXT) => String(value ?? "").slice(0, max);
 const count = (value) => {
@@ -66,12 +86,16 @@ function defaultToken() {
 }
 
 function freshFrame(old) {
-    if (typeof old?.cloneNode !== "function" || !old.parentNode) return old;
+    if (typeof old?.cloneNode !== "function" || !old.parentNode) return enforceSafeSandbox(old);
     const next = old.cloneNode(false);
+    next.removeAttribute("src");
     next.removeAttribute("srcdoc");
+    enforceSafeSandbox(next);
     old.replaceWith(next);
     return next;
 }
+
+const escapeNotice = (value) => String(value ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" })[c]);
 
 export function formNotice(action) {
     const target = text(action, 80);
@@ -80,7 +104,7 @@ export function formNotice(action) {
     return `form ke ${target} tidak dikirim di preview`;
 }
 
-export function createPreviewHost({ frame: initialFrame, win = window, timeoutMs = 5000, reportDelayMs = 1000, onNavigate = null, onReport = null, onFormBlocked = null, newToken = defaultToken } = {}) {
+export function createPreviewHost({ frame: initialFrame, win = window, timeoutMs = 5000, reportDelayMs = 1000, useShell = false, shellUrl = "/agent/preview-frame.html", onNavigate = null, onReport = null, onFormBlocked = null, newToken = defaultToken } = {}) {
     let frame = initialFrame;
     let current = null;
 
@@ -95,8 +119,18 @@ export function createPreviewHost({ frame: initialFrame, win = window, timeoutMs
 
     win.addEventListener("message", (event) => {
         if (!current || event.source !== frame.contentWindow) return;
+        if (typeof event.origin === "string" && event.origin !== "" && event.origin !== "null") return;
         const data = event.data;
-        if (!data || typeof data !== "object" || data.source !== PREVIEW_SOURCE || data.token !== current.token) return;
+        if (!data || typeof data !== "object" || data.source !== PREVIEW_SOURCE) return;
+        if (data.type === "shell_ready") {
+            if (!current.sent && current.pendingHtml && frame.contentWindow && typeof frame.contentWindow.postMessage === "function") {
+                current.sent = true;
+                frame.contentWindow.postMessage({ source: PREVIEW_SOURCE, type: "render", html: current.pendingHtml }, "*");
+                current.pendingHtml = "";
+            }
+            return;
+        }
+        if (data.token !== current.token) return;
         if (data.type === "report") finish(current, sanitizeReport(data.report));
         else if (data.type === "navigate" && typeof data.href === "string") onNavigate?.(data.href.slice(0, 500), current.path);
         else if (data.type === "external" && typeof data.href === "string") openExternalLink(win, data.href);
@@ -106,7 +140,17 @@ export function createPreviewHost({ frame: initialFrame, win = window, timeoutMs
     return {
         render(doc, { initialHash = "" } = {}) {
             const prev = current;
-            const state = { token: newToken(), path: doc.path, php: Boolean(doc.php), missing: Array.isArray(doc.missing) ? doc.missing.slice(0, MAX_ITEMS) : [], done: false, resolvers: [], timer: null };
+            const state = {
+                token: newToken(),
+                path: doc.path,
+                php: Boolean(doc.php),
+                missing: Array.isArray(doc.missing) ? doc.missing.slice(0, MAX_ITEMS) : [],
+                done: false,
+                sent: false,
+                pendingHtml: "",
+                resolvers: [],
+                timer: null
+            };
             current = state;
             if (prev && !prev.done) {
                 if (prev.path === state.path) {
@@ -119,9 +163,29 @@ export function createPreviewHost({ frame: initialFrame, win = window, timeoutMs
             }
             const promise = new Promise((resolve) => state.resolvers.push(resolve));
             state.timer = setTimeout(() => finish(state, timeoutReport()), timeoutMs);
+            const injected = injectPreviewRuntime(doc.html, { token: state.token, initialHash, reportDelayMs });
             frame = freshFrame(frame);
-            frame.srcdoc = injectPreviewRuntime(doc.html, { token: state.token, initialHash, reportDelayMs });
+            if (useShell) {
+                state.pendingHtml = injected;
+                frame.src = shellUrl;
+            } else {
+                frame.srcdoc = injected;
+            }
             return promise;
+        },
+        stop(message = "Preview dihentikan.") {
+            const active = current;
+            current = null;
+            if (active && !active.done) {
+                active.done = true;
+                clearTimeout(active.timer);
+                const full = { ...sanitizeReport({}), ok: false, stopped: true, timedOut: false, path: active.path, missing: active.missing, php: active.php };
+                for (const resolve of active.resolvers) resolve(full);
+            }
+            frame = freshFrame(frame);
+            if (message && frame) {
+                frame.srcdoc = `<p style="font-family:sans-serif;color:#555;padding:14px">${escapeNotice(message)}</p>`;
+            }
         },
         currentPath() {
             return current?.path || null;

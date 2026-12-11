@@ -184,6 +184,10 @@ function transformGeminiSseToOpenAI(upstreamBody) {
                 } catch {
                     return;
                 }
+                if (parsed?.error) {
+                    controller.enqueue(encoder.encode(`data: ${JSON.stringify({ error: parsed.error })}\n\n`));
+                    return;
+                }
                 const cand = parsed.candidates?.[0];
                 const parts = cand?.content?.parts || [];
                 const thoughtText = parts

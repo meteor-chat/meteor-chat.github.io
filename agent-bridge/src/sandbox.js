@@ -6,6 +6,19 @@ const SKIP_DIRS = new Set([".git", "node_modules", ".wrangler", "dist", ".next",
 const MAX_READ_FILE_BYTES = 512 * 1024;
 const MAX_TREE_ITEMS = 400;
 const MAX_GREP_MATCHES = 80;
+const MAX_SEARCH_LINE_CHARS = 4000;
+const MAX_REGEX_CHARS = 200;
+
+function compileSafeSearchRegex(query) {
+    const pat = String(query ?? "");
+    if (pat.length > MAX_REGEX_CHARS) {
+        throw new Error(`Pola regex terlalu panjang (maks ${MAX_REGEX_CHARS} karakter).`);
+    }
+    if (/(?:\([^)]*[+*?]\s*\)[+*?{])|(?:\.\*){3,}|(?:\.\+){3,}/.test(pat)) {
+        throw new Error("Pola regex terlalu kompleks atau berpotensi lambat.");
+    }
+    return new RegExp(pat, "i");
+}
 
 function toPosix(rel) {
     return rel.split(path.sep).join("/");
@@ -16,18 +29,54 @@ function isInsideRoot(realRoot, targetPath) {
     return rel === "" || (!rel.startsWith("..") && !path.isAbsolute(rel));
 }
 
+function hasControlChar(value) {
+    for (let i = 0; i < value.length; i++) {
+        const code = value.charCodeAt(i);
+        if (code < 32 || code === 127) return true;
+    }
+    return false;
+}
+
 export function resolveSafePath(rootDir, rawRelPath = ".") {
     const cleanInput = typeof rawRelPath === "string" ? rawRelPath.trim() : ".";
-    if (cleanInput.includes("\0")) {
+    if (hasControlChar(cleanInput)) {
         throw new Error("Path tidak valid.");
     }
-    if (path.isAbsolute(cleanInput)) {
+    if (/^[a-zA-Z]:/.test(cleanInput) || cleanInput.startsWith("/") || cleanInput.startsWith("\\") || path.isAbsolute(cleanInput)) {
         throw new Error("Hanya path relatif di dalam folder workspace yang diizinkan.");
     }
     const realRoot = fs.realpathSync(rootDir);
     const candidate = path.resolve(realRoot, cleanInput || ".");
     if (!isInsideRoot(realRoot, candidate)) {
         throw new Error("Akses path di luar workspace ditolak.");
+    }
+
+    const relSegs = path.relative(realRoot, candidate).split(path.sep).filter(Boolean);
+    let cur = realRoot;
+    for (const seg of relSegs) {
+        cur = path.join(cur, seg);
+        let st;
+        try {
+            st = fs.lstatSync(cur);
+        } catch (err) {
+            if (err && err.code === "ENOENT") break;
+            throw err;
+        }
+        if (st.isSymbolicLink()) {
+            let resolvedTarget;
+            try {
+                resolvedTarget = fs.realpathSync(cur);
+            } catch {
+                try {
+                    resolvedTarget = path.resolve(path.dirname(cur), fs.readlinkSync(cur));
+                } catch {
+                    throw new Error("Symlink mengarah keluar workspace.");
+                }
+            }
+            if (!isInsideRoot(realRoot, resolvedTarget)) {
+                throw new Error("Symlink mengarah keluar workspace.");
+            }
+        }
     }
 
     let checkPath = candidate;
@@ -103,7 +152,7 @@ export async function grepFiles(rootDir, { query, dir = ".", isRegex = false, ma
     }
     const { realRoot, fullPath } = resolveSafePath(rootDir, dir);
     const capMatches = Math.min(MAX_GREP_MATCHES, Math.max(1, Number(maxMatches) || MAX_GREP_MATCHES));
-    const pattern = isRegex ? new RegExp(query, "i") : null;
+    const pattern = isRegex ? compileSafeSearchRegex(query) : null;
     const needle = query.toLowerCase();
     const matches = [];
 
@@ -134,10 +183,10 @@ export async function grepFiles(rootDir, { query, dir = ".", isRegex = false, ma
             const lines = text.split(/\r?\n/);
             const rel = toPosix(path.relative(realRoot, child));
             for (let i = 0; i < lines.length; i++) {
-                const lineText = lines[i];
-                const hit = pattern ? pattern.test(lineText) : lineText.toLowerCase().includes(needle);
+                const sample = lines[i].slice(0, MAX_SEARCH_LINE_CHARS);
+                const hit = pattern ? pattern.test(sample) : sample.toLowerCase().includes(needle);
                 if (hit) {
-                    matches.push({ path: rel, line: i + 1, text: lineText.slice(0, 240) });
+                    matches.push({ path: rel, line: i + 1, text: sample.slice(0, 240) });
                     if (matches.length >= capMatches) break;
                 }
             }
@@ -152,13 +201,22 @@ export async function writeSafeFile(rootDir, { path: relPath, content } = {}) {
     if (!relPath || typeof relPath !== "string" || typeof content !== "string") {
         throw new Error("Parameter path dan content wajib berupa string.");
     }
+    if (Buffer.byteLength(content, "utf8") > MAX_READ_FILE_BYTES) {
+        throw new Error("Konten terlalu besar untuk ditulis (> 512 KB).");
+    }
     const { fullPath, relPath: cleanRel } = resolveSafePath(rootDir, relPath);
     const parent = path.dirname(fullPath);
     await fsp.mkdir(parent, { recursive: true });
     let previous = null;
     try {
+        const stat = await fsp.stat(fullPath);
+        if (stat.size > MAX_READ_FILE_BYTES) {
+            throw new Error("File terlalu besar untuk ditimpa langsung (> 512 KB).");
+        }
         previous = await fsp.readFile(fullPath, "utf8");
-    } catch {}
+    } catch (err) {
+        if (err && err.code !== "ENOENT") throw err;
+    }
     await fsp.writeFile(fullPath, content, "utf8");
     return { path: cleanRel, bytes: Buffer.byteLength(content, "utf8"), created: previous === null, previous };
 }
@@ -168,6 +226,11 @@ export async function patchSafeFile(rootDir, { path: relPath, search, replace } 
         throw new Error("Parameter path, search, dan replace wajib diisi.");
     }
     const { fullPath, relPath: cleanRel } = resolveSafePath(rootDir, relPath);
+    const stat = await fsp.stat(fullPath);
+    if (!stat.isFile()) throw new Error("Target bukan file.");
+    if (stat.size > MAX_READ_FILE_BYTES) {
+        throw new Error("File terlalu besar untuk diubah langsung (> 512 KB).");
+    }
     const before = await fsp.readFile(fullPath, "utf8");
     const firstIdx = before.indexOf(search);
     if (firstIdx < 0) {
@@ -177,6 +240,9 @@ export async function patchSafeFile(rootDir, { path: relPath, search, replace } 
         throw new Error(`Potongan teks target muncul lebih dari sekali di ${cleanRel}. Sertakan baris konteks tambahan agar unik.`);
     }
     const after = before.slice(0, firstIdx) + replace + before.slice(firstIdx + search.length);
+    if (Buffer.byteLength(after, "utf8") > MAX_READ_FILE_BYTES) {
+        throw new Error("Hasil patch terlalu besar (> 512 KB).");
+    }
     await fsp.writeFile(fullPath, after, "utf8");
     return { path: cleanRel, before, after };
 }

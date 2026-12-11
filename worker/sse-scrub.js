@@ -3,6 +3,42 @@ import { createStageTracker } from "./thinking-stage.js";
 import { createThinkFilter } from "./think-filter.js";
 
 const THINKING_STEP_CHARS = 1500;
+const SECRET_LEAK_PATTERN = /\b(?:sk-or-v1-[A-Za-z0-9_-]{12,}|sk-(?:proj|ant|live|test|svcacct)-[A-Za-z0-9_-]{12,}|sk-[A-Za-z0-9_-]{20,}|gsk_[A-Za-z0-9]{16,}|AIza[0-9A-Za-z_-]{20,}|gh[pousr]_[A-Za-z0-9]{16,}|github_pat_[A-Za-z0-9_]{20,}|hf_[A-Za-z0-9]{16,})\b/g;
+const SECRET_PREFIXES = ["sk-or-v1-", "sk-proj-", "sk-ant-", "sk-live-", "sk-test-", "sk-svcacct-", "sk-", "gsk_", "AIza", "ghp_", "gho_", "ghu_", "ghs_", "ghr_", "github_pat_", "hf_"];
+const MAX_HOLD_SECRET_CHARS = 160;
+
+function redactSecrets(text) {
+    return typeof text === "string" && text ? text.replace(SECRET_LEAK_PATTERN, "[REDACTED]") : text;
+}
+
+function mightBeSecret(token) {
+    if (!token || token.length > MAX_HOLD_SECRET_CHARS) return false;
+    return SECRET_PREFIXES.some((p) => (token.length < p.length ? p.startsWith(token) : token.startsWith(p)));
+}
+
+export function createSecretRedactor() {
+    let carry = "";
+    return {
+        push(chunk) {
+            if (!chunk) return "";
+            const combined = carry + String(chunk);
+            carry = "";
+            const m = /(?:^|[^A-Za-z0-9_-])([A-Za-z0-9_-]+)$/.exec(combined);
+            if (m && mightBeSecret(m[1])) {
+                const cut = combined.length - m[1].length;
+                carry = combined.slice(cut);
+                return redactSecrets(combined.slice(0, cut));
+            }
+            return redactSecrets(combined);
+        },
+        flush() {
+            if (!carry) return "";
+            const out = redactSecrets(carry);
+            carry = "";
+            return out;
+        }
+    };
+}
 
 function reasoningText(delta) {
     if (!delta || typeof delta !== "object") return "";
@@ -74,6 +110,7 @@ export function createSseScrubber({ aliasFor = () => null, fixedAlias = null } =
     const decoder = new TextDecoder();
     const encoder = new TextEncoder();
     const filter = createThinkFilter();
+    const secretRedactor = createSecretRedactor();
     const tracker = createStageTracker();
     let buffer = "";
     let route = null;
@@ -109,10 +146,12 @@ export function createSseScrubber({ aliasFor = () => null, fixedAlias = null } =
         sendData(controller, thinkingEvent());
     };
 
-    const sendChunk = (controller, content, finishReason, usage, toolCalls = null) => {
-        if (!content && !finishReason && !usage && !toolCalls) return;
+    const sendChunk = (controller, content, finishReason, usage, toolCalls = null, flushTail = false) => {
+        let cleanContent = content ? secretRedactor.push(content) : "";
+        if (flushTail) cleanContent += secretRedactor.flush();
+        if (!cleanContent && !finishReason && !usage && !toolCalls) return;
         const delta = {};
-        if (content) delta.content = content;
+        if (cleanContent) delta.content = cleanContent;
         if (toolCalls) delta.tool_calls = toolCalls;
         const chunk = { choices: [{ delta, finish_reason: finishReason || null }] };
         if (route) chunk.route = route;
@@ -140,7 +179,7 @@ export function createSseScrubber({ aliasFor = () => null, fixedAlias = null } =
             noteThinking(controller, tail.hidden);
             finalizeThinking(controller);
         }
-        sendChunk(controller, content, finishReason, cleanUsage(parsed.usage), toolCalls);
+        sendChunk(controller, content, finishReason, cleanUsage(parsed.usage), toolCalls, Boolean(finishReason));
     };
 
     const handleLine = (controller, rawLine) => {
@@ -158,7 +197,7 @@ export function createSseScrubber({ aliasFor = () => null, fixedAlias = null } =
             const tail = filter.flush();
             noteThinking(controller, tail.hidden);
             finalizeThinking(controller);
-            sendChunk(controller, tail.visible, null, null);
+            sendChunk(controller, tail.visible, null, null, null, true);
             send(controller, "data: [DONE]\n\n");
             return;
         }
@@ -185,7 +224,7 @@ export function createSseScrubber({ aliasFor = () => null, fixedAlias = null } =
             const tail = filter.flush();
             noteThinking(controller, tail.hidden);
             finalizeThinking(controller);
-            sendChunk(controller, tail.visible, null, null);
+            sendChunk(controller, tail.visible, null, null, null, true);
         }
     });
 }

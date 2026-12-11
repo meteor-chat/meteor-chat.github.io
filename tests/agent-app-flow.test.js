@@ -185,6 +185,7 @@ describe("meteor agent page flow", () => {
 
         $("ag-undo-btn").click();
         await waitFor(() => $("ag-feed").textContent.includes("Checkpoint dikembalikan"));
+        await waitFor(() => !$("ag-send-btn").disabled);
         expect($("ag-file-tree").textContent).not.toContain("index.html");
 
         queue.push(textStep("Oke."));

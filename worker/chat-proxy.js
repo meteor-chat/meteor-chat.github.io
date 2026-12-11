@@ -29,9 +29,64 @@ const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
 
 export const workerPool = createModelPool();
 
+const BURST_WINDOW_MS = 60000;
+const BURST_LIMIT_CHAT = 25;
+const BURST_LIMIT_AGENT = 50;
+const ipRateBuckets = new Map();
+
 export function resetWorkerState() {
     resetKeyHealth();
     workerPool.clear();
+    ipRateBuckets.clear();
+}
+
+function checkMemoryBurstLimit(key, limit, now) {
+    if (ipRateBuckets.size > 2000) {
+        for (const [k, b] of ipRateBuckets) {
+            if (now >= b.resetAt) ipRateBuckets.delete(k);
+        }
+    }
+    let bucket = ipRateBuckets.get(key);
+    if (!bucket || now >= bucket.resetAt) {
+        bucket = { count: 0, resetAt: now + BURST_WINDOW_MS };
+        ipRateBuckets.set(key, bucket);
+    }
+    bucket.count += 1;
+    if (bucket.count > limit) {
+        return Math.max(1, Math.ceil((bucket.resetAt - now) / 1000));
+    }
+    return null;
+}
+
+const RATE_LIMIT_UPSERT_SQL = `INSERT INTO rate_limits (rate_key, hits, reset_at)
+VALUES (?1, 1, ?2)
+ON CONFLICT(rate_key) DO UPDATE SET
+  hits = CASE WHEN rate_limits.reset_at <= ?3 THEN 1 ELSE rate_limits.hits + 1 END,
+  reset_at = CASE WHEN rate_limits.reset_at <= ?3 THEN ?2 ELSE rate_limits.reset_at END
+RETURNING hits, reset_at`;
+
+async function checkBurstLimit(request, route, env) {
+    const ip = request.headers.get("CF-Connecting-IP")
+        || request.headers.get("X-Forwarded-For")?.split(",")[0]?.trim()
+        || "";
+    if (!ip) return null;
+    const now = Date.now();
+    const key = `${route === "agent" ? "agent" : "chat"}:${ip}`;
+    const limit = route === "agent" ? BURST_LIMIT_AGENT : BURST_LIMIT_CHAT;
+    if (env?.DB && typeof env.DB.prepare === "function") {
+        try {
+            const row = await env.DB.prepare(RATE_LIMIT_UPSERT_SQL).bind(key, now + BURST_WINDOW_MS, now).first();
+            if (row && Number.isFinite(Number(row.hits)) && Number.isFinite(Number(row.reset_at))) {
+                if (Number(row.hits) > limit) {
+                    return Math.max(1, Math.ceil((Number(row.reset_at) - now) / 1000));
+                }
+                return null;
+            }
+        } catch {
+            // Fall back to per-isolate memory limiter if D1 is unreachable or not migrated yet.
+        }
+    }
+    return checkMemoryBurstLimit(key, limit, now);
 }
 
 function streamResponse(body, status, originCheck, fixedAlias = null) {
@@ -51,13 +106,27 @@ function modelCooldownFor(status) {
     return 0;
 }
 
+function sanitizeRetryAfter(value) {
+    if (typeof value !== "string") return null;
+    const trimmed = value.trim();
+    if (!/^\d{1,3}$/.test(trimmed)) return null;
+    const sec = Number(trimmed);
+    if (!Number.isInteger(sec) || sec < 1 || sec > 60) return null;
+    return String(sec);
+}
+
 function upstreamErrorResponse(status, body, retryAfter, originCheck, failed = []) {
-    const headers = retryAfter ? { "Retry-After": retryAfter } : {};
+    const safeRetry = sanitizeRetryAfter(retryAfter);
+    const headers = safeRetry ? { "Retry-After": safeRetry } : {};
     const avoid = failed.map(workerPool.aliasFor).filter(Boolean);
     return errorResponse(classifyUpstream(status, body), publicStatus(status), originCheck, { headers, avoid });
 }
 
 async function readJsonBody(request, originCheck) {
+    const contentType = String(request.headers.get("Content-Type") || "").toLowerCase();
+    if (!contentType.includes("application/json")) {
+        return { response: errorResponse("bad_request", 400, originCheck) };
+    }
     const tooLarge = () => ({ response: errorResponse("payload_too_large", 413, originCheck) });
     const contentLength = parseInt(request.headers.get("Content-Length") || "0", 10);
     if (contentLength > MAX_AGENT_BODY_BYTES) return tooLarge();
@@ -193,7 +262,7 @@ async function tryPreferred({ prefer, payload, route, avoid, referer, request, f
         return res.aborted ? errorResponse("busy", 502, originCheck) : null;
     }
     const target = resolvePreferredAlias(prefer);
-    if (!target) return null;
+    if (!target || target.provider === "cf") return null;
     const signal = request.signal;
     let res = { ok: false };
     if (target.provider === "groq" && keys.groq.length > 0) {
@@ -202,8 +271,6 @@ async function tryPreferred({ prefer, payload, route, avoid, referer, request, f
         res = await tryGeminiKeys(keys.gemini, payload, signal, fetchImpl, { route, hasFallback: true, onlyModel: target.model });
     } else if (target.provider === "zai" && keys.zai.length > 0) {
         res = await tryZaiKeys(keys.zai, payload, route, signal, fetchImpl, true, target.model);
-    } else if (target.provider === "cf" && keys.cf) {
-        res = await tryCloudflareAi(env.AI, payload, route, signal, target.model);
     }
     if (res.ok) return streamResponse(res.body, res.status, originCheck, prefer);
     return res.aborted ? errorResponse("busy", 502, originCheck) : null;
@@ -230,11 +297,15 @@ export async function handleChatRequest(request, env, fetchImpl = fetch) {
     const read = await readJsonBody(request, originCheck);
     if (read.response) return read.response;
 
-    const { payload: clean, route, avoid, prefer, legacy, error } = sanitizePayload(read.body);
+    const { payload: clean, route, avoid, prefer, error } = sanitizePayload(read.body);
     if (error) {
         return errorResponse("bad_request", 400, originCheck, { message: error });
     }
-    const payload = legacy ? clean : { ...clean, messages: withMeteorPrompt(clean.messages, route) };
+    const retrySec = await checkBurstLimit(request, route, env);
+    if (retrySec !== null) {
+        return errorResponse("rate_limited", 429, originCheck, { headers: { "Retry-After": String(retrySec) } });
+    }
+    const payload = { ...clean, messages: withMeteorPrompt(clean.messages, route) };
 
     const groqKeys = parseGroqKeys(env);
     const openRouterKeys = parseApiKeys(env);
@@ -280,7 +351,7 @@ export async function handleChatRequest(request, env, fetchImpl = fetch) {
         }
     }
 
-    if (!isPro && prefer) {
+    if (!isPro && route === "agent" && prefer) {
         const preferred = await tryPreferred({
             prefer,
             payload,
@@ -352,6 +423,11 @@ export async function handleChatRequest(request, env, fetchImpl = fetch) {
     }
 
     if (openRouterResult && openRouterResult.status) {
+        if (hasDownstreamAfterOpenRouter) {
+            const safeStatus = openRouterResult.status === 429 ? 429 : 503;
+            const safeCode = safeStatus === 429 ? classifyUpstream(429, openRouterResult.body) : "busy";
+            return errorResponse(safeCode, safeStatus, originCheck);
+        }
         return upstreamErrorResponse(
             openRouterResult.status,
             openRouterResult.body,

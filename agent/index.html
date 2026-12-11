@@ -22,6 +22,7 @@
         </div>
         <div class="ag-controls">
             <button type="button" id="ag-open-folder" class="ag-btn"><i class="ri-folder-open-line" aria-hidden="true"></i> Open Folder</button>
+            <button type="button" id="ag-forget-folder" class="ag-btn hidden">Lupakan Folder</button>
             <button type="button" id="ag-use-scratch" class="ag-btn">Scratchpad</button>
             <button type="button" id="ag-bridge-btn" class="ag-btn"><span id="ag-bridge-dot" class="ag-dot"></span>Terminal Bridge</button>
             <button type="button" id="ag-undo-btn" class="ag-btn" disabled>Undo Turn (0)</button>
@@ -55,11 +56,12 @@
                         <button type="button" id="ag-tab-preview" class="ag-tab" data-view="preview" role="tab" aria-selected="false">Preview</button>
                     </div>
                     <span id="ag-active-path" class="ag-path-pill">Pilih file untuk dilihat</span>
+                    <button type="button" id="ag-preview-stop" class="ag-btn small danger hidden">Hentikan</button>
                     <button type="button" id="ag-cite-btn" class="ag-btn small" disabled>@ Sisipkan</button>
                 </div>
                 <div id="ag-code-view" class="ag-code-scroll" aria-live="polite"></div>
                 <div id="ag-diff-view" class="ag-code-scroll hidden" aria-live="polite"></div>
-                <iframe id="ag-preview-frame" class="ag-preview-frame hidden" title="Preview halaman" sandbox="allow-scripts allow-forms allow-modals" referrerpolicy="no-referrer"></iframe>
+                <iframe id="ag-preview-frame" class="ag-preview-frame hidden" title="Preview halaman" sandbox="allow-scripts allow-forms" referrerpolicy="no-referrer"></iframe>
             </div>
 
             <div id="ag-pane-terminal" class="ag-term-card">

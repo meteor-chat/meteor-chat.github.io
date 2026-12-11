@@ -1,6 +1,7 @@
 export function createCheckpointStore() {
     const turns = [];
     let current = null;
+    let rollingBack = false;
 
     return {
         beginTurn(label = "Agent Turn") {
@@ -32,6 +33,9 @@ export function createCheckpointStore() {
         count() {
             return turns.length;
         },
+        isRollingBack() {
+            return rollingBack;
+        },
         list() {
             return turns.map((t) => ({
                 id: t.id,
@@ -41,21 +45,27 @@ export function createCheckpointStore() {
             }));
         },
         async rollbackLast(workspace) {
-            const turn = turns.pop();
-            if (!turn) return null;
+            if (rollingBack || turns.length === 0) return null;
+            rollingBack = true;
+            const turn = turns[turns.length - 1];
             const restored = [];
-            for (const [path, previous] of turn.files.entries()) {
-                if (previous === null) {
-                    if (typeof workspace.deleteFile === "function") {
-                        await workspace.deleteFile(path);
-                        restored.push({ path, action: "deleted" });
+            try {
+                for (const [path, previous] of turn.files.entries()) {
+                    if (previous === null) {
+                        if (typeof workspace.deleteFile === "function") {
+                            await workspace.deleteFile(path);
+                            restored.push({ path, action: "deleted" });
+                        }
+                    } else {
+                        await workspace.writeFile({ path, content: previous });
+                        restored.push({ path, action: "restored", content: previous });
                     }
-                } else {
-                    await workspace.writeFile({ path, content: previous });
-                    restored.push({ path, action: "restored", content: previous });
                 }
+                turns.pop();
+                return { turnId: turn.id, label: turn.label, restored };
+            } finally {
+                rollingBack = false;
             }
-            return { turnId: turn.id, label: turn.label, restored };
         },
         clear() {
             turns.length = 0;

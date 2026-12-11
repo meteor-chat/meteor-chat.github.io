@@ -1,9 +1,18 @@
-import { applyExactPatch, formatNumberedLines } from "./agent-tools.js";
+import {
+    MAX_WORKSPACE_FILE_BYTES,
+    applyExactPatch,
+    compileSafeSearchRegex,
+    formatNumberedLines,
+    isMissingFileError,
+    normalizeSafeRelPath,
+    utf8ByteLength
+} from "./agent-tools.js";
 
 const SKIP_DIRS = new Set([".git", "node_modules", ".wrangler", "dist", ".next", ".venv", "__pycache__"]);
 const MAX_TREE_ITEMS = 400;
-const MAX_READ_BYTES = 512 * 1024;
+const MAX_READ_BYTES = MAX_WORKSPACE_FILE_BYTES;
 const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
+const MAX_SEARCH_LINE_CHARS = 4000;
 const IMAGE_TYPES = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", gif: "image/gif", webp: "image/webp", avif: "image/avif", bmp: "image/bmp", ico: "image/x-icon" };
 
 function toBase64(bytes) {
@@ -14,18 +23,12 @@ function toBase64(bytes) {
     return globalThis.btoa(binary);
 }
 
-function cleanRelParts(rawPath) {
-    const clean = String(rawPath || "").replace(/\\/g, "/").replace(/^\.\/+/, "").replace(/^\/+|\/+$/g, "");
-    if (!clean || clean === ".") return [];
-    const parts = clean.split("/").filter(Boolean);
-    if (parts.some((p) => p === ".." || p === ".")) {
-        throw new Error("Path traversal tidak diizinkan.");
-    }
-    return parts;
+function cleanRelParts(rawPath, allowRoot = false) {
+    return normalizeSafeRelPath(rawPath, { allowRoot }).parts;
 }
 
 async function resolveFileHandle(rootHandle, relPath, create = false) {
-    const parts = cleanRelParts(relPath);
+    const parts = cleanRelParts(relPath, false);
     if (parts.length === 0) throw new Error("Path file wajib diisi.");
     let dir = rootHandle;
     for (let i = 0; i < parts.length - 1; i++) {
@@ -36,7 +39,7 @@ async function resolveFileHandle(rootHandle, relPath, create = false) {
 }
 
 async function resolveDirHandle(rootHandle, relDir) {
-    const parts = cleanRelParts(relDir);
+    const parts = cleanRelParts(relDir, true);
     let dir = rootHandle;
     for (const part of parts) {
         dir = await dir.getDirectoryHandle(part);
@@ -95,10 +98,19 @@ export function createFsaWorkspace(rootHandle) {
             const formatted = formatNumberedLines(raw, startLine, endLine);
             return { path: relPath, raw, ...formatted };
         },
-        async readDataUrl(path) {
+        async statFile(path) {
             const { fileHandle, relPath } = await resolveFileHandle(rootHandle, path, false);
             const file = await fileHandle.getFile();
-            if (file.size > MAX_IMAGE_BYTES) throw new Error("File terlalu besar untuk preview (> 2 MB).");
+            return { path: relPath, size: file.size };
+        },
+        async readDataUrl(path, { maxBytes = MAX_IMAGE_BYTES } = {}) {
+            const { fileHandle, relPath } = await resolveFileHandle(rootHandle, path, false);
+            const file = await fileHandle.getFile();
+            const parsedMax = Number(maxBytes);
+            const limit = Number.isFinite(parsedMax) ? Math.min(MAX_IMAGE_BYTES, Math.max(0, parsedMax)) : MAX_IMAGE_BYTES;
+            if (file.size > limit) {
+                throw new Error(limit < MAX_IMAGE_BYTES ? "Total ukuran gambar preview melebihi batas (> 8 MB)." : "File terlalu besar untuk preview (> 2 MB).");
+            }
             const ext = relPath.split(".").pop().toLowerCase();
             const type = file.type || IMAGE_TYPES[ext] || "application/octet-stream";
             const bytes = new Uint8Array(await file.arrayBuffer());
@@ -107,7 +119,7 @@ export function createFsaWorkspace(rootHandle) {
         async searchFiles({ query, dir = ".", isRegex = false } = {}) {
             if (!query) throw new Error("Parameter query wajib diisi.");
             const { dirHandle, prefix } = await resolveDirHandle(rootHandle, dir);
-            const pattern = isRegex ? new RegExp(query, "i") : null;
+            const pattern = isRegex ? compileSafeSearchRegex(query) : null;
             const needle = query.toLowerCase();
             const matches = [];
 
@@ -127,9 +139,10 @@ export function createFsaWorkspace(rootHandle) {
                     if (raw.includes("\0")) continue;
                     const lines = raw.split(/\r?\n/);
                     for (let i = 0; i < lines.length; i++) {
-                        const hit = pattern ? pattern.test(lines[i]) : lines[i].toLowerCase().includes(needle);
+                        const sample = lines[i].slice(0, MAX_SEARCH_LINE_CHARS);
+                        const hit = pattern ? pattern.test(sample) : sample.toLowerCase().includes(needle);
                         if (hit) {
-                            matches.push({ path: rel, line: i + 1, text: lines[i].slice(0, 240) });
+                            matches.push({ path: rel, line: i + 1, text: sample.slice(0, 240) });
                             if (matches.length >= 80) break;
                         }
                     }
@@ -140,31 +153,46 @@ export function createFsaWorkspace(rootHandle) {
             return { matches, truncated: matches.length >= 80 };
         },
         async writeFile({ path, content } = {}) {
+            const text = String(content);
+            if (utf8ByteLength(text) > MAX_READ_BYTES) {
+                throw new Error("Konten terlalu besar untuk ditulis (> 512 KB).");
+            }
             let previous = null;
             try {
                 const existing = await resolveFileHandle(rootHandle, path, false);
                 const f = await existing.fileHandle.getFile();
+                if (f.size > MAX_READ_BYTES) {
+                    throw new Error("File terlalu besar untuk ditimpa langsung (> 512 KB).");
+                }
                 previous = await f.text();
-            } catch {}
+            } catch (err) {
+                if (!isMissingFileError(err)) throw err;
+            }
             const { fileHandle, relPath } = await resolveFileHandle(rootHandle, path, true);
             const writable = await fileHandle.createWritable();
-            await writable.write(String(content));
+            await writable.write(text);
             await writable.close();
-            return { path: relPath, created: previous === null, previous, after: String(content) };
+            return { path: relPath, created: previous === null, previous, after: text };
         },
         async patchFile({ path, search, replace } = {}) {
             const { fileHandle, relPath } = await resolveFileHandle(rootHandle, path, false);
             const file = await fileHandle.getFile();
+            if (file.size > MAX_READ_BYTES) {
+                throw new Error("File terlalu besar untuk diubah langsung (> 512 KB).");
+            }
             const before = await file.text();
             const patched = applyExactPatch(before, search, replace);
             if (patched.error) throw new Error(patched.error);
+            if (utf8ByteLength(patched.after) > MAX_READ_BYTES) {
+                throw new Error("Hasil patch terlalu besar (> 512 KB).");
+            }
             const writable = await fileHandle.createWritable();
             await writable.write(patched.after);
             await writable.close();
             return { path: relPath, before, after: patched.after };
         },
         async deleteFile(path) {
-            const parts = cleanRelParts(path);
+            const parts = cleanRelParts(path, false);
             if (parts.length === 0) return;
             let dir = rootHandle;
             for (let i = 0; i < parts.length - 1; i++) {

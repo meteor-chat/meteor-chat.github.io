@@ -132,6 +132,20 @@ export function createChatStore({ idb = globalThis.window?.indexedDB } = {}) {
                 return false;
             }
         },
+        async forgetAllFolders() {
+            const db = await open();
+            if (!db) return false;
+            try {
+                const tx = db.transaction([FOLDERS, META], "readwrite");
+                const done = completion(tx);
+                tx.objectStore(FOLDERS).clear();
+                tx.objectStore(META).delete(LAST_KEY);
+                await done;
+                return true;
+            } catch {
+                return false;
+            }
+        },
         async folderKey(handle) {
             const name = String(handle?.name || "folder");
             const fallback = `fsa-name:${name}`;

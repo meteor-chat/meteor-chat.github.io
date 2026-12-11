@@ -1,7 +1,15 @@
-import { applyExactPatch, formatNumberedLines } from "./agent-tools.js";
+import {
+    MAX_WORKSPACE_FILE_BYTES,
+    applyExactPatch,
+    compileSafeSearchRegex,
+    formatNumberedLines,
+    normalizeSafeRelPath,
+    utf8ByteLength
+} from "./agent-tools.js";
 
 const DB_NAME = "meteor_agent_scratchpad";
 const STORE_NAME = "files";
+const MAX_SEARCH_LINE_CHARS = 4000;
 
 const STARTER_FILES = Object.freeze({
     "README.md": "# Scratch Workspace\n\nIni ruang kerja virtual lokal di browser. Pilih 'Open Local Folder' untuk bekerja langsung di repositori perangkatmu.\n",
@@ -27,17 +35,16 @@ function openDb() {
     });
 }
 
-function cleanRel(p) {
-    return String(p || "")
-        .replace(/\\/g, "/")
-        .replace(/^\.\/+/, "")
-        .replace(/^\/+|\/+$/g, "");
+function cleanRel(p, allowRoot = false) {
+    return normalizeSafeRelPath(p, { allowRoot }).relPath;
 }
 
 export function createMemoryWorkspace(initialFiles = STARTER_FILES) {
     const files = new Map();
     for (const [k, v] of Object.entries(initialFiles)) {
-        files.set(cleanRel(k), String(v));
+        try {
+            files.set(cleanRel(k, false), String(v));
+        } catch {}
     }
 
     let dbPromise = null;
@@ -87,7 +94,11 @@ export function createMemoryWorkspace(initialFiles = STARTER_FILES) {
             return;
         }
         files.clear();
-        for (const r of rows) files.set(cleanRel(r.path), String(r.content));
+        for (const r of rows) {
+            try {
+                files.set(cleanRel(r.path, false), String(r.content));
+            } catch {}
+        }
     }
 
     function ready() {
@@ -107,8 +118,7 @@ export function createMemoryWorkspace(initialFiles = STARTER_FILES) {
         init: ready,
         async listFiles({ dir = ".", maxDepth = 4 } = {}) {
             await ready();
-            const prefix = cleanRel(dir);
-            const scope = prefix === "." ? "" : prefix;
+            const scope = cleanRel(dir, true);
             const dirs = new Set();
             const items = [];
             for (const filePath of [...files.keys()].sort()) {
@@ -132,24 +142,28 @@ export function createMemoryWorkspace(initialFiles = STARTER_FILES) {
             await ready();
             if (!files.has(rel)) throw new Error(`File tidak ditemukan: ${rel}`);
             const raw = files.get(rel);
+            if (utf8ByteLength(raw) > MAX_WORKSPACE_FILE_BYTES) {
+                throw new Error("File terlalu besar untuk dibaca langsung (> 512 KB).");
+            }
             const formatted = formatNumberedLines(raw, startLine, endLine);
             return { path: rel, raw, ...formatted };
         },
         async searchFiles({ query, dir = ".", isRegex = false } = {}) {
             if (!query) throw new Error("Parameter query wajib diisi.");
             await ready();
-            const scope = cleanRel(dir);
-            const cleanScope = scope === "." ? "" : scope;
-            const pattern = isRegex ? new RegExp(query, "i") : null;
+            const cleanScope = cleanRel(dir, true);
+            const pattern = isRegex ? compileSafeSearchRegex(query) : null;
             const needle = query.toLowerCase();
             const matches = [];
             for (const [filePath, raw] of [...files.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
                 if (cleanScope && !filePath.startsWith(`${cleanScope}/`)) continue;
+                if (utf8ByteLength(raw) > MAX_WORKSPACE_FILE_BYTES) continue;
                 const lines = raw.split(/\r?\n/);
                 for (let i = 0; i < lines.length; i++) {
-                    const hit = pattern ? pattern.test(lines[i]) : lines[i].toLowerCase().includes(needle);
+                    const sample = lines[i].slice(0, MAX_SEARCH_LINE_CHARS);
+                    const hit = pattern ? pattern.test(sample) : sample.toLowerCase().includes(needle);
                     if (hit) {
-                        matches.push({ path: filePath, line: i + 1, text: lines[i].slice(0, 240) });
+                        matches.push({ path: filePath, line: i + 1, text: sample.slice(0, 240) });
                         if (matches.length >= 80) return { matches, truncated: true };
                     }
                 }
@@ -157,21 +171,30 @@ export function createMemoryWorkspace(initialFiles = STARTER_FILES) {
             return { matches, truncated: false };
         },
         async writeFile({ path, content } = {}) {
-            const rel = cleanRel(path);
-            if (!rel || rel.includes("..")) throw new Error("Path file tidak valid.");
+            const rel = cleanRel(path, false);
+            const text = String(content);
+            if (utf8ByteLength(text) > MAX_WORKSPACE_FILE_BYTES) {
+                throw new Error("Konten terlalu besar untuk ditulis (> 512 KB).");
+            }
             await ready();
             const previous = files.has(rel) ? files.get(rel) : null;
-            files.set(rel, String(content));
-            await persist(rel, String(content));
-            return { path: rel, created: previous === null, previous, after: String(content) };
+            files.set(rel, text);
+            await persist(rel, text);
+            return { path: rel, created: previous === null, previous, after: text };
         },
         async patchFile({ path, search, replace } = {}) {
             const rel = cleanRel(path);
             await ready();
             if (!files.has(rel)) throw new Error(`File tidak ditemukan: ${rel}`);
             const before = files.get(rel);
+            if (utf8ByteLength(before) > MAX_WORKSPACE_FILE_BYTES) {
+                throw new Error("File terlalu besar untuk diubah langsung (> 512 KB).");
+            }
             const patched = applyExactPatch(before, search, replace);
             if (patched.error) throw new Error(patched.error);
+            if (utf8ByteLength(patched.after) > MAX_WORKSPACE_FILE_BYTES) {
+                throw new Error("Hasil patch terlalu besar (> 512 KB).");
+            }
             files.set(rel, patched.after);
             await persist(rel, patched.after);
             return { path: rel, before, after: patched.after };
