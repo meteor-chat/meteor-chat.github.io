@@ -1,5 +1,5 @@
 {
-  "syncedAt": "2026-12-13T13:24:48.965Z",
+  "syncedAt": "2026-12-14T13:59:04.271Z",
   "isSample": false,
   "source": "https://artificialanalysis.ai/api/v2",
   "tier": "free",
@@ -60,9 +60,9 @@
         "cache_hit": 0.15
       },
       "performance_v3": {
-        "output_tps": 173,
-        "ttft": 9.68,
-        "ttfat": 9.68
+        "output_tps": 177,
+        "ttft": 9.29,
+        "ttfat": 9.29
       },
       "eval_cost_total": null
     },
@@ -144,9 +144,9 @@
         "cache_hit": 0.2
       },
       "performance_v3": {
-        "output_tps": 99,
-        "ttft": 1.8,
-        "ttfat": 1.8
+        "output_tps": 107,
+        "ttft": 1.82,
+        "ttfat": 1.82
       },
       "eval_cost_total": null
     },
@@ -172,9 +172,9 @@
         "cache_hit": 0.05
       },
       "performance_v3": {
-        "output_tps": 76,
-        "ttft": 1.66,
-        "ttfat": 112.24
+        "output_tps": 78,
+        "ttft": 1.59,
+        "ttfat": 125.65
       },
       "eval_cost_total": 1271.94
     },
@@ -200,9 +200,9 @@
         "cache_hit": 0.025
       },
       "performance_v3": {
-        "output_tps": 356,
-        "ttft": 4.29,
-        "ttfat": 4.29
+        "output_tps": 348,
+        "ttft": 4.38,
+        "ttfat": 4.38
       },
       "eval_cost_total": null
     },
@@ -228,9 +228,9 @@
         "cache_hit": null
       },
       "performance_v3": {
-        "output_tps": 79,
-        "ttft": 2.63,
-        "ttfat": 2.63
+        "output_tps": 80,
+        "ttft": 2.81,
+        "ttfat": 2.81
       },
       "eval_cost_total": null
     },
@@ -284,9 +284,9 @@
         "cache_hit": 0.17
       },
       "performance_v3": {
-        "output_tps": 78,
-        "ttft": 38.58,
-        "ttfat": 38.58
+        "output_tps": 86,
+        "ttft": 42.35,
+        "ttfat": 42.35
       },
       "eval_cost_total": null
     },
@@ -312,9 +312,9 @@
         "cache_hit": null
       },
       "performance_v3": {
-        "output_tps": 111,
-        "ttft": 4.42,
-        "ttfat": 4.42
+        "output_tps": 117,
+        "ttft": 4.41,
+        "ttfat": 4.41
       },
       "eval_cost_total": null
     },
@@ -368,9 +368,9 @@
         "cache_hit": 0.15
       },
       "performance_v3": {
-        "output_tps": 157,
-        "ttft": 2.49,
-        "ttfat": 2.49
+        "output_tps": 155,
+        "ttft": 1.47,
+        "ttfat": 1.47
       },
       "eval_cost_total": null
     },
@@ -480,9 +480,9 @@
         "cache_hit": 0.1
       },
       "performance_v3": {
-        "output_tps": 139,
-        "ttft": 4.71,
-        "ttfat": 4.71
+        "output_tps": 144,
+        "ttft": 4.66,
+        "ttfat": 4.66
       },
       "eval_cost_total": 679.16
     },
@@ -620,9 +620,9 @@
         "cache_hit": 0.13
       },
       "performance_v3": {
-        "output_tps": 99,
-        "ttft": 10.78,
-        "ttfat": 10.78
+        "output_tps": 100,
+        "ttft": 11.48,
+        "ttfat": 11.48
       },
       "eval_cost_total": null
     },
@@ -648,9 +648,9 @@
         "cache_hit": 0.15
       },
       "performance_v3": {
-        "output_tps": 227,
-        "ttft": 6.74,
-        "ttfat": 6.74
+        "output_tps": 239,
+        "ttft": 6.58,
+        "ttfat": 6.58
       },
       "eval_cost_total": null
     },
@@ -676,9 +676,9 @@
         "cache_hit": 0.02
       },
       "performance_v3": {
-        "output_tps": 100,
-        "ttft": 1.94,
-        "ttfat": 1.94
+        "output_tps": 103,
+        "ttft": 2.18,
+        "ttfat": 2.18
       },
       "eval_cost_total": null
     },
@@ -704,9 +704,9 @@
         "cache_hit": 0.25
       },
       "performance_v3": {
-        "output_tps": 85,
-        "ttft": 4.38,
-        "ttfat": 4.38
+        "output_tps": 87,
+        "ttft": 4.5,
+        "ttfat": 4.5
       },
       "eval_cost_total": 3885.94
     },
@@ -760,9 +760,9 @@
         "cache_hit": 0.005
       },
       "performance_v3": {
-        "output_tps": 164,
-        "ttft": 1.3,
-        "ttfat": 1.3
+        "output_tps": 182,
+        "ttft": 1.41,
+        "ttfat": 1.41
       },
       "eval_cost_total": null
     },
@@ -900,9 +900,9 @@
         "cache_hit": 0.03
       },
       "performance_v3": {
-        "output_tps": 121,
-        "ttft": 2.07,
-        "ttfat": 17.55
+        "output_tps": 129,
+        "ttft": 2.08,
+        "ttfat": 19.76
       },
       "eval_cost_total": 801.72
     },
@@ -928,9 +928,9 @@
         "cache_hit": 0.5
       },
       "performance_v3": {
-        "output_tps": 104,
-        "ttft": 2.54,
-        "ttfat": 2.54
+        "output_tps": 112,
+        "ttft": 2.69,
+        "ttfat": 2.69
       },
       "eval_cost_total": null
     },
@@ -956,9 +956,9 @@
         "cache_hit": 0.1
       },
       "performance_v3": {
-        "output_tps": 42,
-        "ttft": 82.74,
-        "ttfat": 82.74
+        "output_tps": 45,
+        "ttft": 85.63,
+        "ttfat": 85.63
       },
       "eval_cost_total": 775.12
     },
@@ -984,9 +984,9 @@
         "cache_hit": 0.28
       },
       "performance_v3": {
-        "output_tps": 86,
-        "ttft": 1.86,
-        "ttfat": 1.86
+        "output_tps": 93,
+        "ttft": 1.58,
+        "ttfat": 1.58
       },
       "eval_cost_total": null
     },
@@ -1012,9 +1012,9 @@
         "cache_hit": 0.03
       },
       "performance_v3": {
-        "output_tps": 326,
-        "ttft": 4.37,
-        "ttfat": 4.37
+        "output_tps": 323,
+        "ttft": 4.02,
+        "ttfat": 4.02
       },
       "eval_cost_total": 653.82
     },
@@ -1040,9 +1040,9 @@
         "cache_hit": 0.1
       },
       "performance_v3": {
-        "output_tps": 84,
-        "ttft": 9.36,
-        "ttfat": 53.07
+        "output_tps": 79,
+        "ttft": 9.39,
+        "ttfat": 56.71
       },
       "eval_cost_total": 2624.41
     },
@@ -1152,9 +1152,9 @@
         "cache_hit": 0.15
       },
       "performance_v3": {
-        "output_tps": 120,
-        "ttft": 13.68,
-        "ttfat": 13.68
+        "output_tps": 124,
+        "ttft": 13.31,
+        "ttfat": 13.31
       },
       "eval_cost_total": 935.64
     },
@@ -1236,9 +1236,9 @@
         "cache_hit": null
       },
       "performance_v3": {
-        "output_tps": 77,
-        "ttft": 1.16,
-        "ttfat": 1.16
+        "output_tps": 75,
+        "ttft": 1.18,
+        "ttfat": 1.18
       },
       "eval_cost_total": null
     },
@@ -1321,8 +1321,8 @@
       },
       "performance_v3": {
         "output_tps": 107,
-        "ttft": 10.43,
-        "ttfat": 10.43
+        "ttft": 11.37,
+        "ttfat": 11.37
       },
       "eval_cost_total": 3359.66
     },
@@ -1348,9 +1348,9 @@
         "cache_hit": 0.028
       },
       "performance_v3": {
-        "output_tps": 176,
-        "ttft": 3.9,
-        "ttfat": 8.87
+        "output_tps": 180,
+        "ttft": 5.13,
+        "ttfat": 10.63
       },
       "eval_cost_total": 773.11
     },
@@ -1376,9 +1376,9 @@
         "cache_hit": 0.4
       },
       "performance_v3": {
-        "output_tps": 54,
-        "ttft": 2.34,
-        "ttfat": 2.34
+        "output_tps": 57,
+        "ttft": 2.4,
+        "ttfat": 2.4
       },
       "eval_cost_total": 662.26
     },
@@ -1404,9 +1404,9 @@
         "cache_hit": 0.05
       },
       "performance_v3": {
-        "output_tps": 61,
-        "ttft": 2.32,
-        "ttfat": 2.32
+        "output_tps": 64,
+        "ttft": 1.99,
+        "ttfat": 1.99
       },
       "eval_cost_total": 213.33
     },
@@ -1432,9 +1432,9 @@
         "cache_hit": 0.2
       },
       "performance_v3": {
-        "output_tps": 81,
-        "ttft": 21.9,
-        "ttfat": 21.9
+        "output_tps": 90,
+        "ttft": 24.99,
+        "ttfat": 24.99
       },
       "eval_cost_total": 5903.03
     },
@@ -1460,9 +1460,9 @@
         "cache_hit": 0.31
       },
       "performance_v3": {
-        "output_tps": 96,
-        "ttft": 14.47,
-        "ttfat": 14.47
+        "output_tps": 98,
+        "ttft": 15.68,
+        "ttfat": 15.68
       },
       "eval_cost_total": null
     },
@@ -1488,9 +1488,9 @@
         "cache_hit": 0.17
       },
       "performance_v3": {
-        "output_tps": 75,
-        "ttft": 2.13,
-        "ttfat": 18.23
+        "output_tps": 68,
+        "ttft": 3.12,
+        "ttfat": 20.54
       },
       "eval_cost_total": 1236.66
     },
@@ -1516,9 +1516,9 @@
         "cache_hit": 0.16
       },
       "performance_v3": {
-        "output_tps": 45,
-        "ttft": 6.36,
-        "ttfat": 71.37
+        "output_tps": 52,
+        "ttft": 6.38,
+        "ttfat": 69.11
       },
       "eval_cost_total": null
     },
@@ -1544,9 +1544,9 @@
         "cache_hit": null
       },
       "performance_v3": {
-        "output_tps": 136,
-        "ttft": 2.65,
-        "ttfat": 8.63
+        "output_tps": 134,
+        "ttft": 2.69,
+        "ttfat": 8.69
       },
       "eval_cost_total": null
     },
@@ -1628,9 +1628,9 @@
         "cache_hit": null
       },
       "performance_v3": {
-        "output_tps": 52,
-        "ttft": 3.72,
-        "ttfat": 35.22
+        "output_tps": 51,
+        "ttft": 4,
+        "ttfat": 35.69
       },
       "eval_cost_total": null
     },
@@ -1684,9 +1684,9 @@
         "cache_hit": 0.16
       },
       "performance_v3": {
-        "output_tps": 43,
-        "ttft": 6.12,
-        "ttfat": 6.12
+        "output_tps": 48,
+        "ttft": 5.96,
+        "ttfat": 5.96
       },
       "eval_cost_total": null
     },
@@ -1796,9 +1796,9 @@
         "cache_hit": 0.0028
       },
       "performance_v3": {
-        "output_tps": 38,
-        "ttft": 3.43,
-        "ttfat": 36.35
+        "output_tps": 39,
+        "ttft": 3.3,
+        "ttfat": 34.34
       },
       "eval_cost_total": 106.14
     },
@@ -1853,8 +1853,8 @@
       },
       "performance_v3": {
         "output_tps": 55,
-        "ttft": 3.09,
-        "ttfat": 20.73
+        "ttft": 3.19,
+        "ttfat": 21.84
       },
       "eval_cost_total": null
     },
@@ -1880,9 +1880,9 @@
         "cache_hit": 0.015
       },
       "performance_v3": {
-        "output_tps": 111,
-        "ttft": 1.77,
-        "ttfat": 1.77
+        "output_tps": 129,
+        "ttft": 1.74,
+        "ttfat": 1.74
       },
       "eval_cost_total": null
     },
@@ -1908,9 +1908,9 @@
         "cache_hit": 0.5
       },
       "performance_v3": {
-        "output_tps": 77,
-        "ttft": 27.58,
-        "ttfat": 27.58
+        "output_tps": 79,
+        "ttft": 29,
+        "ttfat": 29
       },
       "eval_cost_total": null
     },
@@ -1964,9 +1964,9 @@
         "cache_hit": 0.2
       },
       "performance_v3": {
-        "output_tps": 102,
-        "ttft": 2.08,
-        "ttfat": 2.08
+        "output_tps": 105,
+        "ttft": 1.8,
+        "ttfat": 1.8
       },
       "eval_cost_total": null
     },
@@ -2076,9 +2076,9 @@
         "cache_hit": 0.06
       },
       "performance_v3": {
-        "output_tps": 139,
+        "output_tps": 124,
         "ttft": 2.43,
-        "ttfat": 15.24
+        "ttfat": 24.97
       },
       "eval_cost_total": 1039.04
     },
@@ -2104,9 +2104,9 @@
         "cache_hit": 0.07
       },
       "performance_v3": {
-        "output_tps": 177,
-        "ttft": 1.15,
-        "ttfat": 1.21
+        "output_tps": 171,
+        "ttft": 1.13,
+        "ttfat": 1.2
       },
       "eval_cost_total": null
     },
@@ -2132,9 +2132,9 @@
         "cache_hit": null
       },
       "performance_v3": {
-        "output_tps": 26,
-        "ttft": 12.28,
-        "ttfat": 84.74
+        "output_tps": 24,
+        "ttft": 12.27,
+        "ttfat": 83.69
       },
       "eval_cost_total": null
     },
@@ -2160,9 +2160,9 @@
         "cache_hit": 0.5
       },
       "performance_v3": {
-        "output_tps": 127,
-        "ttft": 5.22,
-        "ttfat": 5.22
+        "output_tps": 130,
+        "ttft": 5.42,
+        "ttfat": 5.42
       },
       "eval_cost_total": null
     },
@@ -2216,9 +2216,9 @@
         "cache_hit": 0.1
       },
       "performance_v3": {
-        "output_tps": 129,
-        "ttft": 1.73,
-        "ttfat": 26.05
+        "output_tps": 128,
+        "ttft": 1.79,
+        "ttfat": 29.53
       },
       "eval_cost_total": 1096.84
     },
@@ -2244,9 +2244,9 @@
         "cache_hit": 0.006
       },
       "performance_v3": {
-        "output_tps": 111,
-        "ttft": 11.42,
-        "ttfat": 50.61
+        "output_tps": 121,
+        "ttft": 9.15,
+        "ttfat": 48.54
       },
       "eval_cost_total": 123.81
     },
@@ -2356,9 +2356,9 @@
         "cache_hit": 0.03
       },
       "performance_v3": {
-        "output_tps": 60,
-        "ttft": 2.29,
-        "ttfat": 92.34
+        "output_tps": 61,
+        "ttft": 2.07,
+        "ttfat": 107.24
       },
       "eval_cost_total": 377.94
     },
@@ -2384,9 +2384,9 @@
         "cache_hit": 0.01
       },
       "performance_v3": {
-        "output_tps": 146,
-        "ttft": 13.26,
-        "ttfat": 13.26
+        "output_tps": 149,
+        "ttft": 15.08,
+        "ttfat": 15.08
       },
       "eval_cost_total": 103.12
     },
@@ -2412,9 +2412,9 @@
         "cache_hit": 0.36
       },
       "performance_v3": {
-        "output_tps": 87,
-        "ttft": 2.86,
-        "ttfat": 10.61
+        "output_tps": 89,
+        "ttft": 2.89,
+        "ttfat": 9.97
       },
       "eval_cost_total": null
     },
@@ -2440,9 +2440,9 @@
         "cache_hit": 0.003
       },
       "performance_v3": {
-        "output_tps": 117,
-        "ttft": 2.59,
-        "ttfat": 29.2
+        "output_tps": 120,
+        "ttft": 2.6,
+        "ttfat": 35.66
       },
       "eval_cost_total": 267.49
     },
@@ -2496,9 +2496,9 @@
         "cache_hit": 0.02
       },
       "performance_v3": {
-        "output_tps": 106,
-        "ttft": 3.71,
-        "ttfat": 25.81
+        "output_tps": 110,
+        "ttft": 3.64,
+        "ttfat": 24.51
       },
       "eval_cost_total": null
     },
@@ -2552,9 +2552,9 @@
         "cache_hit": 0.4
       },
       "performance_v3": {
-        "output_tps": 57,
-        "ttft": 115.16,
-        "ttfat": 115.16
+        "output_tps": 61,
+        "ttft": 133.06,
+        "ttfat": 133.06
       },
       "eval_cost_total": 5799.8
     },
@@ -2664,9 +2664,9 @@
         "cache_hit": 0.01
       },
       "performance_v3": {
-        "output_tps": 264,
-        "ttft": 0.38,
-        "ttfat": 0.38
+        "output_tps": 271,
+        "ttft": 0.46,
+        "ttfat": 0.46
       },
       "eval_cost_total": null
     },
@@ -2720,9 +2720,9 @@
         "cache_hit": null
       },
       "performance_v3": {
-        "output_tps": 256,
+        "output_tps": 260,
         "ttft": 0.56,
-        "ttfat": 2.64
+        "ttfat": 3.16
       },
       "eval_cost_total": 0
     },
@@ -2776,9 +2776,9 @@
         "cache_hit": 0.5
       },
       "performance_v3": {
-        "output_tps": 71,
-        "ttft": 31.9,
-        "ttfat": 31.9
+        "output_tps": 79,
+        "ttft": 31.27,
+        "ttfat": 31.27
       },
       "eval_cost_total": null
     },
@@ -2832,9 +2832,9 @@
         "cache_hit": 1
       },
       "performance_v3": {
-        "output_tps": 45,
-        "ttft": 86.75,
-        "ttfat": 86.75
+        "output_tps": 50,
+        "ttft": 87.43,
+        "ttfat": 87.43
       },
       "eval_cost_total": 3959.69
     },
@@ -2944,9 +2944,9 @@
         "cache_hit": 0.01
       },
       "performance_v3": {
-        "output_tps": 226,
-        "ttft": 16.98,
-        "ttfat": 16.98
+        "output_tps": 230,
+        "ttft": 19.71,
+        "ttfat": 19.71
       },
       "eval_cost_total": 425.22
     },
@@ -2973,8 +2973,8 @@
       },
       "performance_v3": {
         "output_tps": 97,
-        "ttft": 8.37,
-        "ttfat": 8.37
+        "ttft": 8.04,
+        "ttfat": 8.04
       },
       "eval_cost_total": 2600.26
     },
@@ -3000,9 +3000,9 @@
         "cache_hit": 0.5
       },
       "performance_v3": {
-        "output_tps": 79,
-        "ttft": 2.51,
-        "ttfat": 2.51
+        "output_tps": 81,
+        "ttft": 2.37,
+        "ttfat": 2.37
       },
       "eval_cost_total": null
     },
@@ -3028,7 +3028,7 @@
         "cache_hit": null
       },
       "performance_v3": {
-        "output_tps": 121,
+        "output_tps": 122,
         "ttft": 2.39,
         "ttfat": 2.39
       },
@@ -3084,9 +3084,9 @@
         "cache_hit": 0.03
       },
       "performance_v3": {
-        "output_tps": 316,
-        "ttft": 4.35,
-        "ttfat": 4.35
+        "output_tps": 335,
+        "ttft": 4.13,
+        "ttfat": 4.13
       },
       "eval_cost_total": null
     },
@@ -3112,7 +3112,7 @@
         "cache_hit": null
       },
       "performance_v3": {
-        "output_tps": 57,
+        "output_tps": 67,
         "ttft": 0.88,
         "ttfat": 0.88
       },
@@ -3140,9 +3140,9 @@
         "cache_hit": null
       },
       "performance_v3": {
-        "output_tps": 117,
-        "ttft": 4.46,
-        "ttfat": 18
+        "output_tps": 118,
+        "ttft": 4.45,
+        "ttfat": 18.35
       },
       "eval_cost_total": null
     },
@@ -3252,9 +3252,9 @@
         "cache_hit": 0.03
       },
       "performance_v3": {
-        "output_tps": 179,
-        "ttft": 0.71,
-        "ttfat": 0.71
+        "output_tps": 181,
+        "ttft": 0.74,
+        "ttfat": 0.74
       },
       "eval_cost_total": null
     },
@@ -3280,9 +3280,9 @@
         "cache_hit": 0.2
       },
       "performance_v3": {
-        "output_tps": 101,
-        "ttft": 129.07,
-        "ttfat": 129.07
+        "output_tps": 103,
+        "ttft": 133.18,
+        "ttfat": 133.18
       },
       "eval_cost_total": null
     },
@@ -3393,8 +3393,8 @@
       },
       "performance_v3": {
         "output_tps": 45,
-        "ttft": 5.39,
-        "ttfat": 31
+        "ttft": 3.92,
+        "ttfat": 28.37
       },
       "eval_cost_total": 220.73
     },
@@ -3420,9 +3420,9 @@
         "cache_hit": 0.4
       },
       "performance_v3": {
-        "output_tps": 58,
-        "ttft": 28.62,
-        "ttfat": 28.62
+        "output_tps": 60,
+        "ttft": 36.56,
+        "ttfat": 36.56
       },
       "eval_cost_total": 2716.37
     },
@@ -3448,9 +3448,9 @@
         "cache_hit": 0.5
       },
       "performance_v3": {
-        "output_tps": 58,
-        "ttft": 10.26,
-        "ttfat": 10.26
+        "output_tps": 62,
+        "ttft": 10.38,
+        "ttfat": 10.38
       },
       "eval_cost_total": null
     },
@@ -3476,9 +3476,9 @@
         "cache_hit": 0.5
       },
       "performance_v3": {
-        "output_tps": 106,
-        "ttft": 13.68,
-        "ttfat": 13.68
+        "output_tps": 105,
+        "ttft": 13.87,
+        "ttfat": 13.87
       },
       "eval_cost_total": null
     },
@@ -3504,9 +3504,9 @@
         "cache_hit": 0.1
       },
       "performance_v3": {
-        "output_tps": 140,
-        "ttft": 9.99,
-        "ttfat": 9.99
+        "output_tps": 147,
+        "ttft": 9.85,
+        "ttfat": 9.85
       },
       "eval_cost_total": 1268.3
     },
@@ -3532,9 +3532,9 @@
         "cache_hit": 0.09
       },
       "performance_v3": {
-        "output_tps": 129,
-        "ttft": 1.05,
-        "ttfat": 1.05
+        "output_tps": 141,
+        "ttft": 1.08,
+        "ttfat": 1.08
       },
       "eval_cost_total": null
     },
@@ -3588,9 +3588,9 @@
         "cache_hit": 0.2
       },
       "performance_v3": {
-        "output_tps": 90,
-        "ttft": 2.7,
-        "ttfat": 2.7
+        "output_tps": 94,
+        "ttft": 2.87,
+        "ttfat": 2.87
       },
       "eval_cost_total": null
     },
@@ -3616,9 +3616,9 @@
         "cache_hit": 0.13
       },
       "performance_v3": {
-        "output_tps": 117,
-        "ttft": 25.35,
-        "ttfat": 25.35
+        "output_tps": 118,
+        "ttft": 26.29,
+        "ttfat": 26.29
       },
       "eval_cost_total": null
     },
@@ -3644,9 +3644,9 @@
         "cache_hit": 0.5
       },
       "performance_v3": {
-        "output_tps": 94,
-        "ttft": 21.81,
-        "ttfat": 21.81
+        "output_tps": 99,
+        "ttft": 23.71,
+        "ttfat": 23.71
       },
       "eval_cost_total": 6624.51
     },
@@ -3700,9 +3700,9 @@
         "cache_hit": 0.06
       },
       "performance_v3": {
-        "output_tps": 118,
-        "ttft": 2,
-        "ttfat": 48.31
+        "output_tps": 132,
+        "ttft": 1.65,
+        "ttfat": 45.73
       },
       "eval_cost_total": 883.19
     },
@@ -3728,9 +3728,9 @@
         "cache_hit": 0.07
       },
       "performance_v3": {
-        "output_tps": 81,
-        "ttft": 4.19,
-        "ttfat": 20.31
+        "output_tps": 88,
+        "ttft": 3.72,
+        "ttfat": 19.61
       },
       "eval_cost_total": 936.45
     },
@@ -3756,9 +3756,9 @@
         "cache_hit": 0.1
       },
       "performance_v3": {
-        "output_tps": 62,
-        "ttft": 42.56,
-        "ttfat": 42.56
+        "output_tps": 66,
+        "ttft": 43.9,
+        "ttfat": 43.9
       },
       "eval_cost_total": 698.1
     },
@@ -3840,9 +3840,9 @@
         "cache_hit": 0.025
       },
       "performance_v3": {
-        "output_tps": 127,
-        "ttft": 41.94,
-        "ttfat": 41.94
+        "output_tps": 142,
+        "ttft": 43.81,
+        "ttfat": 43.81
       },
       "eval_cost_total": null
     },
@@ -3868,9 +3868,9 @@
         "cache_hit": 0.035
       },
       "performance_v3": {
-        "output_tps": 308,
-        "ttft": 0.93,
-        "ttfat": 10.74
+        "output_tps": 315,
+        "ttft": 0.76,
+        "ttfat": 10.15
       },
       "eval_cost_total": 187.29
     },
@@ -3896,9 +3896,9 @@
         "cache_hit": 0.26
       },
       "performance_v3": {
-        "output_tps": 83,
-        "ttft": 2.62,
-        "ttfat": 7.04
+        "output_tps": 87,
+        "ttft": 2.47,
+        "ttfat": 6.17
       },
       "eval_cost_total": 1685.57
     },
@@ -4008,9 +4008,9 @@
         "cache_hit": 0.02
       },
       "performance_v3": {
-        "output_tps": 225,
-        "ttft": 1.14,
-        "ttfat": 6.86
+        "output_tps": 234,
+        "ttft": 1.1,
+        "ttfat": 7.35
       },
       "eval_cost_total": 108.92
     },
@@ -4036,9 +4036,9 @@
         "cache_hit": 0.15
       },
       "performance_v3": {
-        "output_tps": 126,
-        "ttft": 20.21,
-        "ttfat": 20.21
+        "output_tps": 130,
+        "ttft": 19.9,
+        "ttfat": 19.9
       },
       "eval_cost_total": 1865.54
     },
@@ -4120,9 +4120,9 @@
         "cache_hit": null
       },
       "performance_v3": {
-        "output_tps": 124,
-        "ttft": 2.25,
-        "ttfat": 10.48
+        "output_tps": 145,
+        "ttft": 2.18,
+        "ttfat": 9.28
       },
       "eval_cost_total": null
     },
@@ -4149,8 +4149,8 @@
       },
       "performance_v3": {
         "output_tps": 20,
-        "ttft": 0.49,
-        "ttfat": 0.49
+        "ttft": 0.48,
+        "ttfat": 0.48
       },
       "eval_cost_total": null
     },
@@ -4232,9 +4232,9 @@
         "cache_hit": null
       },
       "performance_v3": {
-        "output_tps": 81,
-        "ttft": 2.22,
-        "ttfat": 37.9
+        "output_tps": 82,
+        "ttft": 2.14,
+        "ttfat": 38.24
       },
       "eval_cost_total": null
     },
@@ -4316,9 +4316,9 @@
         "cache_hit": 0.3
       },
       "performance_v3": {
-        "output_tps": 56,
-        "ttft": 1.11,
-        "ttfat": 1.11
+        "output_tps": 59,
+        "ttft": 1.09,
+        "ttfat": 1.09
       },
       "eval_cost_total": null
     },
@@ -4372,7 +4372,7 @@
         "cache_hit": null
       },
       "performance_v3": {
-        "output_tps": 86,
+        "output_tps": 80,
         "ttft": 1.8,
         "ttfat": 1.8
       },
@@ -4400,9 +4400,9 @@
         "cache_hit": null
       },
       "performance_v3": {
-        "output_tps": 150,
-        "ttft": 1.44,
-        "ttfat": 1.44
+        "output_tps": 149,
+        "ttft": 1.45,
+        "ttfat": 1.45
       },
       "eval_cost_total": null
     },
@@ -4428,9 +4428,9 @@
         "cache_hit": null
       },
       "performance_v3": {
-        "output_tps": 163,
-        "ttft": 0.93,
-        "ttfat": 11.56
+        "output_tps": 164,
+        "ttft": 0.88,
+        "ttfat": 13.16
       },
       "eval_cost_total": 0
     },
@@ -4456,9 +4456,9 @@
         "cache_hit": 1
       },
       "performance_v3": {
-        "output_tps": 47,
-        "ttft": 199.31,
-        "ttfat": 199.31
+        "output_tps": 50,
+        "ttft": 202.39,
+        "ttfat": 202.39
       },
       "eval_cost_total": 6167.37
     },
@@ -4484,9 +4484,9 @@
         "cache_hit": 0.2
       },
       "performance_v3": {
-        "output_tps": 116,
-        "ttft": 330.07,
-        "ttfat": 330.07
+        "output_tps": 115,
+        "ttft": 374.03,
+        "ttfat": 374.03
       },
       "eval_cost_total": 8909.67
     },
@@ -4541,8 +4541,8 @@
       },
       "performance_v3": {
         "output_tps": 76,
-        "ttft": 1.05,
-        "ttfat": 1.05
+        "ttft": 1,
+        "ttfat": 1
       },
       "eval_cost_total": null
     },
@@ -4653,8 +4653,8 @@
       },
       "performance_v3": {
         "output_tps": 48,
-        "ttft": 3.14,
-        "ttfat": 3.14
+        "ttft": 3.33,
+        "ttfat": 3.33
       },
       "eval_cost_total": null
     },
@@ -4736,9 +4736,9 @@
         "cache_hit": 0.22
       },
       "performance_v3": {
-        "output_tps": 43,
-        "ttft": 2.98,
-        "ttfat": 2.98
+        "output_tps": 46,
+        "ttft": 2.74,
+        "ttfat": 2.74
       },
       "eval_cost_total": null
     },
@@ -4877,8 +4877,8 @@
       },
       "performance_v3": {
         "output_tps": 225,
-        "ttft": 1.24,
-        "ttfat": 1.24
+        "ttft": 1.23,
+        "ttfat": 1.23
       },
       "eval_cost_total": null
     },
@@ -4932,9 +4932,9 @@
         "cache_hit": 0.07
       },
       "performance_v3": {
-        "output_tps": 90,
-        "ttft": 2.89,
-        "ttfat": 36.85
+        "output_tps": 93,
+        "ttft": 2.48,
+        "ttfat": 36.3
       },
       "eval_cost_total": 2923.39
     },
@@ -5017,8 +5017,8 @@
       },
       "performance_v3": {
         "output_tps": 57,
-        "ttft": 5.14,
-        "ttfat": 5.14
+        "ttft": 5.04,
+        "ttfat": 5.04
       },
       "eval_cost_total": 3232.04
     },
@@ -5072,9 +5072,9 @@
         "cache_hit": 0.15
       },
       "performance_v3": {
-        "output_tps": 196,
-        "ttft": 0.98,
-        "ttfat": 8.69
+        "output_tps": 191,
+        "ttft": 0.96,
+        "ttfat": 8.22
       },
       "eval_cost_total": 1514.13
     },
@@ -5100,9 +5100,9 @@
         "cache_hit": 0.01
       },
       "performance_v3": {
-        "output_tps": 134,
-        "ttft": 4.19,
-        "ttfat": 4.19
+        "output_tps": 138,
+        "ttft": 4.95,
+        "ttfat": 4.95
       },
       "eval_cost_total": 42.32
     },
@@ -5156,9 +5156,9 @@
         "cache_hit": 0.05
       },
       "performance_v3": {
-        "output_tps": 164,
-        "ttft": 1.06,
-        "ttfat": 24.5
+        "output_tps": 162,
+        "ttft": 1.17,
+        "ttfat": 24.01
       },
       "eval_cost_total": null
     },
@@ -5212,9 +5212,9 @@
         "cache_hit": 0.2
       },
       "performance_v3": {
-        "output_tps": 106,
-        "ttft": 12.76,
-        "ttfat": 12.76
+        "output_tps": 114,
+        "ttft": 12.53,
+        "ttfat": 12.53
       },
       "eval_cost_total": 3520.18
     },
@@ -5240,9 +5240,9 @@
         "cache_hit": 0.075
       },
       "performance_v3": {
-        "output_tps": 165,
-        "ttft": 7.99,
-        "ttfat": 7.99
+        "output_tps": 174,
+        "ttft": 7.58,
+        "ttfat": 7.58
       },
       "eval_cost_total": null
     },
@@ -5296,9 +5296,9 @@
         "cache_hit": null
       },
       "performance_v3": {
-        "output_tps": 37,
-        "ttft": 13.48,
-        "ttfat": 13.48
+        "output_tps": 39,
+        "ttft": 13.4,
+        "ttfat": 13.4
       },
       "eval_cost_total": null
     },
@@ -5352,9 +5352,9 @@
         "cache_hit": 0.5
       },
       "performance_v3": {
-        "output_tps": 115,
-        "ttft": 1.96,
-        "ttfat": 1.96
+        "output_tps": 124,
+        "ttft": 1.95,
+        "ttfat": 1.95
       },
       "eval_cost_total": null
     },
@@ -5380,9 +5380,9 @@
         "cache_hit": 0.25
       },
       "performance_v3": {
-        "output_tps": 84,
-        "ttft": 9.61,
-        "ttfat": 9.61
+        "output_tps": 86,
+        "ttft": 9.04,
+        "ttfat": 9.04
       },
       "eval_cost_total": 4896.58
     },
@@ -5408,9 +5408,9 @@
         "cache_hit": 0.1
       },
       "performance_v3": {
-        "output_tps": 44,
-        "ttft": 48.13,
-        "ttfat": 48.13
+        "output_tps": 47,
+        "ttft": 50.92,
+        "ttfat": 50.92
       },
       "eval_cost_total": 611.84
     },
@@ -5436,9 +5436,9 @@
         "cache_hit": null
       },
       "performance_v3": {
-        "output_tps": 48,
-        "ttft": 7.25,
-        "ttfat": 7.25
+        "output_tps": 53,
+        "ttft": 6.52,
+        "ttfat": 6.52
       },
       "eval_cost_total": null
     },
@@ -5632,9 +5632,9 @@
         "cache_hit": null
       },
       "performance_v3": {
-        "output_tps": 146,
-        "ttft": 0.29,
-        "ttfat": 5.95
+        "output_tps": 150,
+        "ttft": 0.3,
+        "ttfat": 6.3
       },
       "eval_cost_total": null
     },
@@ -5660,9 +5660,9 @@
         "cache_hit": 0.25
       },
       "performance_v3": {
-        "output_tps": 82,
-        "ttft": 200.85,
-        "ttfat": 200.85
+        "output_tps": 85,
+        "ttft": 234.18,
+        "ttfat": 234.18
       },
       "eval_cost_total": 13326.78
     },
@@ -5689,8 +5689,8 @@
       },
       "performance_v3": {
         "output_tps": 60,
-        "ttft": 0.72,
-        "ttfat": 0.72
+        "ttft": 0.73,
+        "ttfat": 0.73
       },
       "eval_cost_total": null
     },
@@ -5744,9 +5744,9 @@
         "cache_hit": 0.05
       },
       "performance_v3": {
-        "output_tps": 76,
+        "output_tps": 77,
         "ttft": 1.49,
-        "ttfat": 42.21
+        "ttfat": 49.91
       },
       "eval_cost_total": 946.48
     },
@@ -5772,9 +5772,9 @@
         "cache_hit": 0.4
       },
       "performance_v3": {
-        "output_tps": 54,
-        "ttft": 232.03,
-        "ttfat": 232.03
+        "output_tps": 62,
+        "ttft": 258.66,
+        "ttfat": 258.66
       },
       "eval_cost_total": 15263.63
     },
@@ -5800,9 +5800,9 @@
         "cache_hit": 0.015
       },
       "performance_v3": {
-        "output_tps": 131,
-        "ttft": 1.98,
-        "ttfat": 17.04
+        "output_tps": 146,
+        "ttft": 1.78,
+        "ttfat": 14.79
       },
       "eval_cost_total": 43.43
     },
@@ -5856,9 +5856,9 @@
         "cache_hit": 0.2
       },
       "performance_v3": {
-        "output_tps": 72,
-        "ttft": 1.76,
-        "ttfat": 24.67
+        "output_tps": 77,
+        "ttft": 1.66,
+        "ttfat": 25.88
       },
       "eval_cost_total": null
     },
@@ -5884,7 +5884,7 @@
         "cache_hit": 0.5
       },
       "performance_v3": {
-        "output_tps": 63,
+        "output_tps": 66,
         "ttft": 1.17,
         "ttfat": 1.17
       },
@@ -5912,9 +5912,9 @@
         "cache_hit": 0.003
       },
       "performance_v3": {
-        "output_tps": 114,
-        "ttft": 2.52,
-        "ttfat": 14.25
+        "output_tps": 116,
+        "ttft": 2.56,
+        "ttfat": 19.95
       },
       "eval_cost_total": 256.74
     },
@@ -5940,9 +5940,9 @@
         "cache_hit": 0.01
       },
       "performance_v3": {
-        "output_tps": 238,
-        "ttft": 46.03,
-        "ttfat": 46.03
+        "output_tps": 240,
+        "ttft": 48.42,
+        "ttfat": 48.42
       },
       "eval_cost_total": 709.19
     },
@@ -6024,9 +6024,9 @@
         "cache_hit": 0.02
       },
       "performance_v3": {
-        "output_tps": 102,
-        "ttft": 56.97,
-        "ttfat": 56.97
+        "output_tps": 104,
+        "ttft": 59.65,
+        "ttfat": 59.65
       },
       "eval_cost_total": 345.56
     },
@@ -6052,9 +6052,9 @@
         "cache_hit": 0.01
       },
       "performance_v3": {
-        "output_tps": 217,
-        "ttft": 5.08,
-        "ttfat": 5.08
+        "output_tps": 222,
+        "ttft": 5.9,
+        "ttfat": 5.9
       },
       "eval_cost_total": 92.8
     },
@@ -6248,9 +6248,9 @@
         "cache_hit": 0.5
       },
       "performance_v3": {
-        "output_tps": 53,
-        "ttft": 1.72,
-        "ttfat": 1.72
+        "output_tps": 55,
+        "ttft": 1.63,
+        "ttfat": 1.63
       },
       "eval_cost_total": null
     },
@@ -6276,9 +6276,9 @@
         "cache_hit": null
       },
       "performance_v3": {
-        "output_tps": 41,
-        "ttft": 2.41,
-        "ttfat": 2.41
+        "output_tps": 43,
+        "ttft": 2.42,
+        "ttfat": 2.42
       },
       "eval_cost_total": null
     },
@@ -6304,9 +6304,9 @@
         "cache_hit": null
       },
       "performance_v3": {
-        "output_tps": 24,
-        "ttft": 5.03,
-        "ttfat": 5.03
+        "output_tps": 28,
+        "ttft": 5.27,
+        "ttfat": 5.27
       },
       "eval_cost_total": null
     },
@@ -6332,9 +6332,9 @@
         "cache_hit": 0.2
       },
       "performance_v3": {
-        "output_tps": 108,
-        "ttft": 4.49,
-        "ttfat": 4.49
+        "output_tps": 109,
+        "ttft": 5.43,
+        "ttfat": 5.43
       },
       "eval_cost_total": 979.66
     },
@@ -6360,9 +6360,9 @@
         "cache_hit": null
       },
       "performance_v3": {
-        "output_tps": 45,
-        "ttft": 6.97,
-        "ttfat": 69.93
+        "output_tps": 49,
+        "ttft": 6.86,
+        "ttfat": 65.79
       },
       "eval_cost_total": null
     },
@@ -6472,9 +6472,9 @@
         "cache_hit": null
       },
       "performance_v3": {
-        "output_tps": 79,
-        "ttft": 0.49,
-        "ttfat": 10.35
+        "output_tps": 84,
+        "ttft": 0.52,
+        "ttfat": 10.08
       },
       "eval_cost_total": null
     },
@@ -6500,9 +6500,9 @@
         "cache_hit": 0.026
       },
       "performance_v3": {
-        "output_tps": 265,
-        "ttft": 2.24,
-        "ttfat": 8.68
+        "output_tps": 273,
+        "ttft": 2.23,
+        "ttfat": 9.52
       },
       "eval_cost_total": null
     },
@@ -6584,9 +6584,9 @@
         "cache_hit": null
       },
       "performance_v3": {
-        "output_tps": 133,
-        "ttft": 3.69,
-        "ttfat": 15.9
+        "output_tps": 140,
+        "ttft": 3.73,
+        "ttfat": 16.14
       },
       "eval_cost_total": null
     },
@@ -6724,9 +6724,9 @@
         "cache_hit": 0.13
       },
       "performance_v3": {
-        "output_tps": 106,
-        "ttft": 36.71,
-        "ttfat": 36.71
+        "output_tps": 109,
+        "ttft": 36.82,
+        "ttfat": 36.82
       },
       "eval_cost_total": null
     },
@@ -6752,9 +6752,9 @@
         "cache_hit": 0.2
       },
       "performance_v3": {
-        "output_tps": 61,
-        "ttft": 10.89,
-        "ttfat": 10.89
+        "output_tps": 63,
+        "ttft": 9.99,
+        "ttfat": 9.99
       },
       "eval_cost_total": 6214.34
     },
@@ -6780,9 +6780,9 @@
         "cache_hit": 0.05
       },
       "performance_v3": {
-        "output_tps": 82,
-        "ttft": 3.7,
-        "ttfat": 3.7
+        "output_tps": 86,
+        "ttft": 3.42,
+        "ttfat": 3.42
       },
       "eval_cost_total": null
     },
@@ -6808,9 +6808,9 @@
         "cache_hit": 0.25
       },
       "performance_v3": {
-        "output_tps": 70,
-        "ttft": 1.4,
-        "ttfat": 1.4
+        "output_tps": 75,
+        "ttft": 1.65,
+        "ttfat": 1.65
       },
       "eval_cost_total": null
     },
@@ -6836,9 +6836,9 @@
         "cache_hit": 0.17
       },
       "performance_v3": {
-        "output_tps": 75,
-        "ttft": 111.89,
-        "ttfat": 111.89
+        "output_tps": 79,
+        "ttft": 120.77,
+        "ttfat": 120.77
       },
       "eval_cost_total": null
     },
@@ -7088,9 +7088,9 @@
         "cache_hit": 0.13
       },
       "performance_v3": {
-        "output_tps": 82,
-        "ttft": 37.69,
-        "ttfat": 37.69
+        "output_tps": 95,
+        "ttft": 38.78,
+        "ttfat": 38.78
       },
       "eval_cost_total": null
     },
@@ -7116,9 +7116,9 @@
         "cache_hit": 0.15
       },
       "performance_v3": {
-        "output_tps": 188,
-        "ttft": 8.25,
-        "ttfat": 8.25
+        "output_tps": 187,
+        "ttft": 7.62,
+        "ttfat": 7.62
       },
       "eval_cost_total": null
     },
@@ -7200,9 +7200,9 @@
         "cache_hit": null
       },
       "performance_v3": {
-        "output_tps": 27,
-        "ttft": 12.13,
-        "ttfat": 12.13
+        "output_tps": 22,
+        "ttft": 12.24,
+        "ttfat": 12.24
       },
       "eval_cost_total": null
     },
@@ -7257,8 +7257,8 @@
       },
       "performance_v3": {
         "output_tps": 44,
-        "ttft": 5.66,
-        "ttfat": 9.67
+        "ttft": 5.8,
+        "ttfat": 10.03
       },
       "eval_cost_total": 1763.52
     },
@@ -7396,9 +7396,9 @@
         "cache_hit": 0.2
       },
       "performance_v3": {
-        "output_tps": 112,
-        "ttft": 6.19,
-        "ttfat": 6.19
+        "output_tps": 120,
+        "ttft": 6.45,
+        "ttfat": 6.45
       },
       "eval_cost_total": null
     },
@@ -7452,9 +7452,9 @@
         "cache_hit": 0.25
       },
       "performance_v3": {
-        "output_tps": 69,
-        "ttft": 3.12,
-        "ttfat": 3.12
+        "output_tps": 77,
+        "ttft": 3.1,
+        "ttfat": 3.1
       },
       "eval_cost_total": null
     },
@@ -7536,9 +7536,9 @@
         "cache_hit": 0.5
       },
       "performance_v3": {
-        "output_tps": 53,
-        "ttft": 39.38,
-        "ttfat": 39.38
+        "output_tps": 54,
+        "ttft": 40.36,
+        "ttfat": 40.36
       },
       "eval_cost_total": null
     },
@@ -7620,9 +7620,9 @@
         "cache_hit": 0.2
       },
       "performance_v3": {
-        "output_tps": 92,
-        "ttft": 3.02,
-        "ttfat": 3.02
+        "output_tps": 95,
+        "ttft": 2.66,
+        "ttfat": 2.66
       },
       "eval_cost_total": null
     },
@@ -7704,9 +7704,9 @@
         "cache_hit": 0.006
       },
       "performance_v3": {
-        "output_tps": 193,
-        "ttft": 0.92,
-        "ttfat": 0.92
+        "output_tps": 198,
+        "ttft": 0.88,
+        "ttfat": 0.88
       },
       "eval_cost_total": 310.24
     },
@@ -7817,8 +7817,8 @@
       },
       "performance_v3": {
         "output_tps": 93,
-        "ttft": 1.73,
-        "ttfat": 13.12
+        "ttft": 1.72,
+        "ttfat": 13.85
       },
       "eval_cost_total": 170.33
     },
@@ -7844,9 +7844,9 @@
         "cache_hit": 0.02
       },
       "performance_v3": {
-        "output_tps": 97,
-        "ttft": 3.58,
-        "ttfat": 3.58
+        "output_tps": 100,
+        "ttft": 3.82,
+        "ttfat": 3.82
       },
       "eval_cost_total": null
     },
@@ -7872,9 +7872,9 @@
         "cache_hit": 0.4
       },
       "performance_v3": {
-        "output_tps": 39,
-        "ttft": 51.25,
-        "ttfat": 51.25
+        "output_tps": 38,
+        "ttft": 59.27,
+        "ttfat": 59.27
       },
       "eval_cost_total": 2483.62
     },
@@ -7900,9 +7900,9 @@
         "cache_hit": 0.2
       },
       "performance_v3": {
-        "output_tps": 109,
-        "ttft": 240.61,
-        "ttfat": 240.61
+        "output_tps": 108,
+        "ttft": 273.17,
+        "ttfat": 273.17
       },
       "eval_cost_total": 22191.42
     },
@@ -7929,8 +7929,8 @@
       },
       "performance_v3": {
         "output_tps": 98,
-        "ttft": 35.32,
-        "ttfat": 35.32
+        "ttft": 39.37,
+        "ttfat": 39.37
       },
       "eval_cost_total": 8743.93
     },
@@ -7984,9 +7984,9 @@
         "cache_hit": 0.025
       },
       "performance_v3": {
-        "output_tps": 296,
-        "ttft": 3.65,
-        "ttfat": 3.65
+        "output_tps": 297,
+        "ttft": 3.53,
+        "ttfat": 3.53
       },
       "eval_cost_total": 236.52
     },
@@ -8096,9 +8096,9 @@
         "cache_hit": 0.17
       },
       "performance_v3": {
-        "output_tps": 79,
-        "ttft": 40.85,
-        "ttfat": 40.85
+        "output_tps": 86,
+        "ttft": 44.37,
+        "ttfat": 44.37
       },
       "eval_cost_total": null
     },
@@ -8124,9 +8124,9 @@
         "cache_hit": null
       },
       "performance_v3": {
-        "output_tps": 42,
-        "ttft": 1.7,
-        "ttfat": 1.7
+        "output_tps": 43,
+        "ttft": 1.5,
+        "ttfat": 1.5
       },
       "eval_cost_total": null
     },
@@ -8208,9 +8208,9 @@
         "cache_hit": 0.26
       },
       "performance_v3": {
-        "output_tps": 79,
-        "ttft": 1.68,
-        "ttfat": 23.94
+        "output_tps": 80,
+        "ttft": 1.75,
+        "ttfat": 21.69
       },
       "eval_cost_total": null
     },
@@ -8292,9 +8292,9 @@
         "cache_hit": 0.11
       },
       "performance_v3": {
-        "output_tps": 172,
-        "ttft": 1.24,
-        "ttfat": 3.53
+        "output_tps": 175,
+        "ttft": 1.17,
+        "ttfat": 3.42
       },
       "eval_cost_total": 1712.56
     },
@@ -8348,9 +8348,9 @@
         "cache_hit": 0.015
       },
       "performance_v3": {
-        "output_tps": 55,
-        "ttft": 3.23,
-        "ttfat": 36.87
+        "output_tps": 58,
+        "ttft": 2.96,
+        "ttfat": 38.8
       },
       "eval_cost_total": null
     },
@@ -8376,9 +8376,9 @@
         "cache_hit": 0.015
       },
       "performance_v3": {
-        "output_tps": 117,
-        "ttft": 1.62,
-        "ttfat": 1.62
+        "output_tps": 115,
+        "ttft": 1.63,
+        "ttfat": 1.63
       },
       "eval_cost_total": null
     },
@@ -8405,8 +8405,8 @@
       },
       "performance_v3": {
         "output_tps": 38,
-        "ttft": 5.5,
-        "ttfat": 47.07
+        "ttft": 5.51,
+        "ttfat": 44.56
       },
       "eval_cost_total": null
     },
@@ -8488,9 +8488,9 @@
         "cache_hit": 0.13
       },
       "performance_v3": {
-        "output_tps": 125,
-        "ttft": 7.76,
-        "ttfat": 7.76
+        "output_tps": 133,
+        "ttft": 8.12,
+        "ttfat": 8.12
       },
       "eval_cost_total": null
     },
@@ -8516,9 +8516,9 @@
         "cache_hit": null
       },
       "performance_v3": {
-        "output_tps": 71,
-        "ttft": 0.95,
-        "ttfat": 13
+        "output_tps": 73,
+        "ttft": 0.94,
+        "ttfat": 12.39
       },
       "eval_cost_total": null
     },
@@ -8740,9 +8740,9 @@
         "cache_hit": 0.25
       },
       "performance_v3": {
-        "output_tps": 63,
-        "ttft": 3.54,
-        "ttfat": 90.06
+        "output_tps": 66,
+        "ttft": 3.5,
+        "ttfat": 94.86
       },
       "eval_cost_total": null
     },
@@ -8768,9 +8768,9 @@
         "cache_hit": 0.2
       },
       "performance_v3": {
-        "output_tps": 69,
-        "ttft": 12.32,
-        "ttfat": 12.32
+        "output_tps": 70,
+        "ttft": 12.42,
+        "ttfat": 12.42
       },
       "eval_cost_total": null
     },
@@ -8796,9 +8796,9 @@
         "cache_hit": 0.13
       },
       "performance_v3": {
-        "output_tps": 111,
-        "ttft": 19.36,
-        "ttfat": 19.36
+        "output_tps": 116,
+        "ttft": 17.39,
+        "ttfat": 17.39
       },
       "eval_cost_total": null
     },
@@ -8824,9 +8824,9 @@
         "cache_hit": null
       },
       "performance_v3": {
-        "output_tps": 67,
-        "ttft": 19.03,
-        "ttfat": 19.03
+        "output_tps": 66,
+        "ttft": 19.29,
+        "ttfat": 19.29
       },
       "eval_cost_total": null
     },
@@ -9076,9 +9076,9 @@
         "cache_hit": null
       },
       "performance_v3": {
-        "output_tps": 147,
-        "ttft": 19.09,
-        "ttfat": 19.09
+        "output_tps": 152,
+        "ttft": 19.61,
+        "ttfat": 19.61
       },
       "eval_cost_total": null
     },
@@ -9132,9 +9132,9 @@
         "cache_hit": 0.01
       },
       "performance_v3": {
-        "output_tps": 286,
-        "ttft": 1.96,
-        "ttfat": 16.69
+        "output_tps": 296,
+        "ttft": 1.88,
+        "ttfat": 16.81
       },
       "eval_cost_total": null
     },
@@ -9160,9 +9160,9 @@
         "cache_hit": 0.075
       },
       "performance_v3": {
-        "output_tps": 225,
+        "output_tps": 214,
         "ttft": 0.73,
-        "ttfat": 10.62
+        "ttfat": 10.68
       },
       "eval_cost_total": null
     },
@@ -9188,9 +9188,9 @@
         "cache_hit": 0.01
       },
       "performance_v3": {
-        "output_tps": 121,
-        "ttft": 1.38,
-        "ttfat": 1.38
+        "output_tps": 127,
+        "ttft": 1.36,
+        "ttfat": 1.36
       },
       "eval_cost_total": 67.36
     },
@@ -9244,9 +9244,9 @@
         "cache_hit": 0.2
       },
       "performance_v3": {
-        "output_tps": 129,
-        "ttft": 0.87,
-        "ttfat": 0.87
+        "output_tps": 136,
+        "ttft": 0.9,
+        "ttfat": 0.9
       },
       "eval_cost_total": null
     },
@@ -9329,8 +9329,8 @@
       },
       "performance_v3": {
         "output_tps": 45,
-        "ttft": 7.34,
-        "ttfat": 64.04
+        "ttft": 7.31,
+        "ttfat": 63.79
       },
       "eval_cost_total": null
     },
@@ -9356,9 +9356,9 @@
         "cache_hit": 0.1
       },
       "performance_v3": {
-        "output_tps": 59,
-        "ttft": 5.52,
-        "ttfat": 25.96
+        "output_tps": 64,
+        "ttft": 5.35,
+        "ttfat": 24.39
       },
       "eval_cost_total": 1877.91
     },
@@ -9385,8 +9385,8 @@
       },
       "performance_v3": {
         "output_tps": 29,
-        "ttft": 4.35,
-        "ttfat": 173.16
+        "ttft": 4.31,
+        "ttfat": 193.6
       },
       "eval_cost_total": 3152.8
     },
@@ -9440,9 +9440,9 @@
         "cache_hit": null
       },
       "performance_v3": {
-        "output_tps": 81,
-        "ttft": 3.24,
-        "ttfat": 3.24
+        "output_tps": 84,
+        "ttft": 3.19,
+        "ttfat": 3.19
       },
       "eval_cost_total": null
     },
@@ -9468,9 +9468,9 @@
         "cache_hit": 0.01
       },
       "performance_v3": {
-        "output_tps": 168,
-        "ttft": 1.53,
-        "ttfat": 1.53
+        "output_tps": 175,
+        "ttft": 1.46,
+        "ttfat": 1.46
       },
       "eval_cost_total": null
     },
@@ -9552,9 +9552,9 @@
         "cache_hit": 0.04
       },
       "performance_v3": {
-        "output_tps": 368,
-        "ttft": 0.66,
-        "ttfat": 5.52
+        "output_tps": 371,
+        "ttft": 0.64,
+        "ttfat": 5.54
       },
       "eval_cost_total": 249.83
     },
@@ -9580,9 +9580,9 @@
         "cache_hit": 0.5
       },
       "performance_v3": {
-        "output_tps": 149,
-        "ttft": 2.56,
-        "ttfat": 11.96
+        "output_tps": 157,
+        "ttft": 2.57,
+        "ttfat": 12.25
       },
       "eval_cost_total": null
     },
@@ -9608,9 +9608,9 @@
         "cache_hit": 0.11
       },
       "performance_v3": {
-        "output_tps": 51,
-        "ttft": 2.18,
-        "ttfat": 15.63
+        "output_tps": 53,
+        "ttft": 2.13,
+        "ttfat": 15.29
       },
       "eval_cost_total": null
     },
@@ -9664,9 +9664,9 @@
         "cache_hit": 0.03
       },
       "performance_v3": {
-        "output_tps": 274,
-        "ttft": 0.9,
-        "ttfat": 0.9
+        "output_tps": 269,
+        "ttft": 0.67,
+        "ttfat": 0.67
       },
       "eval_cost_total": null
     },
@@ -9720,9 +9720,9 @@
         "cache_hit": 0.5
       },
       "performance_v3": {
-        "output_tps": 71,
-        "ttft": 6.71,
-        "ttfat": 6.71
+        "output_tps": 78,
+        "ttft": 7.18,
+        "ttfat": 7.18
       },
       "eval_cost_total": null
     },
@@ -9776,9 +9776,9 @@
         "cache_hit": 0.04
       },
       "performance_v3": {
-        "output_tps": 166,
-        "ttft": 3.24,
-        "ttfat": 15.44
+        "output_tps": 160,
+        "ttft": 3.41,
+        "ttfat": 15.91
       },
       "eval_cost_total": null
     },
@@ -9804,9 +9804,9 @@
         "cache_hit": 0.05
       },
       "performance_v3": {
-        "output_tps": 80,
-        "ttft": 1.63,
-        "ttfat": 81.08
+        "output_tps": 81,
+        "ttft": 1.67,
+        "ttfat": 82.01
       },
       "eval_cost_total": 1223.76
     },
@@ -9860,9 +9860,9 @@
         "cache_hit": null
       },
       "performance_v3": {
-        "output_tps": 32,
-        "ttft": 2.44,
-        "ttfat": 2.44
+        "output_tps": 36,
+        "ttft": 2.47,
+        "ttfat": 2.47
       },
       "eval_cost_total": null
     },
@@ -9916,9 +9916,9 @@
         "cache_hit": 0.17
       },
       "performance_v3": {
-        "output_tps": 62,
-        "ttft": 1.25,
-        "ttfat": 1.25
+        "output_tps": 67,
+        "ttft": 1.16,
+        "ttfat": 1.16
       },
       "eval_cost_total": null
     },
@@ -9944,9 +9944,9 @@
         "cache_hit": 0.05
       },
       "performance_v3": {
-        "output_tps": 115,
-        "ttft": 1.18,
-        "ttfat": 20.04
+        "output_tps": 119,
+        "ttft": 1.06,
+        "ttfat": 19.12
       },
       "eval_cost_total": 162.69
     },
@@ -9972,9 +9972,9 @@
         "cache_hit": 0.14
       },
       "performance_v3": {
-        "output_tps": 130,
-        "ttft": 2.07,
-        "ttfat": 2.07
+        "output_tps": 125,
+        "ttft": 2.38,
+        "ttfat": 2.38
       },
       "eval_cost_total": null
     },
@@ -10028,9 +10028,9 @@
         "cache_hit": 0.5
       },
       "performance_v3": {
-        "output_tps": 106,
-        "ttft": 4.69,
-        "ttfat": 4.69
+        "output_tps": 111,
+        "ttft": 4.94,
+        "ttfat": 4.94
       },
       "eval_cost_total": null
     },
@@ -10056,9 +10056,9 @@
         "cache_hit": 0.5
       },
       "performance_v3": {
-        "output_tps": 74,
-        "ttft": 1.47,
-        "ttfat": 1.47
+        "output_tps": 78,
+        "ttft": 1.44,
+        "ttfat": 1.44
       },
       "eval_cost_total": null
     },
@@ -10084,9 +10084,9 @@
         "cache_hit": null
       },
       "performance_v3": {
-        "output_tps": 24,
-        "ttft": 2.87,
-        "ttfat": 2.87
+        "output_tps": 25,
+        "ttft": 2.89,
+        "ttfat": 2.89
       },
       "eval_cost_total": null
     },
@@ -10112,9 +10112,9 @@
         "cache_hit": 0.01
       },
       "performance_v3": {
-        "output_tps": 151,
-        "ttft": 46.8,
-        "ttfat": 46.8
+        "output_tps": 154,
+        "ttft": 59.93,
+        "ttfat": 59.93
       },
       "eval_cost_total": 165.93
     },
@@ -10140,9 +10140,9 @@
         "cache_hit": 0.28
       },
       "performance_v3": {
-        "output_tps": 83,
-        "ttft": 2.88,
-        "ttfat": 27.22
+        "output_tps": 88,
+        "ttft": 2.7,
+        "ttfat": 21.28
       },
       "eval_cost_total": null
     },
@@ -10168,9 +10168,9 @@
         "cache_hit": null
       },
       "performance_v3": {
-        "output_tps": 141,
-        "ttft": 12.53,
-        "ttfat": 12.53
+        "output_tps": 147,
+        "ttft": 11.39,
+        "ttfat": 11.39
       },
       "eval_cost_total": null
     },
@@ -10197,8 +10197,8 @@
       },
       "performance_v3": {
         "output_tps": 87,
-        "ttft": 2.05,
-        "ttfat": 2.11
+        "ttft": 2.04,
+        "ttfat": 2.18
       },
       "eval_cost_total": null
     },
@@ -10224,9 +10224,9 @@
         "cache_hit": 0.06
       },
       "performance_v3": {
-        "output_tps": 102,
-        "ttft": 1.33,
-        "ttfat": 1.33
+        "output_tps": 104,
+        "ttft": 1.48,
+        "ttfat": 1.48
       },
       "eval_cost_total": null
     },
@@ -10252,9 +10252,9 @@
         "cache_hit": 0.5
       },
       "performance_v3": {
-        "output_tps": 75,
-        "ttft": 15.09,
-        "ttfat": 15.09
+        "output_tps": 78,
+        "ttft": 15.86,
+        "ttfat": 15.86
       },
       "eval_cost_total": null
     },
@@ -10280,9 +10280,9 @@
         "cache_hit": 0.02
       },
       "performance_v3": {
-        "output_tps": 73,
-        "ttft": 2.56,
-        "ttfat": 2.56
+        "output_tps": 80,
+        "ttft": 2.6,
+        "ttfat": 2.6
       },
       "eval_cost_total": null
     },
@@ -10392,9 +10392,9 @@
         "cache_hit": 0.06
       },
       "performance_v3": {
-        "output_tps": 141,
-        "ttft": 1.31,
-        "ttfat": 14.54
+        "output_tps": 154,
+        "ttft": 1.42,
+        "ttfat": 15.1
       },
       "eval_cost_total": 224.77
     },
@@ -10420,9 +10420,9 @@
         "cache_hit": 0.025
       },
       "performance_v3": {
-        "output_tps": 161,
-        "ttft": 0.99,
-        "ttfat": 0.99
+        "output_tps": 172,
+        "ttft": 0.91,
+        "ttfat": 0.91
       },
       "eval_cost_total": null
     },
@@ -10476,7 +10476,7 @@
         "cache_hit": null
       },
       "performance_v3": {
-        "output_tps": 122,
+        "output_tps": 123,
         "ttft": 1.37,
         "ttfat": 1.37
       },
@@ -10532,9 +10532,9 @@
         "cache_hit": 0.0065
       },
       "performance_v3": {
-        "output_tps": 237,
-        "ttft": 0.75,
-        "ttfat": 0.75
+        "output_tps": 234,
+        "ttft": 0.72,
+        "ttfat": 0.72
       },
       "eval_cost_total": null
     },
@@ -10561,8 +10561,8 @@
       },
       "performance_v3": {
         "output_tps": 112,
-        "ttft": 13.9,
-        "ttfat": 13.9
+        "ttft": 12.83,
+        "ttfat": 12.83
       },
       "eval_cost_total": 1967.92
     },
@@ -10616,9 +10616,9 @@
         "cache_hit": 0.4
       },
       "performance_v3": {
-        "output_tps": 40,
-        "ttft": 217.97,
-        "ttfat": 217.97
+        "output_tps": 39,
+        "ttft": 250.5,
+        "ttfat": 250.5
       },
       "eval_cost_total": 4530.46
     },
@@ -10672,9 +10672,9 @@
         "cache_hit": 0.4
       },
       "performance_v3": {
-        "output_tps": 56,
-        "ttft": 9.64,
-        "ttfat": 9.64
+        "output_tps": 58,
+        "ttft": 12.2,
+        "ttfat": 12.2
       },
       "eval_cost_total": 1937.18
     },
@@ -10785,8 +10785,8 @@
       },
       "performance_v3": {
         "output_tps": 110,
-        "ttft": 3.41,
-        "ttfat": 32.24
+        "ttft": 3.33,
+        "ttfat": 33.69
       },
       "eval_cost_total": 480.56
     },
@@ -10812,9 +10812,9 @@
         "cache_hit": 0.02
       },
       "performance_v3": {
-        "output_tps": 429,
-        "ttft": 3.44,
-        "ttfat": 3.44
+        "output_tps": 403,
+        "ttft": 3.86,
+        "ttfat": 3.86
       },
       "eval_cost_total": null
     },
@@ -10840,9 +10840,9 @@
         "cache_hit": 0.2
       },
       "performance_v3": {
-        "output_tps": 108,
-        "ttft": 62.63,
-        "ttfat": 62.63
+        "output_tps": 107,
+        "ttft": 77.67,
+        "ttfat": 77.67
       },
       "eval_cost_total": 11741.62
     },
@@ -10868,9 +10868,9 @@
         "cache_hit": null
       },
       "performance_v3": {
-        "output_tps": 96,
-        "ttft": 2.27,
-        "ttfat": 2.27
+        "output_tps": 86,
+        "ttft": 2.06,
+        "ttfat": 2.06
       },
       "eval_cost_total": null
     },
@@ -10896,9 +10896,9 @@
         "cache_hit": null
       },
       "performance_v3": {
-        "output_tps": 109,
-        "ttft": 1.56,
-        "ttfat": 1.56
+        "output_tps": 119,
+        "ttft": 1.64,
+        "ttfat": 1.64
       },
       "eval_cost_total": null
     },
@@ -10924,9 +10924,9 @@
         "cache_hit": 0.045
       },
       "performance_v3": {
-        "output_tps": 179,
-        "ttft": 1.02,
-        "ttfat": 13.14
+        "output_tps": 193,
+        "ttft": 1.04,
+        "ttfat": 15.18
       },
       "eval_cost_total": null
     },
@@ -10952,9 +10952,9 @@
         "cache_hit": 0.014
       },
       "performance_v3": {
-        "output_tps": 188,
-        "ttft": 2.16,
-        "ttfat": 35.26
+        "output_tps": 203,
+        "ttft": 2.01,
+        "ttfat": 37.74
       },
       "eval_cost_total": null
     },
@@ -11008,9 +11008,9 @@
         "cache_hit": 0.002
       },
       "performance_v3": {
-        "output_tps": 198,
-        "ttft": 15.05,
-        "ttfat": 15.05
+        "output_tps": 170,
+        "ttft": 20.11,
+        "ttfat": 20.11
       },
       "eval_cost_total": 73.72
     },
@@ -11120,9 +11120,9 @@
         "cache_hit": 0.15
       },
       "performance_v3": {
-        "output_tps": 181,
-        "ttft": 10.13,
-        "ttfat": 10.13
+        "output_tps": 186,
+        "ttft": 9.62,
+        "ttfat": 9.62
       },
       "eval_cost_total": null
     },
@@ -11148,9 +11148,9 @@
         "cache_hit": 0.05
       },
       "performance_v3": {
-        "output_tps": 157,
-        "ttft": 1.8,
-        "ttfat": 1.8
+        "output_tps": 159,
+        "ttft": 1.84,
+        "ttfat": 1.84
       },
       "eval_cost_total": null
     },
@@ -11204,9 +11204,9 @@
         "cache_hit": 0.3
       },
       "performance_v3": {
-        "output_tps": 81,
-        "ttft": 7.56,
-        "ttfat": 7.56
+        "output_tps": 89,
+        "ttft": 7.45,
+        "ttfat": 7.45
       },
       "eval_cost_total": null
     },
@@ -11232,9 +11232,9 @@
         "cache_hit": 0.004
       },
       "performance_v3": {
-        "output_tps": 315,
-        "ttft": 5.64,
-        "ttfat": 5.64
+        "output_tps": 327,
+        "ttft": 5.44,
+        "ttfat": 5.44
       },
       "eval_cost_total": 116.23
     },
@@ -11372,9 +11372,9 @@
         "cache_hit": 0.5
       },
       "performance_v3": {
-        "output_tps": 107,
-        "ttft": 1.62,
-        "ttfat": 1.62
+        "output_tps": 113,
+        "ttft": 1.64,
+        "ttfat": 1.64
       },
       "eval_cost_total": null
     },
@@ -11400,9 +11400,9 @@
         "cache_hit": 0.15
       },
       "performance_v3": {
-        "output_tps": 114,
-        "ttft": 51.49,
-        "ttfat": 51.49
+        "output_tps": 113,
+        "ttft": 55.57,
+        "ttfat": 55.57
       },
       "eval_cost_total": 7787.91
     },
@@ -11429,8 +11429,8 @@
       },
       "performance_v3": {
         "output_tps": 193,
-        "ttft": 4.54,
-        "ttfat": 4.54
+        "ttft": 4.58,
+        "ttfat": 4.58
       },
       "eval_cost_total": null
     },
@@ -11456,9 +11456,9 @@
         "cache_hit": 0.01
       },
       "performance_v3": {
-        "output_tps": 258,
-        "ttft": 169.25,
-        "ttfat": 169.25
+        "output_tps": 254,
+        "ttft": 174.96,
+        "ttfat": 174.96
       },
       "eval_cost_total": 1256.6
     },
@@ -11484,9 +11484,9 @@
         "cache_hit": 0.01
       },
       "performance_v3": {
-        "output_tps": 134,
-        "ttft": 8.06,
-        "ttfat": 8.06
+        "output_tps": 139,
+        "ttft": 9.69,
+        "ttfat": 9.69
       },
       "eval_cost_total": 69.36
     },
@@ -11568,9 +11568,9 @@
         "cache_hit": 0.1
       },
       "performance_v3": {
-        "output_tps": 61,
-        "ttft": 5.06,
-        "ttfat": 17.8
+        "output_tps": 67,
+        "ttft": 5.01,
+        "ttfat": 17.83
       },
       "eval_cost_total": 1460.07
     },
@@ -11624,9 +11624,9 @@
         "cache_hit": null
       },
       "performance_v3": {
-        "output_tps": 203,
-        "ttft": 3.39,
-        "ttfat": 9.91
+        "output_tps": 205,
+        "ttft": 3.4,
+        "ttfat": 10.35
       },
       "eval_cost_total": null
     },
@@ -11652,9 +11652,9 @@
         "cache_hit": null
       },
       "performance_v3": {
-        "output_tps": 40,
-        "ttft": 2.34,
-        "ttfat": 2.34
+        "output_tps": 37,
+        "ttft": 2.35,
+        "ttfat": 2.35
       },
       "eval_cost_total": null
     },
@@ -11680,9 +11680,9 @@
         "cache_hit": 0.13
       },
       "performance_v3": {
-        "output_tps": 104,
-        "ttft": 6.65,
-        "ttfat": 6.65
+        "output_tps": 108,
+        "ttft": 6.42,
+        "ttfat": 6.42
       },
       "eval_cost_total": null
     },
@@ -11708,9 +11708,9 @@
         "cache_hit": 0.02
       },
       "performance_v3": {
-        "output_tps": 740,
-        "ttft": 1.3,
-        "ttfat": 1.3
+        "output_tps": 778,
+        "ttft": 1.29,
+        "ttfat": 1.29
       },
       "eval_cost_total": null
     },
@@ -11793,8 +11793,8 @@
       },
       "performance_v3": {
         "output_tps": 128,
-        "ttft": 0.2,
-        "ttfat": 0.2
+        "ttft": 0.21,
+        "ttfat": 0.21
       },
       "eval_cost_total": null
     },
@@ -11820,9 +11820,9 @@
         "cache_hit": 0.2
       },
       "performance_v3": {
-        "output_tps": 87,
-        "ttft": 6.81,
-        "ttfat": 6.81
+        "output_tps": 88,
+        "ttft": 7.28,
+        "ttfat": 7.28
       },
       "eval_cost_total": null
     },
@@ -11848,9 +11848,9 @@
         "cache_hit": 0.28
       },
       "performance_v3": {
-        "output_tps": 73,
-        "ttft": 2.47,
-        "ttfat": 2.47
+        "output_tps": 81,
+        "ttft": 2.44,
+        "ttfat": 2.44
       },
       "eval_cost_total": null
     },
@@ -11933,8 +11933,8 @@
       },
       "performance_v3": {
         "output_tps": 73,
-        "ttft": 0.57,
-        "ttfat": 0.57
+        "ttft": 0.58,
+        "ttfat": 0.58
       },
       "eval_cost_total": null
     },
@@ -11960,9 +11960,9 @@
         "cache_hit": null
       },
       "performance_v3": {
-        "output_tps": 33,
-        "ttft": 5.13,
-        "ttfat": 18.44
+        "output_tps": 34,
+        "ttft": 5.11,
+        "ttfat": 18
       },
       "eval_cost_total": null
     },
@@ -12016,9 +12016,9 @@
         "cache_hit": 0.1
       },
       "performance_v3": {
-        "output_tps": 63,
-        "ttft": 3.57,
-        "ttfat": 3.57
+        "output_tps": 66,
+        "ttft": 3.81,
+        "ttfat": 3.81
       },
       "eval_cost_total": 405.17
     },
@@ -12072,9 +12072,9 @@
         "cache_hit": 0.044
       },
       "performance_v3": {
-        "output_tps": 94,
-        "ttft": 2.18,
-        "ttfat": 53.54
+        "output_tps": 93,
+        "ttft": 2.21,
+        "ttfat": 54.36
       },
       "eval_cost_total": 1401.88
     },
@@ -12184,9 +12184,9 @@
         "cache_hit": 0.17
       },
       "performance_v3": {
-        "output_tps": 74,
-        "ttft": 7.5,
-        "ttfat": 7.5
+        "output_tps": 76,
+        "ttft": 7.69,
+        "ttfat": 7.69
       },
       "eval_cost_total": null
     },
@@ -12268,9 +12268,9 @@
         "cache_hit": null
       },
       "performance_v3": {
-        "output_tps": 103,
-        "ttft": 3.23,
-        "ttfat": 20.67
+        "output_tps": 99,
+        "ttft": 3.22,
+        "ttfat": 21.04
       },
       "eval_cost_total": null
     },
@@ -12297,8 +12297,8 @@
       },
       "performance_v3": {
         "output_tps": 106,
-        "ttft": 32.58,
-        "ttfat": 32.58
+        "ttft": 33.71,
+        "ttfat": 33.71
       },
       "eval_cost_total": null
     },
@@ -12380,9 +12380,9 @@
         "cache_hit": null
       },
       "performance_v3": {
-        "output_tps": 38,
-        "ttft": 3.81,
-        "ttfat": 3.81
+        "output_tps": 42,
+        "ttft": 3.29,
+        "ttfat": 3.29
       },
       "eval_cost_total": null
     },
@@ -12408,9 +12408,9 @@
         "cache_hit": 0.02
       },
       "performance_v3": {
-        "output_tps": 143,
-        "ttft": 6.11,
-        "ttfat": 6.11
+        "output_tps": 150,
+        "ttft": 6.02,
+        "ttfat": 6.02
       },
       "eval_cost_total": null
     },
@@ -12436,9 +12436,9 @@
         "cache_hit": 0.075
       },
       "performance_v3": {
-        "output_tps": 178,
-        "ttft": 5.98,
-        "ttfat": 5.98
+        "output_tps": 176,
+        "ttft": 6.32,
+        "ttfat": 6.32
       },
       "eval_cost_total": 390.18
     },
@@ -12576,9 +12576,9 @@
         "cache_hit": 0.075
       },
       "performance_v3": {
-        "output_tps": 112,
-        "ttft": 20.09,
-        "ttfat": 20.09
+        "output_tps": 115,
+        "ttft": 19.74,
+        "ttfat": 19.74
       },
       "eval_cost_total": 2389.73
     },
@@ -12604,9 +12604,9 @@
         "cache_hit": 0.5
       },
       "performance_v3": {
-        "output_tps": 112,
-        "ttft": 7.55,
-        "ttfat": 7.55
+        "output_tps": 116,
+        "ttft": 8.27,
+        "ttfat": 8.27
       },
       "eval_cost_total": null
     },
@@ -12688,9 +12688,9 @@
         "cache_hit": 0.4
       },
       "performance_v3": {
-        "output_tps": 57,
-        "ttft": 2.93,
-        "ttfat": 2.93
+        "output_tps": 60,
+        "ttft": 3.08,
+        "ttfat": 3.08
       },
       "eval_cost_total": 1145.49
     },
@@ -12716,9 +12716,9 @@
         "cache_hit": 1.25
       },
       "performance_v3": {
-        "output_tps": 85,
-        "ttft": 1.79,
-        "ttfat": 1.79
+        "output_tps": 103,
+        "ttft": 1.87,
+        "ttfat": 1.87
       },
       "eval_cost_total": null
     },
@@ -12744,9 +12744,9 @@
         "cache_hit": null
       },
       "performance_v3": {
-        "output_tps": 43,
-        "ttft": 16.51,
-        "ttfat": 93.96
+        "output_tps": 47,
+        "ttft": 16.1,
+        "ttfat": 90.61
       },
       "eval_cost_total": null
     },
@@ -12828,9 +12828,9 @@
         "cache_hit": 0.4
       },
       "performance_v3": {
-        "output_tps": 40,
-        "ttft": 3.46,
-        "ttfat": 3.46
+        "output_tps": 39,
+        "ttft": 3.34,
+        "ttfat": 3.34
       },
       "eval_cost_total": 1456.8
     },
@@ -12857,8 +12857,8 @@
       },
       "performance_v3": {
         "output_tps": 84,
-        "ttft": 6.19,
-        "ttfat": 20.9
+        "ttft": 6.28,
+        "ttfat": 22.6
       },
       "eval_cost_total": null
     },
@@ -12884,9 +12884,9 @@
         "cache_hit": null
       },
       "performance_v3": {
-        "output_tps": 112,
-        "ttft": 4.54,
-        "ttfat": 24.21
+        "output_tps": 116,
+        "ttft": 4.53,
+        "ttfat": 23.19
       },
       "eval_cost_total": 0
     },
@@ -12941,8 +12941,8 @@
       },
       "performance_v3": {
         "output_tps": 41,
-        "ttft": 5.05,
-        "ttfat": 90.57
+        "ttft": 4.89,
+        "ttfat": 107.03
       },
       "eval_cost_total": null
     },
@@ -12996,9 +12996,9 @@
         "cache_hit": 0.005
       },
       "performance_v3": {
-        "output_tps": 276,
-        "ttft": 13.99,
-        "ttfat": 13.99
+        "output_tps": 280,
+        "ttft": 15.89,
+        "ttfat": 15.89
       },
       "eval_cost_total": null
     },
@@ -13136,9 +13136,9 @@
         "cache_hit": 0.2
       },
       "performance_v3": {
-        "output_tps": 76,
-        "ttft": 56.3,
-        "ttfat": 56.3
+        "output_tps": 80,
+        "ttft": 65.01,
+        "ttfat": 65.01
       },
       "eval_cost_total": 8239.69
     },
@@ -13164,9 +13164,9 @@
         "cache_hit": 0.2
       },
       "performance_v3": {
-        "output_tps": 93,
-        "ttft": 2.01,
-        "ttfat": 2.01
+        "output_tps": 92,
+        "ttft": 1.63,
+        "ttfat": 1.63
       },
       "eval_cost_total": null
     },
@@ -13192,9 +13192,9 @@
         "cache_hit": 0.3
       },
       "performance_v3": {
-        "output_tps": 83,
-        "ttft": 7.47,
-        "ttfat": 7.47
+        "output_tps": 89,
+        "ttft": 7.54,
+        "ttfat": 7.54
       },
       "eval_cost_total": null
     },
@@ -13220,7 +13220,7 @@
         "cache_hit": 0.3
       },
       "performance_v3": {
-        "output_tps": 82,
+        "output_tps": 88,
         "ttft": 1.21,
         "ttfat": 1.21
       },
@@ -13304,9 +13304,9 @@
         "cache_hit": 0.24
       },
       "performance_v3": {
-        "output_tps": 126,
-        "ttft": 1.07,
-        "ttfat": 1.07
+        "output_tps": 131,
+        "ttft": 1.06,
+        "ttfat": 1.06
       },
       "eval_cost_total": null
     },
@@ -13360,9 +13360,9 @@
         "cache_hit": 0.43
       },
       "performance_v3": {
-        "output_tps": 69,
-        "ttft": 1.57,
-        "ttfat": 1.57
+        "output_tps": 70,
+        "ttft": 1.56,
+        "ttfat": 1.56
       },
       "eval_cost_total": null
     },
@@ -13444,9 +13444,9 @@
         "cache_hit": 0.35
       },
       "performance_v3": {
-        "output_tps": 37,
-        "ttft": 1.28,
-        "ttfat": 1.28
+        "output_tps": 41,
+        "ttft": 1.25,
+        "ttfat": 1.25
       },
       "eval_cost_total": null
     },
@@ -13473,8 +13473,8 @@
       },
       "performance_v3": {
         "output_tps": 84,
-        "ttft": 17.74,
-        "ttfat": 17.74
+        "ttft": 17.21,
+        "ttfat": 17.21
       },
       "eval_cost_total": null
     },
@@ -13556,9 +13556,9 @@
         "cache_hit": 0.015
       },
       "performance_v3": {
-        "output_tps": 92,
-        "ttft": 5.06,
-        "ttfat": 5.06
+        "output_tps": 97,
+        "ttft": 4.76,
+        "ttfat": 4.76
       },
       "eval_cost_total": null
     },
@@ -13584,9 +13584,9 @@
         "cache_hit": 0.1
       },
       "performance_v3": {
-        "output_tps": 143,
-        "ttft": 28.16,
-        "ttfat": 28.16
+        "output_tps": 146,
+        "ttft": 34.19,
+        "ttfat": 34.19
       },
       "eval_cost_total": 2902.5
     },
@@ -13612,7 +13612,7 @@
         "cache_hit": 0.71
       },
       "performance_v3": {
-        "output_tps": 73,
+        "output_tps": 75,
         "ttft": 1.61,
         "ttfat": 1.61
       },
@@ -13696,9 +13696,9 @@
         "cache_hit": 0.5
       },
       "performance_v3": {
-        "output_tps": 81,
-        "ttft": 36.36,
-        "ttfat": 36.36
+        "output_tps": 82,
+        "ttft": 40.02,
+        "ttfat": 40.02
       },
       "eval_cost_total": null
     },
@@ -13724,9 +13724,9 @@
         "cache_hit": 0.15
       },
       "performance_v3": {
-        "output_tps": 127,
-        "ttft": 20.53,
-        "ttfat": 20.53
+        "output_tps": 125,
+        "ttft": 20.41,
+        "ttfat": 20.41
       },
       "eval_cost_total": 1905.84
     },
@@ -13752,9 +13752,9 @@
         "cache_hit": 0.2
       },
       "performance_v3": {
-        "output_tps": 99,
-        "ttft": 23.2,
-        "ttfat": 23.2
+        "output_tps": 102,
+        "ttft": 22.96,
+        "ttfat": 22.96
       },
       "eval_cost_total": null
     },
@@ -13780,9 +13780,9 @@
         "cache_hit": 0.016
       },
       "performance_v3": {
-        "output_tps": 88,
-        "ttft": 2.67,
-        "ttfat": 50.66
+        "output_tps": 90,
+        "ttft": 2.69,
+        "ttfat": 63.4
       },
       "eval_cost_total": 391.7
     },
@@ -13808,9 +13808,9 @@
         "cache_hit": 0.25
       },
       "performance_v3": {
-        "output_tps": 85,
-        "ttft": 63.96,
-        "ttfat": 63.96
+        "output_tps": 87,
+        "ttft": 65.59,
+        "ttfat": 65.59
       },
       "eval_cost_total": 10096.62
     },
@@ -13836,9 +13836,9 @@
         "cache_hit": 0.15
       },
       "performance_v3": {
-        "output_tps": 123,
-        "ttft": 23.38,
-        "ttfat": 23.38
+        "output_tps": 129,
+        "ttft": 24.89,
+        "ttfat": 24.89
       },
       "eval_cost_total": 3694.62
     },
@@ -13864,9 +13864,9 @@
         "cache_hit": 0.2
       },
       "performance_v3": {
-        "output_tps": 91,
-        "ttft": 1.25,
-        "ttfat": 1.25
+        "output_tps": 93,
+        "ttft": 1.31,
+        "ttfat": 1.31
       },
       "eval_cost_total": null
     },
@@ -13976,9 +13976,9 @@
         "cache_hit": 0.25
       },
       "performance_v3": {
-        "output_tps": 84,
-        "ttft": 14.73,
-        "ttfat": 14.73
+        "output_tps": 86,
+        "ttft": 14.05,
+        "ttfat": 14.05
       },
       "eval_cost_total": 6617.89
     },
@@ -14060,9 +14060,9 @@
         "cache_hit": 0.2
       },
       "performance_v3": {
-        "output_tps": 89,
-        "ttft": 15.02,
-        "ttfat": 15.02
+        "output_tps": 93,
+        "ttft": 16.7,
+        "ttfat": 16.7
       },
       "eval_cost_total": null
     },
@@ -14172,9 +14172,9 @@
         "cache_hit": 0.1
       },
       "performance_v3": {
-        "output_tps": 57,
-        "ttft": 1.86,
-        "ttfat": 1.86
+        "output_tps": 58,
+        "ttft": 2.02,
+        "ttfat": 2.02
       },
       "eval_cost_total": null
     },
@@ -14200,7 +14200,7 @@
         "cache_hit": null
       },
       "performance_v3": {
-        "output_tps": 6,
+        "output_tps": 8,
         "ttft": 4.64,
         "ttfat": 4.64
       },
@@ -14284,9 +14284,9 @@
         "cache_hit": 0.1
       },
       "performance_v3": {
-        "output_tps": 62,
-        "ttft": 116.75,
-        "ttfat": 116.75
+        "output_tps": 66,
+        "ttft": 108.41,
+        "ttfat": 108.41
       },
       "eval_cost_total": 1108.28
     },
@@ -14312,9 +14312,9 @@
         "cache_hit": null
       },
       "performance_v3": {
-        "output_tps": 104,
-        "ttft": 1.51,
-        "ttfat": 1.51
+        "output_tps": 108,
+        "ttft": 1.71,
+        "ttfat": 1.71
       },
       "eval_cost_total": null
     },
@@ -14396,9 +14396,9 @@
         "cache_hit": 0.1
       },
       "performance_v3": {
-        "output_tps": 43,
-        "ttft": 7.13,
-        "ttfat": 7.13
+        "output_tps": 47,
+        "ttft": 6.84,
+        "ttfat": 6.84
       },
       "eval_cost_total": 413.44
     },
@@ -14480,9 +14480,9 @@
         "cache_hit": 1
       },
       "performance_v3": {
-        "output_tps": 51,
-        "ttft": 2.68,
-        "ttfat": 2.68
+        "output_tps": 56,
+        "ttft": 2.81,
+        "ttfat": 2.81
       },
       "eval_cost_total": 1777.73
     },
@@ -14564,9 +14564,9 @@
         "cache_hit": 0.33
       },
       "performance_v3": {
-        "output_tps": 48,
-        "ttft": 2.61,
-        "ttfat": 74.11
+        "output_tps": 51,
+        "ttft": 2.91,
+        "ttfat": 76.25
       },
       "eval_cost_total": null
     },
@@ -14592,9 +14592,9 @@
         "cache_hit": 0.06
       },
       "performance_v3": {
-        "output_tps": 49,
-        "ttft": 4.94,
-        "ttfat": 50.65
+        "output_tps": 50,
+        "ttft": 4.8,
+        "ttfat": 47.78
       },
       "eval_cost_total": null
     },
@@ -14620,9 +14620,9 @@
         "cache_hit": 0.1
       },
       "performance_v3": {
-        "output_tps": 106,
-        "ttft": 19.12,
-        "ttfat": 19.12
+        "output_tps": 107,
+        "ttft": 18.53,
+        "ttfat": 18.53
       },
       "eval_cost_total": 541.07
     },
@@ -14704,9 +14704,9 @@
         "cache_hit": 0.003
       },
       "performance_v3": {
-        "output_tps": 140,
-        "ttft": 3.77,
-        "ttfat": 24.95
+        "output_tps": 135,
+        "ttft": 3.69,
+        "ttfat": 28.15
       },
       "eval_cost_total": 52.21
     },
@@ -14788,9 +14788,9 @@
         "cache_hit": 0.1
       },
       "performance_v3": {
-        "output_tps": 60,
-        "ttft": 1.87,
-        "ttfat": 1.87
+        "output_tps": 62,
+        "ttft": 1.94,
+        "ttfat": 1.94
       },
       "eval_cost_total": 224.22
     },
@@ -14872,9 +14872,9 @@
         "cache_hit": 3
       },
       "performance_v3": {
-        "output_tps": 45,
-        "ttft": 3.11,
-        "ttfat": 51.48
+        "output_tps": 43,
+        "ttft": 2.93,
+        "ttfat": 55.13
       },
       "eval_cost_total": null
     },
@@ -14901,8 +14901,8 @@
       },
       "performance_v3": {
         "output_tps": 57,
-        "ttft": 2.73,
-        "ttfat": 53.96
+        "ttft": 2.75,
+        "ttfat": 55.2
       },
       "eval_cost_total": null
     },
@@ -14928,9 +14928,9 @@
         "cache_hit": 0.25
       },
       "performance_v3": {
-        "output_tps": 75,
-        "ttft": 125.68,
-        "ttfat": 125.68
+        "output_tps": 80,
+        "ttft": 122.62,
+        "ttfat": 122.62
       },
       "eval_cost_total": null
     },
@@ -15040,9 +15040,9 @@
         "cache_hit": 0.02
       },
       "performance_v3": {
-        "output_tps": 101,
-        "ttft": 10.74,
-        "ttfat": 10.74
+        "output_tps": 102,
+        "ttft": 11.73,
+        "ttfat": 11.73
       },
       "eval_cost_total": null
     },
@@ -15068,9 +15068,9 @@
         "cache_hit": null
       },
       "performance_v3": {
-        "output_tps": 45,
-        "ttft": 0.57,
-        "ttfat": 0.57
+        "output_tps": 46,
+        "ttft": 0.61,
+        "ttfat": 0.61
       },
       "eval_cost_total": null
     },
@@ -15096,9 +15096,9 @@
         "cache_hit": null
       },
       "performance_v3": {
-        "output_tps": 123,
-        "ttft": 1.78,
-        "ttfat": 1.78
+        "output_tps": 124,
+        "ttft": 1.79,
+        "ttfat": 1.79
       },
       "eval_cost_total": null
     },
@@ -15320,9 +15320,9 @@
         "cache_hit": null
       },
       "performance_v3": {
-        "output_tps": 95,
-        "ttft": 1.1,
-        "ttfat": 1.1
+        "output_tps": 94,
+        "ttft": 1.14,
+        "ttfat": 1.14
       },
       "eval_cost_total": null
     },
@@ -15348,9 +15348,9 @@
         "cache_hit": 0.015
       },
       "performance_v3": {
-        "output_tps": 54,
-        "ttft": 1.27,
-        "ttfat": 41.82
+        "output_tps": 58,
+        "ttft": 1.19,
+        "ttfat": 38.73
       },
       "eval_cost_total": null
     },
@@ -15376,9 +15376,9 @@
         "cache_hit": 0.075
       },
       "performance_v3": {
-        "output_tps": 124,
-        "ttft": 1.75,
-        "ttfat": 1.75
+        "output_tps": 132,
+        "ttft": 1.73,
+        "ttfat": 1.73
       },
       "eval_cost_total": null
     },
@@ -15460,9 +15460,9 @@
         "cache_hit": 0.01
       },
       "performance_v3": {
-        "output_tps": 218,
-        "ttft": 9.54,
-        "ttfat": 9.54
+        "output_tps": 223,
+        "ttft": 10.45,
+        "ttfat": 10.45
       },
       "eval_cost_total": 226.13
     },
@@ -15516,9 +15516,9 @@
         "cache_hit": null
       },
       "performance_v3": {
-        "output_tps": 39,
-        "ttft": 0.76,
-        "ttfat": 25.53
+        "output_tps": 42,
+        "ttft": 0.81,
+        "ttfat": 27.33
       },
       "eval_cost_total": null
     },
@@ -15545,8 +15545,8 @@
       },
       "performance_v3": {
         "output_tps": 65,
-        "ttft": 5.06,
-        "ttfat": 105.73
+        "ttft": 4.98,
+        "ttfat": 108.36
       },
       "eval_cost_total": 2391.84
     },
@@ -15656,9 +15656,9 @@
         "cache_hit": 0.05
       },
       "performance_v3": {
-        "output_tps": 64,
-        "ttft": 187.48,
-        "ttfat": 187.48
+        "output_tps": 66,
+        "ttft": 200.37,
+        "ttfat": 200.37
       },
       "eval_cost_total": 972.34
     },
@@ -15685,8 +15685,8 @@
       },
       "performance_v3": {
         "output_tps": 65,
-        "ttft": 3.23,
-        "ttfat": 109.53
+        "ttft": 3.26,
+        "ttfat": 117.65
       },
       "eval_cost_total": 6357.86
     },
@@ -15712,9 +15712,9 @@
         "cache_hit": 0.5
       },
       "performance_v3": {
-        "output_tps": 70,
-        "ttft": 24.83,
-        "ttfat": 24.83
+        "output_tps": 80,
+        "ttft": 25.27,
+        "ttfat": 25.27
       },
       "eval_cost_total": null
     },
@@ -15740,9 +15740,9 @@
         "cache_hit": 0.1
       },
       "performance_v3": {
-        "output_tps": 147,
-        "ttft": 266.89,
-        "ttfat": 266.89
+        "output_tps": 153,
+        "ttft": 288.69,
+        "ttfat": 288.69
       },
       "eval_cost_total": 7980.63
     },
@@ -15824,9 +15824,9 @@
         "cache_hit": 0.035
       },
       "performance_v3": {
-        "output_tps": 76,
-        "ttft": 4.41,
-        "ttfat": 34.43
+        "output_tps": 73,
+        "ttft": 4.36,
+        "ttfat": 35.22
       },
       "eval_cost_total": null
     },
@@ -15852,9 +15852,9 @@
         "cache_hit": 0.1
       },
       "performance_v3": {
-        "output_tps": 43,
-        "ttft": 157.98,
-        "ttfat": 157.98
+        "output_tps": 45,
+        "ttft": 160.84,
+        "ttfat": 160.84
       },
       "eval_cost_total": 1237.96
     },
@@ -16076,9 +16076,9 @@
         "cache_hit": 0.2
       },
       "performance_v3": {
-        "output_tps": 73,
-        "ttft": 8.23,
-        "ttfat": 8.23
+        "output_tps": 79,
+        "ttft": 7.73,
+        "ttfat": 7.73
       },
       "eval_cost_total": 5725.02
     },
@@ -16104,9 +16104,9 @@
         "cache_hit": 0.05
       },
       "performance_v3": {
-        "output_tps": 78,
+        "output_tps": 79,
         "ttft": 1.43,
-        "ttfat": 69.97
+        "ttfat": 75.08
       },
       "eval_cost_total": 1054.46
     },
@@ -16216,9 +16216,9 @@
         "cache_hit": null
       },
       "performance_v3": {
-        "output_tps": 30,
-        "ttft": 2.99,
-        "ttfat": 2.99
+        "output_tps": 32,
+        "ttft": 2.52,
+        "ttfat": 2.52
       },
       "eval_cost_total": null
     },
@@ -16300,9 +16300,9 @@
         "cache_hit": 0.075
       },
       "performance_v3": {
-        "output_tps": 60,
-        "ttft": 1.8,
-        "ttfat": 1.8
+        "output_tps": 63,
+        "ttft": 1.86,
+        "ttfat": 1.86
       },
       "eval_cost_total": null
     },
@@ -16412,9 +16412,9 @@
         "cache_hit": 0.5
       },
       "performance_v3": {
-        "output_tps": 74,
-        "ttft": 42.34,
-        "ttfat": 42.34
+        "output_tps": 79,
+        "ttft": 44.16,
+        "ttfat": 44.16
       },
       "eval_cost_total": 9009.82
     },
@@ -16441,8 +16441,8 @@
       },
       "performance_v3": {
         "output_tps": 88,
-        "ttft": 1.15,
-        "ttfat": 24.15
+        "ttft": 1.18,
+        "ttfat": 23.72
       },
       "eval_cost_total": null
     },
@@ -16496,9 +16496,9 @@
         "cache_hit": 0.2
       },
       "performance_v3": {
-        "output_tps": 99,
-        "ttft": 10.73,
-        "ttfat": 10.73
+        "output_tps": 101,
+        "ttft": 10.47,
+        "ttfat": 10.47
       },
       "eval_cost_total": null
     },
@@ -16524,9 +16524,9 @@
         "cache_hit": null
       },
       "performance_v3": {
-        "output_tps": 132,
-        "ttft": 2.95,
-        "ttfat": 2.95
+        "output_tps": 130,
+        "ttft": 2.98,
+        "ttfat": 2.98
       },
       "eval_cost_total": null
     },
@@ -16552,9 +16552,9 @@
         "cache_hit": 0.075
       },
       "performance_v3": {
-        "output_tps": 168,
-        "ttft": 103.63,
-        "ttfat": 103.63
+        "output_tps": 180,
+        "ttft": 105.9,
+        "ttfat": 105.9
       },
       "eval_cost_total": null
     },
@@ -16580,9 +16580,9 @@
         "cache_hit": 0.17
       },
       "performance_v3": {
-        "output_tps": 76,
-        "ttft": 2.06,
-        "ttfat": 12.93
+        "output_tps": 71,
+        "ttft": 2.7,
+        "ttfat": 13.89
       },
       "eval_cost_total": 612.22
     },
@@ -16608,9 +16608,9 @@
         "cache_hit": null
       },
       "performance_v3": {
-        "output_tps": 275,
-        "ttft": 3.19,
-        "ttfat": 13.37
+        "output_tps": 261,
+        "ttft": 2.96,
+        "ttfat": 11.61
       },
       "eval_cost_total": 0
     },
@@ -16636,9 +16636,9 @@
         "cache_hit": 0.1
       },
       "performance_v3": {
-        "output_tps": 135,
-        "ttft": 3.27,
-        "ttfat": 3.27
+        "output_tps": 138,
+        "ttft": 3.15,
+        "ttfat": 3.15
       },
       "eval_cost_total": 499.2
     },
@@ -16664,9 +16664,9 @@
         "cache_hit": 0.2
       },
       "performance_v3": {
-        "output_tps": 123,
-        "ttft": 12.65,
-        "ttfat": 12.65
+        "output_tps": 128,
+        "ttft": 13.89,
+        "ttfat": 13.89
       },
       "eval_cost_total": null
     },
@@ -16720,9 +16720,9 @@
         "cache_hit": 0.025
       },
       "performance_v3": {
-        "output_tps": 89,
-        "ttft": 1.71,
-        "ttfat": 1.71
+        "output_tps": 93,
+        "ttft": 1.81,
+        "ttfat": 1.81
       },
       "eval_cost_total": null
     },
@@ -16804,9 +16804,9 @@
         "cache_hit": 0.2
       },
       "performance_v3": {
-        "output_tps": 93,
-        "ttft": 65.4,
-        "ttfat": 65.4
+        "output_tps": 95,
+        "ttft": 73.37,
+        "ttfat": 73.37
       },
       "eval_cost_total": 3366.83
     },
@@ -16860,9 +16860,9 @@
         "cache_hit": null
       },
       "performance_v3": {
-        "output_tps": 118,
-        "ttft": 2.83,
-        "ttfat": 25.17
+        "output_tps": 129,
+        "ttft": 2.98,
+        "ttfat": 24.59
       },
       "eval_cost_total": null
     },
@@ -16916,9 +16916,9 @@
         "cache_hit": 0.14
       },
       "performance_v3": {
-        "output_tps": 71,
-        "ttft": 1.92,
-        "ttfat": 32.75
+        "output_tps": 74,
+        "ttft": 1.89,
+        "ttfat": 31.95
       },
       "eval_cost_total": null
     },
@@ -16944,9 +16944,9 @@
         "cache_hit": null
       },
       "performance_v3": {
-        "output_tps": 140,
-        "ttft": 0.68,
-        "ttfat": 0.72
+        "output_tps": 134,
+        "ttft": 0.7,
+        "ttfat": 0.74
       },
       "eval_cost_total": null
     },
@@ -16972,9 +16972,9 @@
         "cache_hit": 0.01
       },
       "performance_v3": {
-        "output_tps": 121,
-        "ttft": 1.79,
-        "ttfat": 1.79
+        "output_tps": 127,
+        "ttft": 1.81,
+        "ttfat": 1.81
       },
       "eval_cost_total": 10
     },
@@ -17000,9 +17000,9 @@
         "cache_hit": 0.5
       },
       "performance_v3": {
-        "output_tps": 87,
-        "ttft": 9.79,
-        "ttfat": 9.79
+        "output_tps": 90,
+        "ttft": 7.43,
+        "ttfat": 7.43
       },
       "eval_cost_total": null
     },
@@ -17028,9 +17028,9 @@
         "cache_hit": 1.5
       },
       "performance_v3": {
-        "output_tps": 118,
-        "ttft": 2.51,
-        "ttfat": 2.51
+        "output_tps": 124,
+        "ttft": 2.49,
+        "ttfat": 2.49
       },
       "eval_cost_total": null
     },
@@ -17085,8 +17085,8 @@
       },
       "performance_v3": {
         "output_tps": 135,
-        "ttft": 1.12,
-        "ttfat": 1.12
+        "ttft": 1.31,
+        "ttfat": 1.31
       },
       "eval_cost_total": null
     },
@@ -17113,8 +17113,8 @@
       },
       "performance_v3": {
         "output_tps": 98,
-        "ttft": 0.98,
-        "ttfat": 0.98
+        "ttft": 1.14,
+        "ttfat": 1.14
       },
       "eval_cost_total": null
     },
@@ -17140,9 +17140,9 @@
         "cache_hit": 0.025
       },
       "performance_v3": {
-        "output_tps": 107,
-        "ttft": 10.05,
-        "ttfat": 10.05
+        "output_tps": 121,
+        "ttft": 10.78,
+        "ttfat": 10.78
       },
       "eval_cost_total": null
     },
@@ -17168,9 +17168,9 @@
         "cache_hit": 0.13
       },
       "performance_v3": {
-        "output_tps": 96,
-        "ttft": 2.34,
-        "ttfat": 2.34
+        "output_tps": 94,
+        "ttft": 2.65,
+        "ttfat": 2.65
       },
       "eval_cost_total": null
     },
@@ -17196,9 +17196,9 @@
         "cache_hit": 0.006
       },
       "performance_v3": {
-        "output_tps": 214,
-        "ttft": 0.94,
-        "ttfat": 17.51
+        "output_tps": 220,
+        "ttft": 0.91,
+        "ttfat": 18.51
       },
       "eval_cost_total": 384.14
     },
@@ -17252,9 +17252,9 @@
         "cache_hit": 0.5
       },
       "performance_v3": {
-        "output_tps": 140,
-        "ttft": 1.46,
-        "ttfat": 1.46
+        "output_tps": 144,
+        "ttft": 1.4,
+        "ttfat": 1.4
       },
       "eval_cost_total": null
     },
@@ -17308,9 +17308,9 @@
         "cache_hit": 0.05
       },
       "performance_v3": {
-        "output_tps": 61,
-        "ttft": 5.12,
-        "ttfat": 5.12
+        "output_tps": 63,
+        "ttft": 5.69,
+        "ttfat": 5.69
       },
       "eval_cost_total": 190.36
     },
@@ -17364,9 +17364,9 @@
         "cache_hit": 0.2
       },
       "performance_v3": {
-        "output_tps": 120,
-        "ttft": 30.21,
-        "ttfat": 30.21
+        "output_tps": 127,
+        "ttft": 29.59,
+        "ttfat": 29.59
       },
       "eval_cost_total": 2370.43
     },
@@ -17392,9 +17392,9 @@
         "cache_hit": 0.01
       },
       "performance_v3": {
-        "output_tps": 288,
-        "ttft": 1.88,
-        "ttfat": 16.87
+        "output_tps": 278,
+        "ttft": 1.83,
+        "ttfat": 19.88
       },
       "eval_cost_total": 705.29
     },
@@ -17448,9 +17448,9 @@
         "cache_hit": 0.2
       },
       "performance_v3": {
-        "output_tps": 124,
-        "ttft": 10.34,
-        "ttfat": 10.34
+        "output_tps": 127,
+        "ttft": 10.7,
+        "ttfat": 10.7
       },
       "eval_cost_total": null
     },
@@ -17560,9 +17560,9 @@
         "cache_hit": 0.02
       },
       "performance_v3": {
-        "output_tps": 220,
-        "ttft": 0.66,
-        "ttfat": 11.09
+        "output_tps": 231,
+        "ttft": 0.61,
+        "ttfat": 9.04
       },
       "eval_cost_total": 169.36
     },
@@ -17588,9 +17588,9 @@
         "cache_hit": 0.5
       },
       "performance_v3": {
-        "output_tps": 70,
-        "ttft": 2.24,
-        "ttfat": 2.24
+        "output_tps": 76,
+        "ttft": 2.5,
+        "ttfat": 2.5
       },
       "eval_cost_total": null
     },
@@ -17616,9 +17616,9 @@
         "cache_hit": 0.02
       },
       "performance_v3": {
-        "output_tps": 109,
-        "ttft": 3.75,
-        "ttfat": 27.7
+        "output_tps": 116,
+        "ttft": 3.68,
+        "ttfat": 26.37
       },
       "eval_cost_total": null
     },
@@ -17644,9 +17644,9 @@
         "cache_hit": null
       },
       "performance_v3": {
-        "output_tps": 121,
-        "ttft": 2.12,
-        "ttfat": 2.12
+        "output_tps": 141,
+        "ttft": 2.09,
+        "ttfat": 2.09
       },
       "eval_cost_total": null
     },
@@ -17728,9 +17728,9 @@
         "cache_hit": 0.5
       },
       "performance_v3": {
-        "output_tps": 101,
-        "ttft": 17.92,
-        "ttfat": 17.92
+        "output_tps": 96,
+        "ttft": 19.59,
+        "ttfat": 19.59
       },
       "eval_cost_total": null
     },
@@ -17757,8 +17757,8 @@
       },
       "performance_v3": {
         "output_tps": 60,
-        "ttft": 2.94,
-        "ttfat": 2.94
+        "ttft": 2.96,
+        "ttfat": 2.96
       },
       "eval_cost_total": 111.16
     },
@@ -17784,9 +17784,9 @@
         "cache_hit": 0.13
       },
       "performance_v3": {
-        "output_tps": 191,
-        "ttft": 1.14,
-        "ttfat": 1.59
+        "output_tps": 192,
+        "ttft": 1.15,
+        "ttfat": 1.57
       },
       "eval_cost_total": null
     },
@@ -17897,8 +17897,8 @@
       },
       "performance_v3": {
         "output_tps": 74,
-        "ttft": 2.05,
-        "ttfat": 8.62
+        "ttft": 1.75,
+        "ttfat": 8.59
       },
       "eval_cost_total": 1218.55
     },
@@ -17952,9 +17952,9 @@
         "cache_hit": 0.2
       },
       "performance_v3": {
-        "output_tps": 88,
-        "ttft": 2.31,
-        "ttfat": 2.31
+        "output_tps": 93,
+        "ttft": 2.49,
+        "ttfat": 2.49
       },
       "eval_cost_total": null
     },
@@ -17980,9 +17980,9 @@
         "cache_hit": 0.4
       },
       "performance_v3": {
-        "output_tps": 37,
-        "ttft": 3,
-        "ttfat": 3
+        "output_tps": 36,
+        "ttft": 2.94,
+        "ttfat": 2.94
       },
       "eval_cost_total": 794.01
     },
@@ -18037,8 +18037,8 @@
       },
       "performance_v3": {
         "output_tps": 36,
-        "ttft": 0.96,
-        "ttfat": 26.94
+        "ttft": 0.95,
+        "ttfat": 27.11
       },
       "eval_cost_total": null
     },
@@ -18064,9 +18064,9 @@
         "cache_hit": 1
       },
       "performance_v3": {
-        "output_tps": 83,
-        "ttft": 76.79,
-        "ttfat": 76.79
+        "output_tps": 84,
+        "ttft": 79.32,
+        "ttfat": 79.32
       },
       "eval_cost_total": null
     },
@@ -18092,9 +18092,9 @@
         "cache_hit": 0.26
       },
       "performance_v3": {
-        "output_tps": 86,
-        "ttft": 1.9,
-        "ttfat": 48.59
+        "output_tps": 87,
+        "ttft": 1.73,
+        "ttfat": 51.76
       },
       "eval_cost_total": 3495.62
     },
@@ -18120,9 +18120,9 @@
         "cache_hit": 0.1
       },
       "performance_v3": {
-        "output_tps": 60,
-        "ttft": 13.76,
-        "ttfat": 13.76
+        "output_tps": 65,
+        "ttft": 13.72,
+        "ttfat": 13.72
       },
       "eval_cost_total": 552.68
     },
@@ -18260,9 +18260,9 @@
         "cache_hit": 0.2
       },
       "performance_v3": {
-        "output_tps": 106,
-        "ttft": 8.32,
-        "ttfat": 8.32
+        "output_tps": 107,
+        "ttft": 9.23,
+        "ttfat": 9.23
       },
       "eval_cost_total": 2861.78
     },
@@ -18316,9 +18316,9 @@
         "cache_hit": 0.14
       },
       "performance_v3": {
-        "output_tps": 70,
-        "ttft": 4.05,
-        "ttfat": 4.05
+        "output_tps": 73,
+        "ttft": 3.55,
+        "ttfat": 3.55
       },
       "eval_cost_total": null
     },
@@ -18344,9 +18344,9 @@
         "cache_hit": 0.13
       },
       "performance_v3": {
-        "output_tps": 77,
-        "ttft": 1.96,
-        "ttfat": 1.96
+        "output_tps": 86,
+        "ttft": 2.02,
+        "ttfat": 2.02
       },
       "eval_cost_total": null
     },
@@ -18456,9 +18456,9 @@
         "cache_hit": 0.03
       },
       "performance_v3": {
-        "output_tps": 330,
-        "ttft": 14.66,
-        "ttfat": 14.66
+        "output_tps": 334,
+        "ttft": 16.2,
+        "ttfat": 16.2
       },
       "eval_cost_total": 1417
     },
@@ -18484,9 +18484,9 @@
         "cache_hit": 0.042
       },
       "performance_v3": {
-        "output_tps": 97,
-        "ttft": 2.44,
-        "ttfat": 59.67
+        "output_tps": 96,
+        "ttft": 2.41,
+        "ttfat": 60.02
       },
       "eval_cost_total": 1021.46
     },
@@ -18568,7 +18568,7 @@
         "cache_hit": 0.003
       },
       "performance_v3": {
-        "output_tps": 94,
+        "output_tps": 97,
         "ttft": 2.52,
         "ttfat": 2.52
       },
@@ -18596,9 +18596,9 @@
         "cache_hit": 0.2
       },
       "performance_v3": {
-        "output_tps": 59,
-        "ttft": 37.76,
-        "ttfat": 37.76
+        "output_tps": 63,
+        "ttft": 38.66,
+        "ttfat": 38.66
       },
       "eval_cost_total": 5686.6
     },
@@ -18652,9 +18652,9 @@
         "cache_hit": null
       },
       "performance_v3": {
-        "output_tps": 32,
-        "ttft": 5.09,
-        "ttfat": 5.09
+        "output_tps": 33,
+        "ttft": 5.07,
+        "ttfat": 5.07
       },
       "eval_cost_total": null
     },
@@ -18680,9 +18680,9 @@
         "cache_hit": 0.2
       },
       "performance_v3": {
-        "output_tps": 102,
-        "ttft": 1.39,
-        "ttfat": 1.39
+        "output_tps": 106,
+        "ttft": 1.32,
+        "ttfat": 1.32
       },
       "eval_cost_total": null
     },
@@ -18708,9 +18708,9 @@
         "cache_hit": 0.015
       },
       "performance_v3": {
-        "output_tps": 126,
-        "ttft": 1.55,
-        "ttfat": 52.18
+        "output_tps": 131,
+        "ttft": 1.45,
+        "ttfat": 60.21
       },
       "eval_cost_total": 358.99
     },
@@ -18764,9 +18764,9 @@
         "cache_hit": 0.01
       },
       "performance_v3": {
-        "output_tps": 137,
-        "ttft": 3.78,
-        "ttfat": 11.54
+        "output_tps": 133,
+        "ttft": 4.29,
+        "ttfat": 11.98
       },
       "eval_cost_total": 317.48
     },
@@ -18792,9 +18792,9 @@
         "cache_hit": 0.044
       },
       "performance_v3": {
-        "output_tps": 87,
-        "ttft": 2.61,
-        "ttfat": 2.61
+        "output_tps": 90,
+        "ttft": 2.36,
+        "ttfat": 2.36
       },
       "eval_cost_total": 771.03
     },
@@ -18820,9 +18820,9 @@
         "cache_hit": 0.02
       },
       "performance_v3": {
-        "output_tps": 166,
-        "ttft": 46.69,
-        "ttfat": 46.69
+        "output_tps": 171,
+        "ttft": 50.04,
+        "ttfat": 50.04
       },
       "eval_cost_total": null
     },
@@ -18848,9 +18848,9 @@
         "cache_hit": 0.15
       },
       "performance_v3": {
-        "output_tps": 184,
-        "ttft": 11.63,
-        "ttfat": 11.63
+        "output_tps": 206,
+        "ttft": 10.33,
+        "ttfat": 10.33
       },
       "eval_cost_total": null
     },
@@ -18876,9 +18876,9 @@
         "cache_hit": 0.2
       },
       "performance_v3": {
-        "output_tps": 103,
-        "ttft": 0.82,
-        "ttfat": 0.82
+        "output_tps": 104,
+        "ttft": 0.81,
+        "ttfat": 0.81
       },
       "eval_cost_total": null
     },
@@ -18904,9 +18904,9 @@
         "cache_hit": 0.16
       },
       "performance_v3": {
-        "output_tps": 30,
-        "ttft": 2.91,
-        "ttfat": 2.91
+        "output_tps": 36,
+        "ttft": 2.42,
+        "ttfat": 2.42
       },
       "eval_cost_total": null
     },
@@ -18932,9 +18932,9 @@
         "cache_hit": 0.15
       },
       "performance_v3": {
-        "output_tps": 237,
-        "ttft": 9.59,
-        "ttfat": 9.59
+        "output_tps": 243,
+        "ttft": 9.57,
+        "ttfat": 9.57
       },
       "eval_cost_total": null
     },
@@ -18960,9 +18960,9 @@
         "cache_hit": 0.014
       },
       "performance_v3": {
-        "output_tps": 32,
-        "ttft": 3.21,
-        "ttfat": 19.59
+        "output_tps": 37,
+        "ttft": 3.25,
+        "ttfat": 18.19
       },
       "eval_cost_total": null
     },
@@ -18988,9 +18988,9 @@
         "cache_hit": 0.5
       },
       "performance_v3": {
-        "output_tps": 88,
-        "ttft": 23.77,
-        "ttfat": 23.77
+        "output_tps": 92,
+        "ttft": 23.97,
+        "ttfat": 23.97
       },
       "eval_cost_total": 4187.47
     },
@@ -19072,9 +19072,9 @@
         "cache_hit": 0.0235
       },
       "performance_v3": {
-        "output_tps": 148,
-        "ttft": 1.06,
-        "ttfat": 9.36
+        "output_tps": 152,
+        "ttft": 1.05,
+        "ttfat": 9.51
       },
       "eval_cost_total": null
     },
@@ -19128,9 +19128,9 @@
         "cache_hit": 0.5
       },
       "performance_v3": {
-        "output_tps": 117,
-        "ttft": 37.3,
-        "ttfat": 37.3
+        "output_tps": 123,
+        "ttft": 42,
+        "ttfat": 42
       },
       "eval_cost_total": null
     },
@@ -19184,9 +19184,9 @@
         "cache_hit": 0.5
       },
       "performance_v3": {
-        "output_tps": 114,
-        "ttft": 21.09,
-        "ttfat": 21.09
+        "output_tps": 119,
+        "ttft": 22.44,
+        "ttfat": 22.44
       },
       "eval_cost_total": null
     },
@@ -19212,9 +19212,9 @@
         "cache_hit": 0.2
       },
       "performance_v3": {
-        "output_tps": 118,
-        "ttft": 14.9,
-        "ttfat": 14.9
+        "output_tps": 124,
+        "ttft": 15.74,
+        "ttfat": 15.74
       },
       "eval_cost_total": null
     },
@@ -19240,9 +19240,9 @@
         "cache_hit": 0.015
       },
       "performance_v3": {
-        "output_tps": 144,
-        "ttft": 1.91,
-        "ttfat": 26.07
+        "output_tps": 154,
+        "ttft": 1.88,
+        "ttfat": 26.6
       },
       "eval_cost_total": 405.84
     },
@@ -19268,8 +19268,8 @@
         "cache_hit": null
       },
       "performance_v3": {
-        "output_tps": 164,
-        "ttft": 1.84,
+        "output_tps": 166,
+        "ttft": 1.83,
         "ttfat": 7.36
       },
       "eval_cost_total": null
@@ -19296,9 +19296,9 @@
         "cache_hit": 0.075
       },
       "performance_v3": {
-        "output_tps": 188,
-        "ttft": 38.74,
-        "ttfat": 38.74
+        "output_tps": 195,
+        "ttft": 39.92,
+        "ttfat": 39.92
       },
       "eval_cost_total": 4085.72
     },
@@ -19324,9 +19324,9 @@
         "cache_hit": 0.075
       },
       "performance_v3": {
-        "output_tps": 186,
-        "ttft": 14.93,
-        "ttfat": 14.93
+        "output_tps": 199,
+        "ttft": 13.62,
+        "ttfat": 13.62
       },
       "eval_cost_total": 1768.4
     },
@@ -19408,9 +19408,9 @@
         "cache_hit": null
       },
       "performance_v3": {
-        "output_tps": 142,
+        "output_tps": 143,
         "ttft": 0.74,
-        "ttfat": 26.81
+        "ttfat": 28.04
       },
       "eval_cost_total": null
     },
@@ -19437,8 +19437,8 @@
       },
       "performance_v3": {
         "output_tps": 220,
-        "ttft": 0.85,
-        "ttfat": 35.8
+        "ttft": 0.87,
+        "ttfat": 36.61
       },
       "eval_cost_total": null
     },
@@ -19464,9 +19464,9 @@
         "cache_hit": 0.004
       },
       "performance_v3": {
-        "output_tps": 329,
-        "ttft": 7.04,
-        "ttfat": 7.04
+        "output_tps": 319,
+        "ttft": 7.51,
+        "ttfat": 7.51
       },
       "eval_cost_total": 145.45
     },
@@ -19492,9 +19492,9 @@
         "cache_hit": 0.02
       },
       "performance_v3": {
-        "output_tps": 91,
-        "ttft": 1.24,
-        "ttfat": 1.24
+        "output_tps": 96,
+        "ttft": 1.26,
+        "ttfat": 1.26
       },
       "eval_cost_total": null
     },
@@ -19520,9 +19520,9 @@
         "cache_hit": 0.15
       },
       "performance_v3": {
-        "output_tps": 139,
-        "ttft": 7.66,
-        "ttfat": 26.77
+        "output_tps": 140,
+        "ttft": 7.56,
+        "ttfat": 26.32
       },
       "eval_cost_total": 1103.02
     },
@@ -19604,9 +19604,9 @@
         "cache_hit": 0.003
       },
       "performance_v3": {
-        "output_tps": 116,
-        "ttft": 2.58,
-        "ttfat": 32.57
+        "output_tps": 121,
+        "ttft": 2.6,
+        "ttfat": 41.36
       },
       "eval_cost_total": 356.09
     },
@@ -19772,9 +19772,9 @@
         "cache_hit": 0.2
       },
       "performance_v3": {
-        "output_tps": 112,
-        "ttft": 87.88,
-        "ttfat": 87.88
+        "output_tps": 113,
+        "ttft": 106.65,
+        "ttfat": 106.65
       },
       "eval_cost_total": 4765.91
     },
@@ -19800,9 +19800,9 @@
         "cache_hit": 0.3
       },
       "performance_v3": {
-        "output_tps": 55,
-        "ttft": 106.77,
-        "ttfat": 106.77
+        "output_tps": 57,
+        "ttft": 110.29,
+        "ttfat": 110.29
       },
       "eval_cost_total": null
     },
@@ -19940,9 +19940,9 @@
         "cache_hit": 1
       },
       "performance_v3": {
-        "output_tps": 49,
-        "ttft": 43.8,
-        "ttfat": 43.8
+        "output_tps": 54,
+        "ttft": 44.33,
+        "ttfat": 44.33
       },
       "eval_cost_total": 3374.48
     },
@@ -19968,9 +19968,9 @@
         "cache_hit": 0.005
       },
       "performance_v3": {
-        "output_tps": 280,
-        "ttft": 28.12,
-        "ttfat": 28.12
+        "output_tps": 281,
+        "ttft": 32.83,
+        "ttfat": 32.83
       },
       "eval_cost_total": null
     },
@@ -20080,9 +20080,9 @@
         "cache_hit": 0.04
       },
       "performance_v3": {
-        "output_tps": 347,
-        "ttft": 0.85,
-        "ttfat": 10.28
+        "output_tps": 362,
+        "ttft": 0.87,
+        "ttfat": 9.99
       },
       "eval_cost_total": 437.63
     },
@@ -20136,9 +20136,9 @@
         "cache_hit": 0.03
       },
       "performance_v3": {
-        "output_tps": 127,
-        "ttft": 1.27,
-        "ttfat": 33.67
+        "output_tps": 130,
+        "ttft": 1.35,
+        "ttfat": 34.98
       },
       "eval_cost_total": 791.81
     },
@@ -20192,9 +20192,9 @@
         "cache_hit": 0.015
       },
       "performance_v3": {
-        "output_tps": 167,
-        "ttft": 1.14,
-        "ttfat": 5.51
+        "output_tps": 209,
+        "ttft": 1.06,
+        "ttfat": 5.47
       },
       "eval_cost_total": null
     },
@@ -20332,9 +20332,9 @@
         "cache_hit": null
       },
       "performance_v3": {
-        "output_tps": 94,
-        "ttft": 0.61,
-        "ttfat": 0.61
+        "output_tps": 92,
+        "ttft": 0.63,
+        "ttfat": 0.63
       },
       "eval_cost_total": null
     },
@@ -20360,9 +20360,9 @@
         "cache_hit": 0.1
       },
       "performance_v3": {
-        "output_tps": 45,
-        "ttft": 2.88,
-        "ttfat": 2.88
+        "output_tps": 48,
+        "ttft": 2.89,
+        "ttfat": 2.89
       },
       "eval_cost_total": 257.78
     },
@@ -20388,9 +20388,9 @@
         "cache_hit": 0.23
       },
       "performance_v3": {
-        "output_tps": 138,
-        "ttft": 1.57,
-        "ttfat": 1.93
+        "output_tps": 154,
+        "ttft": 1.56,
+        "ttfat": 1.86
       },
       "eval_cost_total": null
     },
@@ -20444,9 +20444,9 @@
         "cache_hit": 0.05
       },
       "performance_v3": {
-        "output_tps": 64,
-        "ttft": 33.69,
-        "ttfat": 33.69
+        "output_tps": 66,
+        "ttft": 37.61,
+        "ttfat": 37.61
       },
       "eval_cost_total": 400.18
     },
@@ -20500,9 +20500,9 @@
         "cache_hit": 0.044
       },
       "performance_v3": {
-        "output_tps": 88,
-        "ttft": 2.83,
-        "ttfat": 38.78
+        "output_tps": 90,
+        "ttft": 3.1,
+        "ttfat": 43.66
       },
       "eval_cost_total": 878.95
     },
@@ -20528,9 +20528,9 @@
         "cache_hit": 1
       },
       "performance_v3": {
-        "output_tps": 50,
-        "ttft": 5.33,
-        "ttfat": 5.33
+        "output_tps": 54,
+        "ttft": 5.43,
+        "ttfat": 5.43
       },
       "eval_cost_total": 2841.52
     },
@@ -20556,9 +20556,9 @@
         "cache_hit": null
       },
       "performance_v3": {
-        "output_tps": 101,
-        "ttft": 1.8,
-        "ttfat": 1.8
+        "output_tps": 113,
+        "ttft": 1.88,
+        "ttfat": 1.88
       },
       "eval_cost_total": null
     },
@@ -20613,8 +20613,8 @@
       },
       "performance_v3": {
         "output_tps": 82,
-        "ttft": 19.61,
-        "ttfat": 19.61
+        "ttft": 19.71,
+        "ttfat": 19.71
       },
       "eval_cost_total": null
     },
@@ -20640,9 +20640,9 @@
         "cache_hit": 0.05
       },
       "performance_v3": {
-        "output_tps": 64,
-        "ttft": 11.97,
-        "ttfat": 11.97
+        "output_tps": 66,
+        "ttft": 13.24,
+        "ttfat": 13.24
       },
       "eval_cost_total": 266.79
     },
@@ -20668,9 +20668,9 @@
         "cache_hit": 0.07
       },
       "performance_v3": {
-        "output_tps": 81,
-        "ttft": 3.56,
-        "ttfat": 47.69
+        "output_tps": 91,
+        "ttft": 3.07,
+        "ttfat": 47
       },
       "eval_cost_total": 1359.61
     },
@@ -20724,9 +20724,9 @@
         "cache_hit": 0.2
       },
       "performance_v3": {
-        "output_tps": 106,
-        "ttft": 13.11,
-        "ttfat": 13.11
+        "output_tps": 107,
+        "ttft": 14.41,
+        "ttfat": 14.41
       },
       "eval_cost_total": 2031.27
     },
@@ -20976,9 +20976,9 @@
         "cache_hit": null
       },
       "performance_v3": {
-        "output_tps": 69,
-        "ttft": 0.78,
-        "ttfat": 14.71
+        "output_tps": 61,
+        "ttft": 0.89,
+        "ttfat": 17
       },
       "eval_cost_total": null
     },
@@ -21005,8 +21005,8 @@
       },
       "performance_v3": {
         "output_tps": 40,
-        "ttft": 1.59,
-        "ttfat": 1.59
+        "ttft": 1.64,
+        "ttfat": 1.64
       },
       "eval_cost_total": null
     },
@@ -21032,9 +21032,9 @@
         "cache_hit": null
       },
       "performance_v3": {
-        "output_tps": 117,
-        "ttft": 3.65,
-        "ttfat": 3.65
+        "output_tps": 118,
+        "ttft": 3.67,
+        "ttfat": 3.67
       },
       "eval_cost_total": null
     },
@@ -21060,9 +21060,9 @@
         "cache_hit": 0.2
       },
       "performance_v3": {
-        "output_tps": 97,
-        "ttft": 3.19,
-        "ttfat": 3.19
+        "output_tps": 101,
+        "ttft": 2.9,
+        "ttfat": 2.9
       },
       "eval_cost_total": null
     },
@@ -21088,9 +21088,9 @@
         "cache_hit": 0.15
       },
       "performance_v3": {
-        "output_tps": 200,
-        "ttft": 1.18,
-        "ttfat": 11.17
+        "output_tps": 204,
+        "ttft": 1.22,
+        "ttfat": 10.09
       },
       "eval_cost_total": 264.99
     },
@@ -21116,9 +21116,9 @@
         "cache_hit": 0.075
       },
       "performance_v3": {
-        "output_tps": 193,
-        "ttft": 11.49,
-        "ttfat": 11.49
+        "output_tps": 191,
+        "ttft": 11.34,
+        "ttfat": 11.34
       },
       "eval_cost_total": 803.94
     },
@@ -21144,9 +21144,9 @@
         "cache_hit": 0.05
       },
       "performance_v3": {
-        "output_tps": 75,
-        "ttft": 1.76,
-        "ttfat": 22.89
+        "output_tps": 77,
+        "ttft": 1.74,
+        "ttfat": 27.38
       },
       "eval_cost_total": 843.8
     },
@@ -21172,9 +21172,9 @@
         "cache_hit": 0.006
       },
       "performance_v3": {
-        "output_tps": 203,
-        "ttft": 1.09,
-        "ttfat": 34.98
+        "output_tps": 210,
+        "ttft": 1.03,
+        "ttfat": 36.82
       },
       "eval_cost_total": 520.63
     },
@@ -21200,9 +21200,9 @@
         "cache_hit": 0.2
       },
       "performance_v3": {
-        "output_tps": 84,
-        "ttft": 1.49,
-        "ttfat": 1.49
+        "output_tps": 89,
+        "ttft": 1.42,
+        "ttfat": 1.42
       },
       "eval_cost_total": null
     },
@@ -21228,9 +21228,9 @@
         "cache_hit": null
       },
       "performance_v3": {
-        "output_tps": 148,
+        "output_tps": 147,
         "ttft": 1.44,
-        "ttfat": 7.49
+        "ttfat": 6.96
       },
       "eval_cost_total": null
     },
@@ -21284,9 +21284,9 @@
         "cache_hit": 0.26
       },
       "performance_v3": {
-        "output_tps": 95,
-        "ttft": 2.55,
-        "ttfat": 12.17
+        "output_tps": 96,
+        "ttft": 2.38,
+        "ttfat": 12.5
       },
       "eval_cost_total": 2189.04
     },
@@ -21312,9 +21312,9 @@
         "cache_hit": 0.3
       },
       "performance_v3": {
-        "output_tps": 55,
-        "ttft": 1.31,
-        "ttfat": 1.31
+        "output_tps": 58,
+        "ttft": 1.25,
+        "ttfat": 1.25
       },
       "eval_cost_total": null
     },
@@ -21368,9 +21368,9 @@
         "cache_hit": 0.2
       },
       "performance_v3": {
-        "output_tps": 109,
-        "ttft": 20.6,
-        "ttfat": 20.6
+        "output_tps": 111,
+        "ttft": 25.99,
+        "ttfat": 25.99
       },
       "eval_cost_total": 2715.98
     },
@@ -21396,8 +21396,8 @@
         "cache_hit": null
       },
       "performance_v3": {
-        "output_tps": 113,
-        "ttft": 0.33,
+        "output_tps": 110,
+        "ttft": 0.34,
         "ttfat": 0.35
       },
       "eval_cost_total": null
@@ -21424,9 +21424,9 @@
         "cache_hit": 0.05
       },
       "performance_v3": {
-        "output_tps": 51,
-        "ttft": 6.52,
-        "ttfat": 42.06
+        "output_tps": 52,
+        "ttft": 6.63,
+        "ttfat": 41.5
       },
       "eval_cost_total": null
     },
@@ -21480,9 +21480,9 @@
         "cache_hit": null
       },
       "performance_v3": {
-        "output_tps": 90,
-        "ttft": 6.58,
-        "ttfat": 6.58
+        "output_tps": 92,
+        "ttft": 6.63,
+        "ttfat": 6.63
       },
       "eval_cost_total": null
     },
@@ -21508,9 +21508,9 @@
         "cache_hit": 0.01
       },
       "performance_v3": {
-        "output_tps": 364,
-        "ttft": 10.62,
-        "ttfat": 10.62
+        "output_tps": 344,
+        "ttft": 11.3,
+        "ttfat": 11.3
       },
       "eval_cost_total": null
     },
@@ -21536,9 +21536,9 @@
         "cache_hit": 0.06
       },
       "performance_v3": {
-        "output_tps": 139,
-        "ttft": 1.32,
-        "ttfat": 10.27
+        "output_tps": 145,
+        "ttft": 1.34,
+        "ttfat": 10.24
       },
       "eval_cost_total": 92.32
     },
@@ -21620,9 +21620,9 @@
         "cache_hit": 0.075
       },
       "performance_v3": {
-        "output_tps": 106,
-        "ttft": 5.44,
-        "ttfat": 5.44
+        "output_tps": 105,
+        "ttft": 5.99,
+        "ttfat": 5.99
       },
       "eval_cost_total": null
     },
@@ -21676,9 +21676,9 @@
         "cache_hit": null
       },
       "performance_v3": {
-        "output_tps": 106,
-        "ttft": 1.28,
-        "ttfat": 6.46
+        "output_tps": 105,
+        "ttft": 1.29,
+        "ttfat": 5.83
       },
       "eval_cost_total": null
     },
@@ -21732,9 +21732,9 @@
         "cache_hit": 0.26
       },
       "performance_v3": {
-        "output_tps": 67,
-        "ttft": 2,
-        "ttfat": 31.28
+        "output_tps": 77,
+        "ttft": 1.77,
+        "ttfat": 23.4
       },
       "eval_cost_total": null
     },
@@ -21760,9 +21760,9 @@
         "cache_hit": 0.3
       },
       "performance_v3": {
-        "output_tps": 49,
-        "ttft": 7.18,
-        "ttfat": 57.2
+        "output_tps": 43,
+        "ttft": 7.05,
+        "ttfat": 53.02
       },
       "eval_cost_total": null
     },
@@ -21900,9 +21900,9 @@
         "cache_hit": 0.26
       },
       "performance_v3": {
-        "output_tps": 100,
-        "ttft": 2.53,
-        "ttfat": 36.65
+        "output_tps": 99,
+        "ttft": 2.59,
+        "ttfat": 44.37
       },
       "eval_cost_total": 3497.15
     },
@@ -21928,9 +21928,9 @@
         "cache_hit": 0.38
       },
       "performance_v3": {
-        "output_tps": 68,
-        "ttft": 3.37,
-        "ttfat": 3.37
+        "output_tps": 74,
+        "ttft": 3.27,
+        "ttfat": 3.27
       },
       "eval_cost_total": null
     },
@@ -21984,9 +21984,9 @@
         "cache_hit": null
       },
       "performance_v3": {
-        "output_tps": 140,
-        "ttft": 16.97,
-        "ttfat": 16.97
+        "output_tps": 149,
+        "ttft": 18.86,
+        "ttfat": 18.86
       },
       "eval_cost_total": null
     },
@@ -22041,8 +22041,8 @@
       },
       "performance_v3": {
         "output_tps": 61,
-        "ttft": 1.44,
-        "ttfat": 1.44
+        "ttft": 1.45,
+        "ttfat": 1.45
       },
       "eval_cost_total": null
     },
@@ -22068,9 +22068,9 @@
         "cache_hit": 0.025
       },
       "performance_v3": {
-        "output_tps": 147,
-        "ttft": 8.57,
-        "ttfat": 8.57
+        "output_tps": 148,
+        "ttft": 9.11,
+        "ttfat": 9.11
       },
       "eval_cost_total": null
     },
@@ -22096,9 +22096,9 @@
         "cache_hit": 0.2
       },
       "performance_v3": {
-        "output_tps": 105,
-        "ttft": 24.02,
-        "ttfat": 24.02
+        "output_tps": 106,
+        "ttft": 27.77,
+        "ttfat": 27.77
       },
       "eval_cost_total": 7105.77
     },
@@ -22181,8 +22181,8 @@
       },
       "performance_v3": {
         "output_tps": 79,
-        "ttft": 6.28,
-        "ttfat": 6.28
+        "ttft": 6.17,
+        "ttfat": 6.17
       },
       "eval_cost_total": null
     },
@@ -22208,9 +22208,9 @@
         "cache_hit": 0.028
       },
       "performance_v3": {
-        "output_tps": 152,
-        "ttft": 1.49,
-        "ttfat": 24.38
+        "output_tps": 158,
+        "ttft": 1.36,
+        "ttfat": 23.98
       },
       "eval_cost_total": null
     },
@@ -22236,9 +22236,9 @@
         "cache_hit": 0.4
       },
       "performance_v3": {
-        "output_tps": 37,
-        "ttft": 21.91,
-        "ttfat": 21.91
+        "output_tps": 38,
+        "ttft": 25.88,
+        "ttfat": 25.88
       },
       "eval_cost_total": 2006.78
     },
@@ -22292,9 +22292,9 @@
         "cache_hit": 0.075
       },
       "performance_v3": {
-        "output_tps": 92,
-        "ttft": 2.99,
-        "ttfat": 69.44
+        "output_tps": 95,
+        "ttft": 2.64,
+        "ttfat": 77.81
       },
       "eval_cost_total": 2394.31
     },
@@ -22320,9 +22320,9 @@
         "cache_hit": 0.2
       },
       "performance_v3": {
-        "output_tps": 110,
-        "ttft": 22.08,
-        "ttfat": 22.08
+        "output_tps": 118,
+        "ttft": 22.06,
+        "ttfat": 22.06
       },
       "eval_cost_total": 5414.45
     },
@@ -22348,9 +22348,9 @@
         "cache_hit": 0.5
       },
       "performance_v3": {
-        "output_tps": 79,
-        "ttft": 5.73,
-        "ttfat": 5.73
+        "output_tps": 80,
+        "ttft": 5.74,
+        "ttfat": 5.74
       },
       "eval_cost_total": null
     },
@@ -23125,7 +23125,7 @@
           "name": "MAI-Image-2.7",
           "slug": "mai-image-2-7",
           "creator": "Microsoft AI",
-          "elo": 1217,
+          "elo": 1218,
           "ci_95": 13
         },
         {
@@ -23133,7 +23133,7 @@
           "name": "GPT Image 2.6 Sunburst (max)",
           "slug": "gpt-image-2-6-sunburst",
           "creator": "OpenAI",
-          "elo": 1211,
+          "elo": 1212,
           "ci_95": 13
         },
         {
@@ -23141,7 +23141,7 @@
           "name": "GPT Image 2.6 Flare (max)",
           "slug": "gpt-image-2-6-flare",
           "creator": "OpenAI",
-          "elo": 1207,
+          "elo": 1208,
           "ci_95": 12
         },
         {
@@ -23149,7 +23149,7 @@
           "name": "GPT Image 2.5 Sunburst (max)",
           "slug": "gpt-image-2-5-sunburst",
           "creator": "OpenAI",
-          "elo": 1205,
+          "elo": 1206,
           "ci_95": 11
         },
         {
@@ -23157,7 +23157,7 @@
           "name": "Nano Banana 3",
           "slug": "nano-banana-3",
           "creator": "Google",
-          "elo": 1189,
+          "elo": 1190,
           "ci_95": 14
         },
         {
@@ -23173,7 +23173,7 @@
           "name": "Kling Image 4.0",
           "slug": "kling-image-4-0",
           "creator": "KlingAI",
-          "elo": 1183,
+          "elo": 1184,
           "ci_95": 13
         },
         {
@@ -23181,7 +23181,7 @@
           "name": "MAI-Image-2.7-Flash",
           "slug": "mai-image-2-7-flash",
           "creator": "Microsoft AI",
-          "elo": 1179,
+          "elo": 1180,
           "ci_95": 13
         },
         {
@@ -23197,7 +23197,7 @@
           "name": "FLUX 3.1 Image (Fast)",
           "slug": "flux-3-1-image-fast",
           "creator": "Black Forest Labs",
-          "elo": 1161,
+          "elo": 1163,
           "ci_95": 13
         },
         {
@@ -23205,7 +23205,7 @@
           "name": "Seedream 5.5",
           "slug": "seedream-5-5",
           "creator": "ByteDance Seed",
-          "elo": 1157,
+          "elo": 1158,
           "ci_95": 13
         },
         {
@@ -23213,7 +23213,7 @@
           "name": "Krea 3 (Ultra)",
           "slug": "krea-3-ultra",
           "creator": "Krea",
-          "elo": 1153,
+          "elo": 1155,
           "ci_95": 12
         },
         {
@@ -23221,7 +23221,7 @@
           "name": "MAI-Image-2.6",
           "slug": "mai-image-2-6",
           "creator": "Microsoft AI",
-          "elo": 1152,
+          "elo": 1154,
           "ci_95": 11
         },
         {
@@ -23237,7 +23237,7 @@
           "name": "MAI-Image-2.6-Flash",
           "slug": "mai-image-2-6-flash",
           "creator": "Microsoft AI",
-          "elo": 1146,
+          "elo": 1147,
           "ci_95": 12
         },
         {
@@ -23245,7 +23245,7 @@
           "name": "GPT Image 2 (high)",
           "slug": "gpt-image-2",
           "creator": "OpenAI",
-          "elo": 1144,
+          "elo": 1145,
           "ci_95": 12
         },
         {
@@ -23253,7 +23253,7 @@
           "name": "Seedream 5.0 Pro",
           "slug": "seedream-5-0-pro",
           "creator": "ByteDance Seed",
-          "elo": 1136,
+          "elo": 1137,
           "ci_95": 12
         },
         {
@@ -23261,7 +23261,7 @@
           "name": "H3-Image Highspeed",
           "slug": "minimax-h3-image-highspeed",
           "creator": "MiniMax",
-          "elo": 1134,
+          "elo": 1135,
           "ci_95": 14
         },
         {
@@ -23269,7 +23269,7 @@
           "name": "H3-Image",
           "slug": "minimax-h3-image",
           "creator": "MiniMax",
-          "elo": 1131,
+          "elo": 1132,
           "ci_95": 14
         },
         {
@@ -23285,7 +23285,7 @@
           "name": "Nano Banana 2 (Gemini 3.1 Flash Image)",
           "slug": "nano-banana-2",
           "creator": "Google",
-          "elo": 1127,
+          "elo": 1128,
           "ci_95": 11
         },
         {
@@ -23293,6 +23293,14 @@
           "name": "MAI-Image-2.5",
           "slug": "mai-image-2-5",
           "creator": "Microsoft AI",
+          "elo": 1126,
+          "ci_95": 12
+        },
+        {
+          "id": "8d618a95-57c5-4566-8027-74faa75478f0",
+          "name": "Krea 3 (Fast)",
+          "slug": "krea-3-fast",
+          "creator": "Krea",
           "elo": 1125,
           "ci_95": 12
         },
@@ -23301,23 +23309,15 @@
           "name": "MAI-Image-2.5-Pro",
           "slug": "mai-image-2-5-pro",
           "creator": "Microsoft AI",
-          "elo": 1124,
+          "elo": 1125,
           "ci_95": 11
-        },
-        {
-          "id": "8d618a95-57c5-4566-8027-74faa75478f0",
-          "name": "Krea 3 (Fast)",
-          "slug": "krea-3-fast",
-          "creator": "Krea",
-          "elo": 1123,
-          "ci_95": 12
         },
         {
           "id": "952cb4e8-6155-45f4-a653-f426669cf80a",
           "name": "FLUX 3 Image",
           "slug": "flux-3-image",
           "creator": "Black Forest Labs",
-          "elo": 1120,
+          "elo": 1121,
           "ci_95": 12
         },
         {
@@ -23325,7 +23325,7 @@
           "name": "Grok Imagine Image 2.0",
           "slug": "grok-imagine-image-2-0",
           "creator": "SpaceXAI",
-          "elo": 1116,
+          "elo": 1117,
           "ci_95": 12
         },
         {
@@ -23333,7 +23333,7 @@
           "name": "Nano Banana Pro (Gemini 3 Pro Image)",
           "slug": "gemini_nano-banana-pro",
           "creator": "Google",
-          "elo": 1113,
+          "elo": 1115,
           "ci_95": 11
         },
         {
@@ -23341,7 +23341,7 @@
           "name": "HiDream-O1-Edit-2.0",
           "slug": "hidream-o1-edit-2-0",
           "creator": "HiDream",
-          "elo": 1107,
+          "elo": 1108,
           "ci_95": 12
         },
         {
@@ -23349,8 +23349,8 @@
           "name": "grok-imagine-image-quality",
           "slug": "grok-imagine-image-quality",
           "creator": "SpaceXAI",
-          "elo": 1099,
-          "ci_95": 12
+          "elo": 1100,
+          "ci_95": 11
         },
         {
           "id": "e23a6328-1441-4633-b53c-bb2c40c5a647",
@@ -23373,7 +23373,7 @@
           "name": "HunyuanImage 3.5 (Preview)",
           "slug": "hunyuanimage-3-5-preview",
           "creator": "Tencent",
-          "elo": 1090,
+          "elo": 1091,
           "ci_95": 12
         },
         {
@@ -23397,7 +23397,7 @@
           "name": "Qwen-Image-2.1",
           "slug": "qwen-image-2-1",
           "creator": "Alibaba",
-          "elo": 1082,
+          "elo": 1083,
           "ci_95": 12
         },
         {
@@ -23405,7 +23405,7 @@
           "name": "Luma UNI 1 Max",
           "slug": "luma-uni-1-max",
           "creator": "Luma Labs",
-          "elo": 1077,
+          "elo": 1078,
           "ci_95": 12
         },
         {
@@ -23421,7 +23421,7 @@
           "name": "Qwen-Image-3.0",
           "slug": "qwen-image-3-0",
           "creator": "Alibaba",
-          "elo": 1072,
+          "elo": 1073,
           "ci_95": 12
         },
         {
@@ -23429,7 +23429,7 @@
           "name": "Qwen-Image-2.1-Pro",
           "slug": "qwen-image-2-1-pro",
           "creator": "Alibaba",
-          "elo": 1068,
+          "elo": 1069,
           "ci_95": 12
         },
         {
@@ -23445,7 +23445,7 @@
           "name": "Ideogram 4.5 (High)",
           "slug": "ideogram-v4-5-high",
           "creator": "Ideogram",
-          "elo": 1064,
+          "elo": 1065,
           "ci_95": 13
         },
         {
@@ -23453,7 +23453,7 @@
           "name": "Seedream 5.0 Lite",
           "slug": "seedream-5-0-lite",
           "creator": "ByteDance Seed",
-          "elo": 1061,
+          "elo": 1062,
           "ci_95": 12
         },
         {
@@ -23461,7 +23461,7 @@
           "name": "Qwen-Image-2.1-Turbo",
           "slug": "qwen-image-2-1-turbo",
           "creator": "Alibaba",
-          "elo": 1059,
+          "elo": 1061,
           "ci_95": 12
         },
         {
@@ -23477,15 +23477,15 @@
           "name": "Nano Banana 2 Lite (Gemini 3.1 Flash Lite Image)",
           "slug": "nano-banana-2-lite",
           "creator": "Google",
-          "elo": 1052,
-          "ci_95": 12
+          "elo": 1053,
+          "ci_95": 11
         },
         {
           "id": "d587cfaa-e0f2-495c-a012-5f1cfcdf5c09",
           "name": "Wan 2.7 Pro",
           "slug": "wan-2-7-pro",
           "creator": "Alibaba",
-          "elo": 1051,
+          "elo": 1052,
           "ci_95": 12
         },
         {
@@ -23493,7 +23493,7 @@
           "name": "Luma UNI 1",
           "slug": "luma-uni-1",
           "creator": "Luma Labs",
-          "elo": 1042,
+          "elo": 1043,
           "ci_95": 12
         },
         {
@@ -23501,7 +23501,7 @@
           "name": "Wan 2.6 Image",
           "slug": "wan_wan-2-6",
           "creator": "Alibaba",
-          "elo": 1042,
+          "elo": 1043,
           "ci_95": 12
         },
         {
@@ -23509,7 +23509,7 @@
           "name": "Wan 2.7",
           "slug": "wan-2-7",
           "creator": "Alibaba",
-          "elo": 1041,
+          "elo": 1042,
           "ci_95": 12
         },
         {
@@ -23525,7 +23525,7 @@
           "name": "ADM 3 Cloud (Image)",
           "slug": "adm-3-cloud-image",
           "creator": "Apple",
-          "elo": 1037,
+          "elo": 1036,
           "ci_95": 14
         },
         {
@@ -23533,7 +23533,7 @@
           "name": "FLUX.2 [dev] Turbo",
           "slug": "fal_flux-2-dev-turbo",
           "creator": "Fal",
-          "elo": 1013,
+          "elo": 1014,
           "ci_95": 15
         },
         {
@@ -23541,8 +23541,16 @@
           "name": "FLUX.2 [klein] 9B",
           "slug": "flux_flux-2-klein-9b",
           "creator": "Black Forest Labs",
-          "elo": 1011,
+          "elo": 1012,
           "ci_95": 12
+        },
+        {
+          "id": "0413f436-9aa3-4f92-aa34-9432841c1830",
+          "name": "FLUX.2 [dev] Flash",
+          "slug": "fal_flux-2-dev-flash",
+          "creator": "Fal",
+          "elo": 1009,
+          "ci_95": 15
         },
         {
           "id": "18874791-11a3-4cb7-bc0e-6ca10138eec7",
@@ -23550,22 +23558,14 @@
           "slug": "flux_flux-2--pro",
           "creator": "Black Forest Labs",
           "elo": 1008,
-          "ci_95": 14
-        },
-        {
-          "id": "0413f436-9aa3-4f92-aa34-9432841c1830",
-          "name": "FLUX.2 [dev] Flash",
-          "slug": "fal_flux-2-dev-flash",
-          "creator": "Fal",
-          "elo": 1007,
-          "ci_95": 15
+          "ci_95": 13
         },
         {
           "id": "6a398b55-7f36-4039-bbbf-2045ef8ab525",
           "name": "FLUX.2 [max]",
           "slug": "black_forest_labs_flux-2-max",
           "creator": "Black Forest Labs",
-          "elo": 1001,
+          "elo": 1002,
           "ci_95": 12
         },
         {
@@ -23581,7 +23581,7 @@
           "name": "FLUX.2 [flex]",
           "slug": "flux_flux-2--flex",
           "creator": "Black Forest Labs",
-          "elo": 995,
+          "elo": 998,
           "ci_95": 15
         },
         {
@@ -23589,8 +23589,8 @@
           "name": "Nano Banana (Gemini 2.5 Flash Image)",
           "slug": "google_gemini-2-5-flash",
           "creator": "Google",
-          "elo": 985,
-          "ci_95": 13
+          "elo": 986,
+          "ci_95": 12
         },
         {
           "id": "9284721d-5dc9-4eec-ab5a-235aa6fdcc9f",
@@ -23605,7 +23605,7 @@
           "name": "Qwen Image 2.0 (2026-03-03)",
           "slug": "qwen-image-2-0-alibaba-cloud-may-2026",
           "creator": "Alibaba",
-          "elo": 969,
+          "elo": 971,
           "ci_95": 15
         },
         {
@@ -23614,7 +23614,7 @@
           "slug": "flux_flux-2-klein-4b",
           "creator": "Black Forest Labs",
           "elo": 938,
-          "ci_95": 15
+          "ci_95": 14
         }
       ]
     },
@@ -23624,19 +23624,27 @@
       "metric": "elo",
       "items": [
         {
+          "id": "52a6a6fb-cc43-480d-882b-c51da5ac89c5",
+          "name": "HappyWan",
+          "slug": "happywan",
+          "creator": "Alibaba",
+          "elo": 1195,
+          "ci_95": 17
+        },
+        {
+          "id": "c624ed63-f983-452a-8cff-cda3d566687b",
+          "name": "Kung Fu Santa Preview",
+          "slug": "kung-fu-santa-preview",
+          "creator": "Kung Fu Santa",
+          "elo": 1194,
+          "ci_95": 14
+        },
+        {
           "id": "48635dd3-c2f3-400e-b739-49a29c61c0ad",
           "name": "Utopai X",
           "slug": "utopai-x",
           "creator": "Utopai Studios",
           "elo": 1145,
-          "ci_95": 14
-        },
-        {
-          "id": "d7018295-eeba-4a37-9be0-63d5a60b6070",
-          "name": "Kung Fu Santa Preview",
-          "slug": "kung-fu-santa-preview",
-          "creator": "Kung Fu Santa",
-          "elo": 1144,
           "ci_95": 14
         },
         {
@@ -23991,11 +23999,19 @@
       "metric": "elo",
       "items": [
         {
-          "id": "d7018295-eeba-4a37-9be0-63d5a60b6070",
+          "id": "52a6a6fb-cc43-480d-882b-c51da5ac89c5",
+          "name": "HappyWan",
+          "slug": "happywan",
+          "creator": "Alibaba",
+          "elo": 1183,
+          "ci_95": 16
+        },
+        {
+          "id": "c624ed63-f983-452a-8cff-cda3d566687b",
           "name": "Kung Fu Santa Preview",
           "slug": "kung-fu-santa-preview",
           "creator": "Kung Fu Santa",
-          "elo": 1162,
+          "elo": 1175,
           "ci_95": 14
         },
         {
@@ -24027,7 +24043,7 @@
           "name": "Kling 4.0",
           "slug": "kling-4-0",
           "creator": "KlingAI",
-          "elo": 1129,
+          "elo": 1130,
           "ci_95": 14
         },
         {
@@ -24067,7 +24083,7 @@
           "name": "Boreal-H3",
           "slug": "boreal-h3",
           "creator": "Creatify",
-          "elo": 1120,
+          "elo": 1121,
           "ci_95": 14
         },
         {
@@ -24115,7 +24131,7 @@
           "name": "Dreamina Seedance 2.5 Flash (720p)",
           "slug": "seedance-2-5-flash",
           "creator": "ByteDance Seed",
-          "elo": 1107,
+          "elo": 1108,
           "ci_95": 14
         },
         {
@@ -24243,7 +24259,7 @@
           "name": "Vidu Q4 Preview",
           "slug": "vidu-q4-preview",
           "creator": "Vidu",
-          "elo": 991,
+          "elo": 992,
           "ci_95": 13
         },
         {
@@ -24251,7 +24267,7 @@
           "name": "MAGI-2 Preview",
           "slug": "magi-2-preview-latest",
           "creator": "Sand.ai",
-          "elo": 976,
+          "elo": 977,
           "ci_95": 14
         },
         {
@@ -24275,7 +24291,7 @@
           "name": "Veo 3.1 Fast",
           "slug": "veo-3-1-fast",
           "creator": "Google",
-          "elo": 926,
+          "elo": 927,
           "ci_95": 14
         },
         {
@@ -24374,6 +24390,22 @@
       "metric": "elo",
       "items": [
         {
+          "id": "c624ed63-f983-452a-8cff-cda3d566687b",
+          "name": "Kung Fu Santa Preview",
+          "slug": "kung-fu-santa-preview",
+          "creator": "Kung Fu Santa",
+          "elo": 1209,
+          "ci_95": 13
+        },
+        {
+          "id": "52a6a6fb-cc43-480d-882b-c51da5ac89c5",
+          "name": "HappyWan",
+          "slug": "happywan",
+          "creator": "Alibaba",
+          "elo": 1197,
+          "ci_95": 15
+        },
+        {
           "id": "7d09c27a-0875-438a-bd01-0e6b515f45da",
           "name": "Agnes Video 3.0 Preview",
           "slug": "agnes-video-3-0-preview",
@@ -24396,14 +24428,6 @@
           "creator": "Alibaba",
           "elo": 1170,
           "ci_95": 11
-        },
-        {
-          "id": "d7018295-eeba-4a37-9be0-63d5a60b6070",
-          "name": "Kung Fu Santa Preview",
-          "slug": "kung-fu-santa-preview",
-          "creator": "Kung Fu Santa",
-          "elo": 1170,
-          "ci_95": 13
         },
         {
           "id": "da987d84-718f-4ac2-a278-518595967b42",
@@ -24709,11 +24733,19 @@
       "metric": "elo",
       "items": [
         {
-          "id": "d7018295-eeba-4a37-9be0-63d5a60b6070",
+          "id": "52a6a6fb-cc43-480d-882b-c51da5ac89c5",
+          "name": "HappyWan",
+          "slug": "happywan",
+          "creator": "Alibaba",
+          "elo": 1186,
+          "ci_95": 16
+        },
+        {
+          "id": "c624ed63-f983-452a-8cff-cda3d566687b",
           "name": "Kung Fu Santa Preview",
           "slug": "kung-fu-santa-preview",
           "creator": "Kung Fu Santa",
-          "elo": 1175,
+          "elo": 1186,
           "ci_95": 13
         },
         {
@@ -27065,7 +27097,7 @@
           "name": "Suno v6",
           "slug": null,
           "creator": "Suno",
-          "elo": 1144,
+          "elo": 1143,
           "ci_95": 19
         },
         {
@@ -27073,7 +27105,7 @@
           "name": "Suno v6-mini",
           "slug": null,
           "creator": "Suno",
-          "elo": 1108,
+          "elo": 1107,
           "ci_95": 19
         },
         {
@@ -27089,7 +27121,7 @@
           "name": "Mureka V9",
           "slug": null,
           "creator": "Mureka",
-          "elo": 1076,
+          "elo": 1075,
           "ci_95": 19
         },
         {
@@ -27097,7 +27129,7 @@
           "name": "Lyria 3 Pro",
           "slug": null,
           "creator": "Google",
-          "elo": 1074,
+          "elo": 1073,
           "ci_95": 19
         },
         {
@@ -27137,7 +27169,7 @@
           "name": "MiniMax Music 2.5+",
           "slug": null,
           "creator": "MiniMax",
-          "elo": 1001,
+          "elo": 1000,
           "ci_95": 19
         },
         {
@@ -27169,7 +27201,7 @@
           "name": "Stable Audio 3 Medium",
           "slug": null,
           "creator": "Stability.ai",
-          "elo": 990,
+          "elo": 989,
           "ci_95": 19
         },
         {
@@ -27177,7 +27209,7 @@
           "name": "Melodia v3",
           "slug": null,
           "creator": "Sonauto",
-          "elo": 988,
+          "elo": 989,
           "ci_95": 19
         },
         {
@@ -27248,7 +27280,7 @@
           "name": "Mureka V9.5",
           "slug": null,
           "creator": "Mureka",
-          "elo": 1101,
+          "elo": 1102,
           "ci_95": 15
         },
         {
@@ -27328,7 +27360,7 @@
           "name": "MiniMax Music 2.5+",
           "slug": null,
           "creator": "MiniMax",
-          "elo": 987,
+          "elo": 988,
           "ci_95": 15
         },
         {
