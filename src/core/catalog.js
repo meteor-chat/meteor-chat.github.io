@@ -282,7 +282,7 @@ export const CATALOG = Object.freeze([
         hub: "explore",
         section: "Puzzles",
         badge: "Daily • Coach",
-        summary: "Daily Sudoku with 5 difficulty tiers, an 11-technique logical coach, and unique-solution custom board import.",
+        summary: "Daily Sudoku with 7 difficulty tiers, an 11-technique logical coach, and unique-solution custom board import.",
         keywords: ["sudoku", "puzzle", "logika", "daily", "coach", "angka", "asah otak", "teka-teki"]
     }
 ]);

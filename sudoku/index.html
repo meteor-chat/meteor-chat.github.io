@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <base href="/">
 <meta name="theme-color" content="#f7f4ec">
-<meta name="description" content="Meteor Sudoku: teka-teki harian deterministik, 5 tingkat kesulitan, coach logika 11 teknik bertahap, serta impor papan kustom dengan validasi solusi unik.">
+<meta name="description" content="Meteor Sudoku: teka-teki harian deterministik, 7 tingkat kesulitan, coach logika 11 teknik bertahap, serta impor papan kustom dengan validasi solusi unik.">
 <title>Meteor Sudoku - Teka-Teki & Coach Logika</title>
 <link rel="icon" href="./assets/icons/icon-48.png" type="image/png" sizes="48x48">
 <link rel="stylesheet" href="./vendor/remixicon/remixicon.css">
@@ -22,7 +22,7 @@
     <header class="sdk-masthead">
         <div class="sdk-title-block">
             <h1 class="sdk-title">Meteor Sudoku</h1>
-            <p class="sdk-subtitle">Teka-teki logika edisi kertas dengan 5 tingkat kesulitan, coach 11 teknik, dan impor papan kustom.</p>
+            <p class="sdk-subtitle">Teka-teki logika edisi kertas dengan 7 tingkat kesulitan, coach 11 teknik, dan impor papan kustom.</p>
         </div>
         <div class="sdk-top-actions">
             <button type="button" id="sdk-daily-btn" class="sdk-btn sdk-btn-daily">
@@ -30,6 +30,8 @@
                 <span id="sdk-daily-label">Harian</span>
             </button>
             <select id="sdk-difficulty-select" class="sdk-select" aria-label="Pilih tingkat kesulitan">
+                <option value="amatir">Amatir</option>
+                <option value="beginner">Beginner</option>
                 <option value="mudah">Mudah</option>
                 <option value="sedang">Sedang</option>
                 <option value="sulit">Sulit</option>

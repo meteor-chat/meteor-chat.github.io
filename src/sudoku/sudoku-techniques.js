@@ -12,6 +12,7 @@ import {
     ROW_UNITS,
     cellCoord,
     computeCandidates,
+    countGivens,
     findConflicts,
     formatCellIndonesian,
     isBoardSolved,
@@ -543,6 +544,7 @@ export function gradePuzzle(board) {
         }
     }
 
+    const initialClues = countGivens(board);
     const solvableByHuman = isBoardSolved(simBoard);
     let difficulty = "mudah";
     if (!solvableByHuman || maxRank >= 11) {
@@ -553,6 +555,10 @@ export function gradePuzzle(board) {
         difficulty = "sulit";
     } else if (maxRank >= 3 || score >= 75) {
         difficulty = "sedang";
+    } else if (maxRank <= 1 && initialClues >= 51) {
+        difficulty = "amatir";
+    } else if (maxRank <= 1 && initialClues >= 43) {
+        difficulty = "beginner";
     }
 
     const maxTier = TECHNIQUE_META[maxTechniqueId]?.tier || "Master";

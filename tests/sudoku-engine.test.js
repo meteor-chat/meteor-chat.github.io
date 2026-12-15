@@ -253,7 +253,9 @@ describe("11 logical coaching techniques", () => {
 });
 
 describe("sudoku-generator and deterministic daily", () => {
-    it("produces unique human-solvable puzzles across all 5 tiers", () => {
+    it("produces unique human-solvable puzzles across all 7 tiers", () => {
+        expect(DIFFICULTY_ORDER.length).toBe(7);
+        const generated = {};
         for (const tier of DIFFICULTY_ORDER) {
             const gen = generatePuzzle(tier, `test-seed-${tier}`);
             expect(gen.difficulty).toBe(tier);
@@ -262,7 +264,10 @@ describe("sudoku-generator and deterministic daily", () => {
             const grade = gradePuzzle(gen.puzzle);
             expect(grade.solvableByHuman).toBe(true);
             expect(grade.difficulty).toBe(tier);
+            generated[tier] = gen;
         }
+        expect(generated.amatir.clues).toBeGreaterThan(generated.beginner.clues);
+        expect(generated.beginner.clues).toBeGreaterThan(generated.mudah.clues);
     });
 
     it("creates deterministic daily puzzles per dateKey", () => {

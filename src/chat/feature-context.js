@@ -93,7 +93,7 @@ const MANIFESTS = {
 
     sudoku: [
         "Fitur: Meteor Sudoku (/sudoku)",
-        "- Permainan Sudoku gratis di browser dengan edisi harian deterministik, 5 tingkat kesulitan (Mudah sampai Master), catatan pensil klasik, dan impor papan kustom dengan validasi solusi unik.",
+        "- Permainan Sudoku gratis di browser dengan edisi harian deterministik, 7 tingkat kesulitan (Amatir, Beginner, Mudah sampai Master), catatan pensil klasik, dan impor papan kustom dengan validasi solusi unik.",
         "- Coach Logika bertahap 3 fase yang mengajari 11 teknik manusia dari Naked Single sampai X-Wing, Skyscraper, Two-String Kite, Y-Wing, dan Swordfish.",
         "- Arahkan pengguna dengan tautan markdown: [Buka Meteor Sudoku](/sudoku)"
     ].join("\n"),

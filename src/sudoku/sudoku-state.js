@@ -385,6 +385,8 @@ export function loadGameState(storage = typeof localStorage !== "undefined" ? lo
 export function defaultStats() {
     return {
         winsByTier: {
+            amatir: { wins: 0, bestSec: null },
+            beginner: { wins: 0, bestSec: null },
             mudah: { wins: 0, bestSec: null },
             sedang: { wins: 0, bestSec: null },
             sulit: { wins: 0, bestSec: null },

@@ -160,4 +160,29 @@ describe("sudoku-app DOM gameplay, coach, import and persistence", () => {
         expect(stats.dailyStreak).toBe(1);
         expect(stats.winsByTier.mudah.bestSec).toBe(95);
     });
+
+    it("exposes amatir and beginner difficulty tiers in UI and stats modal", () => {
+        const select = document.getElementById("sdk-difficulty-select");
+        const values = Array.from(select.options).map((o) => o.value);
+        expect(values).toEqual(["amatir", "beginner", "mudah", "sedang", "sulit", "ahli", "master"]);
+
+        select.value = "amatir";
+        select.dispatchEvent(new window.Event("change", { bubbles: true }));
+        expect(app.getState().difficulty).toBe("amatir");
+        expect(document.getElementById("sdk-mode-badge").textContent).toBe("Amatir");
+        const amatirClues = app.getState().puzzle.filter(Boolean).length;
+        expect(amatirClues).toBeGreaterThanOrEqual(51);
+
+        select.value = "beginner";
+        select.dispatchEvent(new window.Event("change", { bubbles: true }));
+        expect(app.getState().difficulty).toBe("beginner");
+        expect(document.getElementById("sdk-mode-badge").textContent).toBe("Beginner");
+        const beginnerClues = app.getState().puzzle.filter(Boolean).length;
+        expect(beginnerClues).toBeGreaterThanOrEqual(43);
+        expect(beginnerClues).toBeLessThan(amatirClues);
+
+        document.getElementById("sdk-stats-btn").click();
+        const rows = document.querySelectorAll("#sdk-stats-body tbody tr");
+        expect(rows.length).toBe(7);
+    });
 });

@@ -10,6 +10,8 @@ import { countSolutions, generateFullBoard, solveExact } from "./sudoku-solver.j
 import { gradePuzzle } from "./sudoku-techniques.js";
 
 export const DIFFICULTY_META = Object.freeze({
+    amatir: { id: "amatir", label: "Amatir", clueTarget: 55, desc: "Sangat Ramah Pemula (55 petunjuk)" },
+    beginner: { id: "beginner", label: "Beginner", clueTarget: 45, desc: "Naked Single Dasar (45 petunjuk)" },
     mudah: { id: "mudah", label: "Mudah", clueTarget: 37, desc: "Naked & Hidden Single" },
     sedang: { id: "sedang", label: "Sedang", clueTarget: 30, desc: "Pointing & Claiming" },
     sulit: { id: "sulit", label: "Sulit", clueTarget: 26, desc: "Pairs & Triples" },
@@ -17,9 +19,21 @@ export const DIFFICULTY_META = Object.freeze({
     master: { id: "master", label: "Master", clueTarget: 26, desc: "Y-Wing & Swordfish" }
 });
 
-export const DIFFICULTY_ORDER = Object.freeze(["mudah", "sedang", "sulit", "ahli", "master"]);
+export const DIFFICULTY_ORDER = Object.freeze(["amatir", "beginner", "mudah", "sedang", "sulit", "ahli", "master"]);
 
 const CANONICAL_SEEDS = Object.freeze({
+    amatir: [
+        "245031978973400206861090400100003045658947321320800009002080697706009134419370582",
+        "812056349000280600603100720268049175504612903391570462035001207006027000927430816",
+        "749050301605138794030490265910074600060981070007360049586019020394625807201040956",
+        "398615742251874006007390500060043870480050023023960050006037200900526381532189467"
+    ],
+    beginner: [
+        "000800406146950083800406090200640015704295608360078002050704009480029367902001000",
+        "010830205005162780000570136500428073000010000740395008153047000098251300206083050",
+        "109584760076021008820709100000600400604157309002008000008205091200910830061843205",
+        "005038207438200501720106408000619000092070610000824000203501076607003142901760300"
+    ],
     mudah: [
         "017409000325760040480000600000350094900020008150078000002000071090017423000205980",
         "000007900714020005900460712409001000001375200000900107197058003600090851005100000",
@@ -144,8 +158,8 @@ export function generatePuzzle(difficulty = "sedang", seedInput = null) {
     const seed = seedInput || `${cleanTier}-${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
     const rng = mulberry32(hashSeed(seed));
 
-    if (cleanTier === "mudah" || cleanTier === "sedang" || cleanTier === "sulit") {
-        const maxAttempts = cleanTier === "mudah" ? 5 : 10;
+    if (cleanTier === "amatir" || cleanTier === "beginner" || cleanTier === "mudah" || cleanTier === "sedang" || cleanTier === "sulit") {
+        const maxAttempts = cleanTier === "amatir" || cleanTier === "beginner" || cleanTier === "mudah" ? 5 : 10;
         const target = DIFFICULTY_META[cleanTier].clueTarget;
         for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
             const candidate = digSymmetric(rng, target);
