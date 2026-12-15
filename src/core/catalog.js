@@ -274,6 +274,16 @@ export const CATALOG = Object.freeze([
         badge: "Leaderboard",
         summary: "Browse the Artificial Analysis intelligence index and compare frontier model scores.",
         keywords: ["ai", "benchmark", "leaderboard", "model", "intelligence index"]
+    },
+    {
+        id: "sudoku",
+        title: "Meteor Sudoku",
+        href: "/sudoku",
+        hub: "explore",
+        section: "Puzzles",
+        badge: "Daily • Coach",
+        summary: "Daily Sudoku with 5 difficulty tiers, an 11-technique logical coach, and unique-solution custom board import.",
+        keywords: ["sudoku", "puzzle", "logika", "daily", "coach", "angka", "asah otak", "teka-teki"]
     }
 ]);
 

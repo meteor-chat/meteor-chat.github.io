@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<base href="/">
+<meta name="theme-color" content="#f7f4ec">
+<meta name="description" content="Meteor Sudoku: teka-teki harian deterministik, 5 tingkat kesulitan, coach logika 11 teknik bertahap, serta impor papan kustom dengan validasi solusi unik.">
+<title>Meteor Sudoku - Teka-Teki & Coach Logika</title>
+<link rel="icon" href="./assets/icons/icon-48.png" type="image/png" sizes="48x48">
+<link rel="stylesheet" href="./vendor/remixicon/remixicon.css">
+<link rel="stylesheet" href="./styles/meteor-ui.css">
+<link rel="stylesheet" href="./styles/sudoku.css">
+</head>
+<body data-hub="explore">
+<main id="sudoku-root" class="sdk-page">
+    <div class="sdk-print-header">
+        <strong id="sdk-print-title">Meteor Sudoku</strong>
+        <span id="sdk-print-meta"></span>
+    </div>
+
+    <header class="sdk-masthead">
+        <div class="sdk-title-block">
+            <h1 class="sdk-title">Meteor Sudoku</h1>
+            <p class="sdk-subtitle">Teka-teki logika edisi kertas dengan 5 tingkat kesulitan, coach 11 teknik, dan impor papan kustom.</p>
+        </div>
+        <div class="sdk-top-actions">
+            <button type="button" id="sdk-daily-btn" class="sdk-btn sdk-btn-daily">
+                <i class="ri-calendar-check-line" aria-hidden="true"></i>
+                <span id="sdk-daily-label">Harian</span>
+            </button>
+            <select id="sdk-difficulty-select" class="sdk-select" aria-label="Pilih tingkat kesulitan">
+                <option value="mudah">Mudah</option>
+                <option value="sedang">Sedang</option>
+                <option value="sulit">Sulit</option>
+                <option value="ahli">Ahli</option>
+                <option value="master">Master</option>
+            </select>
+            <button type="button" id="sdk-new-btn" class="sdk-btn sdk-btn-primary">Papan Baru</button>
+            <button type="button" id="sdk-import-btn" class="sdk-btn">Impor</button>
+            <button type="button" id="sdk-stats-btn" class="sdk-btn">Statistik</button>
+            <button type="button" id="sdk-print-btn" class="sdk-btn sdk-icon-btn" title="Cetak A4" aria-label="Cetak papan A4">
+                <i class="ri-printer-line" aria-hidden="true"></i>
+            </button>
+            <button type="button" id="sdk-sound-btn" class="sdk-btn sdk-icon-btn" aria-pressed="false" title="Aktifkan suara taktil" aria-label="Suara taktil">
+                <i id="sdk-sound-icon" class="ri-volume-mute-line" aria-hidden="true"></i>
+            </button>
+        </div>
+    </header>
+
+    <section id="sdk-status-bar" class="sdk-status-bar" aria-label="Status permainan">
+        <div class="sdk-status-left">
+            <span id="sdk-mode-badge" class="sdk-badge">Harian</span>
+            <span id="sdk-clues-badge" class="sdk-meta-item">0 petunjuk</span>
+            <span id="sdk-hints-badge" class="sdk-meta-item">Hint: 0</span>
+        </div>
+        <div class="sdk-timer-wrap">
+            <span id="sdk-timer" class="sdk-timer" aria-label="Waktu bermain">00:00</span>
+            <button type="button" id="sdk-pause-btn" class="sdk-icon-pill" title="Jeda permainan (P)" aria-label="Jeda permainan">
+                <i id="sdk-pause-icon" class="ri-pause-line" aria-hidden="true"></i>
+            </button>
+        </div>
+    </section>
+
+    <section class="sdk-workspace" aria-label="Area permainan Sudoku">
+        <div class="sdk-board-col">
+            <div id="sdk-board-shell" class="sdk-board-shell">
+                <div id="sdk-board" class="sdk-board" role="grid" aria-label="Papan Sudoku 9 kali 9"></div>
+                <div id="sdk-pause-curtain" class="sdk-pause-curtain hidden" role="status" aria-live="polite">
+                    <i class="ri-pause-circle-line" aria-hidden="true"></i>
+                    <strong>Permainan Dijeda</strong>
+                    <p>Waktu berhenti sementara. Papan ditutup agar fokus tetap terjaga.</p>
+                    <button type="button" id="sdk-resume-btn" class="sdk-btn sdk-btn-primary">Lanjutkan</button>
+                </div>
+            </div>
+
+            <div class="sdk-bottom-row">
+                <div class="sdk-share-bar">
+                    <button type="button" id="sdk-copy-link-btn" class="sdk-link-btn">
+                        <i class="ri-share-line" aria-hidden="true"></i>
+                        <span>Salin Link</span>
+                    </button>
+                    <button type="button" id="sdk-copy-grid-btn" class="sdk-link-btn">
+                        <i class="ri-file-copy-line" aria-hidden="true"></i>
+                        <span>Salin 81 Digit</span>
+                    </button>
+                    <button type="button" id="sdk-restart-btn" class="sdk-link-btn">
+                        <i class="ri-restart-line" aria-hidden="true"></i>
+                        <span>Ulangi Papan</span>
+                    </button>
+                </div>
+                <div id="sdk-toast" class="sdk-toast" role="status" aria-live="polite"></div>
+            </div>
+        </div>
+
+        <aside class="sdk-side-col" aria-label="Kontrol dan Coach Logika">
+            <div id="sdk-victory-banner" class="sdk-card sdk-victory-card hidden" role="status" aria-live="polite">
+                <div class="sdk-victory-head">
+                    <i class="ri-award-line" aria-hidden="true"></i>
+                    <div>
+                        <strong id="sdk-victory-title">Papan Selesai!</strong>
+                        <p id="sdk-victory-summary">Selesai tanpa kesalahan.</p>
+                    </div>
+                </div>
+                <div class="sdk-victory-actions">
+                    <button type="button" id="sdk-victory-new-btn" class="sdk-btn sdk-btn-primary">Main Papan Baru</button>
+                    <button type="button" id="sdk-victory-share-btn" class="sdk-btn">Bagikan</button>
+                </div>
+            </div>
+
+            <div id="sdk-coach-card" class="sdk-card sdk-coach-card hidden" role="region" aria-label="Coach Logika Sudoku">
+                <div class="sdk-coach-head">
+                    <div class="sdk-coach-title-wrap">
+                        <span id="sdk-coach-tier" class="sdk-coach-tier">Teknik</span>
+                        <strong id="sdk-coach-name">Naked Single</strong>
+                    </div>
+                    <div class="sdk-coach-head-right">
+                        <span id="sdk-coach-step-pill" class="sdk-coach-step-pill">1 / 3</span>
+                        <button type="button" id="sdk-coach-close-btn" class="sdk-icon-pill" title="Tutup Coach" aria-label="Tutup Coach">
+                            <i class="ri-close-line" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                </div>
+                <p id="sdk-coach-text" class="sdk-coach-text"></p>
+                <div class="sdk-coach-actions">
+                    <button type="button" id="sdk-coach-next-btn" class="sdk-btn">Tahap Berikutnya</button>
+                    <button type="button" id="sdk-coach-apply-btn" class="sdk-btn sdk-btn-accent">Terapkan Langkah</button>
+                </div>
+            </div>
+
+            <div class="sdk-card sdk-controls-card">
+                <div class="sdk-tool-grid">
+                    <button type="button" id="sdk-undo-btn" class="sdk-tool-btn" title="Urungkan (Ctrl+Z)">
+                        <i class="ri-arrow-go-back-line" aria-hidden="true"></i>
+                        <span>Undo</span>
+                    </button>
+                    <button type="button" id="sdk-redo-btn" class="sdk-tool-btn" title="Ulangi (Ctrl+Y)">
+                        <i class="ri-arrow-go-forward-line" aria-hidden="true"></i>
+                        <span>Redo</span>
+                    </button>
+                    <button type="button" id="sdk-erase-btn" class="sdk-tool-btn" title="Hapus sel (Backspace)">
+                        <i class="ri-eraser-line" aria-hidden="true"></i>
+                        <span>Hapus</span>
+                    </button>
+                    <button type="button" id="sdk-notes-btn" class="sdk-tool-btn" aria-pressed="false" title="Mode catatan pensil (Spasi)">
+                        <i class="ri-pencil-line" aria-hidden="true"></i>
+                        <span>Catatan</span>
+                    </button>
+                    <button type="button" id="sdk-auto-notes-btn" class="sdk-tool-btn" title="Isi kandidat otomatis ke seluruh sel kosong">
+                        <i class="ri-sparkling-line" aria-hidden="true"></i>
+                        <span>Auto-Catatan</span>
+                    </button>
+                    <button type="button" id="sdk-check-btn" class="sdk-tool-btn" title="Tandai angka isian yang tidak sesuai solusi">
+                        <i class="ri-shield-check-line" aria-hidden="true"></i>
+                        <span>Cek Papan</span>
+                    </button>
+                    <button type="button" id="sdk-hint-btn" class="sdk-tool-btn sdk-tool-hint" title="Minta bimbingan Coach Logika (H)">
+                        <i class="ri-lightbulb-flash-line" aria-hidden="true"></i>
+                        <span>Hint Coach</span>
+                    </button>
+                </div>
+
+                <div id="sdk-numpad" class="sdk-numpad" role="group" aria-label="Papan angka 1 sampai 9"></div>
+
+                <p class="sdk-shortcuts-hint">
+                    Pintasan: Panah/WASD pindah, 1-9 isi, Spasi catatan, H hint, P jeda, Ctrl+Z undo.
+                </p>
+            </div>
+        </aside>
+    </section>
+
+    <div id="sdk-import-modal" class="sdk-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="sdk-import-heading">
+        <div class="sdk-modal">
+            <div class="sdk-modal-head">
+                <h2 id="sdk-import-heading">Impor Papan Sudoku Kustom</h2>
+                <button type="button" id="sdk-import-close-btn" class="sdk-icon-pill" aria-label="Tutup modal impor">
+                    <i class="ri-close-line" aria-hidden="true"></i>
+                </button>
+            </div>
+
+            <div class="sdk-modal-tabs" role="tablist">
+                <button type="button" id="sdk-import-tab-text" class="sdk-tab-btn active" role="tab" aria-selected="true">Tempel 81 Digit</button>
+                <button type="button" id="sdk-import-tab-grid" class="sdk-tab-btn" role="tab" aria-selected="false">Isi Papan</button>
+            </div>
+
+            <div id="sdk-import-panel-text" class="sdk-import-panel">
+                <label for="sdk-import-textarea" class="sdk-field-label">Masukkan tepat 81 karakter (angka 1-9 untuk petunjuk, 0 atau titik . untuk sel kosong):</label>
+                <textarea id="sdk-import-textarea" class="sdk-import-textarea" rows="4" spellcheck="false" placeholder="Contoh: 000260701680070090190004500820100040004602900050003028009300074040050036703018000"></textarea>
+                <div class="sdk-import-inline-actions">
+                    <button type="button" id="sdk-import-sample-btn" class="sdk-link-btn">Isi Contoh X-Wing</button>
+                </div>
+            </div>
+
+            <div id="sdk-import-panel-grid" class="sdk-import-panel hidden">
+                <p class="sdk-field-label">Klik sel lalu tekan angka 1-9 (atau 0/Backspace untuk mengosongkan):</p>
+                <div id="sdk-import-mini-grid" class="sdk-mini-grid" role="grid" aria-label="Grid impor kustom 9 kali 9"></div>
+                <div class="sdk-import-inline-actions">
+                    <button type="button" id="sdk-import-clear-btn" class="sdk-link-btn">Bersihkan Papan</button>
+                </div>
+            </div>
+
+            <div id="sdk-import-validation" class="sdk-validation-box">
+                Menunggu 81 karakter valid untuk diperiksa.
+            </div>
+
+            <div class="sdk-modal-actions">
+                <button type="button" id="sdk-import-play-btn" class="sdk-btn sdk-btn-primary" disabled>Mainkan Sekarang</button>
+                <button type="button" id="sdk-import-coach-btn" class="sdk-btn sdk-btn-accent" disabled>Pelajari Langkah Demi Langkah</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="sdk-stats-modal" class="sdk-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="sdk-stats-heading">
+        <div class="sdk-modal">
+            <div class="sdk-modal-head">
+                <h2 id="sdk-stats-heading">Statistik Lokal</h2>
+                <button type="button" id="sdk-stats-close-btn" class="sdk-icon-pill" aria-label="Tutup statistik">
+                    <i class="ri-close-line" aria-hidden="true"></i>
+                </button>
+            </div>
+            <div id="sdk-stats-body" class="sdk-stats-body"></div>
+        </div>
+    </div>
+</main>
+<script type="module" src="./src/sudoku/sudoku-app.js"></script>
+</body>
+</html>

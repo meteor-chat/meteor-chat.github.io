@@ -91,11 +91,18 @@ const MANIFESTS = {
         "- Arahkan pengguna dengan tautan markdown: [Buka Meteor Agent](/agent)"
     ].join("\n"),
 
+    sudoku: [
+        "Fitur: Meteor Sudoku (/sudoku)",
+        "- Permainan Sudoku gratis di browser dengan edisi harian deterministik, 5 tingkat kesulitan (Mudah sampai Master), catatan pensil klasik, dan impor papan kustom dengan validasi solusi unik.",
+        "- Coach Logika bertahap 3 fase yang mengajari 11 teknik manusia dari Naked Single sampai X-Wing, Skyscraper, Two-String Kite, Y-Wing, dan Swordfish.",
+        "- Arahkan pengguna dengan tautan markdown: [Buka Meteor Sudoku](/sudoku)"
+    ].join("\n"),
+
     ecosystem: [
         "Ekosistem Web Meteor dikelompokkan menjadi tiga pintu berbasis tujuan:",
         "- [Tools](/tools): alat kerja sehari-hari (Agent, Doc, Scan, Studio, Drop, Meet, Record, Web to Markdown, Plot).",
         "- [Learn](/learn): lab STEM dan algoritma (Math, DSA, regresi, cipher, pola bilangan, centrality, LCG).",
-        "- [Explore](/explore): dunia 3D, simulasi, dan benchmark (Voxel, Los Santos 3D, Solar System, Boids, Obstacle Paradox, Multiple Window, AI Benchmarks).",
+        "- [Explore](/explore): dunia 3D, simulasi, dan benchmark (Voxel, Los Santos 3D, Solar System, Boids, Obstacle Paradox, Multiple Window, AI Benchmarks, Meteor Sudoku).",
         "- [All Features](/lab): semua fitur dalam satu halaman yang bisa dicari.",
         "- [Math Lab](/math): 25 kalkulator STEM interaktif & simulasi 3D.",
         "- [Sort Visualizer](/sort): Visualisasi 6 algoritma sorting (Bar & Lingkaran 360 derajat).",
@@ -120,6 +127,7 @@ const PATTERNS = {
     record: /\b(screen\s*record(er)?|rekam\s*layar|merekam\s*layar|perekam\s*layar|rekam\s*video|meteor\s*record|screen\s*capture)\b/i,
     studio: /\b(remove\s*bg|hapus\s*(latar|background|bg|objek)|magic\s*erase|heic|hapus\s*exif|foto\s*produk|meteor\s*studio)\b/i,
     agent: /\b(meteor\s*agent|coding\s*agent|ai\s*agent|workspace\s*kode|edit\s*(folder|repo|proyek)|diff\s*viewer|agent\s*ide)\b/i,
+    sudoku: /\b(sudoku|main\s*sudoku|teka[\s-]*teki\s*sudoku|x-?wing|swordfish|meteor\s*sudoku)\b/i,
     ecosystem: /\b(fitur|menu|halaman|bisa\s+apa|kemampuan|fasilitas|website\s+ini|web\s+ini|aplikasi\s+ini|navigation|navigasi)\b/i
 };
 
@@ -207,6 +215,12 @@ export function getFeatureContext(userText, messages = []) {
     if (PATTERNS.agent.test(userText)) {
         if (!hasRecentContext(messages, "agent")) {
             return MANIFESTS.agent;
+        }
+    }
+
+    if (PATTERNS.sudoku.test(userText)) {
+        if (!hasRecentContext(messages, "sudoku")) {
+            return MANIFESTS.sudoku;
         }
     }
 
