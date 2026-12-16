@@ -204,7 +204,7 @@ describe("Formula 41: Tren Periodik Unsur (Kimia)", () => {
             evBtn.click();
             expect(visibleText(document.getElementById("math41-steps-container"))).toContain("eV");
             assertAllPeriodicExplanationsUseKatex(form);
-        }, 20000);
+        });
     });
 
     it("complies with zero-comment, zero-em-dash, line-limit, and TeX CSS rules", () => {

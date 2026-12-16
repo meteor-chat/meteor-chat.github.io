@@ -157,7 +157,7 @@ describe("Formula 39: Linear Regression", () => {
             const slopeUpdated = visibleText(form.querySelectorAll(".lr-explain-box")[4]);
             expect(slopeUpdated).not.toContain("3.8 poin");
             assertAllExplanationsUseKatex(form);
-        }, 20000);
+        });
 
         it("renders the intercept step as an aligned grid with a fit-width brace", () => {
             initMath39();
@@ -185,7 +185,7 @@ describe("Formula 39: Linear Regression", () => {
             expect(unit.querySelector(".lr-hbrace-svg")).toBeNull();
             expect(visibleText(brace)).toContain("43.2");
             expect(steps.querySelectorAll(".lr-hbrace-svg").length).toBeGreaterThan(0);
-        }, 20000);
+        });
 
         it("wraps a negative slope in parentheses inside the intercept grid", () => {
             initMath39();
@@ -207,7 +207,7 @@ describe("Formula 39: Linear Regression", () => {
             const grid = document.querySelector(".lr-int-grid");
             expect(visibleText(grid.querySelector(".lr-ig-sw"))).toMatch(/^\(.+10\)$/);
             expect(visibleText(grid.querySelector(".lr-ig-st"))).toContain("100");
-        }, 20000);
+        });
 
         it("updates dynamic KaTeX explanations for negative slope and exact fit", () => {
             initMath39();
@@ -233,7 +233,7 @@ describe("Formula 39: Linear Regression", () => {
             expect(txt).toContain("turun 10 poin");
             expect(txt).toContain("SSE=0");
             assertAllExplanationsUseKatex(form);
-        }, 20000);
+        });
     });
 
     it("complies with zero-comment, zero-em-dash, line-limit, and TeX font rules", () => {

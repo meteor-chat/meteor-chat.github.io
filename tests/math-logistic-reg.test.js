@@ -211,7 +211,7 @@ describe("Formula 40: Logistic Regression", () => {
             expect(steps.querySelector(".lr-subnote-warn")).not.toBeNull();
             expect(nHtml()).toBe("5");
             assertAllLogisticExplanationsUseKatex(form);
-        }, 20000);
+        });
 
         it("supports beginner basics panel, 4-row practice preset, BODMAS hint, fraction answers, and Iteration 2 progression", () => {
             expect(parseNumericAnswer("-1/2")).toBeCloseTo(-0.5, 6);
@@ -284,7 +284,7 @@ describe("Formula 40: Logistic Regression", () => {
             document.getElementById("math40-prac-next-iter").click();
             expect(document.getElementById("math40-prac-iter-badge").textContent).toBe("Iterasi 2");
             expect(pracPanel.textContent).toContain("0.05");
-        }, 20000);
+        });
     });
 
     it("complies with zero-comment, zero-em-dash, line-limit, and TeX font rules", () => {

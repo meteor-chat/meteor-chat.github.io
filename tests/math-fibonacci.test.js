@@ -157,7 +157,7 @@ describe("Formula 42: Deret Fibonacci (Matematika Dasar)", () => {
             inN.value = "4";
             inN.dispatchEvent(new window.Event("input"));
             expect(document.getElementById("math42-flow-stage").querySelectorAll(".fib-flow-val-row").length).toBe(4);
-        }, 20000);
+        });
 
         it("shows inline KaTeX warning when input is below N=2", () => {
             initMath42();

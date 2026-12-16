@@ -5,10 +5,14 @@ const { DOMException, ErrorEvent, MouseEvent } = globalThis;
 
 let dispose = null;
 let msgs = [];
-const onMessage = (e) => msgs.push(e.data);
+let seq = 0;
+let activeToken = "";
+const onMessage = (e) => {
+    if (e.data?.token === activeToken) msgs.push(e.data);
+};
 const wait = (ms = 30) => new Promise((r) => setTimeout(r, ms));
 const start = (config = {}) => {
-    dispose = previewRuntime(window, { source: PREVIEW_SOURCE, token: "t1", initialHash: "", reportDelayMs: 0, ...config });
+    dispose = previewRuntime(window, { source: PREVIEW_SOURCE, token: activeToken, initialHash: "", reportDelayMs: 0, ...config });
 };
 const click = (el) => {
     const ev = new MouseEvent("click", { bubbles: true, cancelable: true });
@@ -17,11 +21,17 @@ const click = (el) => {
 };
 const nonReport = () => msgs.filter((m) => m.type !== "report");
 const report = () => msgs.find((m) => m.type === "report")?.report;
+const waitForReport = async (maxMs = 500) => {
+    const end = Date.now() + maxMs;
+    while (!report() && Date.now() < end) await wait(10);
+    return report();
+};
 
 describe("previewRuntime", () => {
     beforeEach(() => {
         document.body.innerHTML = "";
         msgs = [];
+        activeToken = `t${++seq}`;
         window.addEventListener("message", onMessage);
     });
 
@@ -66,8 +76,8 @@ describe("previewRuntime", () => {
         expect(click(document.getElementById("x")).defaultPrevented).toBe(true);
         await wait();
         expect(nonReport()).toEqual([
-            { source: PREVIEW_SOURCE, token: "t1", type: "navigate", href: "about.html#team" },
-            { source: PREVIEW_SOURCE, token: "t1", type: "external", href: "https://example.com" }
+            { source: PREVIEW_SOURCE, token: activeToken, type: "navigate", href: "about.html#team" },
+            { source: PREVIEW_SOURCE, token: activeToken, type: "external", href: "https://example.com" }
         ]);
     });
 
@@ -86,8 +96,8 @@ describe("previewRuntime", () => {
         const ev = new Event("submit", { bubbles: true, cancelable: true });
         document.getElementById("f").dispatchEvent(ev);
         expect(ev.defaultPrevented).toBe(true);
-        await wait();
-        expect(report().blockedNavigations).toEqual(["kirim.php"]);
+        const r = await waitForReport();
+        expect(r.blockedNavigations).toEqual(["kirim.php"]);
     });
 
     it("replaces a blocked localStorage with an in-memory store", () => {
@@ -121,8 +131,7 @@ describe("previewRuntime", () => {
         img.setAttribute("src", "foto.png");
         document.body.appendChild(img);
         img.dispatchEvent(new Event("error"));
-        await wait();
-        const r = report();
+        const r = await waitForReport();
         expect(r.errors).toEqual([
             { message: "boom", source: "app.js", line: 3 },
             { message: "nope", source: "", line: null }
@@ -134,17 +143,15 @@ describe("previewRuntime", () => {
     it("flags a page whose only text is invisible as blank", async () => {
         document.body.innerHTML = "<div style=\"opacity:0\">Halo</div>";
         start();
-        await wait();
-        expect(report()).toMatchObject({ blank: true, ok: false, textChars: 4, visibleTextChars: 0 });
+        expect(await waitForReport()).toMatchObject({ blank: true, ok: false, textChars: 4, visibleTextChars: 0 });
     });
 
     it("reports a normal page as ok", async () => {
         document.title = "Profil";
         document.body.innerHTML = "<h1>Halo</h1><script>var x = 1;</script>";
         start();
-        await wait();
-        expect(report()).toMatchObject({ ok: true, blank: false, title: "Profil", textChars: 4, visibleTextChars: 4, errors: [], failedResources: [] });
-        expect(msgs.find((m) => m.type === "report")).toMatchObject({ source: PREVIEW_SOURCE, token: "t1" });
+        expect(await waitForReport()).toMatchObject({ ok: true, blank: false, title: "Profil", textChars: 4, visibleTextChars: 4, errors: [], failedResources: [] });
+        expect(msgs.find((m) => m.type === "report")).toMatchObject({ source: PREVIEW_SOURCE, token: activeToken });
     });
 });
 
@@ -167,6 +174,7 @@ describe("previewRuntime form notice", () => {
     beforeEach(() => {
         document.body.innerHTML = "";
         msgs = [];
+        activeToken = `t${++seq}`;
         window.addEventListener("message", onMessage);
     });
 
@@ -180,7 +188,8 @@ describe("previewRuntime form notice", () => {
         document.body.innerHTML = "<form id=\"f\" action=\"login.php\"><button>k</button></form><p>isi</p>";
         start({ reportDelayMs: 5000 });
         document.getElementById("f").dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
-        await wait();
-        expect(msgs).toContainEqual({ source: PREVIEW_SOURCE, token: "t1", type: "form", action: "login.php" });
+        const end = Date.now() + 500;
+        while (!msgs.some((m) => m.type === "form") && Date.now() < end) await wait(10);
+        expect(msgs).toContainEqual({ source: PREVIEW_SOURCE, token: activeToken, type: "form", action: "login.php" });
     });
 });
