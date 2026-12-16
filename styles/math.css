@@ -575,7 +575,7 @@ body.sci-modal-open { overflow: hidden; }
 .lr-fit-brace .lr-slope-node { align-self: center; }
 @media (max-width: 639px) { .lr-int-grid { grid-template-areas: "l fy fm fw fd fx ." "n1 n1 n1 n1 n1 n1 n1" "dy dy dy dy dy dy dy" "dw dw dw dw dw dw dw" "dx dx dx dx dx dx dx" "n2 n2 n2 n2 n2 n2 n2" ". sy sm sw sd sx st"; column-gap: 10px; row-gap: 8px; padding: 8px 4px 6px; } .lr-int-in::before, .lr-int-in::after { display: none; } .lr-int-n { display: block; } }
 .lr-metrics-sec { gap: 8px; }
-.lr-mae-card { margin-top: 8px; }
+.lr-mae-card { margin-top: 10px; }
 .lr-rmse-stage { position: relative; display: flex; align-items: center; justify-content: center; gap: 36px; width: 100%; min-width: min(100%, 480px); max-width: 560px; padding: 14px 14px 28px; box-sizing: border-box; margin: 0 auto; }
 .lr-step-eq { margin-top: 6px; }
 .lr-card-subnote { font-size: 12px; color: #94a3b8; text-align: center; padding: 8px; }
@@ -627,6 +627,7 @@ body.sci-modal-open { overflow: hidden; }
 .lr-math-inline .katex, .lr-n-label .katex { font-size: 1.04em; }
 .lr-tab-label .katex { font-size: 1em; }
 #math-calc-form-40.lr-explain-open .lr40-top-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: start; }
+#math-calc-form-39 .lr-explain-box, #math-calc-form-39 .lr-explain-slot { display: block; }
 .lr-page:not(.lr-explain-open) .lr-explain-box, .lr-page:not(.lr-explain-open) .lr-explain-slot { display: none; }
 @media (max-width: 740px) { #math-calc-form-40.lr-explain-open .lr40-top-grid { grid-template-columns: 1fr; } }
 @media (max-width: 639px) { .lr-explain-box { padding: 8px 10px; } .lr-explain-text { font-size: 12.5px; } }

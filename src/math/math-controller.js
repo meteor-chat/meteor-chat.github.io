@@ -4,7 +4,7 @@ import { showError, hideError } from "../core/error-view.js";
 import { FORMULAS } from "./math-formulas.js";
 import { bindMathRefs, FORM_COUNT } from "./math-refs.js";
 import { bindMathInputs } from "./math-inputs.js";
-import { loadForm, hasForm } from "./math-modules.js";
+import { loadForm, hasForm } from "./math-modules.js?v=53";
 import { FORMULA_NAMES } from "./math-formula-names.js";
 import { getFormulaUrl, getCategoryUrl, getScientistsUrl, getScientistUrl } from "./math-routes.js";
 import { getViewState, redrawActiveConstellation } from "./math-filter.js";
@@ -27,7 +27,7 @@ function ensureCalcStyles(n) {
     if (typeof document === "undefined") return;
     const themeStyle = document.getElementById("math-theme-css");
     if (!themeStyle || !themeStyle.textContent.includes(".lr-page")) {
-        ensureStylesheet("math-calc-theme-css", "./styles/math.css");
+        ensureStylesheet("math-calc-theme-css", "./styles/math.css?v=51");
     }
     if (n === 23 || n === 24) {
         ensureStylesheet("math-cube-css", "./styles/cube.css");

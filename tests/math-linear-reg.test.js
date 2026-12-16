@@ -106,35 +106,54 @@ describe("Formula 39: Linear Regression", () => {
             delete globalThis.katex;
         });
 
-        it("auto-adds blank row, renders KaTeX in explanations/headings, and updates live on edits", () => {
+        it("auto-adds blank row, renders always-on KaTeX explanations without Intinya, and updates live on edits", () => {
             initMath39();
             const form = document.getElementById("math-calc-form-39");
             const tbody = document.getElementById("math39-tabulate-body");
             const steps = document.getElementById("math39-steps-container");
             const meanWrap = document.getElementById("math39-mean-wrap");
-            const toggleBtn = document.getElementById("math39-btn-explain-toggle");
 
-            expect(form.querySelectorAll("button").length).toBe(2);
-            expect(toggleBtn.getAttribute("aria-expanded")).toBe("false");
-            expect(form.classList.contains("lr-explain-open")).toBe(false);
+            expect(document.getElementById("math39-btn-explain-toggle")).toBeNull();
+            expect(form.querySelectorAll("button").length).toBe(1);
+            expect(form.classList.contains("lr-explain-open")).toBe(true);
             expect(tbody.children.length).toBe(6);
             expect(document.getElementById("math39-n-val").querySelector(".katex-html").textContent).toBe("5");
             expect(document.getElementById("lr39-title-tab").querySelector(".katex-html").textContent).toBe("1.");
             expect(form.querySelectorAll(".lr-tab-label .katex").length).toBe(6);
             expect(visibleText(meanWrap)).toContain("2. mean");
+            expect(visibleText(meanWrap)).toContain("jungkat-jungkit");
             expect(visibleText(steps)).toContain("3. deviations");
-            expect(form.querySelectorAll(".lr-explain-box").length).toBe(9);
+            expect(form.querySelectorAll(".lr-explain-box").length).toBe(11);
+            expect(form.querySelectorAll(".lr-explain-tag").length).toBe(0);
+            expect(visibleText(form)).not.toContain("Intinya:");
             assertAllExplanationsUseKatex(form);
             expect(visibleText(steps)).toContain("3.8");
 
-            toggleBtn.click();
-            expect(form.classList.contains("lr-explain-open")).toBe(true);
-            expect(toggleBtn.getAttribute("aria-expanded")).toBe("true");
-            expect(visibleText(meanWrap)).toContain("jungkat-jungkit");
+            const metSec = steps.querySelector(".lr-metrics-sec");
+            expect(metSec).not.toBeNull();
+            const metChildren = Array.from(metSec.children).filter((el) => !el.classList.contains("lr-sec-title"));
+            expect(metChildren.length).toBe(7);
+            expect(metChildren[0].classList.contains("lr-step-card")).toBe(true);
+            expect(metChildren[1].classList.contains("lr-explain-box")).toBe(true);
+            expect(metChildren[2].classList.contains("lr-step-arrow")).toBe(true);
+            expect(metChildren[3].classList.contains("lr-step-card")).toBe(true);
+            expect(metChildren[4].classList.contains("lr-explain-box")).toBe(true);
+            expect(metChildren[5].classList.contains("lr-mae-card")).toBe(true);
+            expect(metChildren[6].classList.contains("lr-explain-box")).toBe(true);
 
-            toggleBtn.click();
-            expect(form.classList.contains("lr-explain-open")).toBe(false);
-            expect(toggleBtn.getAttribute("aria-expanded")).toBe("false");
+            const mseExplainInit = visibleText(metChildren[1]);
+            const rmseExplainInit = visibleText(metChildren[4]);
+            const maeExplainInit = visibleText(metChildren[6]);
+            expect(mseExplainInit).toContain("MSE=");
+            expect(mseExplainInit).toContain("58.2%");
+            expect(mseExplainInit).not.toContain("RMSE");
+            expect(mseExplainInit).not.toContain("MAE");
+            expect(rmseExplainInit).toContain("RMSE=");
+            expect(rmseExplainInit).toContain("0.9381");
+            expect(rmseExplainInit).toContain("MAE=0.8");
+            expect(maeExplainInit).toContain("MAE=");
+            expect(maeExplainInit).toContain("40%");
+            expect(maeExplainInit).toContain("58.2%");
 
             const lastInputs = tbody.lastElementChild.querySelectorAll("input");
             lastInputs[0].value = "12";
@@ -156,6 +175,8 @@ describe("Formula 39: Linear Regression", () => {
             y0In.dispatchEvent(new window.Event("input"));
             const slopeUpdated = visibleText(form.querySelectorAll(".lr-explain-box")[4]);
             expect(slopeUpdated).not.toContain("3.8 poin");
+            const mseUpdated = visibleText(steps.querySelectorAll(".lr-metrics-sec .lr-explain-box")[0]);
+            expect(mseUpdated).not.toBe(mseExplainInit);
             assertAllExplanationsUseKatex(form);
         });
 
@@ -232,6 +253,37 @@ describe("Formula 39: Linear Regression", () => {
             expect(txt).toContain("pola turun berlawanan");
             expect(txt).toContain("turun 10 poin");
             expect(txt).toContain("SSE=0");
+            const metBoxes = Array.from(form.querySelectorAll(".lr-metrics-sec .lr-explain-box")).map(visibleText);
+            expect(metBoxes.length).toBe(3);
+            expect(metBoxes[0]).toContain("MSE=0");
+            expect(metBoxes[1]).toMatch(/RMSE=0\u200b?=0/);
+            expect(metBoxes[2]).toContain("MAE=");
+            expect(metBoxes[2]).toContain("jarak absolut 0");
+            assertAllExplanationsUseKatex(form);
+        });
+
+        it("renders uniform-residual explanations cleanly in KaTeX without Intinya", () => {
+            initMath39();
+            const form = document.getElementById("math-calc-form-39");
+            const tbody = document.getElementById("math39-tabulate-body");
+            while (tbody.children.length > 5) {
+                const inputs = tbody.firstElementChild.querySelectorAll("input");
+                inputs[0].value = "";
+                inputs[0].dispatchEvent(new window.Event("input"));
+                inputs[1].value = "";
+                inputs[1].dispatchEvent(new window.Event("input"));
+            }
+            const pairs = [[0, 1], [0, -1], [2, 1], [2, -1]];
+            pairs.forEach(([x, y], i) => {
+                const inputs = tbody.children[i].querySelectorAll("input");
+                inputs[0].value = String(x);
+                inputs[0].dispatchEvent(new window.Event("input"));
+                inputs[1].value = String(y);
+                inputs[1].dispatchEvent(new window.Event("input"));
+            });
+            expect(form.querySelectorAll(".lr-explain-box").length).toBe(11);
+            const metBoxes = Array.from(form.querySelectorAll(".lr-metrics-sec .lr-explain-box")).map(visibleText);
+            expect(metBoxes[1]).toContain("tepat sama dengan MAE=1");
             assertAllExplanationsUseKatex(form);
         });
     });

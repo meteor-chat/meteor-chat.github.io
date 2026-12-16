@@ -1,6 +1,6 @@
 import { refs } from "../../core/dom-refs.js";
 import { DEFAULT_LR_POINTS, computeLinearRegressionOLS } from "./math-calc-39-engine.js";
-import { renderTopFormula39, renderLRSteps, drawAfterArrows, renderTex } from "./math-calc-39-cards.js";
+import { renderTopFormula39, renderLRSteps, drawAfterArrows, renderTex } from "./math-calc-39-cards.js?v=51";
 
 let rowEntries = [];
 let resizeAttached = false;
@@ -103,25 +103,13 @@ function renderTabulateBody() {
 
 export function initMath39() {
     const root = document.getElementById("math-calc-form-39");
+    if (root) {
+        root.classList.add("lr-explain-open");
+    }
     if (root && root.dataset.lrBound !== "1") {
         root.dataset.lrBound = "1";
         rowEntries = createInitialEntries();
         renderTabulateBody();
-        const toggleBtn = document.getElementById("math39-btn-explain-toggle");
-        if (toggleBtn) {
-            toggleBtn.setAttribute("aria-expanded", "false");
-            toggleBtn.addEventListener("click", () => {
-                const open = root.classList.toggle("lr-explain-open");
-                toggleBtn.setAttribute("aria-expanded", String(open));
-                toggleBtn.classList.toggle("is-active", open);
-                toggleBtn.textContent = open ? "Sembunyikan Penjelasan" : "Tampilkan Penjelasan";
-                if (typeof requestAnimationFrame !== "undefined") {
-                    requestAnimationFrame(drawAfterArrows);
-                } else {
-                    drawAfterArrows();
-                }
-            });
-        }
         if (!resizeAttached && typeof window !== "undefined") {
             resizeAttached = true;
             window.addEventListener("resize", drawAfterArrows);

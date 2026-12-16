@@ -6,7 +6,7 @@ import {
     buildTabulateExplain,
     buildLinearExplainCard,
     buildLinearWarnParts
-} from "./math-calc-39-explain.js";
+} from "./math-calc-39-explain.js?v=51";
 
 export { renderTex };
 
@@ -832,8 +832,12 @@ export function renderLRSteps(res) {
         extraCls: "lr-mae-card"
     });
 
-    metSec.append(mseCard, makeArrow(), rmseCard, maeCard);
-    attachExplain(metSec, "metrics", res);
+    metSec.append(mseCard);
+    attachExplain(metSec, "mse", res);
+    metSec.append(makeArrow(), rmseCard);
+    attachExplain(metSec, "rmse", res);
+    metSec.append(maeCard);
+    attachExplain(metSec, "mae", res);
     frag.appendChild(metSec);
 
     container.appendChild(frag);
