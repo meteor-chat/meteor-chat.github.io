@@ -270,7 +270,8 @@ describe("DOM parity & Nov 22 standards for SFU upgrade", () => {
         expect(meetHtml).toBe(meetIdxHtml);
         expect(meetHtml).toContain('id="meet-grid-pager"');
         expect(meetHtml).toContain('id="meet-mode-badge"');
-        expect(meetHtml).toContain('id="meet-lobby-cap-chip"');
+        expect(meetHtml).toContain('id="meet-room-pill"');
+        expect(meetHtml).toContain('id="lobby-speaker-select"');
 
         const files = [
             "worker/meet-sfu-route.js",

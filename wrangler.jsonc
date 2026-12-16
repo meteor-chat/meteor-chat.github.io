@@ -8,6 +8,9 @@
       "enabled": true
     }
   },
+  "triggers": {
+    "crons": ["*/30 * * * *"]
+  },
   "ai": {
     "binding": "AI"
   },

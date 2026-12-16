@@ -7,6 +7,7 @@ import { handleTableSyncRoomRequest } from "./tablesync-route.js";
 import { handleControlRoomRequest } from "./control-route.js";
 import { handleBillingRequest } from "./billing-route.js";
 import { handleDlRequest } from "./dl-route.js";
+import { checkMeetHealth } from "./meet-health.js";
 
 function jsonError(message, status) {
     return new Response(JSON.stringify({ error: { message } }), {
@@ -39,6 +40,10 @@ export class MeetRoom extends DurableObject {
 }
 
 export default {
+    async scheduled(controller, env, ctx) {
+        ctx.waitUntil(checkMeetHealth(env));
+    },
+
     async fetch(request, env) {
         const url = new URL(request.url);
 

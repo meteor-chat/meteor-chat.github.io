@@ -34,7 +34,7 @@ export class MeetSfuClient {
         onBoardSyncJson,
         onBoardEphemeralBinary,
         onBoardFileBinary,
-        fetchImpl = fetch
+        fetchImpl = (...args) => globalThis.fetch(...args)
     }) {
         this.mode = "sfu";
         this.sendSignal = sendSignal;

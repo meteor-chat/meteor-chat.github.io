@@ -5,93 +5,70 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <base href="/">
 <meta name="description" content="Meteor Meet - Ruang rapat video dan audio online minimalis tanpa login, terenkripsi P2P WebRTC langsung, berbagi layar, chat rapat, dan rangkuman AI Bahasa Indonesia.">
-<title>Meteor Meet - Online Meeting Tanpa Login</title>
+<title>Meteor Meet</title>
 <link rel="icon" href="./assets/icons/icon-48.png" type="image/png" sizes="48x48">
 <link rel="stylesheet" href="./vendor/remixicon/remixicon.css">
 <link rel="stylesheet" href="./styles/meet.css">
 </head>
 <body>
 <div id="meet-app" class="meet-app">
-    <section id="meet-lobby" class="meet-lobby" aria-label="Lobi Persiapan Rapat">
+    <section id="meet-lobby" class="meet-lobby" aria-label="Meeting Lobby">
         <header class="meet-lobby-top">
-            <a href="/tools" class="meet-back-link" aria-label="Back to Tools">
-                <img src="./assets/svg/back.svg" alt="Kembali" width="36" height="36">
-            </a>
-            <div class="meet-brand">
-                <h1>Meteor Meet</h1>
-                <p>Rapat video &amp; audio langsung tanpa login. Buat ruang, bagikan link, langsung gabung.</p>
+            <a href="/tools" class="meet-logo" aria-label="Back to Meteor">Meteor</a>
+            <div class="meet-room-pill" id="meet-room-pill">
+                <input type="text" id="meet-room-input" class="meet-room-code-input" maxlength="32" placeholder="ABCDEF" autocomplete="off" spellcheck="false" aria-label="Room code" title="Click to change room code">
             </div>
-            <span class="meet-pill-badge">P2P &bull; Tanpa Login</span>
         </header>
 
         <div class="meet-lobby-grid">
-            <div class="meet-preview-card">
+            <div class="meet-preview-col">
                 <div class="meet-preview-frame" id="lobby-preview-frame">
                     <video id="meet-preview-video" class="meet-video mirrored" autoplay muted playsinline></video>
                     <div id="meet-preview-avatar" class="meet-avatar-placeholder hidden">
-                        <span id="meet-preview-initials">M</span>
-                        <small id="meet-preview-cam-label">Kamera nonaktif</small>
+                        <span id="meet-preview-initials" class="meet-preview-initials-sr">M</span>
+                        <small id="meet-preview-cam-label" class="meet-preview-cam-sr">Camera off</small>
                     </div>
-                    <div class="meet-mic-meter" aria-hidden="true">
-                        <span class="meet-mic-meter-bar" id="lobby-mic-meter"></span>
+                    <div class="meet-mic-indicator" id="lobby-mic-meter" aria-hidden="true">
+                        <span class="meet-wave-bar" data-bar="0"></span>
+                        <span class="meet-wave-bar" data-bar="1"></span>
+                        <span class="meet-wave-bar" data-bar="2"></span>
                     </div>
                     <div class="meet-preview-actions">
-                        <button type="button" id="lobby-mic-btn" class="meet-circle-btn active" aria-pressed="true" aria-label="Matikan atau nyalakan mikrofon">
-                            <span class="btn-icon" aria-hidden="true"><i class="ri-mic-line"></i></span>
-                            <span class="btn-label">Mikrofon</span>
+                        <button type="button" id="lobby-mic-btn" class="meet-circle-btn meet-circle-mic active" aria-pressed="true" aria-label="Toggle microphone">
+                            <i class="ri-mic-line" aria-hidden="true"></i>
                         </button>
-                        <button type="button" id="lobby-cam-btn" class="meet-circle-btn active" aria-pressed="true" aria-label="Matikan atau nyalakan kamera">
-                            <span class="btn-icon" aria-hidden="true"><i class="ri-vidicon-line"></i></span>
-                            <span class="btn-label">Kamera</span>
+                        <button type="button" id="lobby-cam-btn" class="meet-circle-btn meet-circle-cam active" aria-pressed="true" aria-label="Toggle camera">
+                            <i class="ri-camera-line" aria-hidden="true"></i>
                         </button>
                     </div>
                 </div>
                 <div class="meet-device-row">
-                    <label class="meet-device-field">
-                        <span>Kamera</span>
-                        <select id="lobby-cam-select" aria-label="Pilih kamera"></select>
-                    </label>
-                    <label class="meet-device-field">
-                        <span>Mikrofon</span>
-                        <select id="lobby-mic-select" aria-label="Pilih mikrofon"></select>
-                    </label>
+                    <div class="meet-device-pill">
+                        <i class="ri-mic-line meet-device-icon" aria-hidden="true"></i>
+                        <span id="lobby-mic-label" class="meet-device-label">Microphone</span>
+                        <select id="lobby-mic-select" class="meet-device-select" aria-label="Microphone"></select>
+                    </div>
+                    <div class="meet-device-pill">
+                        <i class="ri-volume-up-line meet-device-icon" aria-hidden="true"></i>
+                        <span id="lobby-speaker-label" class="meet-device-label">Headphones</span>
+                        <select id="lobby-speaker-select" class="meet-device-select" aria-label="Headphones"></select>
+                    </div>
+                    <div class="meet-device-pill">
+                        <i class="ri-camera-line meet-device-icon" aria-hidden="true"></i>
+                        <span id="lobby-cam-label" class="meet-device-label">Camera</span>
+                        <select id="lobby-cam-select" class="meet-device-select" aria-label="Camera"></select>
+                    </div>
                 </div>
-                <p id="lobby-media-hint" class="meet-media-hint">Periksa kamera dan mikrofon sebelum masuk ruang rapat.</p>
             </div>
 
-            <div class="meet-join-card">
-                <h2>Mulai atau Gabung Rapat</h2>
-                <p id="meet-join-sub" class="meet-join-sub">Tidak perlu akun. Bagikan kode atau tautan ruang ke peserta rapat.</p>
-
+            <div class="meet-join-col">
                 <form id="meet-join-form" class="meet-join-form" novalidate>
-                    <label class="meet-field">
-                        <span>Nama Tampilan</span>
-                        <input type="text" id="meet-name-input" maxlength="40" placeholder="Contoh: Aarif" autocomplete="name">
-                    </label>
-
-                    <label class="meet-field">
-                        <span>Kode atau Link Ruang</span>
-                        <div class="meet-room-input-row">
-                            <input type="text" id="meet-room-input" maxlength="120" placeholder="K7M-4PX" autocomplete="off" spellcheck="false">
-                            <button type="button" id="meet-random-btn" class="meet-btn-ghost" title="Buat kode ruang baru">Acak Kode</button>
-                        </div>
-                    </label>
-
-                    <div id="meet-lobby-status" class="meet-status-banner hidden" role="status" aria-live="polite"></div>
-
-                    <div class="meet-join-actions">
-                        <button type="submit" id="meet-join-btn" class="meet-btn-primary">Gabung Sekarang</button>
-                        <button type="button" id="meet-copy-lobby-btn" class="meet-btn-secondary">Salin Link Undangan</button>
-                    </div>
+                    <label class="meet-name-label" for="meet-name-input">Name</label>
+                    <input type="text" id="meet-name-input" class="meet-name-input" maxlength="40" autocomplete="name" aria-label="Name">
+                    <button type="submit" id="meet-join-btn" class="meet-join-btn">Join</button>
+                    <div id="meet-lobby-status" class="meet-lobby-notice hidden" role="status" aria-live="polite"></div>
+                    <div id="meet-lobby-netcheck" class="meet-lobby-notice meet-netcheck-banner hidden" role="status" aria-live="polite"></div>
                 </form>
-
-                <div class="meet-feature-chips">
-                    <span>Tanpa Login</span>
-                    <span id="meet-lobby-cap-chip">Maks. 25 Peserta</span>
-                    <span>Berbagi Layar</span>
-                    <span>Papan Tulis Bersama</span>
-                    <span>Rangkuman AI (ID)</span>
-                </div>
             </div>
         </div>
     </section>

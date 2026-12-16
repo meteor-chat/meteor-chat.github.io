@@ -30,6 +30,7 @@ export class MeetMediaManager {
         this.dataSaver = false;
         this.selectedCamId = "";
         this.selectedMicId = "";
+        this.selectedSpeakerId = "";
         this.audioContext = null;
         this.analyserMap = new Map();
         this.meterTimer = null;
@@ -57,12 +58,12 @@ export class MeetMediaManager {
                 stream: null,
                 micAvailable: false,
                 camAvailable: false,
-                hint: "Browser ini belum mendukung akses kamera/mikrofon. Anda tetap bisa bergabung dalam mode dengar & chat."
+                hint: "Browser does not support camera or microphone access."
             };
         }
 
         let stream = null;
-        let hint = "Kamera dan mikrofon siap digunakan.";
+        let hint = "Camera and microphone ready.";
 
         try {
             stream = await mediaDevices.getUserMedia({
@@ -76,11 +77,11 @@ export class MeetMediaManager {
                     video: false
                 });
                 this.camEnabled = false;
-                hint = "Kamera tidak ditemukan atau izin ditolak. Anda dapat bergabung dengan suara saja.";
+                hint = "Camera not found or permission denied. Joining with audio only.";
             } catch {
                 this.micEnabled = false;
                 this.camEnabled = false;
-                hint = "Izin kamera & mikrofon tidak aktif. Anda tetap bisa bergabung dalam mode dengar & chat.";
+                hint = "Camera and microphone unavailable. You can still join in listen and chat mode.";
             }
         }
 
@@ -121,17 +122,23 @@ export class MeetMediaManager {
     async listDevices() {
         const mediaDevices = navigator?.mediaDevices;
         if (!mediaDevices || typeof mediaDevices.enumerateDevices !== "function") {
-            return { cameras: [], microphones: [] };
+            return { cameras: [], microphones: [], speakers: [] };
         }
         try {
             const devices = await mediaDevices.enumerateDevices();
             return {
                 cameras: devices.filter((d) => d.kind === "videoinput"),
-                microphones: devices.filter((d) => d.kind === "audioinput")
+                microphones: devices.filter((d) => d.kind === "audioinput"),
+                speakers: devices.filter((d) => d.kind === "audiooutput")
             };
         } catch {
-            return { cameras: [], microphones: [] };
+            return { cameras: [], microphones: [], speakers: [] };
         }
+    }
+
+    setSpeaker(deviceId) {
+        this.selectedSpeakerId = deviceId || "";
+        return this.selectedSpeakerId;
     }
 
     async switchCamera(deviceId, participantCount = 2) {

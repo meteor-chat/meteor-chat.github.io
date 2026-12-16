@@ -93,8 +93,9 @@ Set with `npx.cmd wrangler secret put NAME`. Local values go in `.dev.vars` (see
 | `YTDLP_BACKEND_SECRET` | For `/dl` | Shared secret sent to the yt-dlp backend |
 | `CF_SFU_APP_ID` | For Meet SFU | Cloudflare Realtime Calls app ID used by `/api/meet/sfu/*` |
 | `CF_SFU_APP_TOKEN` | For Meet SFU | Cloudflare Realtime Calls API token for SFU session and track calls |
-| `CF_TURN_TOKEN_ID` | No | Cloudflare Realtime TURN token ID. Generates 3600 second ICE credentials |
+| `CF_TURN_TOKEN_ID` | No | Cloudflare Realtime TURN token ID. Generates 86400 second ICE credentials |
 | `CF_TURN_API_TOKEN` | No | Cloudflare Realtime TURN API token paired with `CF_TURN_TOKEN_ID` |
+| `MEET_ALERT_WEBHOOK` | No | Discord webhook URL. A cron every 30 minutes (`worker/meet-health.js`) posts here when the TURN relay goes down or recovers. State lives in the D1 table `meet_health` |
 
 ### Data
 

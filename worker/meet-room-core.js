@@ -54,7 +54,7 @@ function sanitizeIceEntry(entry) {
     return cleanEntry;
 }
 
-function hasTurnEntry(servers) {
+export function hasTurnEntry(servers) {
     return servers.some((s) => {
         const list = Array.isArray(s.urls) ? s.urls : [s.urls];
         return list.some((u) => typeof u === "string" && /^turns?:/i.test(u));
@@ -62,6 +62,7 @@ function hasTurnEntry(servers) {
 }
 
 const TURN_CREDENTIAL_TTL_SEC = 300;
+const CF_TURN_TTL_SEC = 86400;
 
 function bufferToBase64(buffer) {
     const bytes = new Uint8Array(buffer);
@@ -206,7 +207,7 @@ export async function getIceServers(env, fetchImpl = fetch) {
                     Authorization: `Bearer ${cfTurnSecret}`,
                     "Content-Type": "application/json"
                 },
-                body: JSON.stringify({ ttl: 3600 })
+                body: JSON.stringify({ ttl: CF_TURN_TTL_SEC })
             });
             if (res.ok) {
                 const parsed = await res.json();
@@ -215,8 +216,12 @@ export async function getIceServers(env, fetchImpl = fetch) {
                     const clean = sanitizeIceEntry(entry);
                     if (clean) servers.push(clean);
                 }
+            } else {
+                console.warn("[meet-ice] Cloudflare TURN gagal", res.status);
             }
-        } catch {}
+        } catch (err) {
+            console.warn("[meet-ice] Cloudflare TURN error", err?.message);
+        }
     }
 
     return servers;

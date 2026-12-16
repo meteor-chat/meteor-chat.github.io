@@ -1,6 +1,14 @@
 import { getInitials, formatTimeClock, appendSafeLinkedText, paginateParticipants } from "./meet-utils.js";
 import { formatTransportLabel } from "./meet-stage.js";
 
+export function formatDeviceLabel(raw, fallback) {
+    const text = String(raw || "")
+        .replace(/^(?:Default|Communications)\s*-\s*/i, "")
+        .replace(/\s*\([0-9a-f]{4}:[0-9a-f]{4}\)\s*$/i, "")
+        .trim();
+    return text || fallback;
+}
+
 export class MeetUI {
     constructor(doc = document) {
         this.doc = doc;
@@ -16,6 +24,10 @@ export class MeetUI {
             lobbyCamBtn: doc.getElementById("lobby-cam-btn"),
             lobbyCamSelect: doc.getElementById("lobby-cam-select"),
             lobbyMicSelect: doc.getElementById("lobby-mic-select"),
+            lobbySpeakerSelect: doc.getElementById("lobby-speaker-select"),
+            lobbyCamLabel: doc.getElementById("lobby-cam-label"),
+            lobbyMicLabel: doc.getElementById("lobby-mic-label"),
+            lobbySpeakerLabel: doc.getElementById("lobby-speaker-label"),
             lobbyMediaHint: doc.getElementById("lobby-media-hint"),
             nameInput: doc.getElementById("meet-name-input"),
             roomInput: doc.getElementById("meet-room-input"),
@@ -24,6 +36,7 @@ export class MeetUI {
             joinBtn: doc.getElementById("meet-join-btn"),
             copyLobbyBtn: doc.getElementById("meet-copy-lobby-btn"),
             lobbyStatus: doc.getElementById("meet-lobby-status"),
+            lobbyNetcheck: doc.getElementById("meet-lobby-netcheck"),
             connDot: doc.getElementById("meet-conn-dot"),
             connStatus: doc.getElementById("meet-conn-status"),
             roomBadge: doc.getElementById("meet-room-badge"),
@@ -73,6 +86,10 @@ export class MeetUI {
         };
         this.tileMap = new Map();
         this.hostId = "";
+        this.selectedSpeakerId = "";
+        for (const sel of [this.el.lobbyMicSelect, this.el.lobbySpeakerSelect, this.el.lobbyCamSelect]) {
+            sel?.addEventListener("change", () => this.syncDeviceLabels());
+        }
     }
 
     showLobby() {
@@ -96,9 +113,30 @@ export class MeetUI {
         this.el.lobbyStatus.classList.remove("hidden");
     }
 
+    setNetworkCheck(result) {
+        const box = this.el.lobbyNetcheck;
+        if (!box) return;
+        const map = {
+            checking: { text: "Checking network...", error: false },
+            ok: { text: "Network ready for meetings.", error: false },
+            blocked: { text: "This network blocks meeting connections. Switch networks (such as a mobile hotspot) and reload.", error: true },
+            "no-turn": { text: "Relay fallback is currently unavailable. If other participants do not appear, switch networks.", error: false },
+            unsupported: { text: "This browser does not support video meetings. Open this link in the latest Chrome, Edge, or Firefox.", error: true }
+        };
+        const info = map[result];
+        if (!info) {
+            box.classList.add("hidden");
+            box.textContent = "";
+            return;
+        }
+        box.textContent = info.text;
+        box.classList.toggle("error", info.error);
+        box.classList.remove("hidden");
+    }
+
     updatePreview({ stream, camEnabled, micEnabled, name, hint }) {
-        if (hint !== undefined) this.el.lobbyMediaHint.textContent = hint;
-        this.el.previewInitials.textContent = getInitials(name);
+        if (hint !== undefined && this.el.lobbyMediaHint) this.el.lobbyMediaHint.textContent = hint;
+        if (this.el.previewInitials) this.el.previewInitials.textContent = getInitials(name);
         if (stream && camEnabled && stream.getVideoTracks().length > 0) {
             if (this.el.previewVideo.srcObject !== stream) {
                 this.el.previewVideo.srcObject = stream;
@@ -108,22 +146,61 @@ export class MeetUI {
         } else {
             this.el.previewVideo.classList.add("hidden");
             this.el.previewAvatar.classList.remove("hidden");
-            this.el.previewCamLabel.textContent = "Kamera nonaktif";
+            if (this.el.previewCamLabel) this.el.previewCamLabel.textContent = "Camera off";
         }
         this.el.lobbyMicBtn.classList.toggle("off", !micEnabled);
+        this.el.lobbyMicBtn.classList.toggle("active", Boolean(micEnabled));
         this.el.lobbyMicBtn.setAttribute("aria-pressed", String(micEnabled));
+        const micIcon = this.el.lobbyMicBtn.querySelector("i");
+        if (micIcon) micIcon.className = micEnabled ? "ri-mic-line" : "ri-mic-off-line";
+
         this.el.lobbyCamBtn.classList.toggle("off", !camEnabled);
+        this.el.lobbyCamBtn.classList.toggle("active", Boolean(camEnabled));
         this.el.lobbyCamBtn.setAttribute("aria-pressed", String(camEnabled));
+        const camIcon = this.el.lobbyCamBtn.querySelector("i");
+        if (camIcon) camIcon.className = camEnabled ? "ri-camera-line" : "ri-camera-off-line";
+
+        if (this.el.lobbyMicMeter) {
+            this.el.lobbyMicMeter.classList.toggle("muted", !micEnabled);
+            if (!micEnabled) this.updateLobbyMicLevel(0);
+        }
     }
 
     updateLobbyMicLevel(level) {
-        if (this.el.lobbyMicMeter) {
-            this.el.lobbyMicMeter.style.width = `${Math.round(Math.min(1, level) * 100)}%`;
+        const meter = this.el.lobbyMicMeter;
+        if (!meter) return;
+        const v = Math.max(0, Math.min(1, Number(level) || 0));
+        const bars = meter.querySelectorAll(".meet-wave-bar");
+        if (bars.length >= 3) {
+            const side = `${Math.round(7 + v * 8)}px`;
+            const mid = `${Math.round(14 + v * 6)}px`;
+            bars[0].style.height = side;
+            bars[1].style.height = mid;
+            bars[2].style.height = side;
+            return;
+        }
+        meter.style.width = `${Math.round(v * 100)}%`;
+    }
+
+    syncRoomInputWidth() {
+        const input = this.el.roomInput;
+        if (!input) return;
+        const len = Math.max(6, Math.min(20, (input.value || input.placeholder || "").trim().length));
+        input.style.width = `${Math.max(88, len * 13 + 12)}px`;
+    }
+
+    applyAudioOutput(deviceId) {
+        this.selectedSpeakerId = deviceId || "";
+        for (const tile of this.tileMap.values()) {
+            if (tile.audio && typeof tile.audio.setSinkId === "function") {
+                tile.audio.setSinkId(this.selectedSpeakerId).catch(() => {});
+            }
         }
     }
 
-    populateDevices({ cameras, microphones, selectedCamId, selectedMicId }) {
+    populateDevices({ cameras = [], microphones = [], speakers = [], selectedCamId, selectedMicId, selectedSpeakerId = "" }) {
         const fill = (select, list, fallback, selectedId) => {
+            if (!select) return;
             select.textContent = "";
             if (list.length === 0) {
                 const opt = this.doc.createElement("option");
@@ -140,8 +217,23 @@ export class MeetUI {
                 select.appendChild(opt);
             });
         };
-        fill(this.el.lobbyCamSelect, cameras, "Kamera Default", selectedCamId);
-        fill(this.el.lobbyMicSelect, microphones, "Mikrofon Default", selectedMicId);
+        fill(this.el.lobbyCamSelect, cameras, "Camera", selectedCamId);
+        fill(this.el.lobbyMicSelect, microphones, "Microphone", selectedMicId);
+        fill(this.el.lobbySpeakerSelect, speakers, "Headphones", selectedSpeakerId);
+        this.syncDeviceLabels();
+    }
+
+    syncDeviceLabels() {
+        const syncOne = (select, labelEl, fallback) => {
+            if (!select || !labelEl) return;
+            const opt = select.selectedOptions?.[0] || select.options?.[select.selectedIndex];
+            const raw = opt?.textContent || fallback;
+            labelEl.textContent = formatDeviceLabel(raw, fallback);
+            if (select.parentElement) select.parentElement.title = raw;
+        };
+        syncOne(this.el.lobbyMicSelect, this.el.lobbyMicLabel, "Microphone");
+        syncOne(this.el.lobbySpeakerSelect, this.el.lobbySpeakerLabel, "Headphones");
+        syncOne(this.el.lobbyCamSelect, this.el.lobbyCamLabel, "Camera");
     }
 
     setConnectionStatus(status) {
@@ -328,7 +420,7 @@ export class MeetUI {
                 if (blocked) {
                     tile.camLabel.textContent = turnConfigured
                         ? "Koneksi gagal. Coba Sambung Ulang."
-                        : "Terblokir firewall / NAT (pasang TURN gratis di Cloudflare Secrets)";
+                        : "Jaringan memblokir koneksi ke peserta ini. Coba Sambung Ulang atau pindah jaringan (misalnya hotspot HP).";
                 } else if (!isSelf && (pState === "connected" || pState === "completed")) {
                     tile.camLabel.textContent = peer.cam || peer.screen
                         ? "Tersambung, menunggu frame video..."
@@ -395,6 +487,9 @@ export class MeetUI {
             audio = this.doc.createElement("audio");
             audio.autoplay = true;
             audio.playsInline = true;
+            if (this.selectedSpeakerId && typeof audio.setSinkId === "function") {
+                audio.setSinkId(this.selectedSpeakerId).catch(() => {});
+            }
             root.appendChild(audio);
         }
 

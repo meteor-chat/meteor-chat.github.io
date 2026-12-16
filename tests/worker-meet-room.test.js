@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import {
     MeetRoomCore,
     MAX_PARTICIPANTS,
@@ -98,6 +98,63 @@ describe("MeetRoomCore signaling Durable Object", () => {
         const meteredBody = await meteredRes.json();
         expect(meteredBody.turnConfigured).toBe(true);
         expect(meteredBody.iceServers.some((s) => s.urls === "turn:global.relay.metered.ca:443?transport=tcp")).toBe(true);
+    });
+
+    describe("Cloudflare Realtime TURN", () => {
+        const cfEnv = { CF_TURN_TOKEN_ID: "key-id-123", CF_TURN_API_TOKEN: "super-secret-token" };
+
+        afterEach(() => {
+            vi.restoreAllMocks();
+        });
+
+        it("merges generated TURN servers and requests a 24 hour TTL", async () => {
+            const calls = [];
+            const fetchImpl = async (url, init) => {
+                calls.push({ url, init });
+                return new Response(JSON.stringify({
+                    iceServers: [{
+                        urls: ["turn:turn.cloudflare.com:3478?transport=udp", "turns:turn.cloudflare.com:443?transport=tcp"],
+                        username: "u",
+                        credential: "c"
+                    }]
+                }), { status: 201 });
+            };
+            const res = await handleIceRequest(new Request("https://meteor.fqh.workers.dev/api/meet/ice"), cfEnv, fetchImpl);
+            const body = await res.json();
+            expect(body.turnConfigured).toBe(true);
+            expect(body.iceServers.some((s) => Array.isArray(s.urls) && s.urls.includes("turns:turn.cloudflare.com:443?transport=tcp"))).toBe(true);
+            expect(calls).toHaveLength(1);
+            expect(calls[0].url).toBe("https://rtc.live.cloudflare.com/v1/turn/keys/key-id-123/credentials/generate-ice-servers");
+            expect(calls[0].init.headers.Authorization).toBe("Bearer super-secret-token");
+            expect(JSON.parse(calls[0].init.body).ttl).toBe(86400);
+        });
+
+        it("logs the HTTP status without the token when Cloudflare rejects the key", async () => {
+            const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+            const res = await handleIceRequest(
+                new Request("https://meteor.fqh.workers.dev/api/meet/ice"),
+                cfEnv,
+                async () => new Response("unauthorized", { status: 401 })
+            );
+            const body = await res.json();
+            expect(body.turnConfigured).toBe(false);
+            expect(warn).toHaveBeenCalled();
+            expect(warn.mock.calls.some((args) => args.includes(401))).toBe(true);
+            const logged = JSON.stringify(warn.mock.calls);
+            expect(logged).not.toContain("super-secret-token");
+            expect(logged).not.toContain("key-id-123");
+        });
+
+        it("logs network errors and still returns default STUN servers", async () => {
+            const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+            const servers = await getIceServers(cfEnv, async () => {
+                throw new Error("network down");
+            });
+            expect(warn).toHaveBeenCalled();
+            expect(JSON.stringify(warn.mock.calls)).not.toContain("super-secret-token");
+            expect(servers.some((s) => s.urls === "stun:stun.cloudflare.com:3478")).toBe(true);
+            expect(servers.some((s) => /^turns?:/.test(String(s.urls)))).toBe(false);
+        });
     });
 
     it("welcomes joining peers, notifies existing peers, and relays WebRTC offer/answer/ICE", async () => {

@@ -11,6 +11,7 @@ import { MeetRtcMesh } from "./meet-rtc.js";
 import { MeetSfuClient } from "./meet-sfu.js";
 import { summarizeMeetingChat } from "./meet-ai.js";
 import { MeetUI } from "./meet-ui.js";
+import { probeRelay } from "./meet-netcheck.js";
 import { MeetAccessUI } from "./meet-access-ui.js";
 import { MeetBoardController } from "./meet-board.js";
 import { MeetRecordController } from "./meet-record.js";
@@ -506,9 +507,16 @@ export function createMeetApp(doc = document) {
 
     async function joinRoom() {
         const rawName = ui.el.nameInput.value.trim();
-        const displayName = rawName || "Peserta";
-        const code = extractRoomCode(ui.el.roomInput.value) || generateRoomCode();
-        ui.el.roomInput.value = code;
+        const displayName = rawName || "Guest";
+        const rawRoom = ui.el.roomInput.value.trim();
+        const code = rawRoom ? extractRoomCode(rawRoom) : generateRoomCode();
+        if (!code || code.replace(/-/g, "").length < 6) {
+            ui.setLobbyStatus("Room code must be at least 6 characters.", true);
+            ui.el.roomInput.focus();
+            return;
+        }
+        ui.el.roomInput.value = code.replace(/-/g, "");
+        ui.syncRoomInputWidth();
         state.displayName = displayName;
         state.roomCode = code;
         state.handRaised = false;
@@ -601,7 +609,7 @@ export function createMeetApp(doc = document) {
         if (errorMessage) {
             ui.setLobbyStatus(errorMessage, true);
         } else {
-            ui.setLobbyStatus("Anda telah keluar dari ruang rapat. Klik Gabung Sekarang untuk masuk kembali.", false);
+            ui.setLobbyStatus("");
         }
     }
 
@@ -751,7 +759,7 @@ export function createMeetApp(doc = document) {
             },
             onCancel: () => {
                 leaveCall();
-                ui.setLobbyStatus("Permintaan masuk dibatalkan.", false);
+                ui.setLobbyStatus("Join request cancelled.", false);
             },
             onSetMode: (mode, pin) => {
                 const payload = mode === "pin" ? { type: "set-access", mode, pin } : { type: "set-access", mode };
@@ -781,16 +789,9 @@ export function createMeetApp(doc = document) {
             });
         });
 
-        ui.el.randomBtn.addEventListener("click", () => {
-            const code = generateRoomCode();
-            ui.el.roomInput.value = code;
-            ui.setLobbyStatus(`Kode ruang baru dibuat: ${code}`, false);
-        });
-
-        ui.el.copyLobbyBtn.addEventListener("click", () => {
-            const code = extractRoomCode(ui.el.roomInput.value) || generateRoomCode();
-            ui.el.roomInput.value = code;
-            copyText(buildInviteUrl(code), `Link ruang ${code} disalin!`);
+        ui.el.roomInput.addEventListener("input", () => {
+            ui.syncRoomInputWidth();
+            ui.setLobbyStatus("");
         });
 
         ui.el.joinForm.addEventListener("submit", (e) => {
@@ -802,24 +803,29 @@ export function createMeetApp(doc = document) {
         ui.el.lobbyMicBtn.addEventListener("click", handleToggleMic);
         ui.el.lobbyCamBtn.addEventListener("click", handleToggleCam);
 
-        ui.el.lobbyCamSelect.addEventListener("change", async () => {
+        ui.el.lobbyCamSelect?.addEventListener("change", async () => {
             try {
                 await media.switchCamera(ui.el.lobbyCamSelect.value, 2);
                 syncLocalMediaState();
             } catch {
-                ui.setLobbyStatus("Gagal mengganti kamera.", true);
+                ui.setLobbyStatus("Failed to switch camera.", true);
             }
         });
 
-        ui.el.lobbyMicSelect.addEventListener("change", async () => {
+        ui.el.lobbyMicSelect?.addEventListener("change", async () => {
             try {
                 await media.switchMicrophone(ui.el.lobbyMicSelect.value, (lvl) => {
                     ui.updateLobbyMicLevel(media.micEnabled ? lvl : 0);
                 });
                 syncLocalMediaState();
             } catch {
-                ui.setLobbyStatus("Gagal mengganti mikrofon.", true);
+                ui.setLobbyStatus("Failed to switch microphone.", true);
             }
+        });
+
+        ui.el.lobbySpeakerSelect?.addEventListener("change", () => {
+            const id = media.setSpeaker(ui.el.lobbySpeakerSelect.value);
+            ui.applyAudioOutput(id);
         });
 
         ui.el.copyLinkBtn.addEventListener("click", () => {
@@ -943,13 +949,15 @@ export function createMeetApp(doc = document) {
         } catch {}
 
         const fromUrl = getRoomCodeFromLocation();
-        ui.el.roomInput.value = fromUrl || generateRoomCode();
-        if (fromUrl) {
-            ui.setLobbyStatus(`Anda diundang ke ruang ${fromUrl}. Atur nama lalu klik Gabung Sekarang.`, false);
-        }
+        ui.el.roomInput.value = (fromUrl || generateRoomCode()).replace(/-/g, "");
+        ui.syncRoomInputWidth();
 
         bindEvents();
-        rtc.loadIceConfig().catch(() => {});
+        ui.setNetworkCheck("checking");
+        rtc.loadIceConfig()
+            .then(() => probeRelay({ iceServers: sfuClient.iceServers, turnConfigured: rtc.turnConfigured }))
+            .then((result) => ui.setNetworkCheck(result))
+            .catch(() => ui.setNetworkCheck(""));
         const preview = await media.initPreview((level) => {
             if (state.inCall) ui.setSpeaking(state.selfId, level > 0.14 && media.micEnabled);
             else ui.updateLobbyMicLevel(media.micEnabled ? level : 0);
@@ -965,8 +973,10 @@ export function createMeetApp(doc = document) {
         ui.populateDevices({
             cameras: devices.cameras,
             microphones: devices.microphones,
+            speakers: devices.speakers,
             selectedCamId: media.selectedCamId,
-            selectedMicId: media.selectedMicId
+            selectedMicId: media.selectedMicId,
+            selectedSpeakerId: media.selectedSpeakerId
         });
     }
 
