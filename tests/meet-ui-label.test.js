@@ -114,14 +114,22 @@ describe("ultra minimalist lobby controls, audio meter, and speaker output", () 
         expect(document.getElementById("lobby-cam-btn").classList.contains("off")).toBe(true);
         expect(document.querySelector("#lobby-cam-btn i").className).toBe("ri-camera-off-line");
         expect(document.getElementById("lobby-mic-meter").classList.contains("muted")).toBe(true);
-
-        ui.updatePreview({ stream: null, camEnabled: true, micEnabled: true, name: "Aarif" });
-        ui.updateLobbyMicLevel(1);
         const bars = document.querySelectorAll("#lobby-mic-meter .meet-wave-bar");
         expect(bars).toHaveLength(3);
-        expect(bars[0].style.height).toBe("15px");
-        expect(bars[1].style.height).toBe("20px");
-        expect(bars[2].style.height).toBe("15px");
+        expect(bars[0].style.height).toBe("3px");
+        expect(bars[1].style.height).toBe("3px");
+        expect(bars[2].style.height).toBe("3px");
+
+        ui.updatePreview({ stream: null, camEnabled: true, micEnabled: true, name: "Aarif" });
+        ui.updateLobbyMicLevel(0.01);
+        expect(bars[0].style.height).toBe("3px");
+        expect(bars[1].style.height).toBe("3px");
+        expect(bars[2].style.height).toBe("3px");
+
+        ui.updateLobbyMicLevel(1);
+        expect(bars[0].style.height).toBe("12px");
+        expect(bars[1].style.height).toBe("18px");
+        expect(bars[2].style.height).toBe("12px");
     });
 
     it("routes selected speaker device via setSinkId when supported", () => {

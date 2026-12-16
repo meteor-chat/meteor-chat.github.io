@@ -34,6 +34,7 @@ export class MeetMediaManager {
         this.audioContext = null;
         this.analyserMap = new Map();
         this.meterTimer = null;
+        this._resumeUnlock = null;
     }
 
     getVideoConstraints(participantCount = 2, deviceId = "") {
@@ -282,13 +283,27 @@ export class MeetMediaManager {
             }
             if (this.audioContext.state === "suspended") {
                 this.audioContext.resume().catch(() => {});
+                if (!this._resumeUnlock && typeof window !== "undefined") {
+                    this._resumeUnlock = () => {
+                        if (this.audioContext && this.audioContext.state === "suspended") {
+                            this.audioContext.resume().catch(() => {});
+                        }
+                        if (this.audioContext?.state !== "suspended") {
+                            window.removeEventListener("pointerdown", this._resumeUnlock, true);
+                            window.removeEventListener("keydown", this._resumeUnlock, true);
+                            this._resumeUnlock = null;
+                        }
+                    };
+                    window.addEventListener("pointerdown", this._resumeUnlock, { capture: true, passive: true });
+                    window.addEventListener("keydown", this._resumeUnlock, { capture: true, passive: true });
+                }
             }
             const source = this.audioContext.createMediaStreamSource(stream);
             const analyser = this.audioContext.createAnalyser();
             analyser.fftSize = 256;
             source.connect(analyser);
             const data = new Uint8Array(analyser.frequencyBinCount);
-            this.analyserMap.set(key, { source, analyser, data, callback });
+            this.analyserMap.set(key, { source, analyser, data, callback, smoothed: 0 });
             if (!this.meterTimer) {
                 this.meterTimer = setInterval(() => {
                     for (const entry of this.analyserMap.values()) {
@@ -299,9 +314,14 @@ export class MeetMediaManager {
                             sum += v * v;
                         }
                         const rms = Math.sqrt(sum / entry.data.length);
-                        entry.callback(Math.min(1, rms * 4.5));
+                        const gated = rms <= 0.025 ? 0 : Math.min(1, (rms - 0.025) * 5.2);
+                        entry.smoothed = gated > entry.smoothed
+                            ? entry.smoothed * 0.4 + gated * 0.6
+                            : entry.smoothed * 0.65 + gated * 0.35;
+                        const level = entry.smoothed < 0.02 ? 0 : Math.min(1, entry.smoothed);
+                        entry.callback(level);
                     }
-                }, 120);
+                }, 80);
             }
         } catch {}
     }
@@ -330,6 +350,11 @@ export class MeetMediaManager {
         }
         for (const key of [...this.analyserMap.keys()]) {
             this.stopMeter(key);
+        }
+        if (this._resumeUnlock && typeof window !== "undefined") {
+            window.removeEventListener("pointerdown", this._resumeUnlock, true);
+            window.removeEventListener("keydown", this._resumeUnlock, true);
+            this._resumeUnlock = null;
         }
         if (this.audioContext && this.audioContext.state !== "closed") {
             this.audioContext.close().catch(() => {});

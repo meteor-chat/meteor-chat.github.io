@@ -28,10 +28,7 @@ html, body { height: 100%; background: var(--meet-bg); color: var(--meet-text); 
 .meet-avatar-placeholder small:not(.meet-preview-cam-sr) { font-size: 12px; color: var(--meet-muted); }
 .meet-mic-indicator { position: absolute; left: 24px; bottom: 24px; width: 32px; height: 32px; border-radius: 50%; background: var(--meet-lobby-white); display: inline-flex; align-items: center; justify-content: center; gap: 2.5px; z-index: 2; transition: opacity 0.15s ease; }
 .meet-mic-indicator.muted { opacity: 0.45; }
-.meet-wave-bar { width: 3px; height: 6px; border-radius: 999px; background: var(--meet-lobby-pill); transition: height 0.09s ease-out; }
-.meet-wave-bar[data-bar="0"] { height: 7px; }
-.meet-wave-bar[data-bar="1"] { height: 14px; }
-.meet-wave-bar[data-bar="2"] { height: 7px; }
+.meet-wave-bar { width: 3px; height: 3px; border-radius: 999px; background: var(--meet-lobby-pill); transition: height 0.08s ease-out; }
 .meet-preview-actions { position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); display: flex; align-items: center; gap: 20px; z-index: 2; }
 .meet-circle-btn { width: 64px; height: 64px; min-width: 64px; min-height: 64px; padding: 0; border-radius: 50%; border: none; background: var(--meet-lobby-pill); color: var(--meet-lobby-white); font-family: inherit; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: background-color 0.15s ease, transform 0.12s ease; }
 .meet-circle-btn:hover { background: #1B1E21; }

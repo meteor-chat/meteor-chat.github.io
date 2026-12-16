@@ -172,8 +172,14 @@ export class MeetUI {
         const v = Math.max(0, Math.min(1, Number(level) || 0));
         const bars = meter.querySelectorAll(".meet-wave-bar");
         if (bars.length >= 3) {
-            const side = `${Math.round(7 + v * 8)}px`;
-            const mid = `${Math.round(14 + v * 6)}px`;
+            if (v <= 0.02) {
+                bars[0].style.height = "3px";
+                bars[1].style.height = "3px";
+                bars[2].style.height = "3px";
+                return;
+            }
+            const side = `${Math.round(3 + v * 9)}px`;
+            const mid = `${Math.round(3 + v * 15)}px`;
             bars[0].style.height = side;
             bars[1].style.height = mid;
             bars[2].style.height = side;
