@@ -134,12 +134,6 @@ function handleRoute() {
 function initVisualEffects() {
     if (parseFormulaUrl(window.location.pathname)) return;
     const start = () => {
-        const auroraCanvas = document.getElementById("math-aurora-bg");
-        if (auroraCanvas && !auroraCanvas.classList.contains("hidden")) {
-            import("./math-aurora.js")
-                .then(({ initMathAurora }) => initMathAurora(auroraCanvas))
-                .catch(() => {});
-        }
         if (document.getElementById("cube-card-thumb")) {
             import("./geometry/cube-thumb.js?v=2")
                 .then(({ initCubeThumbnail }) => initCubeThumbnail())

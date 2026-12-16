@@ -113,7 +113,6 @@ for (let id = 1; id < FORMULA_NAMES.length; id++) {
     if (id === 23 || id === 24) {
         html = html.replace('<link rel="prefetch" href="./styles/cube.css" as="style">', '<link rel="stylesheet" href="./styles/cube.css">');
     }
-    html = html.replace('<canvas id="math-aurora-bg" class="math-aurora-bg" aria-hidden="true"></canvas>', '<canvas id="math-aurora-bg" class="math-aurora-bg hidden" aria-hidden="true"></canvas>');
     html = html.replace('<div id="math-menu-view">', '<div id="math-menu-view" class="hidden">');
     html = html.replace('<div id="math-calc-view" class="hidden"><template id="math-calc-templates">', '<div id="math-calc-view">');
     html = html.replace('<div id="math-calc-view" class="hidden">', '<div id="math-calc-view">');

@@ -31,7 +31,6 @@ html, body { min-height: 100%; background: var(--scan-bg); color: var(--scan-tex
     display: flex;
     flex-direction: column;
     gap: 16px;
-    background: radial-gradient(ellipse 80% 42% at 50% -10%, rgba(56, 189, 248, 0.12), transparent 62%);
 }
 .scan-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .scan-header-left { display: flex; align-items: center; gap: 12px; min-width: 0; }

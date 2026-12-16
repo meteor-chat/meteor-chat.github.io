@@ -1,6 +1,6 @@
 :root {
-    --line-bg-card: rgba(15, 17, 23, 0.72);
-    --line-border: rgba(255, 255, 255, 0.08);
+    --line-bg-card: #0b0b0b;
+    --line-border: rgba(255, 255, 255, 0.12);
     --line-border-focus: rgba(56, 189, 248, 0.45);
     --line-accent: #38bdf8;
     --line-accent-glow: rgba(56, 189, 248, 0.2);
@@ -11,7 +11,7 @@
     flex-direction: column;
     width: 100%;
     min-height: 100dvh;
-    background: #07080c;
+    background: #000000;
     color: #f1f5f9;
     padding: 28px 24px 60px;
     box-sizing: border-box;
@@ -85,12 +85,12 @@
 .line-metric-num { font-family: "Roboto Mono", monospace; font-size: 13.5px; font-weight: 600; color: #f8fafc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .line-legend-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.line-legend-pill { display: inline-flex; align-items: center; gap: 7px; background: rgba(15, 17, 23, 0.8); border: 1px solid var(--line-border); color: #e2e8f0; border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 500; cursor: pointer; transition: all 0.2s ease; }
+.line-legend-pill { display: inline-flex; align-items: center; gap: 7px; background: #131313; border: 1px solid var(--line-border); color: #e2e8f0; border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 500; cursor: pointer; transition: all 0.2s ease; }
 .line-legend-pill:hover { border-color: var(--line-border-focus); }
 .line-legend-pill.is-hidden { opacity: 0.42; text-decoration: line-through; }
 .line-legend-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
 
-.line-canvas-container { width: 100%; background: radial-gradient(circle at top center, rgba(14, 165, 233, 0.06), rgba(15, 17, 23, 0.86)); border: 1px solid var(--line-border); border-radius: 18px; padding: 12px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.line-canvas-container { width: 100%; background: #0b0b0b; border: 1px solid var(--line-border); border-radius: 18px; padding: 12px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; overflow: hidden; }
 .line-canvas-container canvas { display: block; max-width: 100%; cursor: crosshair; }
 
 @media (max-width: 960px) {

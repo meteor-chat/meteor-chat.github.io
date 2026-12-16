@@ -1,19 +1,19 @@
 :root {
-    --rd-bg: #070a10;
-    --rd-panel: rgba(13, 20, 36, 0.85);
-    --rd-border: rgba(79, 195, 247, 0.22);
-    --rd-border-active: rgba(79, 195, 247, 0.75);
-    --rd-accent: #00e5ff;
-    --rd-accent-glow: rgba(0, 229, 255, 0.35);
-    --rd-text: #e6f1ff;
-    --rd-text-muted: #8aa2c8;
-    --rd-btn-bg: rgba(26, 38, 64, 0.65);
-    --rd-btn-hover: rgba(38, 56, 92, 0.95);
+    --rd-bg: #000000;
+    --rd-panel: #0b0b0b;
+    --rd-border: rgba(255, 255, 255, 0.12);
+    --rd-border-active: rgba(56, 189, 248, 0.6);
+    --rd-accent: #38bdf8;
+    --rd-accent-glow: rgba(56, 189, 248, 0.25);
+    --rd-text: #f1f5f9;
+    --rd-text-muted: #94a3b8;
+    --rd-btn-bg: #161616;
+    --rd-btn-hover: #212121;
 }
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 html, body {
     width: 100%; min-height: 100%;
-    background: radial-gradient(circle at 50% 0%, #0c1424 0%, #05070c 100%);
+    background: var(--rd-bg);
     color: var(--rd-text);
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     line-height: 1.5;
@@ -27,19 +27,19 @@ html, body {
     display: inline-flex; align-items: center; justify-content: center;
     width: 40px; height: 40px; border-radius: 50%;
     background: var(--rd-panel); border: 1px solid var(--rd-border);
-    backdrop-filter: blur(8px); transition: all 0.15s ease;
+    transition: all 0.15s ease;
 }
 .reader-back:hover { transform: scale(1.05); border-color: var(--rd-border-active); }
 .reader-back img { width: 20px; height: 20px; filter: invert(1); }
 .reader-title-wrap h1 {
     font-size: 1.25rem; font-weight: 700; letter-spacing: 0.05em;
-    text-transform: uppercase; color: #fff; text-shadow: 0 0 10px var(--rd-accent-glow);
+    text-transform: uppercase; color: #fff;
 }
 .reader-subtitle { font-size: 0.8rem; color: var(--rd-text-muted); }
 .reader-input-card {
     background: var(--rd-panel); border: 1px solid var(--rd-border);
     border-radius: 14px; padding: 16px 20px; display: flex; flex-direction: column;
-    gap: 14px; backdrop-filter: blur(10px);
+    gap: 14px;
 }
 .reader-input-tabs {
     display: flex; gap: 8px; border-bottom: 1px solid rgba(255, 255, 255, 0.08);
@@ -55,11 +55,11 @@ html, body {
 }
 .reader-input-field-wrap { display: flex; gap: 12px; }
 .reader-input {
-    flex: 1; background: rgba(4, 7, 14, 0.8); border: 1px solid var(--rd-border);
+    flex: 1; background: #131313; border: 1px solid var(--rd-border);
     border-radius: 8px; color: #fff; padding: 10px 14px; font-size: 0.9rem;
     outline: none; transition: border-color 0.2s ease;
 }
-.reader-input:focus { border-color: var(--rd-accent); box-shadow: 0 0 12px var(--rd-accent-glow); }
+.reader-input:focus { border-color: var(--rd-accent); }
 .reader-textarea-input { min-height: 90px; resize: vertical; font-family: monospace; }
 .reader-btn-primary {
     background: linear-gradient(135deg, #00b4d8 0%, #0077b6 100%);
@@ -91,7 +91,7 @@ html, body {
 .reader-pane {
     background: var(--rd-panel); border: 1px solid var(--rd-border);
     border-radius: 14px; display: flex; flex-direction: column;
-    overflow: hidden; backdrop-filter: blur(10px);
+    overflow: hidden;
 }
 .reader-pane-header {
     background: rgba(255, 255, 255, 0.02); border-bottom: 1px solid var(--rd-border);
@@ -106,13 +106,13 @@ html, body {
 }
 .reader-btn-action:hover { background: var(--rd-btn-hover); border-color: var(--rd-border-active); }
 .reader-editor-textarea {
-    flex: 1; width: 100%; min-height: 440px; background: rgba(3, 5, 10, 0.9);
+    flex: 1; width: 100%; min-height: 440px; background: #080808;
     border: none; color: #cbd5e1; font-family: monospace; font-size: 0.88rem;
     line-height: 1.6; padding: 16px; resize: none; outline: none;
 }
 .reader-preview-content {
     flex: 1; min-height: 440px; padding: 20px 24px; overflow-y: auto;
-    background: rgba(5, 8, 16, 0.65); color: #e2e8f0;
+    background: #0b0b0b; color: #e2e8f0;
 }
 .reader-preview-content h1 { font-size: 1.5rem; margin: 0 0 16px; color: #fff; }
 .reader-preview-content h2 { font-size: 1.25rem; margin: 24px 0 12px; color: #38bdf8; }

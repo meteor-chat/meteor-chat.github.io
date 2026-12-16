@@ -32,7 +32,6 @@ html, body { min-height: 100%; background: var(--drop-bg); color: var(--drop-tex
     display: flex;
     flex-direction: column;
     gap: 18px;
-    background: radial-gradient(ellipse 75% 45% at 50% -12%, rgba(56, 189, 248, 0.14), transparent 65%);
 }
 .drop-header {
     display: flex;
@@ -150,7 +149,7 @@ html, body { min-height: 100%; background: var(--drop-bg); color: var(--drop-tex
     position: relative;
     min-height: 196px;
     border-radius: 14px;
-    background: radial-gradient(circle at center, rgba(56, 189, 248, 0.12), #060910 72%);
+    background: #0b0b0b;
     border: 1px solid rgba(148, 163, 184, 0.14);
     display: flex;
     flex-direction: column;

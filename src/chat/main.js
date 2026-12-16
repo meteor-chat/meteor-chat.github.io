@@ -3,18 +3,6 @@ import { refs } from "../core/dom-refs.js";
 import { showError } from "../core/error-view.js";
 import { setupCommandPalette } from "../core/command-palette.js";
 import { matchToolIntent } from "./intent-router.js";
-function startAuroraWhenIdle() {
-    const start = () => {
-        import("./chat-aurora.js")
-            .then(({ setupChatAurora }) => setupChatAurora())
-            .catch(() => {});
-    };
-    if (typeof window.requestIdleCallback === "function") {
-        window.requestIdleCallback(start, { timeout: 2000 });
-    } else {
-        setTimeout(start, 600);
-    }
-}
 async function init() {
     try {
         setupInputs();
@@ -71,7 +59,6 @@ async function init() {
                 }
             });
         });
-        startAuroraWhenIdle();
     } catch (e) {
         showError(`Inisialisasi aplikasi gagal: ${e.message}`);
         const landing = document.getElementById("landing") || document.body;

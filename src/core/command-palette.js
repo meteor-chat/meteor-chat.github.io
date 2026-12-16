@@ -82,13 +82,13 @@ function injectStyles(doc) {
     const style = doc.createElement("style");
     style.id = "meteor-cmdk-style";
     style.textContent = [
-        ".meteor-cmdk-backdrop{position:fixed;inset:0;background:rgba(2,6,23,0.78);backdrop-filter:blur(8px);z-index:9999;display:flex;align-items:flex-start;justify-content:center;padding:12vh 16px 24px;}",
+        ".meteor-cmdk-backdrop{position:fixed;inset:0;background:rgba(0,0,0,0.82);z-index:9999;display:flex;align-items:flex-start;justify-content:center;padding:12vh 16px 24px;}",
         ".meteor-cmdk-backdrop.hidden{display:none!important;}",
-        ".meteor-cmdk-box{width:100%;max-width:560px;background:#0b0f17;border:1px solid #1e293b;border-radius:16px;box-shadow:0 24px 64px rgba(0,0,0,0.75);overflow:hidden;font-family:'Google Sans',system-ui,sans-serif;color:#f1f5f9;}",
-        ".meteor-cmdk-head{display:flex;align-items:center;border-bottom:1px solid #1e293b;padding:6px 12px;gap:8px;}",
+        ".meteor-cmdk-box{width:100%;max-width:560px;background:#0b0b0b;border:1px solid #262626;border-radius:16px;box-shadow:0 24px 64px rgba(0,0,0,0.75);overflow:hidden;font-family:'Google Sans',system-ui,sans-serif;color:#f1f5f9;}",
+        ".meteor-cmdk-head{display:flex;align-items:center;border-bottom:1px solid #222222;padding:6px 12px;gap:8px;}",
         ".meteor-cmdk-input{flex:1;min-height:44px;background:transparent;border:none;color:#f8fafc;font-family:inherit;font-size:15px;outline:none;}",
         ".meteor-cmdk-input::placeholder{color:#64748b;}",
-        ".meteor-cmdk-esc{font-family:'Roboto Mono',monospace;font-size:11px;color:#94a3b8;background:#111827;border:1px solid #1e293b;padding:4px 8px;border-radius:6px;cursor:pointer;}",
+        ".meteor-cmdk-esc{font-family:'Roboto Mono',monospace;font-size:11px;color:#94a3b8;background:#161616;border:1px solid #2a2a2a;padding:4px 8px;border-radius:6px;cursor:pointer;}",
         ".meteor-cmdk-list{max-height:360px;overflow-y:auto;padding:8px;display:flex;flex-direction:column;gap:4px;}",
         ".meteor-cmdk-item{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:44px;padding:10px 12px;border-radius:10px;border:1px solid transparent;background:transparent;color:#e2e8f0;text-align:left;font-family:inherit;font-size:13.5px;cursor:pointer;text-decoration:none;}",
         ".meteor-cmdk-item:hover,.meteor-cmdk-item.active{background:rgba(56,189,248,0.14);border-color:rgba(56,189,248,0.38);color:#fff;}",

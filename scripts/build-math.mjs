@@ -18,7 +18,7 @@ const css = toInlineKatexCss(
     "./vendor/katex/fonts/"
 );
 const mathCss = readFileSync(new URL("styles/math.css", root), "utf8");
-const menuStart = mathCss.indexOf(".math-aurora-bg");
+const menuStart = mathCss.indexOf("main { position: relative;");
 const menuEnd = mathCss.indexOf(".lr-page");
 const menuCss = menuStart >= 0 && menuEnd > menuStart ? mathCss.slice(menuStart, menuEnd).trim() : mathCss;
 

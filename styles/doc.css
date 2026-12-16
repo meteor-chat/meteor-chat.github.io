@@ -31,7 +31,6 @@ html, body { min-height: 100%; background: var(--doc-bg); color: var(--doc-text)
     display: flex;
     flex-direction: column;
     gap: 16px;
-    background: radial-gradient(ellipse 80% 42% at 50% -10%, rgba(34, 197, 94, 0.12), transparent 62%);
 }
 .doc-header {
     display: flex;

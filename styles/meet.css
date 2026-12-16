@@ -222,7 +222,7 @@ html, body { height: 100%; background: var(--meet-bg); color: var(--meet-text); 
 .meet-knock-btn.admit:hover { background: #16a34a; }
 .meet-knock-btn.deny { background: transparent; border-color: var(--meet-border); color: #fecaca; }
 .meet-knock-btn.deny:hover { border-color: var(--meet-danger); }
-.meet-gate { position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(2, 4, 8, 0.86); backdrop-filter: blur(6px); }
+.meet-gate { position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(0, 0, 0, 0.86); }
 .meet-gate-card { width: 100%; max-width: 380px; padding: 26px 22px; border-radius: 20px; background: var(--meet-surface); border: 1px solid var(--meet-border); display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55); }
 .meet-gate-card h2 { font-size: 19px; font-weight: 600; }
 .meet-gate-icon { width: 56px; height: 56px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 26px; background: var(--meet-accent-bg); color: var(--meet-accent); }
