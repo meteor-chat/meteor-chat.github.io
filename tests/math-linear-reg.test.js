@@ -28,6 +28,44 @@ function proseOnlyText(el) {
     return clone.textContent.replace(/\s+/g, " ").trim();
 }
 
+const FORBIDDEN_STYLE_SYMBOLS = /[;\u2014\u2013\u2192]/;
+const FORBIDDEN_STYLE_WORDS = /\b(?:(?:anda|kamu|kalian|justru|kerap|sah|nunjukin|antarmuka|peramban|daring|pustaka|penamaan|memungkinkan|mendelegasikan|komprehensif|mendalam|harfiah|harafiah|keajaiban|konseptual|teoritis|mempersepsikan|canggih|mumpuni|terdepan|mutakhir|dinamika|produktif|membangkitkan|diperluas|eksplisit|bersifat|menusuk|andal|handal|konservatif|berorientasi|sempurna|toleran|baku|perspektif|konservasi|intra-segmen|pedagogis|tersegmentasi|interkoneksi|konektivitas|hierarki|hierarkis|end-to-end|terverifikasi|verifikasi|mengindikasikan|membuktikan|domain)|(?:mem|men|meng|meny|me|pem|pen|peng|peny|pe|di|ter|ber|per|ke)?(?:pakai|memakai|pemakai|bikin|jendela|mutlak|pemutlakan|distribusi|validasi|valid|signifikan|akurat|efektif|efisiensi|efisien|pembelajaran|karakteristik|strategi|mekanisme|nyata|sederhana|identik|dinamis|praktik|serial)(?:an|kan|i|nya|itas)?)\b/i;
+const FORBIDDEN_STYLE_PHRASES = [
+    "teknologi penting",
+    "yang memungkinkan",
+    "yang memudahkan",
+    "di layar",
+    "secara luas",
+    "menjadi bukti",
+    "ke layar",
+    "pada layar",
+    "ditampilkan ke layar",
+    "dicetak pada layar",
+    "menegaskan bahwa",
+    "menunjukkan bahwa",
+    "menunjukkan penerapan",
+    "tangkapan layar",
+    "tanpa ini",
+    "bersifat tertutup",
+    "secara visual",
+    "namun perlu diperhatikan",
+    "berbeda dengan itu",
+    "memungkinkan algoritma untuk",
+    "inti algoritma ada pada",
+    "pemecahan solusi dilakukan dengan",
+    "program ini menyelesaikan masalah",
+    "perlu diperhatikan"
+];
+
+function assertStyleText(prose) {
+    expect(FORBIDDEN_STYLE_SYMBOLS.test(prose), prose).toBe(false);
+    expect(FORBIDDEN_STYLE_WORDS.test(prose), prose).toBe(false);
+    const lower = prose.toLowerCase();
+    FORBIDDEN_STYLE_PHRASES.forEach((phrase) => {
+        expect(lower.includes(phrase), `${phrase} in ${prose}`).toBe(false);
+    });
+}
+
 function assertAllExplanationsUseKatex(form) {
     const boxes = form.querySelectorAll(".lr-explain-box");
     expect(boxes.length).toBeGreaterThan(0);
@@ -36,10 +74,18 @@ function assertAllExplanationsUseKatex(form) {
     const hasMathVar = /\b(x|y|dx|dy|w0|w1|SSE|MSE|RMSE|MAE)\b/;
     boxes.forEach((box) => {
         expect(box.querySelectorAll(".katex").length).toBeGreaterThan(0);
+        const list = box.querySelector("ul.lr-explain-list");
+        expect(list).not.toBeNull();
+        const items = list.querySelectorAll(":scope > li.lr-explain-item");
+        expect(items.length).toBeGreaterThanOrEqual(2);
+        items.forEach((item) => {
+            expect(proseOnlyText(item).length).toBeGreaterThan(0);
+        });
         const prose = proseOnlyText(box.querySelector(".lr-explain-text"));
         expect(hasDigit.test(prose)).toBe(false);
         expect(hasOp.test(prose)).toBe(false);
         expect(hasMathVar.test(prose)).toBe(false);
+        assertStyleText(prose);
     });
 }
 
@@ -285,6 +331,46 @@ describe("Formula 39: Linear Regression", () => {
             const metBoxes = Array.from(form.querySelectorAll(".lr-metrics-sec .lr-explain-box")).map(visibleText);
             expect(metBoxes[1]).toContain("tepat sama dengan MAE=1");
             assertAllExplanationsUseKatex(form);
+        });
+
+        it("renders bullet points and complies with personal style in empty, single-row, and same-x states", () => {
+            initMath39();
+            const form = document.getElementById("math-calc-form-39");
+            const tbody = document.getElementById("math39-tabulate-body");
+            while (tbody.children.length > 3) {
+                const inputs = tbody.firstElementChild.querySelectorAll("input");
+                inputs[0].value = "";
+                inputs[0].dispatchEvent(new window.Event("input"));
+                inputs[1].value = "";
+                inputs[1].dispatchEvent(new window.Event("input"));
+            }
+            [[4, 10], [4, 20]].forEach(([x, y], i) => {
+                const inputs = tbody.children[i].querySelectorAll("input");
+                inputs[0].value = String(x);
+                inputs[0].dispatchEvent(new window.Event("input"));
+                inputs[1].value = String(y);
+                inputs[1].dispatchEvent(new window.Event("input"));
+            });
+            assertAllExplanationsUseKatex(form);
+            const warn = form.querySelector(".lr-subnote-warn");
+            expect(warn).not.toBeNull();
+            assertStyleText(proseOnlyText(warn));
+
+            const secondInputs = tbody.children[1].querySelectorAll("input");
+            secondInputs[0].value = "";
+            secondInputs[0].dispatchEvent(new window.Event("input"));
+            secondInputs[1].value = "";
+            secondInputs[1].dispatchEvent(new window.Event("input"));
+            assertAllExplanationsUseKatex(form);
+
+            const firstInputs = tbody.children[0].querySelectorAll("input");
+            firstInputs[0].value = "";
+            firstInputs[0].dispatchEvent(new window.Event("input"));
+            firstInputs[1].value = "";
+            firstInputs[1].dispatchEvent(new window.Event("input"));
+            const box = form.querySelector("#math39-tabulate-explain .lr-explain-box");
+            expect(box.querySelectorAll("ul.lr-explain-list > li.lr-explain-item").length).toBeGreaterThanOrEqual(2);
+            assertStyleText(proseOnlyText(box));
         });
     });
 

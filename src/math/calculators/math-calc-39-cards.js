@@ -6,7 +6,7 @@ import {
     buildTabulateExplain,
     buildLinearExplainCard,
     buildLinearWarnParts
-} from "./math-calc-39-explain.js?v=51";
+} from "./math-calc-39-explain.js?v=52";
 
 export { renderTex };
 

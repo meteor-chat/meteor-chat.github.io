@@ -1,6 +1,6 @@
 import { refs } from "../../core/dom-refs.js";
 import { DEFAULT_LR_POINTS, computeLinearRegressionOLS } from "./math-calc-39-engine.js";
-import { renderTopFormula39, renderLRSteps, drawAfterArrows, renderTex } from "./math-calc-39-cards.js?v=51";
+import { renderTopFormula39, renderLRSteps, drawAfterArrows, renderTex } from "./math-calc-39-cards.js?v=52";
 
 let rowEntries = [];
 let resizeAttached = false;

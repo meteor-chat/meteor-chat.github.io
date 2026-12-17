@@ -48,15 +48,26 @@ export function createExplainBox(parts, options = {}) {
     return box;
 }
 
-function createLinearBox(parts) {
-    return createExplainBox(parts, { tag: "" });
+function createLinearBox(items) {
+    const box = document.createElement("div");
+    box.className = "lr-explain-box";
+    const list = document.createElement("ul");
+    list.className = "lr-explain-text lr-explain-list";
+    items.forEach((parts) => {
+        const li = document.createElement("li");
+        li.className = "lr-explain-item";
+        appendMathParts(li, parts, "lr-math-inline lr-explain-math");
+        list.appendChild(li);
+    });
+    box.appendChild(list);
+    return box;
 }
 
 export function buildLinearWarnParts(res) {
     if (!res || res.n < 2) {
-        return ["Minimal ", m("2"), " baris data (", m("x"), ", ", m("y"), ") valid diperlukan."];
+        return ["Isi minimal ", m("2"), " baris data (", m("x"), ", ", m("y"), ") yang lengkap terlebih dahulu."];
     }
-    return ["Semua nilai ", m("x"), " identik sehingga total ", m("dx^2 = 0"), " (slope ", m("w_1"), " tidak terdefinisi)."];
+    return ["Semua nilai ", m("x"), " sama persis sehingga total ", m("dx^2 = 0"), ", jadi kemiringan ", m("w_1"), " tidak bisa dihitung."];
 }
 
 export function buildLogisticWarnParts(res) {
@@ -95,24 +106,32 @@ function pctTex(part, whole) {
 export function buildTabulateExplain(res) {
     const pts = res && Array.isArray(res.points) ? res.points : [];
     if (pts.length === 0) {
-        return createLinearBox(["Isi baris data (", m("x"), " dan ", m("y"), ") untuk mulai mencari garis lurus terbaik."]);
+        return createLinearBox([
+            ["Bagian tabulate berfungsi untuk menampung pasangan angka ", m("x"), " dan ", m("y"), " sebelum model mulai mencari garis lurus paling pas."],
+            ["Isi minimal ", m("2"), " baris data dengan nilai ", m("x"), " yang berbeda supaya kemiringan garis bisa langsung dihitung."]
+        ]);
     }
     if (pts.length === 1) {
         const p0 = pts[0];
         return createLinearBox([
-            "Baru ada ",
-            m(cTok("lr-tok-y", "1")),
-            " data pada baris ",
-            m(p0.label),
-            " (",
-            m(`x = ${fmtNum(p0.x, 3)}`),
-            ", ",
-            m(`y = ${fmtNum(p0.y, 3)}`),
-            "). Tambahkan minimal ",
-            m("1"),
-            " baris lagi agar ",
-            m("2"),
-            " titik bisa ditarik menjadi garis lurus."
+            [
+                "Saat ini baru masuk ",
+                m(cTok("lr-tok-y", "1")),
+                " baris pada data ",
+                m(p0.label),
+                " (",
+                m(`x = ${fmtNum(p0.x, 3)}`),
+                ", ",
+                m(`y = ${fmtNum(p0.y, 3)}`),
+                ")."
+            ],
+            [
+                "Tambahkan minimal ",
+                m("1"),
+                " baris data lagi dengan ",
+                m("x"),
+                " yang berbeda karena dua titik dibutuhkan untuk membentuk satu garis lurus."
+            ]
         ]);
     }
     const lowXRow = pts.reduce((best, p) => (p.x < best.x ? p : best), pts[0]);
@@ -125,53 +144,66 @@ export function buildTabulateExplain(res) {
     const sameX = !res.valid && res.n >= 2;
     if (sameX) {
         return createLinearBox([
-            "Ada ",
-            m(cTok("lr-tok-y", String(res.n))),
-            " data (baris ",
-            m(pts[0].label),
-            " hingga ",
-            m(pts[pts.length - 1].label),
-            "), tetapi seluruh nilai ",
-            m("x"),
-            " identik pada ",
-            m(minX),
-            ". Tanpa perbedaan nilai ",
-            m("x"),
-            ", kemiringan garis belum bisa dihitung."
+            [
+                "Sudah ada ",
+                m(cTok("lr-tok-y", String(res.n))),
+                " baris data dari ",
+                m(pts[0].label),
+                " sampai ",
+                m(pts[pts.length - 1].label),
+                ", tapi semua nilai ",
+                m("x"),
+                " sama persis di angka ",
+                m(minX),
+                "."
+            ],
+            [
+                "Karena nilai ",
+                m("x"),
+                " tidak punya jarak ke samping sama sekali, garisnya berdiri tegak dan kemiringannya belum bisa dihitung."
+            ]
         ]);
     }
     return createLinearBox([
-        "Tersedia ",
-        m(cTok("lr-tok-y", String(res.n))),
-        " pasang data dengan ",
-        m("x"),
-        " dari ",
-        m(minX),
-        " sampai ",
-        m(maxX),
-        " dan ",
-        m("y"),
-        " dari ",
-        m(minY),
-        " sampai ",
-        m(maxY),
-        ". Titik paling kiri ada di data ",
-        m(lowXRow.label),
-        " (",
-        m(`x = ${fmtNum(lowXRow.x, 3)}`),
-        ", ",
-        m(`y = ${fmtNum(lowXRow.y, 3)}`),
-        ") dan paling kanan di data ",
-        m(highXRow.label),
-        " (",
-        m(`x = ${fmtNum(highXRow.x, 3)}`),
-        ", ",
-        m(`y = ${fmtNum(highXRow.y, 3)}`),
-        "); tugas model ini mencari satu garis terbaik untuk menebak ",
-        m("y"),
-        " dari ",
-        m("x"),
-        "."
+        [
+            "Tabel ini menampung ",
+            m(cTok("lr-tok-y", String(res.n))),
+            " pasang data dengan rentang ",
+            m("x"),
+            " dari ",
+            m(minX),
+            " sampai ",
+            m(maxX),
+            " dan ",
+            m("y"),
+            " dari ",
+            m(minY),
+            " sampai ",
+            m(maxY),
+            "."
+        ],
+        [
+            "Titik paling kiri ada di data ",
+            m(lowXRow.label),
+            " (",
+            m(`x = ${fmtNum(lowXRow.x, 3)}`),
+            ", ",
+            m(`y = ${fmtNum(lowXRow.y, 3)}`),
+            ") sedangkan paling kanan ada di data ",
+            m(highXRow.label),
+            " (",
+            m(`x = ${fmtNum(highXRow.x, 3)}`),
+            ", ",
+            m(`y = ${fmtNum(highXRow.y, 3)}`),
+            ")."
+        ],
+        [
+            "Tugas model ini adalah mencari satu garis lurus yang paling dekat melewati titik-titik itu supaya bisa menebak ",
+            m("y"),
+            " dari ",
+            m("x"),
+            "."
+        ]
     ]);
 }
 
@@ -187,27 +219,35 @@ export function buildLinearExplainCard(stepKey, res) {
         const leftRow = rows.reduce((best, r) => (r.x < best.x ? r : best), rows[0]);
         const rightRow = rows.reduce((best, r) => (r.x > best.x ? r : best), rows[0]);
         return createLinearBox([
-            "Membagi total ",
-            m(`\\sum x = ${fmtNum(sumX, 3)}`),
-            " dan ",
-            m(`\\sum y = ${fmtNum(sumY, 3)}`),
-            " dengan ",
-            m(cTok("lr-tok-y", String(n))),
-            " menghasilkan pusat keseimbangan jungkat-jungkit di ",
-            m(`(${mxTok}, ${myTok})`),
-            ". Ada ",
-            m(String(leftCount)),
-            " data di sisi kiri (misalnya data ",
-            m(leftRow.label),
-            " di ",
-            m(`x = ${fmtNum(leftRow.x, 3)}`),
-            ") dan ",
-            m(String(rightCount)),
-            " data di sisi kanan (misalnya data ",
-            m(rightRow.label),
-            " di ",
-            m(`x = ${fmtNum(rightRow.x, 3)}`),
-            ")."
+            [
+                "Langkah ini berfungsi untuk mencari titik tengah seluruh data dengan cara membagi total ",
+                m(`\\sum x = ${fmtNum(sumX, 3)}`),
+                " dan ",
+                m(`\\sum y = ${fmtNum(sumY, 3)}`),
+                " dengan jumlah data ",
+                m(cTok("lr-tok-y", String(n))),
+                "."
+            ],
+            [
+                "Hasilnya jatuh di titik ",
+                m(`(${mxTok}, ${myTok})`),
+                ", yaitu pusat keseimbangan jungkat-jungkit di mana garis regresi wajib lewat."
+            ],
+            [
+                "Dari pusat itu ada ",
+                m(String(leftCount)),
+                " data di sisi kiri (contohnya data ",
+                m(leftRow.label),
+                " di ",
+                m(`x = ${fmtNum(leftRow.x, 3)}`),
+                ") dan ",
+                m(String(rightCount)),
+                " data di sisi kanan (contohnya data ",
+                m(rightRow.label),
+                " di ",
+                m(`x = ${fmtNum(rightRow.x, 3)}`),
+                ")."
+            ]
         ]);
     }
 
@@ -215,31 +255,39 @@ export function buildLinearExplainCard(stepKey, res) {
         const lowRow = rows.reduce((best, r) => (r.dx < best.dx ? r : best), rows[0]);
         const highRow = rows.reduce((best, r) => (r.dx > best.dx ? r : best), rows[0]);
         return createLinearBox([
-            "Setiap titik diukur jaraknya terhadap pusat ",
-            m(`(${mxTok}, ${myTok})`),
-            ". Data ",
-            m(lowRow.label),
-            " berada ",
-            ...deviationParts(lowRow.dx, mxTok, 3),
-            " (",
-            m(`dx = ${fmtNum(lowRow.dx, 3)}`),
-            ", ",
-            m(`dy = ${fmtNum(lowRow.dy, 3)}`),
-            "), sedangkan data ",
-            m(highRow.label),
-            " berada ",
-            ...deviationParts(highRow.dx, mxTok, 3),
-            " (",
-            m(`dx = ${fmtNum(highRow.dx, 3)}`),
-            ", ",
-            m(`dy = ${fmtNum(highRow.dy, 3)}`),
-            "). Karena selisih negatif dan positif saling meniadakan, jumlah seluruh ",
-            m("dx"),
-            " maupun ",
-            m("dy"),
-            " selalu ",
-            m("0"),
-            "."
+            [
+                "Setiap data diukur jaraknya ke titik tengah ",
+                m(`(${mxTok}, ${myTok})`),
+                " agar kelihatan mana data yang posisinya di kiri atau di kanan pusat."
+            ],
+            [
+                "Sebagai contoh, data ",
+                m(lowRow.label),
+                " posisinya ",
+                ...deviationParts(lowRow.dx, mxTok, 3),
+                " (",
+                m(`dx = ${fmtNum(lowRow.dx, 3)}`),
+                ", ",
+                m(`dy = ${fmtNum(lowRow.dy, 3)}`),
+                "), sementara data ",
+                m(highRow.label),
+                " berada ",
+                ...deviationParts(highRow.dx, mxTok, 3),
+                " (",
+                m(`dx = ${fmtNum(highRow.dx, 3)}`),
+                ", ",
+                m(`dy = ${fmtNum(highRow.dy, 3)}`),
+                ")."
+            ],
+            [
+                "Karena selisih di sisi kiri bernilai minus dan sisi kanan bernilai plus, jika semua dijumlahkan maka total ",
+                m("dx"),
+                " maupun ",
+                m("dy"),
+                " akan selalu balik ke ",
+                m("0"),
+                "."
+            ]
         ]);
     }
 
@@ -253,33 +301,43 @@ export function buildLinearExplainCard(stepKey, res) {
                 ? ["pola turun berlawanan saat ", m("x"), " bertambah"]
                 : ["tidak ada kecenderungan naik ataupun turun"];
         return createLinearBox([
-            "Hasil kali ",
-            m("dx \\cdot dy"),
-            " mengecek keselarasan arah ",
-            m("x"),
-            " dan ",
-            m("y"),
-            ": data ",
-            m(leftRow.label),
-            " menyumbang ",
-            m(fmtNum(leftRow.dxdy, 3)),
-            " (",
-            m(`dx^2 = ${fmtNum(leftRow.dx2, 3)}`),
-            ") dan data ",
-            m(rightRow.label),
-            " menyumbang ",
-            m(fmtNum(rightRow.dxdy, 3)),
-            " (",
-            m(`dx^2 = ${fmtNum(rightRow.dx2, 3)}`),
-            "). Total ",
-            m(cTok("lr-tok-w0", fmtNum(sxy, 4))),
-            " menandakan ",
-            ...trendParts,
-            ", sementara pengkuadratan ",
-            m(`\\sum dx^2 = ${cTok("lr-tok-w1", fmtNum(sxx, 4))}`),
-            " menjaga jarak sisi kiri dan kanan tetap positif agar tidak saling menghapus ke ",
-            m("0"),
-            "."
+            [
+                "Hasil kali ",
+                m("dx \\cdot dy"),
+                " berfungsi untuk mengecek apakah gerakan ",
+                m("x"),
+                " dan ",
+                m("y"),
+                " searah atau berlawanan, misalnya data ",
+                m(leftRow.label),
+                " menyumbang ",
+                m(fmtNum(leftRow.dxdy, 3)),
+                " (",
+                m(`dx^2 = ${fmtNum(leftRow.dx2, 3)}`),
+                ") dan data ",
+                m(rightRow.label),
+                " menyumbang ",
+                m(fmtNum(rightRow.dxdy, 3)),
+                " (",
+                m(`dx^2 = ${fmtNum(rightRow.dx2, 3)}`),
+                ")."
+            ],
+            [
+                "Totalnya sebesar ",
+                m(cTok("lr-tok-w0", fmtNum(sxy, 4))),
+                " berarti ",
+                ...trendParts,
+                "."
+            ],
+            [
+                "Sementara itu nilai ",
+                m("dx"),
+                " dikuadratkan menjadi ",
+                m(`\\sum dx^2 = ${cTok("lr-tok-w1", fmtNum(sxx, 4))}`),
+                " supaya jarak kiri dan kanan semuanya positif dan tidak saling menghapus ke ",
+                m("0"),
+                "."
+            ]
         ]);
     }
 
@@ -291,57 +349,75 @@ export function buildLinearExplainCard(stepKey, res) {
         const actualSpan = highXRow.y - lowXRow.y;
         if (Math.abs(w1) < 1e-11) {
             return createLinearBox([
-                "Membagi ",
-                m(`\\frac{${cTok("lr-tok-w0", fmtNum(sxy, 4))}}{${cTok("lr-tok-w1", fmtNum(sxx, 4))}} = ${cTok("lr-tok-w1", "0")}`),
-                ". Garis mendatar: setiap kenaikan ",
-                m("1"),
-                " satuan ",
-                m("x"),
-                " tidak mengubah tebakan ",
-                m("y"),
-                ", bahkan saat berpindah ",
-                m(`\\Delta x = ${fmtNum(spanX, 3)}`),
-                " satuan dari data ",
-                m(lowXRow.label),
-                " ke ",
-                m(highXRow.label),
-                " (meski ",
-                m("y"),
-                " asli bergeser ",
-                m(fmtNum(actualSpan, 3)),
-                ")."
+                [
+                    "Membagi total gerak bersama dengan sebaran ",
+                    m("x"),
+                    " menghasilkan ",
+                    m(`\\frac{${cTok("lr-tok-w0", fmtNum(sxy, 4))}}{${cTok("lr-tok-w1", fmtNum(sxx, 4))}} = ${cTok("lr-tok-w1", "0")}`),
+                    "."
+                ],
+                [
+                    "Garisnya mendatar lurus, jadi setiap ",
+                    m("x"),
+                    " naik ",
+                    m("1"),
+                    " satuan, tebakan ",
+                    m("y"),
+                    " tidak berubah sama sekali."
+                ],
+                [
+                    "Walaupun kita bergeser sejauh ",
+                    m(`\\Delta x = ${fmtNum(spanX, 3)}`),
+                    " satuan dari data ",
+                    m(lowXRow.label),
+                    " ke ",
+                    m(highXRow.label),
+                    ", garis tebakannya tetap rata (meski ",
+                    m("y"),
+                    " asli bergerak ",
+                    m(fmtNum(actualSpan, 3)),
+                    ")."
+                ]
             ]);
         }
         const move = w1 > 0 ? "naik" : "turun";
         const spanVerb = predSpan >= 0 ? "naik" : "turun";
         return createLinearBox([
-            "Membagi total gerak bersama (",
-            m(cTok("lr-tok-w0", fmtNum(sxy, 4))),
-            ") dengan sebaran ",
-            m("x"),
-            " (",
-            m(cTok("lr-tok-w1", fmtNum(sxx, 4))),
-            ") menghasilkan kemiringan ",
-            m(`w_1 = ${cTok("lr-tok-w1", fmtNum(w1, 4))}`),
-            ". Setiap ",
-            m("x"),
-            " bertambah ",
-            m("1"),
-            ", prediksi ",
-            m("y"),
-            ` ${move} `,
-            m(cTok("lr-tok-w1", fmtNum(Math.abs(w1), 4))),
-            " poin; melangkah ",
-            m(fmtNum(spanX, 3)),
-            " satuan dari data ",
-            m(lowXRow.label),
-            " ke ",
-            m(highXRow.label),
-            ` membuat garis ${spanVerb} `,
-            m(cTok("lr-tok-w1", fmtNum(Math.abs(predSpan), 3))),
-            " poin (dibanding perubahan asli ",
-            m(fmtNum(actualSpan, 3)),
-            ")."
+            [
+                "Total gerak bersama (",
+                m(cTok("lr-tok-w0", fmtNum(sxy, 4))),
+                ") dibagi sebaran ",
+                m("x"),
+                " (",
+                m(cTok("lr-tok-w1", fmtNum(sxx, 4))),
+                ") menghasilkan kemiringan ",
+                m(`w_1 = ${cTok("lr-tok-w1", fmtNum(w1, 4))}`),
+                "."
+            ],
+            [
+                "Artinya setiap kali ",
+                m("x"),
+                " bertambah ",
+                m("1"),
+                " satuan, tebakan ",
+                m("y"),
+                ` ${move} `,
+                m(cTok("lr-tok-w1", fmtNum(Math.abs(w1), 4))),
+                " poin."
+            ],
+            [
+                "Kalau kita melangkah ",
+                m(fmtNum(spanX, 3)),
+                " satuan dari data ",
+                m(lowXRow.label),
+                " ke ",
+                m(highXRow.label),
+                `, garisnya ikut ${spanVerb} `,
+                m(cTok("lr-tok-w1", fmtNum(Math.abs(predSpan), 3))),
+                " poin (dibanding selisih aslinya ",
+                m(fmtNum(actualSpan, 3)),
+                ")."
+            ]
         ]);
     }
 
@@ -352,55 +428,71 @@ export function buildLinearExplainCard(stepKey, res) {
         const eqTex = `\\hat{y} = ${cTok("lr-tok-w0", fmtNum(w0, 4))} ${eqSign} ${cTok("lr-tok-w1", fmtNum(Math.abs(w1), 4))}\\,x`;
         if (Math.abs(meanX) < 1e-11) {
             return createLinearBox([
-                "Titik awal garis saat ",
-                m("x = 0"),
-                " langsung jatuh di rata-rata ",
-                m("y"),
-                " (",
-                m(`w_0 = ${cTok("lr-tok-w0", fmtNum(w0, 4))}`),
-                ") karena pusat ",
-                m("x"),
-                " sudah tepat di ",
-                m("0"),
-                ". Dengan persamaan lengkap ",
-                m(eqTex),
-                ", data ",
-                m(sampleRow.label),
-                " pada ",
-                m(`x = ${fmtNum(sampleRow.x, 3)}`),
-                " ditebak ",
-                m(`\\hat{y} = ${cTok("lr-tok-y", fmtNum(samplePred.predict, 3))}`),
-                " dibanding asli ",
-                m(fmtNum(samplePred.actual, 3)),
-                "."
+                [
+                    "Titik awal garis saat ",
+                    m("x = 0"),
+                    " langsung jatuh di rata-rata ",
+                    m("y"),
+                    " (",
+                    m(`w_0 = ${cTok("lr-tok-w0", fmtNum(w0, 4))}`),
+                    ") karena pusat ",
+                    m("x"),
+                    " kebetulan sudah pas di ",
+                    m("0"),
+                    "."
+                ],
+                [
+                    "Setelah kemiringan dan titik awal digabung, persamaan garisnya menjadi ",
+                    m(eqTex),
+                    "."
+                ],
+                [
+                    "Kalau kita uji ke data ",
+                    m(sampleRow.label),
+                    " pada ",
+                    m(`x = ${fmtNum(sampleRow.x, 3)}`),
+                    ", garis ini menebak ",
+                    m(`\\hat{y} = ${cTok("lr-tok-y", fmtNum(samplePred.predict, 3))}`),
+                    " dibanding nilai aslinya ",
+                    m(fmtNum(samplePred.actual, 3)),
+                    "."
+                ]
             ]);
         }
         const shift = w1 * meanX;
         const shiftWord = shift >= 0 ? "naik" : "turun";
         return createLinearBox([
-            "Garis regresi wajib melewati titik tengah ",
-            m(`(${mxTok}, ${myTok})`),
-            ". Karena berjalan dari ",
-            m("x = 0"),
-            " menuju ",
-            m(`x = ${mxTok}`),
-            ` membuat tinggi garis ${shiftWord} `,
-            m(fmtNum(Math.abs(shift), 4)),
-            " poin, pangkal garis di ",
-            m("x = 0"),
-            " harus berada di ",
-            m(`w_0 = ${cTok("lr-tok-w0", fmtNum(w0, 4))}`),
-            ". Menggunakan ",
-            m(eqTex),
-            ", titik ",
-            m(sampleRow.label),
-            " (",
-            m(`x = ${fmtNum(sampleRow.x, 3)}`),
-            ") menghasilkan ",
-            m(`\\hat{y} = ${cTok("lr-tok-y", fmtNum(samplePred.predict, 3))}`),
-            " melawan ",
-            m(`y = ${fmtNum(samplePred.actual, 3)}`),
-            "."
+            [
+                "Garis regresi harus melewati titik pusat ",
+                m(`(${mxTok}, ${myTok})`),
+                " agar seimbang."
+            ],
+            [
+                "Karena berjalan dari ",
+                m("x = 0"),
+                " ke ",
+                m(`x = ${mxTok}`),
+                ` membuat tinggi garis ${shiftWord} `,
+                m(fmtNum(Math.abs(shift), 4)),
+                " poin, makanya titik pangkal di ",
+                m("x = 0"),
+                " harus ditaruh di ",
+                m(`w_0 = ${cTok("lr-tok-w0", fmtNum(w0, 4))}`),
+                "."
+            ],
+            [
+                "Menggunakan persamaan lengkap ",
+                m(eqTex),
+                ", titik ",
+                m(sampleRow.label),
+                " (",
+                m(`x = ${fmtNum(sampleRow.x, 3)}`),
+                ") menghasilkan tebakan ",
+                m(`\\hat{y} = ${cTok("lr-tok-y", fmtNum(samplePred.predict, 3))}`),
+                " dibanding aslinya ",
+                m(`y = ${fmtNum(samplePred.actual, 3)}`),
+                "."
+            ]
         ]);
     }
 
@@ -415,21 +507,29 @@ export function buildLinearExplainCard(stepKey, res) {
             const pFirst = predRows[0];
             const pLast = predRows[predRows.length - 1];
             return createLinearBox([
-                "Setiap ",
-                m("x"),
-                " dimasukkan ke ",
-                m(eqTex),
-                ". Semua titik tepat berada di atas garis, misalnya data ",
-                m(pFirst.label),
-                " (",
-                m(`\\hat{y} = y = ${cTok("lr-tok-y", fmtNum(pFirst.predict, 3))}`),
-                ") hingga data ",
-                m(pLast.label),
-                " (",
-                m(`\\hat{y} = y = ${cTok("lr-tok-y", fmtNum(pLast.predict, 3))}`),
-                "). Garis ini paling aman dipakai pada rentang ",
-                m(rangeTex),
-                "."
+                [
+                    "Setiap nilai ",
+                    m("x"),
+                    " dimasukkan langsung ke persamaan ",
+                    m(eqTex),
+                    " untuk menghitung tebakan model."
+                ],
+                [
+                    "Hasilnya seluruh titik pas menempel di garis tanpa meleset, misalnya data ",
+                    m(pFirst.label),
+                    " (",
+                    m(`\\hat{y} = y = ${cTok("lr-tok-y", fmtNum(pFirst.predict, 3))}`),
+                    ") sampai data ",
+                    m(pLast.label),
+                    " (",
+                    m(`\\hat{y} = y = ${cTok("lr-tok-y", fmtNum(pLast.predict, 3))}`),
+                    ")."
+                ],
+                [
+                    "Garis ini paling aman digunakan untuk menebak angka baru di rentang ",
+                    m(rangeTex),
+                    "."
+                ]
             ]);
         }
         const best = predRows.reduce((b, r) => (r.absRes < b.absRes ? r : b), predRows[0]);
@@ -437,45 +537,63 @@ export function buildLinearExplainCard(stepKey, res) {
         const uniform = Math.abs(worst.absRes - best.absRes) <= 1e-6;
         if (uniform) {
             return createLinearBox([
-                "Setiap ",
-                m("x"),
-                " dimasukkan ke ",
-                m(eqTex),
-                ". Seluruh data meleset seragam sebesar ",
-                m(fmtNum(worst.absRes, 3)),
-                " satuan, misalnya data ",
-                m(predRows[0].label),
-                " (",
-                m(`\\hat{y} = ${cTok("lr-tok-y", fmtNum(predRows[0].predict, 3))}`),
-                " vs asli ",
-                m(`y = ${fmtNum(predRows[0].actual, 3)}`),
-                "). Garis ini paling aman dipakai pada rentang ",
-                m(rangeTex),
-                "."
+                [
+                    "Setiap nilai ",
+                    m("x"),
+                    " dimasukkan ke persamaan ",
+                    m(eqTex),
+                    " untuk menghitung garis tebakan."
+                ],
+                [
+                    "Semua baris meleset sama rata sebesar ",
+                    m(fmtNum(worst.absRes, 3)),
+                    " satuan, contohnya pada data ",
+                    m(predRows[0].label),
+                    " (",
+                    m(`\\hat{y} = ${cTok("lr-tok-y", fmtNum(predRows[0].predict, 3))}`),
+                    " dibanding asli ",
+                    m(`y = ${fmtNum(predRows[0].actual, 3)}`),
+                    ")."
+                ],
+                [
+                    "Garis ini paling aman digunakan untuk tebakan baru di rentang ",
+                    m(rangeTex),
+                    "."
+                ]
             ]);
         }
         const worstDiff = worst.actual - worst.predict;
         const worstDir = worstDiff > 0 ? "di bawah asli" : "di atas asli";
         return createLinearBox([
-            "Setiap ",
-            m("x"),
-            " disubstitusi ke ",
-            m(eqTex),
-            ". Tebakan paling dekat terjadi pada data ",
-            m(best.label),
-            " (",
-            m(`\\hat{y} = ${cTok("lr-tok-y", fmtNum(best.predict, 3))}`),
-            " vs asli ",
-            m(`y = ${fmtNum(best.actual, 3)}`),
-            "), sedangkan selisih terbesar pada data ",
-            m(worst.label),
-            " (",
-            m(`\\hat{y} = ${cTok("lr-tok-y", fmtNum(worst.predict, 3))}`),
-            " vs ",
-            m(`y = ${fmtNum(worst.actual, 3)}`),
-            `, ${worstDir}). Garis ini paling aman dipakai pada rentang `,
-            m(rangeTex),
-            "."
+            [
+                "Setiap nilai ",
+                m("x"),
+                " dimasukkan ke persamaan ",
+                m(eqTex),
+                " untuk menghasilkan tebakan ",
+                m("\\hat{y}"),
+                "."
+            ],
+            [
+                "Tebakan paling dekat terjadi di data ",
+                m(best.label),
+                " (",
+                m(`\\hat{y} = ${cTok("lr-tok-y", fmtNum(best.predict, 3))}`),
+                " dibanding asli ",
+                m(`y = ${fmtNum(best.actual, 3)}`),
+                "), sedangkan selisih paling besar ada di data ",
+                m(worst.label),
+                " (",
+                m(`\\hat{y} = ${cTok("lr-tok-y", fmtNum(worst.predict, 3))}`),
+                " dibanding ",
+                m(`y = ${fmtNum(worst.actual, 3)}`),
+                `, ${worstDir}).`
+            ],
+            [
+                "Garis ini paling aman digunakan untuk memprediksi data di dalam rentang ",
+                m(rangeTex),
+                "."
+            ]
         ]);
     }
 
@@ -484,216 +602,286 @@ export function buildLinearExplainCard(stepKey, res) {
         const best = predRows.reduce((b, r) => (r.absRes < b.absRes ? r : b), predRows[0]);
         if (sse <= 1e-11) {
             return createLinearBox([
-                "Seluruh residual bernilai ",
-                m("0"),
-                " dari data ",
-                m(predRows[0].label),
-                " sampai ",
-                m(predRows[predRows.length - 1].label),
-                " sehingga ",
-                m(`\\text{SSE} = ${cTok("lr-tok-err", "0")}`),
-                " dan total jarak mutlak ",
-                m(`\\sum |y - \\hat{y}| = ${cTok("lr-tok-err", "0")}`),
-                ". Garis tepat menembus setiap titik tanpa sisa error."
+                [
+                    "Semua residual bernilai ",
+                    m("0"),
+                    " dari data ",
+                    m(predRows[0].label),
+                    " sampai ",
+                    m(predRows[predRows.length - 1].label),
+                    " karena setiap titik jatuh tepat di atas garis."
+                ],
+                [
+                    "Oleh karena itu total error kuadrat ",
+                    m(`\\text{SSE} = ${cTok("lr-tok-err", "0")}`),
+                    " dan total jarak absolut ",
+                    m(`\\sum |y - \\hat{y}| = ${cTok("lr-tok-err", "0")}`),
+                    "."
+                ]
             ]);
         }
         const biasWord = worst.residual > 0 ? "tebakan terlalu rendah" : "tebakan terlalu tinggi";
         if (Math.abs(worst.absRes - best.absRes) <= 1e-6) {
             return createLinearBox([
-                "Residual (",
-                m("y - \\hat{y}"),
-                ") mengukur selisih asli dikurangi tebakan. Seluruh ",
-                m(cTok("lr-tok-y", String(n))),
-                " data punya besar selisih seragam ",
-                m(fmtNum(worst.absRes, 4)),
-                " (arah berlawanan saling menghapus ke total mentah ",
-                m(fmtNum(sumResidual, 4)),
-                "), sehingga pengkuadratan menghasilkan total ",
-                m(`\\text{SSE} = ${cTok("lr-tok-err", fmtNum(sse, 4))}`),
-                " dan pemutlakan memberi total ",
-                m(`\\sum |y - \\hat{y}| = ${cTok("lr-tok-err", fmtNum(sumAbsRes, 4))}`),
-                "."
+                [
+                    "Residual (",
+                    m("y - \\hat{y}"),
+                    ") berfungsi untuk mengukur selisih angka asli dikurangi tebakan garis."
+                ],
+                [
+                    "Semua ",
+                    m(cTok("lr-tok-y", String(n))),
+                    " data punya selisih sama besar yaitu ",
+                    m(fmtNum(worst.absRes, 4)),
+                    ", tapi arah plus dan minusnya saling menghapus sehingga total mentahnya jadi ",
+                    m(fmtNum(sumResidual, 4)),
+                    "."
+                ],
+                [
+                    "Supaya tanda minus tidak saling menghilangkan, error dikuadratkan menjadi total ",
+                    m(`\\text{SSE} = ${cTok("lr-tok-err", fmtNum(sse, 4))}`),
+                    " dan diambil jarak absolutnya menjadi ",
+                    m(`\\sum |y - \\hat{y}| = ${cTok("lr-tok-err", fmtNum(sumAbsRes, 4))}`),
+                    "."
+                ]
             ]);
         }
         return createLinearBox([
-            "Residual (",
-            m("y - \\hat{y}"),
-            ") mencatat arah dan besar melesetnya garis: paling besar pada data ",
-            m(worst.label),
-            " sebesar ",
-            m(fmtNum(worst.residual, 4)),
-            ` (${biasWord}), sedangkan paling kecil pada data `,
-            m(best.label),
-            " sebesar ",
-            m(fmtNum(best.residual, 4)),
-            ". Karena selisih bertanda plus dan minus saling meniadakan ke total mentah ",
-            m(fmtNum(sumResidual, 4)),
-            ", seluruh error dikuadratkan menjadi total ",
-            m(`\\text{SSE} = ${cTok("lr-tok-err", fmtNum(sse, 4))}`),
-            " dan dimutlakkan menjadi total ",
-            m(`\\sum |y - \\hat{y}| = ${cTok("lr-tok-err", fmtNum(sumAbsRes, 4))}`),
-            "."
+            [
+                "Residual (",
+                m("y - \\hat{y}"),
+                ") mencatat arah dan besar melesetnya garis, paling besar di data ",
+                m(worst.label),
+                " sebesar ",
+                m(fmtNum(worst.residual, 4)),
+                ` (${biasWord}) dan paling kecil di data `,
+                m(best.label),
+                " sebesar ",
+                m(fmtNum(best.residual, 4)),
+                "."
+            ],
+            [
+                "Kalau dijumlahkan langsung, selisih plus dan minus saling meniadakan menuju total mentah ",
+                m(fmtNum(sumResidual, 4)),
+                ", makanya tanda minusnya perlu dihilangkan dulu."
+            ],
+            [
+                "Error yang dikuadratkan menghasilkan total ",
+                m(`\\text{SSE} = ${cTok("lr-tok-err", fmtNum(sse, 4))}`),
+                ", sementara jarak absolutnya dijumlahkan menjadi total ",
+                m(`\\sum |y - \\hat{y}| = ${cTok("lr-tok-err", fmtNum(sumAbsRes, 4))}`),
+                "."
+            ]
         ]);
     }
 
     if (stepKey === "mse") {
         if (sse <= 1e-11) {
             return createLinearBox([
-                m(`\\text{MSE} = ${cTok("lr-tok-err", "0")}`),
-                " dalam satuan kuadrat ",
-                m("y^2"),
-                " karena seluruh ",
-                m(cTok("lr-tok-y", String(n))),
-                " data (dari ",
-                m(predRows[0].label),
-                " hingga ",
-                m(predRows[predRows.length - 1].label),
-                ") memiliki error kuadrat ",
-                m("0"),
-                "."
+                [
+                    m(`\\text{MSE} = ${cTok("lr-tok-err", "0")}`),
+                    " dalam satuan kuadrat ",
+                    m("y^2"),
+                    " karena semua ",
+                    m(cTok("lr-tok-y", String(n))),
+                    " baris data (dari ",
+                    m(predRows[0].label),
+                    " sampai ",
+                    m(predRows[predRows.length - 1].label),
+                    ") memiliki selisih kuadrat ",
+                    m("0"),
+                    "."
+                ],
+                [
+                    "Nilai nol ini berarti garis tebakan menembus setiap titik tanpa ada error tersisa."
+                ]
             ]);
         }
         const worst = predRows.reduce((w, r) => (r.sse > w.sse ? r : w), predRows[0]);
         const best = predRows.reduce((b, r) => (r.sse < b.sse ? r : b), predRows[0]);
         if (Math.abs(worst.absRes - best.absRes) <= 1e-6) {
             return createLinearBox([
-                m(`\\text{MSE} = \\frac{${cTok("lr-tok-err", fmtNum(sse, 4))}}{${cTok("lr-tok-y", String(n))}} = ${cTok("lr-tok-err", fmtNum(mse, 4))}`),
-                " mengukur rata-rata error kuadrat dalam satuan ",
-                m("y^2"),
-                ". Pada dataset ini seluruh ",
-                m(cTok("lr-tok-y", String(n))),
-                " baris menyumbang porsi kuadrat sama besar (",
-                m(fmtNum(worst.sse, 4)),
-                " atau ",
-                m(pctTex(worst.sse, sse)),
-                " per baris) ke total ",
-                m("\\text{SSE}"),
-                "."
+                [
+                    m(`\\text{MSE} = \\frac{${cTok("lr-tok-err", fmtNum(sse, 4))}}{${cTok("lr-tok-y", String(n))}} = ${cTok("lr-tok-err", fmtNum(mse, 4))}`),
+                    " menghitung rata-rata error kuadrat dari seluruh data dalam satuan ",
+                    m("y^2"),
+                    "."
+                ],
+                [
+                    "Pada data ini semua ",
+                    m(cTok("lr-tok-y", String(n))),
+                    " baris menyumbang porsi kuadrat yang sama besar, yaitu ",
+                    m(fmtNum(worst.sse, 4)),
+                    " atau ",
+                    m(pctTex(worst.sse, sse)),
+                    " per baris ke total ",
+                    m("\\text{SSE}"),
+                    "."
+                ]
             ]);
         }
         return createLinearBox([
-            m(`\\text{MSE} = \\frac{${cTok("lr-tok-err", fmtNum(sse, 4))}}{${cTok("lr-tok-y", String(n))}} = ${cTok("lr-tok-err", fmtNum(mse, 4))}`),
-            " menghitung rata-rata error kuadrat dalam satuan ",
-            m("y^2"),
-            ". Karena residual dikuadratkan, error besar dihukum jauh lebih berat: data ",
-            m(worst.label),
-            " dengan selisih ",
-            m(fmtNum(worst.absRes, 3)),
-            " menyumbang ",
-            m(`(${fmtNum(worst.absRes, 3)})^2 = ${fmtNum(worst.sse, 4)}`),
-            " atau ",
-            m(pctTex(worst.sse, sse)),
-            " dari seluruh ",
-            m("\\text{SSE}"),
-            ", kontras dengan data ",
-            m(best.label),
-            " yang hanya menyumbang ",
-            m(fmtNum(best.sse, 4)),
-            " (",
-            m(pctTex(best.sse, sse)),
-            ")."
+            [
+                m(`\\text{MSE} = \\frac{${cTok("lr-tok-err", fmtNum(sse, 4))}}{${cTok("lr-tok-y", String(n))}} = ${cTok("lr-tok-err", fmtNum(mse, 4))}`),
+                " berfungsi untuk menghitung rata-rata error kuadrat dalam satuan ",
+                m("y^2"),
+                "."
+            ],
+            [
+                "Karena selisihnya dikuadratkan, error yang besar terkena penalti jauh lebih berat: data ",
+                m(worst.label),
+                " dengan selisih ",
+                m(fmtNum(worst.absRes, 3)),
+                " menyumbang ",
+                m(`(${fmtNum(worst.absRes, 3)})^2 = ${fmtNum(worst.sse, 4)}`),
+                " atau ",
+                m(pctTex(worst.sse, sse)),
+                " dari total ",
+                m("\\text{SSE}"),
+                "."
+            ],
+            [
+                "Kondisi itu kontras dengan data ",
+                m(best.label),
+                " yang cuma menyumbang ",
+                m(fmtNum(best.sse, 4)),
+                " (",
+                m(pctTex(best.sse, sse)),
+                ") ke total keseluruhan."
+            ]
         ]);
     }
 
     if (stepKey === "rmse") {
         if (sse <= 1e-11) {
             return createLinearBox([
-                m(`\\text{RMSE} = \\sqrt{${cTok("lr-tok-err", "0")}} = ${cTok("lr-tok-err", "0")}`),
-                " dalam satuan asli ",
-                m("y"),
-                ", menandakan garis memprediksi seluruh ",
-                m(cTok("lr-tok-y", String(n))),
-                " baris data tanpa selisih."
+                [
+                    m(`\\text{RMSE} = \\sqrt{${cTok("lr-tok-err", "0")}} = ${cTok("lr-tok-err", "0")}`),
+                    " mengembalikan satuan error ke satuan asli ",
+                    m("y"),
+                    " lewat akar kuadrat."
+                ],
+                [
+                    "Nilai nol berarti garis menebak seluruh ",
+                    m(cTok("lr-tok-y", String(n))),
+                    " baris data tanpa ada selisih."
+                ]
             ]);
         }
         const worst = predRows.reduce((w, r) => (r.absRes > w.absRes ? r : w), predRows[0]);
         const gap = rmse - mae;
         if (gap <= 1e-4) {
             return createLinearBox([
-                m(`\\text{RMSE} = \\sqrt{${cTok("lr-tok-err", fmtNum(mse, 4))}} = ${cTok("lr-tok-err", fmtNum(rmse, 4))}`),
-                " mengembalikan satuan kuadrat ",
-                m("\\text{MSE}"),
-                " ke satuan asli ",
-                m("y"),
-                ". Karena besar error tiap baris seragam di angka ",
-                m(fmtNum(worst.absRes, 3)),
-                ", nilai ",
-                m("\\text{RMSE}"),
-                " tepat sama dengan ",
-                m(`\\text{MAE} = ${cTok("lr-tok-err", fmtNum(mae, 4))}`),
-                " tanpa tarikan tambahan dari outlier."
+                [
+                    m(`\\text{RMSE} = \\sqrt{${cTok("lr-tok-err", fmtNum(mse, 4))}} = ${cTok("lr-tok-err", fmtNum(rmse, 4))}`),
+                    " mengembalikan satuan kuadrat ",
+                    m("\\text{MSE}"),
+                    " ke satuan asli ",
+                    m("y"),
+                    "."
+                ],
+                [
+                    "Karena besar selisih setiap baris seragam di angka ",
+                    m(fmtNum(worst.absRes, 3)),
+                    ", nilai ",
+                    m("\\text{RMSE}"),
+                    " tepat sama dengan ",
+                    m(`\\text{MAE} = ${cTok("lr-tok-err", fmtNum(mae, 4))}`),
+                    " tanpa tarikan tambahan dari data pencilan."
+                ]
             ]);
         }
         return createLinearBox([
-            m(`\\text{RMSE} = \\sqrt{${cTok("lr-tok-err", fmtNum(mse, 4))}} = ${cTok("lr-tok-err", fmtNum(rmse, 4))}`),
-            " mengakarkan ",
-            m("\\text{MSE}"),
-            " agar kembali ke satuan asli ",
-            m("y"),
-            " sehingga langsung bisa dibaca sebagai skala meleset rata-rata sekitar ",
-            m(cTok("lr-tok-err", fmtNum(rmse, 4))),
-            " unit. Karena masih memikul penalti kuadrat sebelum diakar, nilainya lebih tinggi ",
-            m(fmtNum(gap, 4)),
-            " dibanding ",
-            m(`\\text{MAE} = ${cTok("lr-tok-err", fmtNum(mae, 4))}`),
-            ", tertarik oleh error besar seperti data ",
-            m(worst.label),
-            " (",
-            m(`|y - \\hat{y}| = ${fmtNum(worst.absRes, 3)}`),
-            ")."
+            [
+                m(`\\text{RMSE} = \\sqrt{${cTok("lr-tok-err", fmtNum(mse, 4))}} = ${cTok("lr-tok-err", fmtNum(rmse, 4))}`),
+                " berfungsi untuk mengakarkan error kuadrat agar kembali ke satuan asli ",
+                m("y"),
+                ", sehingga langsung terbaca sebagai skala meleset rata-rata sekitar ",
+                m(cTok("lr-tok-err", fmtNum(rmse, 4))),
+                " unit."
+            ],
+            [
+                "Karena masih membawa efek kuadrat sebelum diakar, angkanya lebih tinggi ",
+                m(fmtNum(gap, 4)),
+                " dibanding ",
+                m(`\\text{MAE} = ${cTok("lr-tok-err", fmtNum(mae, 4))}`),
+                ", tertarik oleh error paling besar seperti data ",
+                m(worst.label),
+                " (",
+                m(`|y - \\hat{y}| = ${fmtNum(worst.absRes, 3)}`),
+                ")."
+            ]
         ]);
     }
 
     if (stepKey === "mae") {
         if (sse <= 1e-11) {
             return createLinearBox([
-                m(`\\text{MAE} = \\frac{${cTok("lr-tok-err", "0")}}{${cTok("lr-tok-y", String(n))}} = ${cTok("lr-tok-err", "0")}`),
-                " dalam satuan asli ",
-                m("y"),
-                " karena seluruh ",
-                m(cTok("lr-tok-y", String(n))),
-                " baris data memiliki jarak absolut ",
-                m("0"),
-                "."
+                [
+                    m(`\\text{MAE} = \\frac{${cTok("lr-tok-err", "0")}}{${cTok("lr-tok-y", String(n))}} = ${cTok("lr-tok-err", "0")}`),
+                    " langsung berada di satuan asli ",
+                    m("y"),
+                    "."
+                ],
+                [
+                    "Semua ",
+                    m(cTok("lr-tok-y", String(n))),
+                    " baris data memiliki jarak absolut ",
+                    m("0"),
+                    " sehingga garis menebak pas di titik asli."
+                ]
             ]);
         }
         const worst = predRows.reduce((w, r) => (r.absRes > w.absRes ? r : w), predRows[0]);
         const best = predRows.reduce((b, r) => (r.absRes < b.absRes ? r : b), predRows[0]);
         if (Math.abs(worst.absRes - best.absRes) <= 1e-6) {
             return createLinearBox([
-                m(`\\text{MAE} = \\frac{${cTok("lr-tok-err", fmtNum(sumAbsRes, 4))}}{${cTok("lr-tok-y", String(n))}} = ${cTok("lr-tok-err", fmtNum(mae, 4))}`),
-                " mengukur rata-rata jarak absolut dalam satuan asli ",
-                m("y"),
-                " tanpa pengkuadratan, dengan kontribusi merata sebesar ",
-                m(pctTex(worst.absRes, sumAbsRes)),
-                " dari setiap baris data."
+                [
+                    m(`\\text{MAE} = \\frac{${cTok("lr-tok-err", fmtNum(sumAbsRes, 4))}}{${cTok("lr-tok-y", String(n))}} = ${cTok("lr-tok-err", fmtNum(mae, 4))}`),
+                    " mengukur rata-rata jarak absolut dalam satuan asli ",
+                    m("y"),
+                    " tanpa proses kuadrat."
+                ],
+                [
+                    "Setiap baris menyumbang porsi yang sama rata sebesar ",
+                    m(pctTex(worst.absRes, sumAbsRes)),
+                    " ke total jarak absolut."
+                ]
             ]);
         }
         return createLinearBox([
-            m(`\\text{MAE} = \\frac{${cTok("lr-tok-err", fmtNum(sumAbsRes, 4))}}{${cTok("lr-tok-y", String(n))}} = ${cTok("lr-tok-err", fmtNum(mae, 4))}`),
-            " merata-ratakan jarak meleset secara lurus dalam satuan asli ",
-            m("y"),
-            " tanpa menguadratkan error. Data ",
-            m(worst.label),
-            " (",
-            m(`|y - \\hat{y}| = ${fmtNum(worst.absRes, 3)}`),
-            ") hanya menyumbang ",
-            m(pctTex(worst.absRes, sumAbsRes)),
-            " ke ",
-            m("\\text{MAE}"),
-            " dibandingkan porsinya sebesar ",
-            m(pctTex(worst.sse, sse)),
-            " di ",
-            m("\\text{MSE}"),
-            ", sementara data ",
-            m(best.label),
-            " menyumbang ",
-            m(fmtNum(best.absRes, 3)),
-            " (",
-            m(pctTex(best.absRes, sumAbsRes)),
-            "), sehingga ",
-            m("\\text{MAE}"),
-            " jauh lebih tahan terhadap satu error ekstrem."
+            [
+                m(`\\text{MAE} = \\frac{${cTok("lr-tok-err", fmtNum(sumAbsRes, 4))}}{${cTok("lr-tok-y", String(n))}} = ${cTok("lr-tok-err", fmtNum(mae, 4))}`),
+                " merata-ratakan jarak meleset secara lurus dalam satuan asli ",
+                m("y"),
+                " tanpa pengkuadratan."
+            ],
+            [
+                "Data ",
+                m(worst.label),
+                " (",
+                m(`|y - \\hat{y}| = ${fmtNum(worst.absRes, 3)}`),
+                ") cuma menyumbang ",
+                m(pctTex(worst.absRes, sumAbsRes)),
+                " ke ",
+                m("\\text{MAE}"),
+                " dibanding porsinya sebesar ",
+                m(pctTex(worst.sse, sse)),
+                " di ",
+                m("\\text{MSE}"),
+                ", sementara data ",
+                m(best.label),
+                " menyumbang ",
+                m(fmtNum(best.absRes, 3)),
+                " (",
+                m(pctTex(best.absRes, sumAbsRes)),
+                ")."
+            ],
+            [
+                "Karena pembobotannya rata dan tidak dikuadratkan, ",
+                m("\\text{MAE}"),
+                " jauh lebih tahan saat ada satu data dengan error besar."
+            ]
         ]);
     }
 
