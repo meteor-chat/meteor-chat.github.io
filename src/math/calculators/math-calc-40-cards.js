@@ -1,6 +1,6 @@
 import { fmtNum } from "./math-calc-40-engine.js";
-import { m, appendMathParts, buildLogisticWarnParts } from "./math-calc-39-explain.js";
-import { buildLogTabulateExplain, buildLogInitExplain, buildLogisticExplainCard } from "./math-calc-40-explain.js";
+import { m, appendMathParts, buildLogisticWarnParts } from "./math-calc-39-explain.js?v=52";
+import { buildLogTabulateExplain, buildLogInitExplain, buildLogisticExplainCard } from "./math-calc-40-explain.js?v=52";
 import {
     wrapNeg,
     makeEl,

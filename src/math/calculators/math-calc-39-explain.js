@@ -48,7 +48,7 @@ export function createExplainBox(parts, options = {}) {
     return box;
 }
 
-function createLinearBox(items) {
+export function createBulletExplainBox(items) {
     const box = document.createElement("div");
     box.className = "lr-explain-box";
     const list = document.createElement("ul");
@@ -63,6 +63,10 @@ function createLinearBox(items) {
     return box;
 }
 
+function createLinearBox(items) {
+    return createBulletExplainBox(items);
+}
+
 export function buildLinearWarnParts(res) {
     if (!res || res.n < 2) {
         return ["Isi minimal ", m("2"), " baris data (", m("x"), ", ", m("y"), ") yang lengkap terlebih dahulu."];
@@ -72,10 +76,10 @@ export function buildLinearWarnParts(res) {
 
 export function buildLogisticWarnParts(res) {
     if (!res || res.code === "empty" || res.n === 0) {
-        return ["Minimal ", m("1"), " titik data (", m("x"), ", ", m("y"), ") diperlukan."];
+        return ["Isi minimal ", m("1"), " baris data (", m("x"), ", ", m("y"), ") terlebih dahulu."];
     }
     if (res.code === "weights") {
-        return ["Bobot awal ", m("w_0"), " dan ", m("w_1"), " harus berupa angka valid."];
+        return ["Bobot awal ", m("w_0"), " dan ", m("w_1"), " harus berupa angka."];
     }
     if (res.code === "threshold") {
         return ["Nilai threshold ", m("\\theta"), " harus berada di antara ", m("0"), " dan ", m("1"), "."];

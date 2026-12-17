@@ -6,10 +6,6 @@ import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { loadKatex } from "../scripts/lib/load-katex.mjs";
 import {
     DEFAULT_LOGREG_POINTS,
-    PRACTICE_4_POINTS,
-    generateBeginnerLogRegDataset,
-    parseNumericAnswer,
-    evaluatePracticeAnswer,
     sigmoid,
     computeLogisticIteration,
     computeLogisticRegression
@@ -21,6 +17,35 @@ import { getFormulaUrl, parseFormulaUrl } from "../src/math/math-routes.js";
 import { hasForm } from "../src/math/math-modules.js";
 import { initMath40 } from "../src/math/calculators/math-calc-40.js";
 import { wrapNeg } from "../src/math/calculators/math-calc-39-cards.js";
+
+const FORBIDDEN_STYLE_SYMBOLS = /[;\u2014\u2013\u2192]/;
+const FORBIDDEN_STYLE_WORDS = /\b(?:(?:anda|kamu|kalian|justru|kerap|sah|nunjukin|antarmuka|peramban|daring|pustaka|penamaan|memungkinkan|mendelegasikan|komprehensif|mendalam|harfiah|harafiah|keajaiban|konseptual|teoritis|mempersepsikan|canggih|mumpuni|terdepan|mutakhir|dinamika|produktif|membangkitkan|diperluas|eksplisit|bersifat|menusuk|andal|handal|konservatif|berorientasi|sempurna|toleran|baku|perspektif|konservasi|intra-segmen|pedagogis|tersegmentasi|interkoneksi|konektivitas|hierarki|hierarkis|end-to-end|terverifikasi|verifikasi|mengindikasikan|membuktikan|domain)|(?:mem|men|meng|meny|me|pem|pen|peng|peny|pe|di|ter|ber|per|ke)?(?:pakai|memakai|pemakai|bikin|jendela|mutlak|pemutlakan|distribusi|validasi|valid|signifikan|akurat|efektif|efisiensi|efisien|pembelajaran|karakteristik|strategi|mekanisme|nyata|sederhana|identik|dinamis|praktik|serial)(?:an|kan|i|nya|itas)?)\b/i;
+const FORBIDDEN_STYLE_PHRASES = [
+    "teknologi penting",
+    "yang memungkinkan",
+    "yang memudahkan",
+    "di layar",
+    "secara luas",
+    "menjadi bukti",
+    "ke layar",
+    "pada layar",
+    "ditampilkan ke layar",
+    "dicetak pada layar",
+    "menegaskan bahwa",
+    "menunjukkan bahwa",
+    "menunjukkan penerapan",
+    "tangkapan layar",
+    "tanpa ini",
+    "bersifat tertutup",
+    "secara visual",
+    "namun perlu diperhatikan",
+    "berbeda dengan itu",
+    "memungkinkan algoritma untuk",
+    "inti algoritma ada pada",
+    "pemecahan solusi dilakukan dengan",
+    "program ini menyelesaikan masalah",
+    "perlu diperhatikan"
+];
 
 function visibleText(el) {
     const clone = el.cloneNode(true);
@@ -34,6 +59,15 @@ function proseOnlyText(el) {
     return clone.textContent.replace(/\s+/g, " ").trim();
 }
 
+function assertStyleText(prose) {
+    expect(FORBIDDEN_STYLE_SYMBOLS.test(prose), prose).toBe(false);
+    expect(FORBIDDEN_STYLE_WORDS.test(prose), prose).toBe(false);
+    const lower = prose.toLowerCase();
+    FORBIDDEN_STYLE_PHRASES.forEach((phrase) => {
+        expect(lower.includes(phrase), `${phrase} in ${prose}`).toBe(false);
+    });
+}
+
 function assertAllLogisticExplanationsUseKatex(form) {
     const boxes = form.querySelectorAll(".lr-explain-box");
     expect(boxes.length).toBeGreaterThan(0);
@@ -42,10 +76,18 @@ function assertAllLogisticExplanationsUseKatex(form) {
     const hasMathVar = /\b(x|y|z|w0|w1|gw0|gw1|lr|eta|theta|ln|alpha)\b/;
     boxes.forEach((box) => {
         expect(box.querySelectorAll(".katex").length).toBeGreaterThan(0);
+        const list = box.querySelector("ul.lr-explain-list");
+        expect(list).not.toBeNull();
+        const items = list.querySelectorAll(":scope > li.lr-explain-item");
+        expect(items.length).toBeGreaterThanOrEqual(2);
+        items.forEach((item) => {
+            expect(proseOnlyText(item).length).toBeGreaterThan(0);
+        });
         const prose = proseOnlyText(box.querySelector(".lr-explain-text"));
         expect(hasDigit.test(prose)).toBe(false);
         expect(hasOp.test(prose)).toBe(false);
         expect(hasMathVar.test(prose)).toBe(false);
+        assertStyleText(prose);
     });
 }
 
@@ -93,7 +135,7 @@ describe("Formula 40: Logistic Regression", () => {
         expect(fs.existsSync(path.resolve(process.cwd(), "math/ai/12/index.html"))).toBe(true);
     });
 
-    describe("Auto-row tabulate, KaTeX explanations, live parameter recalculation, and color tokens", () => {
+    describe("Auto-row tabulate, always-on bullet KaTeX explanations, and live parameter recalculation", () => {
         const katexLib = loadKatex(pathToFileURL(path.resolve(process.cwd(), "vendor/katex/katex.min.js")));
         const rawHtml = fs.readFileSync(path.resolve(process.cwd(), "math.html"), "utf-8");
         const start40 = rawHtml.indexOf("<div id=\"math-calc-form-40\"");
@@ -129,18 +171,24 @@ describe("Formula 40: Logistic Regression", () => {
             delete globalThis.katex;
         });
 
-        it("renders 5 active rows + 1 blank row, default-hidden KaTeX explanations, and updates live on edits", () => {
+        it("renders 5 active rows + 1 blank row, single back button, and always-on bullet KaTeX explanations", () => {
             initMath40();
             const form = document.getElementById("math-calc-form-40");
             const tbody = document.getElementById("math40-tabulate-body");
             const steps = document.getElementById("math40-steps-container");
-            const toggleBtn = document.getElementById("math40-btn-explain-toggle");
 
             const nHtml = () => document.getElementById("math40-n-val").querySelector(".katex-html").textContent;
-            expect(form.querySelectorAll("button").length).toBe(7);
-            expect(toggleBtn.getAttribute("aria-expanded")).toBe("false");
-            expect(form.classList.contains("lr-explain-open")).toBe(false);
+            expect(form.querySelectorAll("button").length).toBe(1);
+            expect(document.getElementById("math40-btn-explain-toggle")).toBeNull();
+            expect(document.getElementById("math40-btn-basics-toggle")).toBeNull();
+            expect(document.getElementById("math40-btn-practice-toggle")).toBeNull();
+            expect(document.getElementById("math40-btn-preset-default")).toBeNull();
+            expect(document.getElementById("math40-basics-panel")).toBeNull();
+            expect(document.getElementById("math40-practice-panel")).toBeNull();
+            expect(form.classList.contains("lr-explain-open")).toBe(true);
             expect(form.querySelectorAll(".lr-explain-box").length).toBe(9);
+            expect(form.querySelectorAll(".lr-explain-tag").length).toBe(0);
+            expect(visibleText(form)).not.toContain("Intinya:");
             assertAllLogisticExplanationsUseKatex(form);
 
             expect(tbody.children.length).toBe(6);
@@ -160,15 +208,6 @@ describe("Formula 40: Logistic Regression", () => {
             expect(iterTable.querySelectorAll(".lr-tok-w0").length).toBe(10);
             expect(iterTable.querySelectorAll(".lr-tok-w1").length).toBe(10);
             expect(iterTable.querySelectorAll(".lr-tok-err").length).toBe(5);
-
-            toggleBtn.click();
-            expect(form.classList.contains("lr-explain-open")).toBe(true);
-            expect(toggleBtn.getAttribute("aria-expanded")).toBe("true");
-            expect(toggleBtn.textContent).toBe("Sembunyikan Penjelasan");
-            toggleBtn.click();
-            expect(form.classList.contains("lr-explain-open")).toBe(false);
-            expect(toggleBtn.getAttribute("aria-expanded")).toBe("false");
-            expect(toggleBtn.textContent).toBe("Tampilkan Penjelasan");
 
             const lastInputs = tbody.lastElementChild.querySelectorAll("input");
             lastInputs[0].value = "3";
@@ -208,82 +247,38 @@ describe("Formula 40: Logistic Regression", () => {
             const rowInputs = tbody.firstElementChild.querySelectorAll("input");
             rowInputs[1].value = "2";
             rowInputs[1].dispatchEvent(new window.Event("input"));
-            expect(steps.querySelector(".lr-subnote-warn")).not.toBeNull();
+            const warnTarget = steps.querySelector(".lr-subnote-warn");
+            expect(warnTarget).not.toBeNull();
             expect(nHtml()).toBe("5");
             assertAllLogisticExplanationsUseKatex(form);
+            assertStyleText(proseOnlyText(warnTarget));
         });
 
-        it("supports beginner basics panel, 4-row practice preset, BODMAS hint, fraction answers, and Iteration 2 progression", () => {
-            expect(parseNumericAnswer("-1/2")).toBeCloseTo(-0.5, 6);
-            expect(parseNumericAnswer("0,05")).toBeCloseTo(0.05, 6);
-            expect(Number.isNaN(parseNumericAnswer("abc"))).toBe(true);
-
-            const bodmasEval = evaluatePracticeAnswer("gw1", "-1.5", -1.0, { alpha: 0.5, y: 1, x: 2 });
-            expect(bodmasEval.ok).toBe(false);
-            expect(bodmasEval.code).toBe("bodmas");
-
-            const signEval = evaluatePracticeAnswer("newW1", "-0.05", 0.05, { oldW: 0, lr: 0.1, grad: -0.5 });
-            expect(signEval.ok).toBe(false);
-            expect(signEval.code).toBe("sign_flip");
-
-            const randPts = generateBeginnerLogRegDataset(() => 0.4);
-            expect(randPts.length).toBe(4);
-            expect(randPts.every((p) => p.y === 0 || p.y === 1)).toBe(true);
-
+        it("renders compliant bullet points and warnings for empty rows and invalid parameters", () => {
             initMath40();
-            const basicsBtn = document.getElementById("math40-btn-basics-toggle");
-            const basicsPanel = document.getElementById("math40-basics-panel");
-            basicsBtn.click();
-            expect(basicsPanel.classList.contains("hidden")).toBe(false);
-            expect(basicsPanel.querySelectorAll(".lr40-basics-card").length).toBe(5);
-            expect(basicsPanel.textContent).toContain("Konsep Dasar Logistic Regression");
+            const form = document.getElementById("math-calc-form-40");
+            const tbody = document.getElementById("math40-tabulate-body");
+            while (tbody.children.length > 1) {
+                const inputs = tbody.firstElementChild.querySelectorAll("input");
+                inputs[0].value = "";
+                inputs[0].dispatchEvent(new window.Event("input"));
+                inputs[1].value = "";
+                inputs[1].dispatchEvent(new window.Event("input"));
+            }
+            assertAllLogisticExplanationsUseKatex(form);
+            const warnEmpty = form.querySelector(".lr-subnote-warn");
+            expect(warnEmpty).not.toBeNull();
+            assertStyleText(proseOnlyText(warnEmpty));
 
-            document.getElementById("math40-btn-preset-practice4").click();
-            expect(document.getElementById("math40-in-lr").value).toBe("0.1");
-            expect(PRACTICE_4_POINTS.length).toBe(4);
+            const thIn = document.getElementById("math40-in-th");
+            thIn.value = "2";
+            thIn.dispatchEvent(new window.Event("input"));
+            assertAllLogisticExplanationsUseKatex(form);
 
-            const pracBtn = document.getElementById("math40-btn-practice-toggle");
-            const pracPanel = document.getElementById("math40-practice-panel");
-            pracBtn.click();
-            expect(pracPanel.classList.contains("hidden")).toBe(false);
-            expect(document.getElementById("math40-prac-iter-badge").textContent).toBe("Iterasi 1");
-
-            const fillInputs = (vals) => {
-                const ins = pracPanel.querySelectorAll(".lr40-prac-input");
-                vals.forEach((v, idx) => {
-                    ins[idx].value = v;
-                    ins[idx].dispatchEvent(new window.Event("input"));
-                });
-            };
-
-            fillInputs(["0", "0", "0", "0"]);
-            document.getElementById("math40-prac-check").click();
-            document.getElementById("math40-prac-next").click();
-
-            fillInputs(["0.5", "0.5", "0.5", "0.5"]);
-            document.getElementById("math40-prac-check").click();
-            document.getElementById("math40-prac-next").click();
-
-            fillInputs(["0.5", "-0.5", "0.5", "0", "-0.5", "-0.5", "-0.5", "-1.5"]);
-            document.getElementById("math40-prac-check").click();
-            expect(document.getElementById("math40-prac-feedback").textContent).toContain("BODMAS");
-
-            fillInputs(["0.5", "-0.5", "0.5", "0", "-0.5", "-0.5", "-0.5", "-1"]);
-            document.getElementById("math40-prac-check").click();
-            document.getElementById("math40-prac-next").click();
-
-            fillInputs(["0", "-1/2"]);
-            document.getElementById("math40-prac-check").click();
-            document.getElementById("math40-prac-next").click();
-
-            fillInputs(["0", "0.05"]);
-            document.getElementById("math40-prac-check").click();
-            document.getElementById("math40-prac-next").click();
-
-            expect(pracPanel.textContent).toContain("Ringkasan Iterasi");
-            document.getElementById("math40-prac-next-iter").click();
-            expect(document.getElementById("math40-prac-iter-badge").textContent).toBe("Iterasi 2");
-            expect(pracPanel.textContent).toContain("0.05");
+            const lrIn = document.getElementById("math40-in-lr");
+            lrIn.value = "-1";
+            lrIn.dispatchEvent(new window.Event("input"));
+            assertAllLogisticExplanationsUseKatex(form);
         });
     });
 
@@ -292,8 +287,6 @@ describe("Formula 40: Logistic Regression", () => {
             "src/math/calculators/math-calc-40-engine.js",
             "src/math/calculators/math-calc-40-explain.js",
             "src/math/calculators/math-calc-40-cards.js",
-            "src/math/calculators/math-calc-40-basics.js",
-            "src/math/calculators/math-calc-40-practice.js",
             "src/math/calculators/math-calc-40.js",
             "tests/math-logistic-reg.test.js"
         ];
@@ -306,6 +299,8 @@ describe("Formula 40: Logistic Regression", () => {
             expect(blockComment.test(c)).toBe(false);
             expect(lineComment.test(c)).toBe(false);
         }
+        expect(fs.existsSync(path.resolve(process.cwd(), "src/math/calculators/math-calc-40-basics.js"))).toBe(false);
+        expect(fs.existsSync(path.resolve(process.cwd(), "src/math/calculators/math-calc-40-practice.js"))).toBe(false);
         const css = fs.readFileSync(path.resolve(process.cwd(), "styles/math.css"), "utf-8");
         const lrCss = css.slice(css.indexOf(".lr-page"));
         expect(lrCss.includes("KaTeX_Main")).toBe(true);

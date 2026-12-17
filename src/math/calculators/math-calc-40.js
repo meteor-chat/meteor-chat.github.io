@@ -1,20 +1,13 @@
 import { refs } from "../../core/dom-refs.js";
 import {
     DEFAULT_LOGREG_POINTS,
-    DEFAULT_LOGREG_PARAMS,
-    PRACTICE_4_POINTS,
-    PRACTICE_4_PARAMS,
-    generateBeginnerLogRegDataset,
     computeLogisticRegression
 } from "./math-calc-40-engine.js";
-import { renderTopFormula40, renderLogRegSteps, drawLogRegArrows } from "./math-calc-40-cards.js";
-import { renderBasicsPanel40 } from "./math-calc-40-basics.js";
-import { createPracticeController40 } from "./math-calc-40-practice.js";
+import { renderTopFormula40, renderLogRegSteps, drawLogRegArrows } from "./math-calc-40-cards.js?v=52";
 import { makeEl, renderTex } from "./math-calc-39-cards.js";
 
 let rowEntries = [];
 let resizeAttached = false;
-let practiceCtrl = null;
 
 function createEntriesFrom(points) {
     const entries = points.map((p) => ({
@@ -113,11 +106,6 @@ function readNumInput(id, fallback) {
     return Number.isFinite(v) ? v : fallback;
 }
 
-function setNumInput(id, val) {
-    const el = document.getElementById(id);
-    if (el) el.value = String(val);
-}
-
 function readCurrentDataset() {
     const points = [];
     for (let i = 0; i < rowEntries.length; i++) {
@@ -139,22 +127,11 @@ function readCurrentDataset() {
     };
 }
 
-function applyPreset40(points, params, activeBtnId) {
-    rowEntries = createEntriesFrom(points);
-    renderTabulateBody();
-    setNumInput("math40-in-w0", params.w0);
-    setNumInput("math40-in-w1", params.w1);
-    setNumInput("math40-in-lr", params.lr);
-    setNumInput("math40-in-th", params.threshold);
-    ["math40-btn-preset-default", "math40-btn-preset-practice4", "math40-btn-preset-random"].forEach((id) => {
-        const btn = document.getElementById(id);
-        if (btn) btn.classList.toggle("is-active", id === activeBtnId);
-    });
-    calculateMath40();
-}
-
 export function initMath40() {
     const root = document.getElementById("math-calc-form-40");
+    if (root) {
+        root.classList.add("lr-explain-open");
+    }
     if (root && root.dataset.lrBound !== "1") {
         root.dataset.lrBound = "1";
         rowEntries = createInitialEntries();
@@ -164,75 +141,6 @@ export function initMath40() {
             if (input) input.addEventListener("input", calculateMath40);
         });
 
-        const btnDef = document.getElementById("math40-btn-preset-default");
-        const btnPrac4 = document.getElementById("math40-btn-preset-practice4");
-        const btnRand = document.getElementById("math40-btn-preset-random");
-        if (btnDef) {
-            btnDef.addEventListener("click", () => applyPreset40(DEFAULT_LOGREG_POINTS, DEFAULT_LOGREG_PARAMS, "math40-btn-preset-default"));
-        }
-        if (btnPrac4) {
-            btnPrac4.addEventListener("click", () => applyPreset40(PRACTICE_4_POINTS, PRACTICE_4_PARAMS, "math40-btn-preset-practice4"));
-        }
-        if (btnRand) {
-            btnRand.addEventListener("click", () => applyPreset40(generateBeginnerLogRegDataset(), PRACTICE_4_PARAMS, "math40-btn-preset-random"));
-        }
-
-        const basicsBtn = document.getElementById("math40-btn-basics-toggle");
-        const basicsPanel = document.getElementById("math40-basics-panel");
-        if (basicsBtn && basicsPanel) {
-            basicsBtn.setAttribute("aria-expanded", "false");
-            basicsBtn.addEventListener("click", () => {
-                const open = basicsPanel.classList.toggle("hidden") === false;
-                basicsBtn.setAttribute("aria-expanded", String(open));
-                basicsBtn.classList.toggle("is-active", open);
-                if (open && !basicsPanel.dataset.rendered) {
-                    renderBasicsPanel40(basicsPanel);
-                    basicsPanel.dataset.rendered = "1";
-                }
-                if (typeof requestAnimationFrame !== "undefined") {
-                    requestAnimationFrame(drawLogRegArrows);
-                } else {
-                    drawLogRegArrows();
-                }
-            });
-        }
-
-        const pracBtn = document.getElementById("math40-btn-practice-toggle");
-        const pracPanel = document.getElementById("math40-practice-panel");
-        practiceCtrl = pracPanel
-            ? createPracticeController40({ container: pracPanel, getDataset: readCurrentDataset })
-            : null;
-        if (pracBtn && pracPanel && practiceCtrl) {
-            pracBtn.setAttribute("aria-expanded", "false");
-            pracBtn.addEventListener("click", () => {
-                const open = pracPanel.classList.toggle("hidden") === false;
-                pracBtn.setAttribute("aria-expanded", String(open));
-                pracBtn.classList.toggle("is-active", open);
-                pracBtn.textContent = open ? "Tutup Latihan" : "Mode Latihan";
-                practiceCtrl.setActive(open);
-                if (typeof requestAnimationFrame !== "undefined") {
-                    requestAnimationFrame(drawLogRegArrows);
-                } else {
-                    drawLogRegArrows();
-                }
-            });
-        }
-
-        const toggleBtn = document.getElementById("math40-btn-explain-toggle");
-        if (toggleBtn) {
-            toggleBtn.setAttribute("aria-expanded", "false");
-            toggleBtn.addEventListener("click", () => {
-                const open = root.classList.toggle("lr-explain-open");
-                toggleBtn.setAttribute("aria-expanded", String(open));
-                toggleBtn.classList.toggle("is-active", open);
-                toggleBtn.textContent = open ? "Sembunyikan Penjelasan" : "Tampilkan Penjelasan";
-                if (typeof requestAnimationFrame !== "undefined") {
-                    requestAnimationFrame(drawLogRegArrows);
-                } else {
-                    drawLogRegArrows();
-                }
-            });
-        }
         if (!resizeAttached && typeof window !== "undefined") {
             resizeAttached = true;
             window.addEventListener("resize", drawLogRegArrows);
@@ -247,5 +155,4 @@ export function calculateMath40() {
     const { points: rawPoints, w0, w1, lr, threshold: th } = readCurrentDataset();
     const res = computeLogisticRegression(rawPoints, w0, w1, lr, th, 5);
     renderLogRegSteps(res, { w0, w1, lr, th });
-    if (practiceCtrl) practiceCtrl.onDatasetChanged();
 }
