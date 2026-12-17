@@ -211,7 +211,7 @@ export function buildDtExplainCard(stepKey, ctx = {}) {
                 "."
             ],
             [
-                "Kalau kita ubah isi tabel atau pilih node pada diagram maupun prediktor di atas, jalur keputusan dan aturannya ikut diperbarui otomatis."
+                "Kalau kita ubah isi tabel atau klik node pada diagram pohon di atas, inspeksi node dan aturannya ikut diperbarui otomatis."
             ]
         ]);
     }

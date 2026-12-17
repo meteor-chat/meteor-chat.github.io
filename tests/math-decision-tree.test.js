@@ -293,17 +293,16 @@ describe("Formula 43: Decision Tree (Kecerdasan Artifisial)", () => {
             const firstFeatureHeaders = Array.from(steps.querySelectorAll(".dt-feature-eval-card thead th")).map((th) => visibleText(th));
             expect(firstFeatureHeaders).toContain("pass");
             expect(firstFeatureHeaders).toContain("fail");
-            expect(document.getElementById("math43-live-pred-badge").textContent).toContain("PASS");
+            expect(steps.querySelector(".dt-predictor-bar")).toBeNull();
+            expect(steps.querySelector(".dt-chart-svg")).toBeNull();
+            expect(steps.querySelectorAll(".dt-tree-svg")).toHaveLength(1);
+            expect(steps.textContent).not.toContain("Prediktor Live");
+            expect(steps.textContent).not.toContain("Gini(root)");
             assertAllDtExplanationsUseKatex(form);
 
             const n2 = steps.querySelector('.dt-tree-node[data-node-id="N2"]');
             n2.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
             expect(document.getElementById("math43-node-inspector").textContent).toContain("N2");
-
-            const predGpa = document.getElementById("math43-pred-priorGpa");
-            predGpa.value = "low";
-            predGpa.dispatchEvent(new window.Event("change"));
-            expect(document.getElementById("math43-live-pred-badge").textContent).toContain("FAIL");
 
             const firstOutcome = tbody.firstElementChild.querySelector(".dt-target-select");
             firstOutcome.value = "fail";

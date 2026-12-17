@@ -1,11 +1,10 @@
 import { DT_PRESETS } from "./math-calc-43-engine.js";
-import { renderTopFormula43, renderDtSteps, drawDtArrows } from "./math-calc-43-cards.js?v=52";
+import { renderTopFormula43, renderDtSteps, drawDtArrows } from "./math-calc-43-cards.js?v=53";
 import { makeEl } from "./math-calc-39-cards.js";
 
 let selectedNodeId = "N1";
 let catFeatureDefs = [];
 let catEntries = [];
-let queryFeatures = {};
 let resizeAttached = false;
 
 function createCatEntriesFrom(preset) {
@@ -16,7 +15,6 @@ function createCatEntriesFrom(preset) {
         blank[f.key] = "";
     });
     entries.push(blank);
-    queryFeatures = { attendance: "low", priorGpa: "high", assignment: "high" };
     return entries;
 }
 
@@ -170,8 +168,7 @@ function getCurrentStateSnapshot() {
     return {
         selectedNodeId,
         catFeatureDefs,
-        catRows: readCleanCatRows(),
-        queryFeatures
+        catRows: readCleanCatRows()
     };
 }
 
@@ -200,10 +197,6 @@ export function calculateMath43() {
     renderDtSteps(snap, {
         onSelectNode(nodeId) {
             selectedNodeId = nodeId;
-            calculateMath43();
-        },
-        onQueryFeatureChange(key, val) {
-            queryFeatures[key] = val;
             calculateMath43();
         }
     });

@@ -2,14 +2,12 @@ import {
     fmtFixed,
     fmtTrim,
     evaluateAllFeatures,
-    buildDecisionTree,
-    predictTreeRow
+    buildDecisionTree
 } from "./math-calc-43-engine.js";
 import {
-    renderDecisionTreeSvg,
-    renderImpurityCurveSvg
+    renderDecisionTreeSvg
 } from "./math-calc-43-visuals.js";
-import { buildDtExplainCard } from "./math-calc-43-explain.js?v=52";
+import { buildDtExplainCard } from "./math-calc-43-explain.js?v=53";
 import {
     makeEl,
     renderTex,
@@ -19,7 +17,7 @@ import {
     makeFractionFlowCard,
     drawFractionStageArrows
 } from "./math-calc-39-cards.js";
-import { m, appendMathParts } from "./math-calc-39-explain.js?v=52";
+import { m, appendMathParts } from "./math-calc-39-explain.js?v=53";
 
 const DT_TOKEN_KEYS = ["h", "w", "gain", "si", "gr", "sse", "pass", "fail"];
 
@@ -95,7 +93,7 @@ function attachExplain(sec, stepKey, ctx) {
 }
 
 function renderClassificationSteps(frag, state, callbacks) {
-    const { catRows, catFeatureDefs, selectedNodeId, queryFeatures } = state;
+    const { catRows, catFeatureDefs, selectedNodeId } = state;
     const evalRes = evaluateAllFeatures(catRows, catFeatureDefs, "entropy", false);
     if (!evalRes.valid) {
         const warn = makeEl("div", "lr-card-subnote lr-subnote-warn");
@@ -104,7 +102,7 @@ function renderClassificationSteps(frag, state, callbacks) {
         return;
     }
 
-    const { rootEnt, rootGini } = evalRes;
+    const { rootEnt } = evalRes;
 
     frag.appendChild(makeArrow());
     const probSec = makeSection([m("2."), " hitung node induk (", m(`${rootEnt.pass}\\text{ pass},\\; ${rootEnt.fail}\\text{ fail}`), ")"]);
@@ -145,7 +143,7 @@ function renderClassificationSteps(frag, state, callbacks) {
     frag.appendChild(probSec);
 
     frag.appendChild(makeArrow());
-    const impSec = makeSection([m("3."), " hitung ", m("H(\\text{root})"), " (4 desimal) & kurva entropi"]);
+    const impSec = makeSection([m("3."), " hitung ", m("H(\\text{root})"), " (4 desimal)"]);
     impSec.appendChild(
         makeTexTable(
             [
@@ -180,7 +178,6 @@ function renderClassificationSteps(frag, state, callbacks) {
             ]
         )
     );
-    impSec.appendChild(renderImpurityCurveSvg(rootEnt.pPass, rootEnt.H, rootGini.gini));
     attachExplain(impSec, "rootImpurity", { ent: rootEnt });
     frag.appendChild(impSec);
 
@@ -272,7 +269,7 @@ function renderClassificationSteps(frag, state, callbacks) {
 
     frag.appendChild(makeArrow());
     const tree = buildDecisionTree(catRows, catFeatureDefs, { criterion: "entropy" });
-    const treeSec = makeSection([m("6."), " rekursi penuh, klik node SVG, aturan IF-THEN & prediktor live"]);
+    const treeSec = makeSection([m("6."), " rekursi penuh, klik node SVG & aturan IF-THEN"]);
     if (tree.valid) {
         const stats = makeEl("div", "dt-check-strip");
         stats.appendChild(makeEl("span", "dt-check-pill is-ok", `Total node: ${tree.nodeCount}`));
@@ -281,11 +278,9 @@ function renderClassificationSteps(frag, state, callbacks) {
         stats.appendChild(makeEl("span", "dt-check-pill is-ok", `Tebakan benar: ${fmtTrim(tree.trainAccuracy, 1)}%`));
         treeSec.appendChild(stats);
 
-        const predRes = predictTreeRow(tree.root, queryFeatures);
         treeSec.appendChild(
             renderDecisionTreeSvg(tree, {
                 selectedNodeId,
-                highlightPathIds: predRes.pathNodeIds,
                 onSelectNode: callbacks.onSelectNode
             })
         );
@@ -319,31 +314,6 @@ function renderClassificationSteps(frag, state, callbacks) {
             inspector.appendChild(stopText);
         }
         treeSec.appendChild(inspector);
-
-        const predBar = makeEl("div", "dt-predictor-bar");
-        const pLbl = makeEl("span", "dt-pred-lbl");
-        pLbl.textContent = "Prediktor Live:";
-        predBar.appendChild(pLbl);
-        catFeatureDefs.forEach((f) => {
-            const vals = Array.from(new Set(catRows.map((r) => String(r[f.key])))).filter(Boolean);
-            const sel = makeEl("select", "dt-inline-select");
-            sel.id = `math43-pred-${f.key}`;
-            sel.setAttribute("aria-label", `Uji ${f.label}`);
-            vals.forEach((v) => {
-                const o = makeEl("option");
-                o.value = v;
-                o.textContent = `${f.shortLabel}=${v}`;
-                if (String(queryFeatures[f.key]) === v) o.selected = true;
-                sel.appendChild(o);
-            });
-            sel.addEventListener("change", () => callbacks.onQueryFeatureChange(f.key, sel.value));
-            predBar.appendChild(sel);
-        });
-        const outBadge = makeEl("span", predRes.prediction === "pass" ? "dt-check-pill is-ok" : "dt-check-pill is-fail");
-        outBadge.id = "math43-live-pred-badge";
-        outBadge.textContent = `Hasil: ${predRes.prediction.toUpperCase()} (jalur ${predRes.pathNodeIds.join(" -> ")})`;
-        predBar.appendChild(outBadge);
-        treeSec.appendChild(predBar);
 
         treeSec.appendChild(
             makeTexTable(
