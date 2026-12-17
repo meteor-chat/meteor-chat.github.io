@@ -31,15 +31,7 @@
 body, a { font-family: "Google Sans", sans-serif; color: #ffffff; }
 body { background: #0b1220; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
 </style>
-<script type="importmap">
-{
-    "imports": {
-        "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
-        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/",
-        "jolt-physics": "https://cdn.jsdelivr.net/npm/jolt-physics@1.1.2/dist/jolt-physics.wasm-compat.js"
-    }
-}
-</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/","jolt-physics":"https://cdn.jsdelivr.net/npm/jolt-physics@1.1.2/dist/jolt-physics.wasm-compat.js"}}</script>
 </head>
 <body>
 <main id="gta-app-root" class="gta-page">
@@ -165,28 +157,6 @@ body { background: #0b1220; -webkit-font-smoothing: antialiased; text-rendering:
     <p class="gta-guard-text" id="gta-guard-text">Los Santos 3D requires a keyboard and mouse. Please open this page on a desktop computer or laptop.</p>
     <a href="/explore" class="gta-guard-back" aria-label="Back to Explore"><img src="./assets/svg/back.svg" alt="" width="28" height="28"><span>Back to Explore</span></a>
 </div>
-<script type="module">
-import { isUnsupportedDevice } from "./src/lab/gta/gta-device-guard.js";
-const root = document.getElementById("gta-app-root");
-const guard = document.querySelector("[data-gta-mobile-guard]");
-if (isUnsupportedDevice(window)) {
-    if (guard) guard.hidden = false;
-    if (root) root.inert = true;
-} else if (root) {
-    import("./src/lab/gta/gta-controller.js")
-        .then((mod) => mod.createGtaApp(root))
-        .catch((err) => {
-            console.error("Los Santos boot failed:", err && err.stack ? err.stack : err);
-            const loader = root.querySelector("[data-gta-loader]");
-            if (loader) loader.hidden = true;
-            const fallback = root.querySelector("[data-gta-fallback]");
-            if (fallback) {
-                const detail = err && err.message ? err.message : "Module load failed";
-                fallback.textContent = `Unable to start Los Santos 3D (${detail}). Press Ctrl+Shift+R to refresh.`;
-                fallback.hidden = false;
-            }
-        });
-}
-</script>
+<script type="module" src="./src/lab/gta/gta-boot.js"></script>
 </body>
 </html>

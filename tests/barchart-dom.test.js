@@ -22,10 +22,12 @@ describe("Bar Chart Page and Routing", () => {
         expect(folderHtml).toContain('<img src="./assets/svg/back.svg" alt="Kembali" width="36" height="36">');
     });
 
-    it("verifies 404.html contains routing for /plot/bar", () => {
+    it("verifies 404.html loads not-found-boot.js with routing for /plot/bar", () => {
         const notFoundHtml = readFileSync("404.html", "utf8");
-        expect(notFoundHtml).toContain('p === "/plot/bar"');
-        expect(notFoundHtml).toContain("/plot/bar.html");
+        expect(notFoundHtml).toContain("./src/core/not-found-boot.js");
+        const notFoundBoot = readFileSync("src/core/not-found-boot.js", "utf8");
+        expect(notFoundBoot).toContain('p === "/plot/bar"');
+        expect(notFoundBoot).toContain("/plot/bar.html");
     });
 
     it("verifies barchart styles exist and adhere to constraints", () => {

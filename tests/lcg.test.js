@@ -139,9 +139,11 @@ describe("lcg markup and routing", () => {
         expect(catalog).toContain("Linear Congruential Generator");
     });
 
-    it("ensures 404.html includes redirect for /lcg", () => {
+    it("ensures 404.html loads not-found-boot.js with redirect for /lcg", () => {
         const notFoundHtml = fs.readFileSync(path.resolve(process.cwd(), "404.html"), "utf-8");
-        expect(notFoundHtml).toContain("/lcg");
-        expect(notFoundHtml).toContain("/lcg.html");
+        expect(notFoundHtml).toContain("./src/core/not-found-boot.js");
+        const notFoundBoot = fs.readFileSync(path.resolve(process.cwd(), "src/core/not-found-boot.js"), "utf-8");
+        expect(notFoundBoot).toContain("/lcg");
+        expect(notFoundBoot).toContain("/lcg.html");
     });
 });

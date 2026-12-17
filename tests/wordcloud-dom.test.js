@@ -21,10 +21,12 @@ describe("Word Cloud Page and Routing", () => {
         expect(folderHtml).toContain('<img src="./assets/svg/back.svg" alt="Kembali" width="36" height="36">');
     });
 
-    it("verifies 404.html contains routing for /plot/wordcloud", () => {
+    it("verifies 404.html loads not-found-boot.js with routing for /plot/wordcloud", () => {
         const notFoundHtml = readFileSync("404.html", "utf8");
-        expect(notFoundHtml).toContain('p === "/plot/wordcloud"');
-        expect(notFoundHtml).toContain("/plot/wordcloud.html");
+        expect(notFoundHtml).toContain("./src/core/not-found-boot.js");
+        const notFoundBoot = readFileSync("src/core/not-found-boot.js", "utf8");
+        expect(notFoundBoot).toContain('p === "/plot/wordcloud"');
+        expect(notFoundBoot).toContain("/plot/wordcloud.html");
     });
 
     it("verifies wordcloud styles exist and adhere to constraints", () => {

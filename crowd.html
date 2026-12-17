@@ -58,12 +58,6 @@
         </footer>
     </div>
 
-    <script type="module">
-        import { createCrowdController } from "/src/lab/crowd/crowd-controller.js";
-        const root = document.getElementById("crowd-root");
-        if (root) {
-            window.__crowdController = createCrowdController(root);
-        }
-    </script>
+    <script type="module" src="./src/lab/crowd/crowd-boot.js"></script>
 </body>
 </html>

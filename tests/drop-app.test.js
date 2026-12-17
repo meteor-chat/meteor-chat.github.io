@@ -287,7 +287,9 @@ describe("Meteor Drop edge routing, Lab upgrade, and Nov 22 standards", () => {
         expect(redirects).toContain("/drop/:code /drop?room=:code 302");
 
         const notFound = readFileSync("404.html", "utf8");
-        expect(notFound).toContain('p === "/drop"');
+        expect(notFound).toContain("./src/core/not-found-boot.js");
+        const notFoundBoot = readFileSync("src/core/not-found-boot.js", "utf8");
+        expect(notFoundBoot).toContain('p === "/drop"');
 
         const ctx = getFeatureContext("Bagaimana cara kirim file besar seperti airdrop di sini?", []);
         expect(ctx).toContain("/drop");

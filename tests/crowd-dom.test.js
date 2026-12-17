@@ -65,10 +65,12 @@ describe("Obstacle Paradox Crowd Dynamics Routing, DOM & Compliance", () => {
         expect(catalog).toContain('hub: "explore"');
 
         const notFoundHtml = readFileSync("404.html", "utf8");
-        expect(notFoundHtml).toContain('"/crowd"');
-        expect(notFoundHtml).toContain('"/lab/crowd"');
-        expect(notFoundHtml).toContain('"/obstacle-paradox"');
-        expect(notFoundHtml).toContain('"/crowd.html"');
+        expect(notFoundHtml).toContain("./src/core/not-found-boot.js");
+        const notFoundBoot = readFileSync("src/core/not-found-boot.js", "utf8");
+        expect(notFoundBoot).toContain('"/crowd"');
+        expect(notFoundBoot).toContain('"/lab/crowd"');
+        expect(notFoundBoot).toContain('"/obstacle-paradox"');
+        expect(notFoundBoot).toContain('"/crowd.html"');
 
         expect(existsSync("crowd.html")).toBe(true);
         expect(existsSync("crowd/index.html")).toBe(true);

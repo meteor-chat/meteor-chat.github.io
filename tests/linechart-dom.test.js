@@ -53,8 +53,10 @@ describe("Line Chart Studio Page and DOM", () => {
         expect(folderHtml).toContain('<img src="./assets/svg/back.svg" alt="Kembali" width="36" height="36">');
 
         const notFoundHtml = readFileSync("404.html", "utf8");
-        expect(notFoundHtml).toContain('p === "/plot/line"');
-        expect(notFoundHtml).toContain("/plot/line.html");
+        expect(notFoundHtml).toContain("./src/core/not-found-boot.js");
+        const notFoundBoot = readFileSync("src/core/not-found-boot.js", "utf8");
+        expect(notFoundBoot).toContain('p === "/plot/line"');
+        expect(notFoundBoot).toContain("/plot/line.html");
     });
 
     it("initializes studio app, populates stats/legend, switches presets and toggles series", () => {

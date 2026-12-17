@@ -3,7 +3,7 @@ import { loadScript, loadStylesheet } from "../core/lazy-assets.js";
 
 export const KATEX_SRC = new URL("../../vendor/katex/katex.min.js", import.meta.url).href;
 export const CALC_CSS = new URL("../../styles/math.css?v=51", import.meta.url).href;
-const MATHJS_SRC = "https://cdnjs.cloudflare.com/ajax/libs/mathjs/11.11.0/math.min.js";
+const MATHJS_SRC = new URL("../../vendor/mathjs/math.min.js", import.meta.url).href;
 
 const FORMS = {
     1: { file: "math-calc-1", calc: "calculateMath", open: "initChromoView" },

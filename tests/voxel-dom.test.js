@@ -38,9 +38,11 @@ describe("Voxel World 3D Routing, Compliance & DOM App", () => {
         expect(catalog).toContain("Voxel World");
 
         const notFoundHtml = readFileSync("404.html", "utf8");
-        expect(notFoundHtml).toContain('"/voxel"');
-        expect(notFoundHtml).toContain('"/lab/voxel"');
-        expect(notFoundHtml).toContain('"/voxel.html"');
+        expect(notFoundHtml).toContain("./src/core/not-found-boot.js");
+        const notFoundBoot = readFileSync("src/core/not-found-boot.js", "utf8");
+        expect(notFoundBoot).toContain('"/voxel"');
+        expect(notFoundBoot).toContain('"/lab/voxel"');
+        expect(notFoundBoot).toContain('"/voxel.html"');
 
         expect(existsSync("voxel.html")).toBe(true);
         expect(existsSync("voxel/index.html")).toBe(true);

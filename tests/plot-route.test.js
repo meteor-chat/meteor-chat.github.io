@@ -29,10 +29,12 @@ describe("Plot Route & Navigation", () => {
         expect(plotDirHtml).toContain('<img src="./assets/svg/back.svg" alt="" width="36" height="36">');
     });
 
-    it("verifies 404.html contains redirection for /plot", () => {
+    it("verifies 404.html loads not-found-boot.js with redirection for /plot", () => {
         const notFoundHtml = readFileSync("404.html", "utf8");
-        expect(notFoundHtml).toContain('p === "/plot"');
-        expect(notFoundHtml).toContain('/plot.html');
+        expect(notFoundHtml).toContain("./src/core/not-found-boot.js");
+        const notFoundBoot = readFileSync("src/core/not-found-boot.js", "utf8");
+        expect(notFoundBoot).toContain('p === "/plot"');
+        expect(notFoundBoot).toContain('/plot.html');
     });
 
     it("verifies zero comments, no em-dashes, and max 300 lines limit", () => {

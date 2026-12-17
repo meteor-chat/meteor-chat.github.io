@@ -52,8 +52,10 @@ describe("Multiple Window DOM, Routing & Compliance", () => {
         expect(catalog).toContain("Multiple Window 3D");
 
         const notFoundHtml = readFileSync("404.html", "utf8");
-        expect(notFoundHtml).toContain('"/multiwindow"');
-        expect(notFoundHtml).toContain('"/lab/multiwindow"');
+        expect(notFoundHtml).toContain("./src/core/not-found-boot.js");
+        const notFoundBoot = readFileSync("src/core/not-found-boot.js", "utf8");
+        expect(notFoundBoot).toContain('"/multiwindow"');
+        expect(notFoundBoot).toContain('"/lab/multiwindow"');
 
         expect(existsSync("multiwindow.html")).toBe(true);
         expect(existsSync("multiwindow/index.html")).toBe(true);

@@ -195,7 +195,9 @@ describe("Meteor Doc pages, routing, and Nov 22 standards", () => {
         expect(redirects).toContain("/lab/doc /doc 301");
 
         const notFound = readFileSync("404.html", "utf8");
-        expect(notFound).toContain('p === "/doc"');
+        expect(notFound).toContain("./src/core/not-found-boot.js");
+        const notFoundBoot = readFileSync("src/core/not-found-boot.js", "utf8");
+        expect(notFoundBoot).toContain('p === "/doc"');
 
         const featureContext = readFileSync("src/chat/feature-context.js", "utf8");
         expect(featureContext).toContain("Fitur: Meteor Doc (/doc)");

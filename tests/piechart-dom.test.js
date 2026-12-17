@@ -52,8 +52,10 @@ describe("Pie Chart Studio Page and DOM", () => {
         expect(plotHubHtml).toContain("Pie Chart");
 
         const notFoundHtml = readFileSync("404.html", "utf8");
-        expect(notFoundHtml).toContain('p === "/plot/pie"');
-        expect(notFoundHtml).toContain("/plot/pie.html");
+        expect(notFoundHtml).toContain("./src/core/not-found-boot.js");
+        const notFoundBoot = readFileSync("src/core/not-found-boot.js", "utf8");
+        expect(notFoundBoot).toContain('p === "/plot/pie"');
+        expect(notFoundBoot).toContain("/plot/pie.html");
     });
 
     it("initializes studio app, renormalizes on legend click, and switches presets/modes", () => {

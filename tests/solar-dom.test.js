@@ -55,9 +55,11 @@ describe("Solar System 3D Routing, Compliance & DOM App", () => {
         expect(catalog).toContain("Solar System 3D");
 
         const notFoundHtml = readFileSync("404.html", "utf8");
-        expect(notFoundHtml).toContain('"/solar-system"');
-        expect(notFoundHtml).toContain('"/lab/solar-system"');
-        expect(notFoundHtml).toContain('"/solar-system.html"');
+        expect(notFoundHtml).toContain("./src/core/not-found-boot.js");
+        const notFoundBoot = readFileSync("src/core/not-found-boot.js", "utf8");
+        expect(notFoundBoot).toContain('"/solar-system"');
+        expect(notFoundBoot).toContain('"/lab/solar-system"');
+        expect(notFoundBoot).toContain('"/solar-system.html"');
 
         expect(existsSync("solar-system.html")).toBe(true);
         expect(existsSync("solar-system/index.html")).toBe(true);

@@ -163,7 +163,9 @@ describe("Meteor Meet pages, Lab integration, routing, and Cloudflare config", (
 
     it("verifies routing, Permissions-Policy headers, Durable Object SQLite config, and AI feature context", () => {
         const notFound = readFileSync("404.html", "utf8");
-        expect(notFound).toContain('p === "/meet"');
+        expect(notFound).toContain("./src/core/not-found-boot.js");
+        const notFoundBoot = readFileSync("src/core/not-found-boot.js", "utf8");
+        expect(notFoundBoot).toContain('p === "/meet"');
 
         const redirects = readFileSync("_redirects", "utf8");
         expect(redirects).toContain("/meet/:code /meet?room=:code 302");

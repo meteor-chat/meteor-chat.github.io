@@ -12,7 +12,7 @@ export function setupMarkdown() {
         const code = obj.text ?? "";
         const lang = obj.lang || "";
         let highlighted;
-        if (state.isStreamingChunk) {
+        if (state.isStreamingChunk || typeof hljs === "undefined") {
             highlighted = escapeHTML(code);
         } else {
             if (lang && hljs.getLanguage(lang)) {

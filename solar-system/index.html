@@ -93,13 +93,6 @@ body { background: #0e1519; }
         <nav class="solar-dock" data-solar-dock aria-label="Pilih Planet Tata Surya"></nav>
     </section>
 </main>
-<script type="module">
-import { createSolarSystemApp } from "./src/lab/solar/solar-controller.js";
-const root = document.getElementById("solar-app-root");
-const app = createSolarSystemApp(root);
-window.addEventListener("pagehide", () => {
-    if (app) app.destroy();
-});
-</script>
+<script type="module" src="./src/lab/solar/solar-boot.js"></script>
 </body>
 </html>

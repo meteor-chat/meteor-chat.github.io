@@ -42,14 +42,16 @@ describe("Voxel mobile guard", () => {
         expect(isUnsupportedDevice({ innerWidth: 1200 })).toBe(false);
     });
 
-    it("ships the same alert dialog and lazy controller import in both HTML entrypoints", () => {
+    it("ships the same alert dialog and lazy controller import via voxel-boot in both HTML entrypoints", () => {
         for (const file of ["voxel.html", "voxel/index.html"]) {
             const html = readFileSync(file, "utf8");
             expect(html, file).toContain('role="alertdialog"');
             expect(html, file).toContain("data-voxel-mobile-guard");
             expect(html, file).toContain("styles/voxel-guard.css");
-            expect(html, file).toContain('import("./src/lab/voxel/voxel-controller.js")');
-            expect(html, file).not.toContain("import { createVoxelApp }");
+            expect(html, file).toContain("./src/lab/voxel/voxel-boot.js");
         }
+        const voxelBoot = readFileSync("src/lab/voxel/voxel-boot.js", "utf8");
+        expect(voxelBoot).toContain('import("./voxel-controller.js")');
+        expect(voxelBoot).not.toContain("import { createVoxelApp }");
     });
 });

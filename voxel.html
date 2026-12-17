@@ -234,26 +234,6 @@ body { background: #09131f; -webkit-font-smoothing: antialiased; text-rendering:
     <p class="voxel-guard-text" id="voxel-guard-text">Voxel World requires a keyboard and mouse. Please open this page on a desktop computer or laptop.</p>
     <a href="/explore" class="voxel-guard-back" aria-label="Back to Explore"><img src="./assets/svg/back.svg" alt="" width="28" height="28"><span>Back to Explore</span></a>
 </div>
-<script type="module">
-import { isUnsupportedDevice } from "./src/lab/voxel/voxel-device-guard.js";
-const root = document.getElementById("voxel-app-root");
-const guard = document.querySelector("[data-voxel-mobile-guard]");
-if (isUnsupportedDevice(window)) {
-    if (guard) guard.hidden = false;
-    if (root) root.inert = true;
-} else if (root) {
-    import("./src/lab/voxel/voxel-controller.js")
-        .then((mod) => mod.createVoxelApp(root))
-        .catch((err) => {
-            console.error("Voxel boot failed:", err);
-            const fallback = root.querySelector("[data-voxel-fallback]");
-            if (fallback) {
-                const detail = err && err.message ? err.message : "Module load failed";
-                fallback.textContent = `Unable to start Voxel World (${detail}). Press Ctrl+Shift+R to refresh.`;
-                fallback.hidden = false;
-            }
-        });
-}
-</script>
+<script type="module" src="./src/lab/voxel/voxel-boot.js"></script>
 </body>
 </html>

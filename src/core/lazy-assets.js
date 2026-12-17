@@ -1,12 +1,14 @@
 const MARKED_SRC = new URL("../../vendor/marked/marked.min.js", import.meta.url).href;
 const PURIFY_SRC = new URL("../../vendor/dompurify/purify.min.js", import.meta.url).href;
+const HLJS_SRC = new URL("../../vendor/highlightjs/highlight.min.js", import.meta.url).href;
 
-const LIBRARIES = [
-    "https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js",
+const REQUIRED_LIBRARIES = [
     MARKED_SRC,
     PURIFY_SRC,
     new URL("../../vendor/katex/katex.min.js", import.meta.url).href
 ];
+
+const OPTIONAL_LIBRARIES = [HLJS_SRC];
 
 const STYLESHEETS = [
     new URL("../../styles/chat.css", import.meta.url).href,
@@ -35,7 +37,7 @@ export function loadScript(src) {
         el.onload = () => resolve();
         el.onerror = () => {
             el.remove();
-            reject(new Error(`Library CDN gagal dimuat: ${src}`));
+            reject(new Error(`Library gagal dimuat: ${src}`));
         };
         document.head.appendChild(el);
     }));
@@ -65,7 +67,8 @@ export function ensureMarkdownLibs() {
 export function ensureChatAssets() {
     return once("chat-assets", async () => {
         const styles = Promise.allSettled(STYLESHEETS.map(loadStylesheet));
-        await Promise.all(LIBRARIES.map(loadScript));
-        await styles;
+        const optional = Promise.allSettled(OPTIONAL_LIBRARIES.map(loadScript));
+        await Promise.all(REQUIRED_LIBRARIES.map(loadScript));
+        await Promise.all([styles, optional]);
     });
 }

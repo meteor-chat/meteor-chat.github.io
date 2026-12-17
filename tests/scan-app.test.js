@@ -261,7 +261,9 @@ describe("Meteor Scan pages, routing, and Nov 22 standards", () => {
         expect(redirects).toContain("/lab/scan /scan 301");
 
         const notFound = readFileSync("404.html", "utf8");
-        expect(notFound).toContain('p === "/scan"');
+        expect(notFound).toContain("./src/core/not-found-boot.js");
+        const notFoundBoot = readFileSync("src/core/not-found-boot.js", "utf8");
+        expect(notFoundBoot).toContain('p === "/scan"');
 
         const featureContext = readFileSync("src/chat/feature-context.js", "utf8");
         expect(featureContext).toContain("Fitur: Meteor Scan & Sensor (/scan)");

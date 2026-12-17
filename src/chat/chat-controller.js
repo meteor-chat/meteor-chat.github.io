@@ -18,9 +18,8 @@ function initMarkdown() {
         if (typeof window.marked === 'undefined') missing.push('marked');
         if (typeof window.DOMPurify === 'undefined') missing.push('DOMPurify');
         if (typeof window.katex === 'undefined') missing.push('katex');
-        if (typeof window.hljs === 'undefined') missing.push('highlight.js');
         if (missing.length > 0) {
-            throw new Error(`Library CDN gagal dimuat: ${missing.join(', ')}`);
+            throw new Error(`Library gagal dimuat: ${missing.join(', ')}`);
         }
         setupMarkdown();
         markdownReady = true;

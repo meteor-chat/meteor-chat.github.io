@@ -9,10 +9,12 @@ describe("Los Santos 3D Routing, Importmap & Compliance", () => {
         expect(catalog).toContain('hub: "explore"');
 
         const notFoundHtml = readFileSync("404.html", "utf8");
-        expect(notFoundHtml).toContain('"/gta"');
-        expect(notFoundHtml).toContain('"/lab/gta"');
-        expect(notFoundHtml).toContain('"/los-santos"');
-        expect(notFoundHtml).toContain('"/gta.html"');
+        expect(notFoundHtml).toContain("./src/core/not-found-boot.js");
+        const notFoundBoot = readFileSync("src/core/not-found-boot.js", "utf8");
+        expect(notFoundBoot).toContain('"/gta"');
+        expect(notFoundBoot).toContain('"/lab/gta"');
+        expect(notFoundBoot).toContain('"/los-santos"');
+        expect(notFoundBoot).toContain('"/gta.html"');
 
         expect(existsSync("gta.html")).toBe(true);
         expect(existsSync("gta/index.html")).toBe(true);
@@ -29,8 +31,10 @@ describe("Los Santos 3D Routing, Importmap & Compliance", () => {
         expect(html).toContain("three@0.187.0/build/three.module.js");
         expect(html).toContain("jolt-physics@1.1.2/dist/jolt-physics.wasm-compat.js");
         expect(html).toContain("/styles/gta.css");
-        expect(html).toContain("./src/lab/gta/gta-device-guard.js");
-        expect(html).toContain("./src/lab/gta/gta-controller.js");
+        expect(html).toContain("./src/lab/gta/gta-boot.js");
+        const gtaBoot = readFileSync("src/lab/gta/gta-boot.js", "utf8");
+        expect(gtaBoot).toContain("./gta-device-guard.js");
+        expect(gtaBoot).toContain("./gta-controller.js");
         expect(html).not.toMatch(/voxel/i);
         expect(html).not.toMatch(/wanted|police|lspd|data-gta-star/i);
         expect(html).toContain("data-gta-gl");
