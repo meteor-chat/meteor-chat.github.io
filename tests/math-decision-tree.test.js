@@ -29,6 +29,35 @@ import { FORM_COUNT } from "../src/math/math-refs.js";
 import { getFormulaUrl, parseFormulaUrl, FORMULA_CATEGORIES } from "../src/math/math-routes.js";
 import { hasForm } from "../src/math/math-modules.js";
 
+const FORBIDDEN_STYLE_SYMBOLS = /[;\u2014\u2013\u2192]/;
+const FORBIDDEN_STYLE_WORDS = /\b(?:(?:anda|kamu|kalian|justru|kerap|sah|nunjukin|antarmuka|peramban|daring|pustaka|penamaan|memungkinkan|mendelegasikan|komprehensif|mendalam|harfiah|harafiah|keajaiban|konseptual|teoritis|mempersepsikan|canggih|mumpuni|terdepan|mutakhir|dinamika|produktif|membangkitkan|diperluas|eksplisit|bersifat|menusuk|andal|handal|konservatif|berorientasi|sempurna|toleran|baku|perspektif|konservasi|intra-segmen|pedagogis|tersegmentasi|interkoneksi|konektivitas|hierarki|hierarkis|end-to-end|terverifikasi|verifikasi|mengindikasikan|membuktikan|domain)|(?:mem|men|meng|meny|me|pem|pen|peng|peny|pe|di|ter|ber|per|ke)?(?:pakai|memakai|pemakai|bikin|jendela|mutlak|pemutlakan|distribusi|validasi|valid|signifikan|akurat|efektif|efisiensi|efisien|pembelajaran|karakteristik|strategi|mekanisme|nyata|sederhana|identik|dinamis|praktik|serial)(?:an|kan|i|nya|itas)?)\b/i;
+const FORBIDDEN_STYLE_PHRASES = [
+    "teknologi penting",
+    "yang memungkinkan",
+    "yang memudahkan",
+    "di layar",
+    "secara luas",
+    "menjadi bukti",
+    "ke layar",
+    "pada layar",
+    "ditampilkan ke layar",
+    "dicetak pada layar",
+    "menegaskan bahwa",
+    "menunjukkan bahwa",
+    "menunjukkan penerapan",
+    "tangkapan layar",
+    "tanpa ini",
+    "bersifat tertutup",
+    "secara visual",
+    "namun perlu diperhatikan",
+    "berbeda dengan itu",
+    "memungkinkan algoritma untuk",
+    "inti algoritma ada pada",
+    "pemecahan solusi dilakukan dengan",
+    "program ini menyelesaikan masalah",
+    "perlu diperhatikan"
+];
+
 function visibleText(el) {
     const clone = el.cloneNode(true);
     clone.querySelectorAll(".katex-mathml").forEach((n) => n.remove());
@@ -41,6 +70,15 @@ function proseOnlyText(el) {
     return clone.textContent.replace(/\s+/g, " ").trim();
 }
 
+function assertStyleText(prose) {
+    expect(FORBIDDEN_STYLE_SYMBOLS.test(prose), prose).toBe(false);
+    expect(FORBIDDEN_STYLE_WORDS.test(prose), prose).toBe(false);
+    const lower = prose.toLowerCase();
+    FORBIDDEN_STYLE_PHRASES.forEach((phrase) => {
+        expect(lower.includes(phrase), `${phrase} in ${prose}`).toBe(false);
+    });
+}
+
 function assertAllDtExplanationsUseKatex(form) {
     const boxes = form.querySelectorAll(".lr-explain-box");
     expect(boxes.length).toBeGreaterThan(0);
@@ -49,10 +87,18 @@ function assertAllDtExplanationsUseKatex(form) {
     const hasMathVar = /\b(x|y|t|p|n|H|G|SI|GR|SSE|R|alpha|ln|log)\b/;
     boxes.forEach((box) => {
         expect(box.querySelectorAll(".katex").length).toBeGreaterThan(0);
+        const list = box.querySelector("ul.lr-explain-list");
+        expect(list).not.toBeNull();
+        const items = list.querySelectorAll(":scope > li.lr-explain-item");
+        expect(items.length).toBeGreaterThanOrEqual(2);
+        items.forEach((item) => {
+            expect(proseOnlyText(item).length).toBeGreaterThan(0);
+        });
         const prose = proseOnlyText(box.querySelector(".lr-explain-text"));
         expect(hasDigit.test(prose), `Digit in prose: ${prose}`).toBe(false);
         expect(hasOp.test(prose), `Op in prose: ${prose}`).toBe(false);
         expect(hasMathVar.test(prose), `Var in prose: ${prose}`).toBe(false);
+        assertStyleText(prose);
     });
 }
 
@@ -184,7 +230,7 @@ describe("Formula 43: Decision Tree (Kecerdasan Artifisial)", () => {
         expect(fs.existsSync(path.resolve(process.cwd(), "math/ai/13/index.html"))).toBe(true);
     });
 
-    describe("DOM interactions, 4 tabs, SVG tree click, basics, micro-step practice, and KaTeX rules", () => {
+    describe("Single-back-button ID3 flow, SVG node inspector, live predictor, and always-on bullet KaTeX explanations", () => {
         const katexLib = loadKatex(pathToFileURL(path.resolve(process.cwd(), "vendor/katex/katex.min.js")));
         const rawHtml = fs.readFileSync(path.resolve(process.cwd(), "math.html"), "utf-8");
         const start43 = rawHtml.indexOf("<div id=\"math-calc-form-43\"");
@@ -220,15 +266,28 @@ describe("Formula 43: Decision Tree (Kecerdasan Artifisial)", () => {
             delete globalThis.katex;
         });
 
-        it("renders default Week 10 dataset, switches all 4 tabs & presets, and enforces 100% KaTeX explanations", () => {
+        it("renders default Week 10 ID3 flow with only 1 back button and always-on bullet KaTeX explanations", () => {
             initMath43();
             const form = document.getElementById("math-calc-form-43");
             const tbody = document.getElementById("math43-tabulate-body");
             const steps = document.getElementById("math43-steps-container");
 
+            expect(form.querySelectorAll("button").length).toBe(1);
+            expect(document.getElementById("math43-btn-preset-week10")).toBeNull();
+            expect(document.getElementById("math43-btn-explain-toggle")).toBeNull();
+            expect(document.getElementById("math43-btn-basics-toggle")).toBeNull();
+            expect(document.getElementById("math43-btn-practice-toggle")).toBeNull();
+            expect(document.getElementById("math43-tab-gainRatio")).toBeNull();
+            expect(document.getElementById("math43-crit-entropy")).toBeNull();
+            expect(document.getElementById("math43-crit-gini")).toBeNull();
+            expect(document.getElementById("math43-basics-panel")).toBeNull();
+            expect(document.getElementById("math43-practice-panel")).toBeNull();
+            expect(form.classList.contains("lr-explain-open")).toBe(true);
+            expect(form.querySelectorAll(".lr-explain-box").length).toBe(8);
+            expect(form.querySelectorAll(".lr-explain-tag").length).toBe(0);
+            expect(visibleText(form)).not.toContain("Intinya:");
+
             expect(tbody.children.length).toBe(15);
-            expect(form.querySelector(".dt-mode-tabs").classList.contains("hidden")).toBe(true);
-            expect(document.getElementById("math43-btn-preset-reg8").classList.contains("hidden")).toBe(true);
             expect(document.getElementById("math43-n-val").querySelector(".katex-html").textContent).toBe("14");
             expect(steps.querySelectorAll(".dt-tree-node").length).toBe(13);
             const firstFeatureHeaders = Array.from(steps.querySelectorAll(".dt-feature-eval-card thead th")).map((th) => visibleText(th));
@@ -241,49 +300,28 @@ describe("Formula 43: Decision Tree (Kecerdasan Artifisial)", () => {
             n2.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
             expect(document.getElementById("math43-node-inspector").textContent).toContain("N2");
 
-            document.getElementById("math43-tab-gainRatio").click();
-            expect(steps.textContent).toContain("3.8074");
-            expect(steps.textContent).toContain("0.2588");
+            const predGpa = document.getElementById("math43-pred-priorGpa");
+            predGpa.value = "low";
+            predGpa.dispatchEvent(new window.Event("change"));
+            expect(document.getElementById("math43-live-pred-badge").textContent).toContain("FAIL");
+
+            const firstOutcome = tbody.firstElementChild.querySelector(".dt-target-select");
+            firstOutcome.value = "fail";
+            firstOutcome.dispatchEvent(new window.Event("change"));
+            expect(visibleText(form.querySelectorAll(".lr-explain-box")[1])).not.toContain("814");
             assertAllDtExplanationsUseKatex(form);
 
-            document.getElementById("math43-tab-pruning").click();
-            expect(steps.textContent).toContain("0.0714");
-            expect(steps.textContent).toContain("85.7%");
+            while (tbody.children.length > 2) {
+                const row = tbody.firstElementChild;
+                row.querySelectorAll("select").forEach((sel) => {
+                    sel.value = "";
+                    sel.dispatchEvent(new window.Event("change"));
+                });
+            }
+            const warn = steps.querySelector(".lr-subnote-warn");
+            expect(warn).not.toBeNull();
+            assertStyleText(proseOnlyText(warn));
             assertAllDtExplanationsUseKatex(form);
-
-            document.getElementById("math43-tab-regression").click();
-            expect(tbody.children.length).toBe(9);
-            expect(steps.textContent).toContain("1560.0000");
-            expect(steps.textContent).toContain("37.5000");
-            expect(document.getElementById("math43-reg-pred-out").textContent).toContain("81.80");
-            assertAllDtExplanationsUseKatex(form);
-
-            document.getElementById("math43-btn-preset-imperfect4").click();
-            expect(document.getElementById("math43-n-val").querySelector(".katex-html").textContent).toBe("4");
-            expect(steps.textContent).toContain("0.3113");
-            assertAllDtExplanationsUseKatex(form);
-
-            document.getElementById("math43-btn-explain-toggle").click();
-            expect(form.classList.contains("lr-explain-open")).toBe(true);
-            document.getElementById("math43-btn-basics-toggle").click();
-            expect(document.querySelectorAll("#math43-basics-panel .lr40-basics-card").length).toBe(6);
-
-            document.getElementById("math43-btn-practice-toggle").click();
-            const prac = document.getElementById("math43-practice-panel");
-            expect(prac.classList.contains("hidden")).toBe(false);
-            const pIns = prac.querySelectorAll(".lr40-prac-input");
-            pIns[0].value = "0.5";
-            pIns[0].dispatchEvent(new window.Event("input"));
-            pIns[1].value = "0.5";
-            pIns[1].dispatchEvent(new window.Event("input"));
-            document.getElementById("math43-prac-check").click();
-            document.getElementById("math43-prac-next").click();
-            expect(document.getElementById("math43-prac-log-helper")).not.toBeNull();
-            document.getElementById("math43-prac-log-helper").click();
-            expect(prac.textContent).toContain("0.6931");
-
-            document.getElementById("math43-prac-track-selfCheck").click();
-            expect(prac.querySelectorAll(".dt-tf-card").length).toBe(10);
         }, 25000);
     });
 
@@ -293,9 +331,6 @@ describe("Formula 43: Decision Tree (Kecerdasan Artifisial)", () => {
             "src/math/calculators/math-calc-43-engine.js",
             "src/math/calculators/math-calc-43-visuals.js",
             "src/math/calculators/math-calc-43-explain.js",
-            "src/math/calculators/math-calc-43-basics.js",
-            "src/math/calculators/math-calc-43-practice.js",
-            "src/math/calculators/math-calc-43-advanced.js",
             "src/math/calculators/math-calc-43-cards.js",
             "src/math/calculators/math-calc-43.js",
             "tests/math-decision-tree.test.js"
@@ -309,6 +344,9 @@ describe("Formula 43: Decision Tree (Kecerdasan Artifisial)", () => {
             expect(blockComment.test(c), `${rel} has block comment`).toBe(false);
             expect(lineComment.test(c), `${rel} has line comment`).toBe(false);
         }
+        expect(fs.existsSync(path.resolve(process.cwd(), "src/math/calculators/math-calc-43-basics.js"))).toBe(false);
+        expect(fs.existsSync(path.resolve(process.cwd(), "src/math/calculators/math-calc-43-practice.js"))).toBe(false);
+        expect(fs.existsSync(path.resolve(process.cwd(), "src/math/calculators/math-calc-43-advanced.js"))).toBe(false);
         const css = fs.readFileSync(path.resolve(process.cwd(), "styles/math.css"), "utf-8");
         const lrCss = css.slice(css.indexOf(".lr-page"));
         expect(lrCss.includes("KaTeX_Main")).toBe(true);

@@ -9,12 +9,7 @@ import {
     renderDecisionTreeSvg,
     renderImpurityCurveSvg
 } from "./math-calc-43-visuals.js";
-import { buildDtExplainCard } from "./math-calc-43-explain.js";
-import {
-    renderGainRatioSteps,
-    renderPruningSteps,
-    renderRegressionSteps
-} from "./math-calc-43-advanced.js";
+import { buildDtExplainCard } from "./math-calc-43-explain.js?v=52";
 import {
     makeEl,
     renderTex,
@@ -24,24 +19,15 @@ import {
     makeFractionFlowCard,
     drawFractionStageArrows
 } from "./math-calc-39-cards.js";
-import { m, appendMathParts } from "./math-calc-39-explain.js";
+import { m, appendMathParts } from "./math-calc-39-explain.js?v=52";
 
 const DT_TOKEN_KEYS = ["h", "w", "gain", "si", "gr", "sse", "pass", "fail"];
 
-export function renderTopFormula43(mode, criterion = "entropy") {
+export function renderTopFormula43() {
     const el = document.getElementById("math-calc-formula-display-43");
     if (!el) return;
     el.textContent = "";
-    let tex = "\\htmlClass{dt-tok-gain}{\\text{Gain}(S,A)} = \\htmlClass{dt-tok-h}{H(S)} - \\sum_v \\frac{n_v}{n}\\,\\htmlClass{dt-tok-w}{H(S_v)}";
-    if (mode === "classification" && criterion === "gini") {
-        tex = "\\htmlClass{dt-tok-gain}{\\Delta\\text{Gini}(S,A)} = \\htmlClass{dt-tok-h}{\\text{Gini}(S)} - \\sum_v \\frac{n_v}{n}\\,\\htmlClass{dt-tok-w}{\\text{Gini}(S_v)}";
-    } else if (mode === "gainRatio") {
-        tex = "\\htmlClass{dt-tok-gr}{\\text{GR}(S,A)} = \\frac{\\htmlClass{dt-tok-gain}{\\text{Gain}(S,A)}}{\\htmlClass{dt-tok-si}{\\text{SI}(S,A)}}, \\quad \\htmlClass{dt-tok-si}{\\text{SI}} = -\\sum_v \\frac{n_v}{n}\\log_2\\frac{n_v}{n}";
-    } else if (mode === "pruning") {
-        tex = "\\htmlClass{dt-tok-gain}{\\alpha(t)} = \\frac{R(t) - R(T_t)}{|T_t| - 1}, \\quad R(t) = \\frac{\\text{error}(t)}{N}";
-    } else if (mode === "regression") {
-        tex = "\\htmlClass{dt-tok-gain}{\\Delta\\text{SSE}} = \\htmlClass{dt-tok-sse}{\\text{SSE}(S)} - (\\htmlClass{dt-tok-w}{\\text{SSE}_L + \\text{SSE}_R}), \\quad \\text{SSE} = \\sum (y_i - \\bar{y})^2";
-    }
+    const tex = "\\htmlClass{dt-tok-gain}{\\text{Gain}(S,A)} = \\htmlClass{dt-tok-h}{H(S)} - \\sum_v \\frac{n_v}{n}\\,\\htmlClass{dt-tok-w}{H(S_v)}";
     renderTex(tex, el, false);
 }
 
@@ -109,28 +95,14 @@ function attachExplain(sec, stepKey, ctx) {
 }
 
 function renderClassificationSteps(frag, state, callbacks) {
-    const { catRows, catFeatureDefs, criterion, selectedNodeId, queryFeatures } = state;
-    const evalRes = evaluateAllFeatures(catRows, catFeatureDefs, criterion, false);
+    const { catRows, catFeatureDefs, selectedNodeId, queryFeatures } = state;
+    const evalRes = evaluateAllFeatures(catRows, catFeatureDefs, "entropy", false);
     if (!evalRes.valid) {
         const warn = makeEl("div", "lr-card-subnote lr-subnote-warn");
-        warn.textContent = evalRes.reason;
+        appendMathParts(warn, ["Isi minimal ", m("2"), " baris data lengkap terlebih dahulu agar pohon keputusan bisa dihitung."]);
         frag.appendChild(warn);
         return;
     }
-
-    const critBar = makeEl("div", "dt-inline-controls");
-    [
-        { id: "entropy", label: "Kriteria: Entropy & Gain (ID3 / CBP 2)" },
-        { id: "gini", label: "Kriteria: Gini Index (CART)" }
-    ].forEach((opt) => {
-        const b = makeEl("button", criterion === opt.id ? "lr40-tool-btn is-active" : "lr40-tool-btn");
-        b.type = "button";
-        b.id = `math43-crit-${opt.id}`;
-        b.textContent = opt.label;
-        b.addEventListener("click", () => callbacks.onCriterionChange(opt.id));
-        critBar.appendChild(b);
-    });
-    frag.appendChild(critBar);
 
     const { rootEnt, rootGini } = evalRes;
 
@@ -173,87 +145,47 @@ function renderClassificationSteps(frag, state, callbacks) {
     frag.appendChild(probSec);
 
     frag.appendChild(makeArrow());
-    const impSec = makeSection([
-        m("3."),
-        criterion === "gini" ? " hitung " : " hitung ",
-        m(criterion === "gini" ? "\\text{Gini}(\\text{root})" : "H(\\text{root})"),
-        criterion === "gini" ? " & kurva " : " (4 desimal) & kurva ",
-        m("H \\text{ vs } \\text{Gini}")
-    ]);
-    if (criterion === "gini") {
-        impSec.appendChild(
-            makeTexTable(
+    const impSec = makeSection([m("3."), " hitung ", m("H(\\text{root})"), " (4 desimal) & kurva entropi"]);
+    impSec.appendChild(
+        makeTexTable(
+            [
+                { label: "kelas (sebaris)" },
+                { tex: "p_i" },
+                { tex: "\\log_2 p_i = \\frac{\\ln p_i}{0.6931}" },
+                { tex: "-p_i \\cdot \\log_2 p_i\\text{ formula}" },
+                { tex: "\\text{suku}" }
+            ],
+            [
                 [
-                    { label: "kelas" },
-                    { tex: "p_i" },
-                    { tex: "p_i^2\\text{ formula}" },
-                    { tex: "p_i^2" }
+                    { tex: "\\htmlClass{dt-tok-pass}{\\text{pass}}" },
+                    { tex: fmtFixed(rootEnt.pPass, 4) },
+                    { tex: rootEnt.pPass > 0 ? fmtFixed(rootEnt.log2Pass, 4) : "0", cls: "lr-calc-cell" },
+                    { tex: rootEnt.pPass > 0 ? `-${fmtFixed(rootEnt.pPass, 4)} \\cdot (${fmtFixed(rootEnt.log2Pass, 4)})` : "0", cls: "lr-calc-cell" },
+                    { tex: fmtFixed(rootEnt.termPass, 4), cls: "lr-calc-cell" }
                 ],
                 [
-                    [
-                        { tex: "\\htmlClass{dt-tok-pass}{\\text{pass}}" },
-                        { tex: fmtFixed(rootGini.pPass, 4) },
-                        { tex: `(${fmtFixed(rootGini.pPass, 4)})^2`, cls: "lr-calc-cell" },
-                        { tex: fmtFixed(rootGini.pPassSq, 4), cls: "lr-calc-cell" }
-                    ],
-                    [
-                        { tex: "\\htmlClass{dt-tok-fail}{\\text{fail}}" },
-                        { tex: fmtFixed(rootGini.pFail, 4) },
-                        { tex: `(${fmtFixed(rootGini.pFail, 4)})^2`, cls: "lr-calc-cell" },
-                        { tex: fmtFixed(rootGini.pFailSq, 4), cls: "lr-calc-cell" }
-                    ]
-                ],
-                [
-                    { rawText: "Gini = 1 - total" },
-                    { tex: fmtFixed(rootEnt.sumP, 4) },
-                    { tex: `1 - ${fmtFixed(rootGini.pPassSq + rootGini.pFailSq, 4)}`, cls: "lr-calc-cell" },
-                    { tex: `\\htmlClass{dt-tok-h}{${fmtFixed(rootGini.gini, 4)}}`, cls: "lr-calc-cell" }
+                    { tex: "\\htmlClass{dt-tok-fail}{\\text{fail}}" },
+                    { tex: fmtFixed(rootEnt.pFail, 4) },
+                    { tex: rootEnt.pFail > 0 ? fmtFixed(rootEnt.log2Fail, 4) : "0", cls: "lr-calc-cell" },
+                    { tex: rootEnt.pFail > 0 ? `-${fmtFixed(rootEnt.pFail, 4)} \\cdot (${fmtFixed(rootEnt.log2Fail, 4)})` : "0", cls: "lr-calc-cell" },
+                    { tex: fmtFixed(rootEnt.termFail, 4), cls: "lr-calc-cell" }
                 ]
-            )
-        );
-    } else {
-        impSec.appendChild(
-            makeTexTable(
-                [
-                    { label: "kelas (sebaris)" },
-                    { tex: "p_i" },
-                    { tex: "\\log_2 p_i = \\frac{\\ln p_i}{0.6931}" },
-                    { tex: "-p_i \\cdot \\log_2 p_i\\text{ formula}" },
-                    { tex: "\\text{suku}" }
-                ],
-                [
-                    [
-                        { tex: "\\htmlClass{dt-tok-pass}{\\text{pass}}" },
-                        { tex: fmtFixed(rootEnt.pPass, 4) },
-                        { tex: rootEnt.pPass > 0 ? fmtFixed(rootEnt.log2Pass, 4) : "0", cls: "lr-calc-cell" },
-                        { tex: rootEnt.pPass > 0 ? `-${fmtFixed(rootEnt.pPass, 4)} \\cdot (${fmtFixed(rootEnt.log2Pass, 4)})` : "0", cls: "lr-calc-cell" },
-                        { tex: fmtFixed(rootEnt.termPass, 4), cls: "lr-calc-cell" }
-                    ],
-                    [
-                        { tex: "\\htmlClass{dt-tok-fail}{\\text{fail}}" },
-                        { tex: fmtFixed(rootEnt.pFail, 4) },
-                        { tex: rootEnt.pFail > 0 ? fmtFixed(rootEnt.log2Fail, 4) : "0", cls: "lr-calc-cell" },
-                        { tex: rootEnt.pFail > 0 ? `-${fmtFixed(rootEnt.pFail, 4)} \\cdot (${fmtFixed(rootEnt.log2Fail, 4)})` : "0", cls: "lr-calc-cell" },
-                        { tex: fmtFixed(rootEnt.termFail, 4), cls: "lr-calc-cell" }
-                    ]
-                ],
-                [
-                    { rawText: "H(root)" },
-                    { tex: fmtFixed(rootEnt.sumP, 4) },
-                    { rawText: "" },
-                    { tex: `${fmtFixed(rootEnt.termPass, 4)} + ${fmtFixed(rootEnt.termFail, 4)}`, cls: "lr-calc-cell" },
-                    { tex: `\\htmlClass{dt-tok-h}{${fmtFixed(rootEnt.H, 4)}}`, cls: "lr-calc-cell" }
-                ]
-            )
-        );
-    }
+            ],
+            [
+                { rawText: "H(root)" },
+                { tex: fmtFixed(rootEnt.sumP, 4) },
+                { rawText: "" },
+                { tex: `${fmtFixed(rootEnt.termPass, 4)} + ${fmtFixed(rootEnt.termFail, 4)}`, cls: "lr-calc-cell" },
+                { tex: `\\htmlClass{dt-tok-h}{${fmtFixed(rootEnt.H, 4)}}`, cls: "lr-calc-cell" }
+            ]
+        )
+    );
     impSec.appendChild(renderImpurityCurveSvg(rootEnt.pPass, rootEnt.H, rootGini.gini));
-    attachExplain(impSec, "rootImpurity", { ent: rootEnt, gini: rootGini, criterion });
+    attachExplain(impSec, "rootImpurity", { ent: rootEnt });
     frag.appendChild(impSec);
 
     frag.appendChild(makeArrow());
     const splitSec = makeSection([m("4."), " evaluasi split setiap fitur & 3 cek gratis"]);
-    const metricSym = criterion === "gini" ? "\\text{Gini}" : "H";
     evalRes.features.forEach((ev) => {
         const card = makeEl("div", "dt-feature-eval-card");
         const hdr = makeEl("div", "dt-feature-eval-hdr");
@@ -267,12 +199,10 @@ function renderClassificationSteps(frag, state, callbacks) {
                     { tex: "\\text{pass}" },
                     { tex: "\\text{fail}" },
                     { tex: "n_v" },
-                    { tex: `${metricSym}(v)` },
-                    { tex: `\\frac{n_v}{n}\\cdot ${metricSym}(v)` }
+                    { tex: "H(v)" },
+                    { tex: "\\frac{n_v}{n}\\cdot H(v)" }
                 ],
                 ev.branches.map((b) => {
-                    const impVal = criterion === "gini" ? b.giniImpurity : b.entropy;
-                    const wTerm = criterion === "gini" ? b.weightedGiniTerm : b.weightedEntropyTerm;
                     const pureTag = b.ent.isPure ? "\\;(\\text{murni})" : "";
                     return [
                         { rawText: b.value },
@@ -280,8 +210,8 @@ function renderClassificationSteps(frag, state, callbacks) {
                         { tex: String(b.pass) },
                         { tex: String(b.fail) },
                         { tex: String(b.n) },
-                        { tex: `${fmtFixed(impVal, 4)}${pureTag}`, cls: "lr-calc-cell" },
-                        { tex: `\\frac{${b.n}}{${ev.n}}\\cdot ${fmtFixed(impVal, 4)} = ${fmtFixed(wTerm, 4)}`, cls: "lr-calc-cell" }
+                        { tex: `${fmtFixed(b.entropy, 4)}${pureTag}`, cls: "lr-calc-cell" },
+                        { tex: `\\frac{${b.n}}{${ev.n}}\\cdot ${fmtFixed(b.entropy, 4)} = ${fmtFixed(b.weightedEntropyTerm, 4)}`, cls: "lr-calc-cell" }
                     ];
                 }),
                 [
@@ -290,17 +220,17 @@ function renderClassificationSteps(frag, state, callbacks) {
                     { tex: String(ev.pass) },
                     { tex: String(ev.fail) },
                     { tex: String(ev.checks.sumN) },
-                    { rawText: `Weighted ${criterion === "gini" ? "Gini" : "H"}` },
-                    { tex: `\\htmlClass{dt-tok-w}{${fmtFixed(ev.weightedImpurity, 4)}}`, cls: "lr-calc-cell" }
+                    { rawText: "Weighted H" },
+                    { tex: `\\htmlClass{dt-tok-w}{${fmtFixed(ev.weightedEntropy, 4)}}`, cls: "lr-calc-cell" }
                 ]
             )
         );
         const strip = makeEl("div", "dt-check-strip");
         strip.appendChild(makeEl("span", "dt-check-pill is-ok", `Cek baris: ${ev.checks.sumN}/${ev.n}`));
         strip.appendChild(makeEl("span", "dt-check-pill is-ok", `Cek bobot: ${fmtFixed(ev.checks.weightSum, 4)}`));
-        strip.appendChild(makeEl("span", "dt-check-pill is-ok", `Gain = ${fmtFixed(ev.gain, 4)} >= 0`));
+        strip.appendChild(makeEl("span", "dt-check-pill is-ok", `Gain = ${fmtFixed(ev.gainEntropy, 4)} >= 0`));
         card.appendChild(strip);
-        attachExplain(card, "featureSplit", { ev, criterion });
+        attachExplain(card, "featureSplit", { ev });
         splitSec.appendChild(card);
     });
     frag.appendChild(splitSec);
@@ -313,8 +243,6 @@ function renderClassificationSteps(frag, state, callbacks) {
                 { label: "fitur" },
                 { tex: "\\text{Weighted } H" },
                 { tex: "\\text{Gain (Entropy)}" },
-                { tex: "\\text{Weighted Gini}" },
-                { tex: "\\Delta\\text{Gini}" },
                 { label: "keputusan" }
             ],
             evalRes.features.map((ev) => {
@@ -323,8 +251,6 @@ function renderClassificationSteps(frag, state, callbacks) {
                     { rawText: ev.featureLabel },
                     { tex: `\\htmlClass{dt-tok-w}{${fmtFixed(ev.weightedEntropy, 4)}}`, cls: "lr-calc-cell" },
                     { tex: `\\htmlClass{dt-tok-gain}{${fmtFixed(ev.gainEntropy, 4)}}`, cls: "lr-calc-cell" },
-                    { tex: fmtFixed(ev.weightedGini, 4), cls: "lr-calc-cell" },
-                    { tex: fmtFixed(ev.gainGini, 4), cls: "lr-calc-cell" },
                     { rawText: evalRes.isXorTie ? "Seri 0 (XOR)" : isWin ? "Pemenang Split" : "-" }
                 ];
             })
@@ -332,21 +258,27 @@ function renderClassificationSteps(frag, state, callbacks) {
     );
     if (evalRes.isXorTie) {
         const xorNote = makeEl("div", "lr-card-subnote lr-subnote-warn");
-        xorNote.textContent = "Semua fitur menghasilkan Gain = 0.0000 (kasus XOR Week 10 Slide 35). Algoritma greedy gagal membedakan fitur pada langkah pertama.";
+        appendMathParts(xorNote, [
+            "Semua fitur menghasilkan ",
+            m("\\text{Gain} = 0.0000"),
+            " seperti pola ",
+            m("\\text{XOR}"),
+            ", jadi pemilihan satu fitur saja tidak memisahkan kelas pada langkah pertama."
+        ]);
         rankSec.appendChild(xorNote);
     }
     attachExplain(rankSec, "ranking", { evalRes });
     frag.appendChild(rankSec);
 
     frag.appendChild(makeArrow());
-    const tree = buildDecisionTree(catRows, catFeatureDefs, { criterion });
+    const tree = buildDecisionTree(catRows, catFeatureDefs, { criterion: "entropy" });
     const treeSec = makeSection([m("6."), " rekursi penuh, klik node SVG, aturan IF-THEN & prediktor live"]);
     if (tree.valid) {
         const stats = makeEl("div", "dt-check-strip");
         stats.appendChild(makeEl("span", "dt-check-pill is-ok", `Total node: ${tree.nodeCount}`));
         stats.appendChild(makeEl("span", "dt-check-pill is-ok", `H > 0: ${tree.nonZeroEntropyCount} node`));
         stats.appendChild(makeEl("span", "dt-check-pill is-ok", `Daun: ${tree.leafCount} (depth ${tree.maxDepthReached})`));
-        stats.appendChild(makeEl("span", "dt-check-pill is-ok", `Akurasi latih: ${fmtTrim(tree.trainAccuracy, 1)}%`));
+        stats.appendChild(makeEl("span", "dt-check-pill is-ok", `Tebakan benar: ${fmtTrim(tree.trainAccuracy, 1)}%`));
         treeSec.appendChild(stats);
 
         const predRes = predictTreeRow(tree.root, queryFeatures);
@@ -456,10 +388,10 @@ export function renderDtSteps(state, callbacks) {
     const container = document.getElementById("math43-steps-container");
     if (!container) return;
 
-    const validCount = state.mode === "regression" ? state.regRows.length : state.catRows.length;
+    const validCount = state.catRows.length;
     if (tabExplain) {
         tabExplain.textContent = "";
-        const tbBox = buildDtExplainCard("tabulate", { mode: state.mode, n: validCount });
+        const tbBox = buildDtExplainCard("tabulate", { n: validCount });
         if (tbBox) tabExplain.appendChild(tbBox);
     }
 
@@ -479,10 +411,7 @@ export function renderDtSteps(state, callbacks) {
 
     container.textContent = "";
     const frag = document.createDocumentFragment();
-    if (state.mode === "classification") renderClassificationSteps(frag, state, callbacks);
-    else if (state.mode === "gainRatio") renderGainRatioSteps(frag, state, callbacks);
-    else if (state.mode === "pruning") renderPruningSteps(frag, state, callbacks);
-    else if (state.mode === "regression") renderRegressionSteps(frag, state, callbacks);
+    renderClassificationSteps(frag, state, callbacks);
     container.appendChild(frag);
 
     const form43 = document.getElementById("math-calc-form-43");
