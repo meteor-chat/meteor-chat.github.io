@@ -1,4 +1,4 @@
-import { fmtFixed, fmtTrim } from "./math-calc-43-engine.js";
+import { fmtFixed } from "./math-calc-43-engine.js";
 import { createBulletExplainBox, m, cTok } from "./math-calc-39-explain.js?v=52";
 
 export function buildDtExplainCard(stepKey, ctx = {}) {
@@ -189,30 +189,6 @@ export function buildDtExplainCard(stepKey, ctx = {}) {
                 ", makanya dijadikan pertanyaan pertama di puncak pohon."
             ],
             runnerBullet
-        ]);
-    }
-
-    if (stepKey === "treeRecursion") {
-        const { tree } = ctx;
-        if (!tree || !tree.valid) return null;
-        return createBulletExplainBox([
-            [
-                "Langkah pemilihan fitur yang sama diulang ke tiap cabang yang belum murni tanpa mengulang fitur yang sudah digunakan di jalur atasnya."
-            ],
-            [
-                "Hasil rekursinya membentuk ",
-                m(String(tree.nodeCount)),
-                " total node, ",
-                m(String(tree.leafCount)),
-                " daun keputusan, kedalaman maksimum ",
-                m(String(tree.maxDepthReached)),
-                ", dan proporsi tebakan benar sebesar ",
-                m(`${fmtTrim(tree.trainAccuracy, 1)}\\%`),
-                "."
-            ],
-            [
-                "Kalau kita ubah isi tabel atau klik node pada diagram pohon di atas, inspeksi node dan aturannya ikut diperbarui otomatis."
-            ]
         ]);
     }
 

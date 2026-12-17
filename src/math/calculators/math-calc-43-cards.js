@@ -92,8 +92,8 @@ function attachExplain(sec, stepKey, ctx) {
     if (box) sec.appendChild(box);
 }
 
-function renderClassificationSteps(frag, state, callbacks) {
-    const { catRows, catFeatureDefs, selectedNodeId } = state;
+function renderClassificationSteps(frag, state) {
+    const { catRows, catFeatureDefs } = state;
     const evalRes = evaluateAllFeatures(catRows, catFeatureDefs, "entropy", false);
     if (!evalRes.valid) {
         const warn = makeEl("div", "lr-card-subnote lr-subnote-warn");
@@ -269,7 +269,7 @@ function renderClassificationSteps(frag, state, callbacks) {
 
     frag.appendChild(makeArrow());
     const tree = buildDecisionTree(catRows, catFeatureDefs, { criterion: "entropy" });
-    const treeSec = makeSection([m("6."), " rekursi penuh, klik node SVG & aturan IF-THEN"]);
+    const treeSec = makeSection([m("6."), " rekursi penuh menjadi pohon keputusan"]);
     if (tree.valid) {
         const stats = makeEl("div", "dt-check-strip");
         stats.appendChild(makeEl("span", "dt-check-pill is-ok", `Total node: ${tree.nodeCount}`));
@@ -280,78 +280,14 @@ function renderClassificationSteps(frag, state, callbacks) {
 
         treeSec.appendChild(
             renderDecisionTreeSvg(tree, {
-                selectedNodeId,
-                onSelectNode: callbacks.onSelectNode
+                selectedNodeId: "__none__"
             })
         );
-
-        const activeNode = tree.nodes.find((nd) => nd.id === selectedNodeId) || tree.root;
-        const inspector = makeEl("div", "dt-node-inspector");
-        inspector.id = "math43-node-inspector";
-        const iTitle = makeEl("div", "dt-inspector-title");
-        iTitle.textContent = `Inspeksi ${activeNode.id} (${activeNode.pathLabel}) · ${activeNode.n} baris [${activeNode.rowIds.join(", ")}] · ${activeNode.pass} pass / ${activeNode.fail} fail · H = ${fmtFixed(activeNode.entropy, 4)}`;
-        inspector.appendChild(iTitle);
-        if (!activeNode.isLeaf && activeNode.evaluations.length > 0) {
-            inspector.appendChild(
-                makeTexTable(
-                    [
-                        { label: "kandidat fitur" },
-                        { tex: "\\text{Weighted}" },
-                        { tex: "\\text{Gain}" },
-                        { label: "status" }
-                    ],
-                    activeNode.evaluations.map((ev) => [
-                        { rawText: ev.featureLabel },
-                        { tex: `\\htmlClass{dt-tok-w}{${fmtFixed(ev.weightedImpurity, 4)}}`, cls: "lr-calc-cell" },
-                        { tex: `\\htmlClass{dt-tok-gain}{${fmtFixed(ev.gain, 4)}}`, cls: "lr-calc-cell" },
-                        { rawText: ev.featureKey === activeNode.splitFeature ? "Dipilih" : "-" }
-                    ])
-                )
-            );
-        } else {
-            const stopText = makeEl("div", "lr-card-subnote");
-            stopText.textContent = `Daun keputusan: ${activeNode.prediction.toUpperCase()} (${activeNode.stopReason === "pure" ? "cabang murni H = 0" : activeNode.stopReason}).`;
-            inspector.appendChild(stopText);
-        }
-        treeSec.appendChild(inspector);
-
-        treeSec.appendChild(
-            makeTexTable(
-                [
-                    { label: "node" },
-                    { tex: "n" },
-                    { tex: "\\text{P/F}" },
-                    { tex: "H" },
-                    { label: "keputusan / split" },
-                    { tex: "\\text{Gain}" }
-                ],
-                tree.nodes.map((nd) => [
-                    { rawText: `${nd.id} (${nd.pathLabel})` },
-                    { tex: String(nd.n) },
-                    { rawText: `${nd.pass}/${nd.fail}` },
-                    { tex: fmtFixed(nd.entropy, 4), cls: "lr-calc-cell" },
-                    { rawText: nd.isLeaf ? `leaf: ${nd.prediction.toUpperCase()}` : nd.splitFeatureLabel },
-                    { tex: nd.isLeaf ? "-" : `\\htmlClass{dt-tok-gain}{${fmtFixed(nd.splitGain, 4)}}`, cls: "lr-calc-cell" }
-                ])
-            )
-        );
-
-        const rulesBox = makeEl("div", "dt-rules-box");
-        tree.rules.forEach((rule, idx) => {
-            const line = makeEl("div", "dt-rule-line");
-            const condTxt = rule.conditions.length > 0
-                ? rule.conditions.map((c) => `${c.shortLabel}=${c.value}`).join(" AND ")
-                : "SEMUA DATA";
-            line.textContent = `${idx + 1}. IF ${condTxt} THEN ${rule.prediction.toUpperCase()} (${rule.support} baris)`;
-            rulesBox.appendChild(line);
-        });
-        treeSec.appendChild(rulesBox);
     }
-    attachExplain(treeSec, "treeRecursion", { tree });
     frag.appendChild(treeSec);
 }
 
-export function renderDtSteps(state, callbacks) {
+export function renderDtSteps(state) {
     const tabExplain = document.getElementById("math43-tabulate-explain");
     const braceSide = document.getElementById("math43-brace-side");
     const nTag = document.getElementById("math43-n-tag");
@@ -381,7 +317,7 @@ export function renderDtSteps(state, callbacks) {
 
     container.textContent = "";
     const frag = document.createDocumentFragment();
-    renderClassificationSteps(frag, state, callbacks);
+    renderClassificationSteps(frag, state);
     container.appendChild(frag);
 
     const form43 = document.getElementById("math-calc-form-43");

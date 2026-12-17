@@ -1,8 +1,7 @@
 import { DT_PRESETS } from "./math-calc-43-engine.js";
-import { renderTopFormula43, renderDtSteps, drawDtArrows } from "./math-calc-43-cards.js?v=53";
+import { renderTopFormula43, renderDtSteps, drawDtArrows } from "./math-calc-43-cards.js?v=54";
 import { makeEl } from "./math-calc-39-cards.js";
 
-let selectedNodeId = "N1";
 let catFeatureDefs = [];
 let catEntries = [];
 let resizeAttached = false;
@@ -19,7 +18,6 @@ function createCatEntriesFrom(preset) {
 }
 
 function initStateDefaults() {
-    selectedNodeId = "N1";
     catEntries = createCatEntriesFrom(DT_PRESETS.week10);
 }
 
@@ -166,7 +164,6 @@ function renderTabulateTable() {
 
 function getCurrentStateSnapshot() {
     return {
-        selectedNodeId,
         catFeatureDefs,
         catRows: readCleanCatRows()
     };
@@ -194,10 +191,5 @@ export function initMath43() {
 
 export function calculateMath43() {
     const snap = getCurrentStateSnapshot();
-    renderDtSteps(snap, {
-        onSelectNode(nodeId) {
-            selectedNodeId = nodeId;
-            calculateMath43();
-        }
-    });
+    renderDtSteps(snap);
 }

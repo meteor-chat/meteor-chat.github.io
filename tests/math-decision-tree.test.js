@@ -230,7 +230,7 @@ describe("Formula 43: Decision Tree (Kecerdasan Artifisial)", () => {
         expect(fs.existsSync(path.resolve(process.cwd(), "math/ai/13/index.html"))).toBe(true);
     });
 
-    describe("Single-back-button ID3 flow, SVG node inspector, live predictor, and always-on bullet KaTeX explanations", () => {
+    describe("Single-back-button ID3 flow, SVG tree diagram, and always-on bullet KaTeX explanations", () => {
         const katexLib = loadKatex(pathToFileURL(path.resolve(process.cwd(), "vendor/katex/katex.min.js")));
         const rawHtml = fs.readFileSync(path.resolve(process.cwd(), "math.html"), "utf-8");
         const start43 = rawHtml.indexOf("<div id=\"math-calc-form-43\"");
@@ -283,7 +283,7 @@ describe("Formula 43: Decision Tree (Kecerdasan Artifisial)", () => {
             expect(document.getElementById("math43-basics-panel")).toBeNull();
             expect(document.getElementById("math43-practice-panel")).toBeNull();
             expect(form.classList.contains("lr-explain-open")).toBe(true);
-            expect(form.querySelectorAll(".lr-explain-box").length).toBe(8);
+            expect(form.querySelectorAll(".lr-explain-box").length).toBe(7);
             expect(form.querySelectorAll(".lr-explain-tag").length).toBe(0);
             expect(visibleText(form)).not.toContain("Intinya:");
 
@@ -298,11 +298,11 @@ describe("Formula 43: Decision Tree (Kecerdasan Artifisial)", () => {
             expect(steps.querySelectorAll(".dt-tree-svg")).toHaveLength(1);
             expect(steps.textContent).not.toContain("Prediktor Live");
             expect(steps.textContent).not.toContain("Gini(root)");
+            expect(document.getElementById("math43-node-inspector")).toBeNull();
+            expect(steps.querySelector(".dt-rules-box")).toBeNull();
+            expect(steps.lastElementChild.lastElementChild.classList.contains("dt-svg-wrap")).toBe(true);
+            expect(steps.lastElementChild.querySelector("table")).toBeNull();
             assertAllDtExplanationsUseKatex(form);
-
-            const n2 = steps.querySelector('.dt-tree-node[data-node-id="N2"]');
-            n2.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
-            expect(document.getElementById("math43-node-inspector").textContent).toContain("N2");
 
             const firstOutcome = tbody.firstElementChild.querySelector(".dt-target-select");
             firstOutcome.value = "fail";
