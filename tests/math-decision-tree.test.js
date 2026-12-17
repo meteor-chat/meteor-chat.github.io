@@ -218,7 +218,7 @@ describe("Formula 43: Decision Tree (Kecerdasan Artifisial)", () => {
     });
 
     it("registers Formula 43 routes and builds static /math/ai/13", () => {
-        expect(FORM_COUNT).toBe(43);
+        expect(FORM_COUNT).toBe(44);
         expect(FORMULA_NAMES[43]).toBe("Decision Tree");
         expect(FORMULAS[43]).toContain("Gain");
         expect(FORMULA_CATEGORIES[43]).toBe("Kecerdasan Artifisial");
@@ -234,7 +234,7 @@ describe("Formula 43: Decision Tree (Kecerdasan Artifisial)", () => {
         const katexLib = loadKatex(pathToFileURL(path.resolve(process.cwd(), "vendor/katex/katex.min.js")));
         const rawHtml = fs.readFileSync(path.resolve(process.cwd(), "math.html"), "utf-8");
         const start43 = rawHtml.indexOf("<div id=\"math-calc-form-43\"");
-        const end43 = rawHtml.indexOf("</template>", start43);
+        const end43 = rawHtml.indexOf("<div id=\"math-calc-form-44\"", start43);
         const form43Html = rawHtml.slice(start43, end43);
         const texCache = new Map();
 

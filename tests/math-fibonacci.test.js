@@ -83,7 +83,7 @@ describe("Formula 42: Deret Fibonacci (Matematika Dasar)", () => {
     });
 
     it("registers Matematika Dasar Formula 42 routes, aliases, and static HTML", () => {
-        expect(FORM_COUNT).toBe(43);
+        expect(FORM_COUNT).toBe(44);
         expect(FORMULA_NAMES[42]).toBe("Deret Fibonacci");
         expect(FORMULAS[42]).toContain("F_0 = 0");
         expect(FORMULA_CATEGORIES[42]).toBe("Matematika Dasar");

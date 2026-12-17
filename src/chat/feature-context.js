@@ -25,9 +25,14 @@ const MANIFESTS = {
 
     decisionTree: [
         "Fitur: Decision Tree Interaktif (/math/ai/13)",
-        "- Kalkulator lengkap ID3 (Entropy & Information Gain), CART (Gini Index & Regression SSE), C4.5 (Split Info & Gain Ratio beserta jebakan student ID), Pre-Pruning, Reduced-Error Pruning (REP), dan Cost-Complexity Pruning (CCP).",
-        "- Dilengkapi diagram SVG pohon keputusan interaktif, Prediktor Live, panel Konsep dari Nol, Mode Latihan Micro-Step dengan diagnostik kesalahan, dan 10 soal Cek Konsep CBP 2 di [Kalkulator Decision Tree](/math/ai/13).",
+        "- Kalkulator ID3 (Entropy & Information Gain) langkah demi langkah mulai dari probabilitas root, entropi root, evaluasi semua fitur kandidat, hingga diagram SVG pohon keputusan di [Kalkulator Decision Tree](/math/ai/13).",
         "- Arahkan pengguna dengan tautan markdown: [Kalkulator Decision Tree](/math/ai/13)"
+    ].join("\n"),
+
+    knn: [
+        "Fitur: K-Nearest Neighbours Interaktif (/math/ai/14)",
+        "- Kalkulator KNN klasifikasi step-by-step: tabel input latih & query (att_q, asg_q, k), jarak Euclidean (dx, dy, d^2, d, peringkat & seri), plot sebar 2D dengan cincin tetangga konsentris, perbandingan k = 1/3/5/7 (Sinyal 1 margin & Sinyal 2 jarak), serta voting berbobot 1/d^2 di [Kalkulator K-Nearest Neighbours](/math/ai/14).",
+        "- Arahkan pengguna dengan tautan markdown: [Kalkulator K-Nearest Neighbours](/math/ai/14)"
     ].join("\n"),
 
     math: [
@@ -119,6 +124,7 @@ const PATTERNS = {
     sort: /\b(sort|sorting|pengurutan|mengurutkan|bubble\s*sort|quicksort|quick\s*sort|merge\s*sort|shaker\s*sort|insertion\s*sort|selection\s*sort)\b/i,
     logistic: /\b(logistic\s*regression|regresi\s*logistik|sigmoid|log\s*loss|binary\s*cross[\s-]*entropy|decision\s*boundary|gradient\s*descent)\b/i,
     decisionTree: /\b(decision\s*tree|pohon\s*keputusan|entropy|entropi|information\s*gain|gini(\s*index)?|gain\s*ratio|split\s*info(rmation)?|id3|c4\.5|cart|pruning|regression\s*tree)\b/i,
+    knn: /\b(k[\s-]*nearest\s*neighbou?rs?|knn|tetangga\s*terdekat|euclidean\s*distance|jarak\s*euclidean|weighted\s*knn)\b/i,
     math: /\b(math|matematika|kalkulator|rumus|bayes|riemann|integral|determinan|matriks|vektor|kubus|kerucut|genetika|kromosom|manajemen\s*proyek|performance)\b/i,
     meet: /\b(meet|meeting|rapat|video\s*call|vidcall|teleconference|zoom|google\s*meet|screen\s*share|panggilan\s*video)\b/i,
     doc: /\b(pdf|gabung\s*pdf|merge\s*pdf|pisah\s*pdf|split\s*pdf|kompres\s*(pdf|foto|file|dokumen|gambar)|compress\s*pdf|perkecil\s*(ukuran|pdf|foto)|watermark|tanda\s*tangan|ttd|e-?sign|tandatangan|pas\s*foto|pasfoto|2x3|3x4|4x6|cpns)\b/i,
@@ -167,6 +173,12 @@ export function getFeatureContext(userText, messages = []) {
     if (PATTERNS.decisionTree.test(userText)) {
         if (!hasRecentContext(messages, "math/ai/13")) {
             return MANIFESTS.decisionTree;
+        }
+    }
+
+    if (PATTERNS.knn.test(userText)) {
+        if (!hasRecentContext(messages, "math/ai/14")) {
+            return MANIFESTS.knn;
         }
     }
 

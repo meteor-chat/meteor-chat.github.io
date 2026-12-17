@@ -630,7 +630,7 @@ body.sci-modal-open { overflow: hidden; }
 .lr-math-inline .katex, .lr-n-label .katex { font-size: 1.04em; }
 .lr-tab-label .katex { font-size: 1em; }
 #math-calc-form-40.lr-explain-open .lr40-top-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: start; }
-#math-calc-form-39 .lr-explain-box, #math-calc-form-39 .lr-explain-slot, #math-calc-form-40 .lr-explain-box, #math-calc-form-40 .lr-explain-slot, #math-calc-form-43 .lr-explain-box, #math-calc-form-43 .lr-explain-slot { display: block; }
+#math-calc-form-39 .lr-explain-box, #math-calc-form-39 .lr-explain-slot, #math-calc-form-40 .lr-explain-box, #math-calc-form-40 .lr-explain-slot, #math-calc-form-43 .lr-explain-box, #math-calc-form-43 .lr-explain-slot, #math-calc-form-44 .lr-explain-box, #math-calc-form-44 .lr-explain-slot { display: block; }
 .lr-page:not(.lr-explain-open) .lr-explain-box, .lr-page:not(.lr-explain-open) .lr-explain-slot { display: none; }
 @media (max-width: 740px) { #math-calc-form-40.lr-explain-open .lr40-top-grid { grid-template-columns: 1fr; } }
 @media (max-width: 639px) { .lr-explain-box { padding: 8px 10px; } .lr-explain-text { font-size: 12.5px; } }
@@ -911,4 +911,39 @@ body.sci-modal-open { overflow: hidden; }
 .dt-tf-btns { display: flex; gap: 8px; flex-wrap: wrap; }
 .lr40-prac-btn.is-wrong-choice { border-color: #f87171; color: #fecaca; background: rgba(248, 113, 113, 0.14); }
 @media (max-width: 680px) { .dt-pair-cards, .dt-prune-sliders { grid-template-columns: 1fr; } }
+.knn-tok-dx { color: #38bdf8; transition: filter 0.16s, color 0.16s; }
+.knn-tok-dy { color: #a78bfa; transition: filter 0.16s, color 0.16s; }
+.knn-tok-d { color: #f59e0b; transition: filter 0.16s, color 0.16s; }
+.knn-tok-k { color: #f472b6; transition: filter 0.16s, color 0.16s; }
+.knn-tok-pass { color: #4ade80; transition: filter 0.16s, color 0.16s; }
+.knn-tok-fail { color: #fb7185; transition: filter 0.16s, color 0.16s; }
+.knn-tok-w { color: #22d3ee; transition: filter 0.16s, color 0.16s; }
+.knn-glow-dx { filter: drop-shadow(0 0 6px #38bdf8); color: #7dd3fc; }
+.knn-glow-dy { filter: drop-shadow(0 0 6px #a78bfa); color: #c4b5fd; }
+.knn-glow-d { filter: drop-shadow(0 0 6px #f59e0b); color: #fcd34d; }
+.knn-glow-k { filter: drop-shadow(0 0 6px #f472b6); color: #f9a8d4; }
+.knn-glow-pass { filter: drop-shadow(0 0 6px #4ade80); color: #86efac; }
+.knn-glow-fail { filter: drop-shadow(0 0 6px #fb7185); color: #fda4af; }
+.knn-glow-w { filter: drop-shadow(0 0 6px #22d3ee); color: #67e8f9; }
+.knn-plot-wrap { flex-direction: column; align-items: center; gap: 10px; }
+.knn-plot-readout { justify-content: center; }
+.knn-chart-svg { max-width: 640px; width: 100%; height: auto; background: #070a10; border: 1px solid #222938; border-radius: 12px; }
+.knn-ring-ref { fill: none; stroke: #475569; stroke-width: 1.25; stroke-dasharray: 4 4; }
+.knn-ring-active { fill: rgba(56, 189, 248, 0.05); stroke: #38bdf8; stroke-width: 2; }
+.knn-ring-lbl { fill: #94a3b8; font-size: 11px; }
+.knn-ring-lbl-active { fill: #38bdf8; font-size: 11.5px; font-weight: 600; }
+.knn-ray { stroke: #64748b; stroke-width: 1.2; stroke-dasharray: 3 3; }
+.knn-ray-tie { stroke: #f59e0b; stroke-width: 1.5; }
+.knn-pt-halo { fill: rgba(56, 189, 248, 0.14); stroke: #38bdf8; stroke-width: 1.5; }
+.knn-pt-tie-ring { fill: none; stroke: #f59e0b; stroke-width: 1.6; stroke-dasharray: 3 2; }
+.knn-shape-pass { fill: #22c55e; stroke: #052e16; stroke-width: 1.4; }
+.knn-shape-fail { fill: #fb7185; stroke: #4c0519; stroke-width: 1.4; }
+.knn-shape-query { fill: #fbbf24; stroke: #0b0e14; stroke-width: 1.5; }
+.knn-pt-label { fill: #e2e8f0; font-size: 11px; font-weight: 600; }
+.knn-query-label { fill: #fbbf24; font-size: 11.5px; font-weight: 600; }
+.knn-leg-pass { fill: #86efac; font-size: 11.5px; }
+.knn-leg-fail { fill: #fda4af; font-size: 11.5px; }
+.knn-leg-query { fill: #fbbf24; font-size: 11.5px; }
+.knn-leg-ring { fill: #38bdf8; font-size: 11.5px; }
+.knn-leg-ref { fill: #94a3b8; font-size: 11.5px; }
 @media (prefers-reduced-motion: reduce) { .lr-page * { transition: none !important; } }

@@ -41,6 +41,12 @@ describe("Client-Side Intent JIT (Feature Context)", () => {
         expect(ctx).toContain("Decision Tree");
     });
 
+    it("should return knn context when user asks about KNN or K-Nearest Neighbours", () => {
+        const ctx = getFeatureContext("jelaskan cara hitung K-Nearest Neighbours dan jarak euclidean", []);
+        expect(ctx).toContain("/math/ai/14");
+        expect(ctx).toContain("K-Nearest Neighbours");
+    });
+
     it("should return ecosystem context when user asks about global features or capabilities", () => {
         const text = "Fitur apa saja yang ada di website ini?";
         const ctx = getFeatureContext(text, []);

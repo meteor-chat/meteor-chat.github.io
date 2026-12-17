@@ -42,5 +42,6 @@ export const FORMULA_NAMES = [
     "Logistic Regression",
     "Tren Periodik Unsur",
     "Deret Fibonacci",
-    "Decision Tree"
+    "Decision Tree",
+    "K-Nearest Neighbours"
 ];

@@ -168,10 +168,12 @@ const IDS = {
     m42InN: "math42-in-n",
     m42Steps: "math42-steps-container",
     m43Rows: "math43-tabulate-body",
-    m43Steps: "math43-steps-container"
+    m43Steps: "math43-steps-container",
+    m44Rows: "math44-tabulate-body",
+    m44Steps: "math44-steps-container"
 };
 
-export const FORM_COUNT = 43;
+export const FORM_COUNT = 44;
 
 export function bindMathRefs() {
     refs.mathMenu = document.getElementById("math-menu-view");
