@@ -412,6 +412,8 @@ describe("Formula 39: Linear Regression", () => {
         const lrCss = css.slice(css.indexOf(".lr-page"));
         expect(lrCss.includes("KaTeX_Main")).toBe(true);
         expect(lrCss.includes("body.mono-page-active")).toBe(true);
+        expect(/\.mono-hero-formula\s*\{[^}]*overflow-y:\s*hidden/.test(lrCss)).toBe(true);
+        expect(/\.mono-eq-line\s*\{[^}]*overflow-y:\s*hidden/.test(lrCss)).toBe(true);
         expect(lrCss.includes("Roboto Mono")).toBe(false);
         expect(lrCss.includes("700")).toBe(false);
     });
