@@ -124,12 +124,12 @@ describe("Formula 39: Linear Regression", () => {
         const end39 = rawHtml.indexOf("<div id=\"math-calc-form-40\"", start39);
         const form39Html = rawHtml.slice(start39, end39);
         const texCache = new Map();
+        const fragCache = new Map();
 
         beforeEach(() => {
             if (typeof localStorage !== "undefined") localStorage.clear();
             leaveMath39();
             document.body.innerHTML = form39Html;
-            const fragCache = new Map();
             globalThis.katex = {
                 render: (expr, el, opts) => {
                     const key = `${opts && opts.displayMode ? 1 : 0}:${expr}`;
@@ -155,6 +155,26 @@ describe("Formula 39: Linear Regression", () => {
             leaveMath39();
             delete globalThis.katex;
         });
+
+        function clearRow(tr) {
+            const inputs = tr.querySelectorAll("input");
+            inputs[0].value = "";
+            inputs[1].value = "";
+            inputs[0].dispatchEvent(new window.Event("input"));
+        }
+
+        function setRows(tbody, pairs) {
+            while (tbody.children.length > pairs.length + 1) {
+                clearRow(tbody.firstElementChild);
+            }
+            pairs.forEach(([x, y], i) => {
+                const inputs = tbody.children[i].querySelectorAll("input");
+                inputs[0].value = String(x);
+                inputs[0].dispatchEvent(new window.Event("input"));
+                inputs[1].value = String(y);
+                inputs[1].dispatchEvent(new window.Event("input"));
+            });
+        }
 
         it("renders Swiss Monograph layout, Figure 1 SVG, Light/Dark toggle, and Tufte sidenotes live", () => {
             initMath39();
@@ -233,6 +253,14 @@ describe("Formula 39: Linear Regression", () => {
             expect(maeExplainInit).toContain("MAE=");
             expect(maeExplainInit).toContain("40%");
             expect(maeExplainInit).toContain("58.2%");
+        });
+
+        it("supports dynamic row add, delete, and live KaTeX recalculation", () => {
+            initMath39();
+            const form = document.getElementById("math-calc-form-39");
+            const tbody = document.getElementById("math39-tabulate-body");
+            const steps = document.getElementById("math39-steps-container");
+            const mseExplainInit = visibleText(steps.querySelectorAll(".lr-metrics-sec .mono-sidenote")[0]);
 
             const lastInputs = tbody.lastElementChild.querySelectorAll("input");
             lastInputs[0].value = "12";
@@ -287,47 +315,15 @@ describe("Formula 39: Linear Regression", () => {
             expect(steps.querySelectorAll(".lr-hbrace-svg").length).toBeGreaterThan(0);
         });
 
-        it("wraps a negative slope in parentheses inside the intercept grid", () => {
-            initMath39();
-            const tbody = document.getElementById("math39-tabulate-body");
-            while (tbody.children.length > 4) {
-                const inputs = tbody.firstElementChild.querySelectorAll("input");
-                inputs[0].value = "";
-                inputs[0].dispatchEvent(new window.Event("input"));
-                inputs[1].value = "";
-                inputs[1].dispatchEvent(new window.Event("input"));
-            }
-            [[1, 90], [3, 70], [5, 50]].forEach(([x, y], i) => {
-                const inputs = tbody.children[i].querySelectorAll("input");
-                inputs[0].value = String(x);
-                inputs[0].dispatchEvent(new window.Event("input"));
-                inputs[1].value = String(y);
-                inputs[1].dispatchEvent(new window.Event("input"));
-            });
-            const grid = document.querySelector(".lr-int-grid");
-            expect(visibleText(grid.querySelector(".lr-ig-sw"))).toMatch(/^\(.+10\)$/);
-            expect(visibleText(grid.querySelector(".lr-ig-st"))).toContain("100");
-        });
-
-        it("updates dynamic KaTeX explanations for negative slope and exact fit", () => {
+        it("wraps negative slope in intercept grid and updates KaTeX explanations for exact fit", () => {
             initMath39();
             const form = document.getElementById("math-calc-form-39");
             const tbody = document.getElementById("math39-tabulate-body");
-            while (tbody.children.length > 4) {
-                const inputs = tbody.firstElementChild.querySelectorAll("input");
-                inputs[0].value = "";
-                inputs[0].dispatchEvent(new window.Event("input"));
-                inputs[1].value = "";
-                inputs[1].dispatchEvent(new window.Event("input"));
-            }
             const pairs = [[1, 90], [3, 70], [5, 50]];
-            pairs.forEach(([x, y], i) => {
-                const inputs = tbody.children[i].querySelectorAll("input");
-                inputs[0].value = String(x);
-                inputs[0].dispatchEvent(new window.Event("input"));
-                inputs[1].value = String(y);
-                inputs[1].dispatchEvent(new window.Event("input"));
-            });
+            setRows(tbody, pairs);
+            const grid = document.querySelector(".lr-int-grid");
+            expect(visibleText(grid.querySelector(".lr-ig-sw"))).toMatch(/^\(.+10\)$/);
+            expect(visibleText(grid.querySelector(".lr-ig-st"))).toContain("100");
             const txt = visibleText(form);
             expect(txt).toContain("pola turun berlawanan");
             expect(txt).toContain("turun 10 poin");
@@ -345,21 +341,8 @@ describe("Formula 39: Linear Regression", () => {
             initMath39();
             const form = document.getElementById("math-calc-form-39");
             const tbody = document.getElementById("math39-tabulate-body");
-            while (tbody.children.length > 5) {
-                const inputs = tbody.firstElementChild.querySelectorAll("input");
-                inputs[0].value = "";
-                inputs[0].dispatchEvent(new window.Event("input"));
-                inputs[1].value = "";
-                inputs[1].dispatchEvent(new window.Event("input"));
-            }
             const pairs = [[0, 1], [0, -1], [2, 1], [2, -1]];
-            pairs.forEach(([x, y], i) => {
-                const inputs = tbody.children[i].querySelectorAll("input");
-                inputs[0].value = String(x);
-                inputs[0].dispatchEvent(new window.Event("input"));
-                inputs[1].value = String(y);
-                inputs[1].dispatchEvent(new window.Event("input"));
-            });
+            setRows(tbody, pairs);
             expect(form.querySelectorAll(".mono-sidenote").length).toBe(12);
             const metBoxes = Array.from(form.querySelectorAll(".lr-metrics-sec .mono-sidenote")).map(visibleText);
             expect(metBoxes[1]).toContain("tepat sama dengan MAE=1");
@@ -370,37 +353,16 @@ describe("Formula 39: Linear Regression", () => {
             initMath39();
             const form = document.getElementById("math-calc-form-39");
             const tbody = document.getElementById("math39-tabulate-body");
-            while (tbody.children.length > 3) {
-                const inputs = tbody.firstElementChild.querySelectorAll("input");
-                inputs[0].value = "";
-                inputs[0].dispatchEvent(new window.Event("input"));
-                inputs[1].value = "";
-                inputs[1].dispatchEvent(new window.Event("input"));
-            }
-            [[4, 10], [4, 20]].forEach(([x, y], i) => {
-                const inputs = tbody.children[i].querySelectorAll("input");
-                inputs[0].value = String(x);
-                inputs[0].dispatchEvent(new window.Event("input"));
-                inputs[1].value = String(y);
-                inputs[1].dispatchEvent(new window.Event("input"));
-            });
+            setRows(tbody, [[4, 10], [4, 20]]);
             assertAllExplanationsUseKatex(form);
             const warn = form.querySelector(".lr-subnote-warn");
             expect(warn).not.toBeNull();
             assertStyleText(proseOnlyText(warn));
 
-            const secondInputs = tbody.children[1].querySelectorAll("input");
-            secondInputs[0].value = "";
-            secondInputs[0].dispatchEvent(new window.Event("input"));
-            secondInputs[1].value = "";
-            secondInputs[1].dispatchEvent(new window.Event("input"));
+            clearRow(tbody.children[1]);
             assertAllExplanationsUseKatex(form);
 
-            const firstInputs = tbody.children[0].querySelectorAll("input");
-            firstInputs[0].value = "";
-            firstInputs[0].dispatchEvent(new window.Event("input"));
-            firstInputs[1].value = "";
-            firstInputs[1].dispatchEvent(new window.Event("input"));
+            clearRow(tbody.children[0]);
             const box = form.querySelector("#math39-tabulate-explain .mono-sidenote");
             expect(box).not.toBeNull();
             expect(box.querySelector("ul.mono-sidenote-list")).not.toBeNull();
