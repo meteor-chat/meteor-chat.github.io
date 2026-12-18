@@ -73,15 +73,20 @@ function assertAllExplanationsUseKatex(form) {
     const hasOp = new RegExp("[=+*\\/<>^]|\\B-|\\s-\\s");
     const hasMathVar = /\b(x|y|dx|dy|w0|w1|SSE|MSE|RMSE|MAE)\b/;
     notes.forEach((note) => {
-        expect(note.querySelectorAll(".katex").length).toBeGreaterThan(0);
-        const p = note.querySelector("p.mono-sidenote-p");
-        expect(p).not.toBeNull();
-        const prose = proseOnlyText(p);
-        expect(prose.length).toBeGreaterThan(0);
-        expect(hasDigit.test(prose)).toBe(false);
-        expect(hasOp.test(prose)).toBe(false);
-        expect(hasMathVar.test(prose)).toBe(false);
-        assertStyleText(prose);
+        expect(note.querySelectorAll("p.mono-sidenote-p").length).toBe(0);
+        const list = note.querySelector("ul.mono-sidenote-list");
+        expect(list).not.toBeNull();
+        const items = list.querySelectorAll("li.mono-sidenote-item");
+        expect(items.length).toBeGreaterThanOrEqual(2);
+        items.forEach((li) => {
+            expect(li.querySelectorAll(".katex").length).toBeGreaterThan(0);
+            const prose = proseOnlyText(li);
+            expect(prose.length).toBeGreaterThan(0);
+            expect(hasDigit.test(prose)).toBe(false);
+            expect(hasOp.test(prose)).toBe(false);
+            expect(hasMathVar.test(prose)).toBe(false);
+            assertStyleText(prose);
+        });
     });
 }
 
@@ -175,18 +180,23 @@ describe("Formula 39: Linear Regression", () => {
             expect(localStorage.getItem("meteor-math-monograph-theme")).toBe("dark");
 
             expect(form.classList.contains("mono-page")).toBe(true);
+            expect(document.getElementById("math39-live-eq")).toBeNull();
             expect(tbody.children.length).toBe(6);
+            const nTag = document.getElementById("math39-n-tag");
+            expect(nTag.closest(".mono-step-bar")).not.toBeNull();
+            expect(visibleText(nTag)).toContain("Jumlah data");
             expect(document.getElementById("math39-n-val").querySelector(".katex-html").textContent).toBe("5");
-            expect(visibleText(document.getElementById("math39-live-eq"))).toContain("43.2");
             expect(document.getElementById("lr39-title-tab").querySelector(".katex-html").textContent).toBe("1.");
             expect(form.querySelectorAll(".lr-tab-label .katex").length).toBe(6);
             expect(visibleText(meanWrap)).toContain("2. mean");
-            expect(visibleText(meanWrap)).toContain("jungkat-jungkit");
+            expect(visibleText(meanWrap)).toContain("Titik pusat");
             expect(visibleText(steps)).toContain("3. deviations");
             expect(form.querySelectorAll(".lr-step-arrow").length).toBe(0);
             expect(form.querySelectorAll(".lr-explain-box").length).toBe(0);
             expect(form.querySelectorAll(".mono-sidenote").length).toBe(12);
             expect(visibleText(form)).not.toContain("Intinya:");
+            expect(visibleText(form)).not.toContain("Catatan");
+            expect(visibleText(form)).not.toContain("Gambar 1.");
             assertAllExplanationsUseKatex(form);
             expect(visibleText(steps)).toContain("3.8");
 
@@ -197,6 +207,14 @@ describe("Formula 39: Linear Regression", () => {
 
             const metSec = steps.querySelector(".lr-metrics-sec");
             expect(metSec).not.toBeNull();
+            const metHead = metSec.querySelector(".mono-step-heading");
+            expect(visibleText(metHead)).toContain("9.");
+            expect(visibleText(metHead)).toContain("SSE");
+            const subHeads = Array.from(metSec.querySelectorAll(".mono-sub-heading")).map(visibleText);
+            expect(subHeads).toHaveLength(3);
+            expect(subHeads[0]).toContain("9.1 Mean Squared Error");
+            expect(subHeads[1]).toContain("9.2 Root Mean Squared Error");
+            expect(subHeads[2]).toContain("9.3 Mean Absolute Error");
             expect(metSec.querySelectorAll(".lr-step-card").length).toBe(0);
             expect(metSec.querySelectorAll(".lr-step-arrow").length).toBe(0);
             const metNotes = Array.from(metSec.querySelectorAll(".mono-sidenote"));
@@ -319,7 +337,7 @@ describe("Formula 39: Linear Regression", () => {
             expect(metBoxes[0]).toContain("MSE=0");
             expect(metBoxes[1]).toMatch(/RMSE=0\u200b?=0/);
             expect(metBoxes[2]).toContain("MAE=");
-            expect(metBoxes[2]).toContain("jarak absolut 0");
+            expect(metBoxes[2]).toContain("berjarak absolut 0");
             assertAllExplanationsUseKatex(form);
         });
 
@@ -385,7 +403,8 @@ describe("Formula 39: Linear Regression", () => {
             firstInputs[1].dispatchEvent(new window.Event("input"));
             const box = form.querySelector("#math39-tabulate-explain .mono-sidenote");
             expect(box).not.toBeNull();
-            expect(box.querySelector("p.mono-sidenote-p")).not.toBeNull();
+            expect(box.querySelector("ul.mono-sidenote-list")).not.toBeNull();
+            expect(box.querySelectorAll("li.mono-sidenote-item").length).toBeGreaterThanOrEqual(2);
             assertStyleText(proseOnlyText(box));
         });
     });
@@ -409,9 +428,14 @@ describe("Formula 39: Linear Regression", () => {
             expect(lineComment.test(c)).toBe(false);
         }
         const css = fs.readFileSync(path.resolve(process.cwd(), "styles/math.css"), "utf-8");
+        expect(css.split(/\r?\n/).length).toBeLessThanOrEqual(1000);
         const lrCss = css.slice(css.indexOf(".lr-page"));
         expect(lrCss.includes("KaTeX_Main")).toBe(true);
         expect(lrCss.includes("body.mono-page-active")).toBe(true);
+        expect(lrCss.includes("mono-hero-live")).toBe(false);
+        expect(/\.lr-cell-input:focus\s*\{[^}]*border-bottom:\s*2px/.test(lrCss)).toBe(false);
+        expect(/\.lr-cell-input\s*\{[^}]*text-align:\s*center/.test(lrCss)).toBe(true);
+        expect(/\.lr-sheet-table\s*\{[^}]*text-align:\s*center/.test(lrCss)).toBe(true);
         expect(/\.mono-hero-formula\s*\{[^}]*overflow-y:\s*hidden/.test(lrCss)).toBe(true);
         expect(/\.mono-eq-line\s*\{[^}]*overflow-y:\s*hidden/.test(lrCss)).toBe(true);
         expect(lrCss.includes("Roboto Mono")).toBe(false);

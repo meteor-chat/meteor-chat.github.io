@@ -1,5 +1,5 @@
 import { fmtNum } from "./math-calc-39-engine.js";
-import { renderLinearMonographPlotSvg } from "./math-calc-39-visuals.js?v=55";
+import { renderLinearMonographPlotSvg } from "./math-calc-39-visuals.js?v=56";
 import {
     renderTex,
     m,
@@ -8,7 +8,7 @@ import {
     buildLinearExplainCard,
     buildLinearFigureCaption,
     buildLinearWarnParts
-} from "./math-calc-39-explain.js?v=55";
+} from "./math-calc-39-explain.js?v=56";
 
 export { renderTex };
 
@@ -96,22 +96,12 @@ export function makeTexTable(headers, bodyRows, footerRows = null) {
     return wrap;
 }
 
-export function renderTopFormula39(res = null) {
+export function renderTopFormula39() {
     const el = document.getElementById("math-calc-formula-display-39");
     if (el) {
         el.textContent = "";
         const tex = "\\htmlClass{lr-tok-y}{\\hat{y}} = \\htmlClass{lr-tok-w0}{w_0} + \\htmlClass{lr-tok-w1}{w_1}\\,x";
         renderTex(tex, el, false);
-    }
-
-    const liveEl = document.getElementById("math39-live-eq");
-    if (liveEl) {
-        liveEl.textContent = "";
-        if (res && res.valid) {
-            const sign = res.w1 < 0 ? "-" : "+";
-            const liveTex = `\\hat{y} = \\htmlClass{mono-tok-accent}{${fmtNum(res.w0, 4)}} ${sign} \\htmlClass{mono-tok-accent}{${fmtNum(Math.abs(res.w1), 4)}}\\,x`;
-            renderTex(liveTex, liveEl, false);
-        }
     }
 
     const thX = document.getElementById("lr-th-x");
@@ -485,7 +475,7 @@ function makeMonoHeading(titleSpec, sub = false) {
 }
 
 export function renderLRSteps(res) {
-    renderTopFormula39(res);
+    renderTopFormula39();
     const nTag = document.getElementById("math39-n-tag");
     const tabExplain = document.getElementById("math39-tabulate-explain");
     const meanWrap = document.getElementById("math39-mean-wrap");
@@ -503,13 +493,11 @@ export function renderLRSteps(res) {
     const validCount = res ? res.n : 0;
     if (nTag) {
         nTag.textContent = "";
-        if (validCount > 0) {
-            appendMathParts(nTag, ["jumlah data ", m("n =")]);
-            const nValSpan = makeEl("span", "lr-n-val mono-tok-accent");
-            nValSpan.id = "math39-n-val";
-            renderTex(String(validCount), nValSpan, false);
-            nTag.appendChild(nValSpan);
-        }
+        appendMathParts(nTag, ["Jumlah data ", m("n =")]);
+        const nValSpan = makeEl("span", "lr-n-val mono-tok-accent");
+        nValSpan.id = "math39-n-val";
+        renderTex(String(validCount), nValSpan, false);
+        nTag.appendChild(nValSpan);
     }
 
     if (!res || !res.valid) {
@@ -731,7 +719,7 @@ export function renderLRSteps(res) {
     );
 
     const metSec = makeEl("div", "lr-metrics-sec mono-metrics-group");
-    const metHead = makeMonoHeading([m("\\text{SSE}"), ": evaluasi galat model"]);
+    const metHead = makeMonoHeading([m("9."), " ", m("\\text{SSE}"), ": evaluasi galat model"]);
     metSec.appendChild(makeMonoBand([metHead], null, "mono-band-subhead"));
 
     const mseEq = makeEl("div", "mono-eq-line");
@@ -742,7 +730,7 @@ export function renderLRSteps(res) {
     );
     metSec.appendChild(
         makeMonoBand(
-            [makeMonoHeading("Mean Squared Error", true), mseEq],
+            [makeMonoHeading([m("9.1"), " Mean Squared Error (", m("\\text{MSE}"), ")"], true), mseEq],
             buildLinearExplainCard("mse", res),
             "mono-metric-band"
         )
@@ -756,7 +744,7 @@ export function renderLRSteps(res) {
     );
     metSec.appendChild(
         makeMonoBand(
-            [makeMonoHeading("Root Mean Squared Error", true), rmseEq],
+            [makeMonoHeading([m("9.2"), " Root Mean Squared Error (", m("\\text{RMSE}"), ")"], true), rmseEq],
             buildLinearExplainCard("rmse", res),
             "mono-metric-band"
         )
@@ -770,7 +758,7 @@ export function renderLRSteps(res) {
     );
     metSec.appendChild(
         makeMonoBand(
-            [makeMonoHeading("Mean Absolute Error", true), maeEq],
+            [makeMonoHeading([m("9.3"), " Mean Absolute Error (", m("\\text{MAE}"), ")"], true), maeEq],
             buildLinearExplainCard("mae", res),
             "mono-metric-band"
         )
