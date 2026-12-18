@@ -14,7 +14,7 @@ import { FORMULA_NAMES } from "../src/math/math-formula-names.js";
 import { FORM_COUNT } from "../src/math/math-refs.js";
 import { getFormulaUrl, parseFormulaUrl } from "../src/math/math-routes.js";
 import { hasForm } from "../src/math/math-modules.js";
-import { initMath39 } from "../src/math/calculators/math-calc-39.js";
+import { initMath39, leaveMath39 } from "../src/math/calculators/math-calc-39.js";
 
 function visibleText(el) {
     const clone = el.cloneNode(true);
@@ -24,7 +24,7 @@ function visibleText(el) {
 
 function proseOnlyText(el) {
     const clone = el.cloneNode(true);
-    clone.querySelectorAll(".katex, .lr-explain-tag").forEach((n) => n.remove());
+    clone.querySelectorAll(".katex, .lr-explain-tag, .mono-sidenote-num").forEach((n) => n.remove());
     return clone.textContent.replace(/\s+/g, " ").trim();
 }
 
@@ -67,21 +67,17 @@ function assertStyleText(prose) {
 }
 
 function assertAllExplanationsUseKatex(form) {
-    const boxes = form.querySelectorAll(".lr-explain-box");
-    expect(boxes.length).toBeGreaterThan(0);
+    const notes = form.querySelectorAll(".mono-sidenote");
+    expect(notes.length).toBeGreaterThan(0);
     const hasDigit = /\d/;
     const hasOp = new RegExp("[=+*\\/<>^]|\\B-|\\s-\\s");
     const hasMathVar = /\b(x|y|dx|dy|w0|w1|SSE|MSE|RMSE|MAE)\b/;
-    boxes.forEach((box) => {
-        expect(box.querySelectorAll(".katex").length).toBeGreaterThan(0);
-        const list = box.querySelector("ul.lr-explain-list");
-        expect(list).not.toBeNull();
-        const items = list.querySelectorAll(":scope > li.lr-explain-item");
-        expect(items.length).toBeGreaterThanOrEqual(2);
-        items.forEach((item) => {
-            expect(proseOnlyText(item).length).toBeGreaterThan(0);
-        });
-        const prose = proseOnlyText(box.querySelector(".lr-explain-text"));
+    notes.forEach((note) => {
+        expect(note.querySelectorAll(".katex").length).toBeGreaterThan(0);
+        const p = note.querySelector("p.mono-sidenote-p");
+        expect(p).not.toBeNull();
+        const prose = proseOnlyText(p);
+        expect(prose.length).toBeGreaterThan(0);
         expect(hasDigit.test(prose)).toBe(false);
         expect(hasOp.test(prose)).toBe(false);
         expect(hasMathVar.test(prose)).toBe(false);
@@ -125,6 +121,8 @@ describe("Formula 39: Linear Regression", () => {
         const texCache = new Map();
 
         beforeEach(() => {
+            if (typeof localStorage !== "undefined") localStorage.clear();
+            leaveMath39();
             document.body.innerHTML = form39Html;
             const fragCache = new Map();
             globalThis.katex = {
@@ -149,47 +147,64 @@ describe("Formula 39: Linear Regression", () => {
         });
 
         afterEach(() => {
+            leaveMath39();
             delete globalThis.katex;
         });
 
-        it("auto-adds blank row, renders always-on KaTeX explanations without Intinya, and updates live on edits", () => {
+        it("renders Swiss Monograph layout, Figure 1 SVG, Light/Dark toggle, and Tufte sidenotes live", () => {
             initMath39();
             const form = document.getElementById("math-calc-form-39");
             const tbody = document.getElementById("math39-tabulate-body");
             const steps = document.getElementById("math39-steps-container");
             const meanWrap = document.getElementById("math39-mean-wrap");
+            const themeBtn = document.getElementById("math39-btn-theme");
 
             expect(document.getElementById("math39-btn-explain-toggle")).toBeNull();
-            expect(form.querySelectorAll("button").length).toBe(1);
-            expect(form.classList.contains("lr-explain-open")).toBe(true);
+            expect(form.querySelectorAll("button").length).toBe(2);
+            expect(themeBtn).not.toBeNull();
+            expect(document.documentElement.dataset.monoTheme).toBe("dark");
+            expect(document.body.classList.contains("mono-page-active")).toBe(true);
+            expect(themeBtn.getAttribute("aria-pressed")).toBe("false");
+
+            themeBtn.click();
+            expect(document.documentElement.dataset.monoTheme).toBe("light");
+            expect(themeBtn.getAttribute("aria-pressed")).toBe("true");
+            expect(localStorage.getItem("meteor-math-monograph-theme")).toBe("light");
+            themeBtn.click();
+            expect(document.documentElement.dataset.monoTheme).toBe("dark");
+            expect(localStorage.getItem("meteor-math-monograph-theme")).toBe("dark");
+
+            expect(form.classList.contains("mono-page")).toBe(true);
             expect(tbody.children.length).toBe(6);
             expect(document.getElementById("math39-n-val").querySelector(".katex-html").textContent).toBe("5");
+            expect(visibleText(document.getElementById("math39-live-eq"))).toContain("43.2");
             expect(document.getElementById("lr39-title-tab").querySelector(".katex-html").textContent).toBe("1.");
             expect(form.querySelectorAll(".lr-tab-label .katex").length).toBe(6);
             expect(visibleText(meanWrap)).toContain("2. mean");
             expect(visibleText(meanWrap)).toContain("jungkat-jungkit");
             expect(visibleText(steps)).toContain("3. deviations");
-            expect(form.querySelectorAll(".lr-explain-box").length).toBe(11);
-            expect(form.querySelectorAll(".lr-explain-tag").length).toBe(0);
+            expect(form.querySelectorAll(".lr-step-arrow").length).toBe(0);
+            expect(form.querySelectorAll(".lr-explain-box").length).toBe(0);
+            expect(form.querySelectorAll(".mono-sidenote").length).toBe(12);
             expect(visibleText(form)).not.toContain("Intinya:");
             assertAllExplanationsUseKatex(form);
             expect(visibleText(steps)).toContain("3.8");
 
+            expect(steps.querySelectorAll(".mono-plot-svg")).toHaveLength(1);
+            expect(steps.querySelectorAll(".mono-plot-dot").length).toBe(5);
+            expect(steps.querySelectorAll(".mono-plot-line").length).toBe(1);
+            expect(steps.querySelectorAll(".mono-plot-res").length).toBe(5);
+
             const metSec = steps.querySelector(".lr-metrics-sec");
             expect(metSec).not.toBeNull();
-            const metChildren = Array.from(metSec.children).filter((el) => !el.classList.contains("lr-sec-title"));
-            expect(metChildren.length).toBe(7);
-            expect(metChildren[0].classList.contains("lr-step-card")).toBe(true);
-            expect(metChildren[1].classList.contains("lr-explain-box")).toBe(true);
-            expect(metChildren[2].classList.contains("lr-step-arrow")).toBe(true);
-            expect(metChildren[3].classList.contains("lr-step-card")).toBe(true);
-            expect(metChildren[4].classList.contains("lr-explain-box")).toBe(true);
-            expect(metChildren[5].classList.contains("lr-mae-card")).toBe(true);
-            expect(metChildren[6].classList.contains("lr-explain-box")).toBe(true);
+            expect(metSec.querySelectorAll(".lr-step-card").length).toBe(0);
+            expect(metSec.querySelectorAll(".lr-step-arrow").length).toBe(0);
+            const metNotes = Array.from(metSec.querySelectorAll(".mono-sidenote"));
+            expect(metNotes.length).toBe(3);
 
-            const mseExplainInit = visibleText(metChildren[1]);
-            const rmseExplainInit = visibleText(metChildren[4]);
-            const maeExplainInit = visibleText(metChildren[6]);
+            const mseExplainInit = visibleText(metNotes[0]);
+            const rmseExplainInit = visibleText(metNotes[1]);
+            const maeExplainInit = visibleText(metNotes[2]);
             expect(mseExplainInit).toContain("MSE=");
             expect(mseExplainInit).toContain("58.2%");
             expect(mseExplainInit).not.toContain("RMSE");
@@ -213,15 +228,15 @@ describe("Formula 39: Linear Regression", () => {
             rowAInputs[1].dispatchEvent(new window.Event("input"));
             expect(tbody.children.length).toBe(6);
 
-            const slopeExplain = visibleText(form.querySelectorAll(".lr-explain-box")[4]);
+            const slopeExplain = visibleText(form.querySelectorAll(".mono-sidenote")[4]);
             expect(slopeExplain).toContain("naik");
             expect(slopeExplain).toContain("3.8");
             const y0In = tbody.firstElementChild.querySelectorAll("input")[1];
             y0In.value = "120";
             y0In.dispatchEvent(new window.Event("input"));
-            const slopeUpdated = visibleText(form.querySelectorAll(".lr-explain-box")[4]);
+            const slopeUpdated = visibleText(form.querySelectorAll(".mono-sidenote")[4]);
             expect(slopeUpdated).not.toContain("3.8 poin");
-            const mseUpdated = visibleText(steps.querySelectorAll(".lr-metrics-sec .lr-explain-box")[0]);
+            const mseUpdated = visibleText(steps.querySelectorAll(".lr-metrics-sec .mono-sidenote")[0]);
             expect(mseUpdated).not.toBe(mseExplainInit);
             assertAllExplanationsUseKatex(form);
         });
@@ -299,7 +314,7 @@ describe("Formula 39: Linear Regression", () => {
             expect(txt).toContain("pola turun berlawanan");
             expect(txt).toContain("turun 10 poin");
             expect(txt).toContain("SSE=0");
-            const metBoxes = Array.from(form.querySelectorAll(".lr-metrics-sec .lr-explain-box")).map(visibleText);
+            const metBoxes = Array.from(form.querySelectorAll(".lr-metrics-sec .mono-sidenote")).map(visibleText);
             expect(metBoxes.length).toBe(3);
             expect(metBoxes[0]).toContain("MSE=0");
             expect(metBoxes[1]).toMatch(/RMSE=0\u200b?=0/);
@@ -327,13 +342,13 @@ describe("Formula 39: Linear Regression", () => {
                 inputs[1].value = String(y);
                 inputs[1].dispatchEvent(new window.Event("input"));
             });
-            expect(form.querySelectorAll(".lr-explain-box").length).toBe(11);
-            const metBoxes = Array.from(form.querySelectorAll(".lr-metrics-sec .lr-explain-box")).map(visibleText);
+            expect(form.querySelectorAll(".mono-sidenote").length).toBe(12);
+            const metBoxes = Array.from(form.querySelectorAll(".lr-metrics-sec .mono-sidenote")).map(visibleText);
             expect(metBoxes[1]).toContain("tepat sama dengan MAE=1");
             assertAllExplanationsUseKatex(form);
         });
 
-        it("renders bullet points and complies with personal style in empty, single-row, and same-x states", () => {
+        it("renders Tufte sidenotes and complies with personal style in empty, single-row, and same-x states", () => {
             initMath39();
             const form = document.getElementById("math-calc-form-39");
             const tbody = document.getElementById("math39-tabulate-body");
@@ -368,8 +383,9 @@ describe("Formula 39: Linear Regression", () => {
             firstInputs[0].dispatchEvent(new window.Event("input"));
             firstInputs[1].value = "";
             firstInputs[1].dispatchEvent(new window.Event("input"));
-            const box = form.querySelector("#math39-tabulate-explain .lr-explain-box");
-            expect(box.querySelectorAll("ul.lr-explain-list > li.lr-explain-item").length).toBeGreaterThanOrEqual(2);
+            const box = form.querySelector("#math39-tabulate-explain .mono-sidenote");
+            expect(box).not.toBeNull();
+            expect(box.querySelector("p.mono-sidenote-p")).not.toBeNull();
             assertStyleText(proseOnlyText(box));
         });
     });
@@ -377,6 +393,7 @@ describe("Formula 39: Linear Regression", () => {
     it("complies with zero-comment, zero-em-dash, line-limit, and TeX font rules", () => {
         const files = [
             "src/math/calculators/math-calc-39-engine.js",
+            "src/math/calculators/math-calc-39-visuals.js",
             "src/math/calculators/math-calc-39-explain.js",
             "src/math/calculators/math-calc-39-cards.js",
             "src/math/calculators/math-calc-39.js",
@@ -394,6 +411,7 @@ describe("Formula 39: Linear Regression", () => {
         const css = fs.readFileSync(path.resolve(process.cwd(), "styles/math.css"), "utf-8");
         const lrCss = css.slice(css.indexOf(".lr-page"));
         expect(lrCss.includes("KaTeX_Main")).toBe(true);
+        expect(lrCss.includes("body.mono-page-active")).toBe(true);
         expect(lrCss.includes("Roboto Mono")).toBe(false);
         expect(lrCss.includes("700")).toBe(false);
     });

@@ -1,9 +1,56 @@
 import { refs } from "../../core/dom-refs.js";
 import { DEFAULT_LR_POINTS, computeLinearRegressionOLS } from "./math-calc-39-engine.js";
-import { renderTopFormula39, renderLRSteps, drawAfterArrows, renderTex } from "./math-calc-39-cards.js?v=52";
+import { renderTopFormula39, renderLRSteps, drawAfterArrows, renderTex } from "./math-calc-39-cards.js?v=55";
+
+const MONO_THEME_KEY = "meteor-math-monograph-theme";
 
 let rowEntries = [];
 let resizeAttached = false;
+
+function readStoredTheme() {
+    try {
+        if (typeof localStorage !== "undefined") {
+            return localStorage.getItem(MONO_THEME_KEY) === "light" ? "light" : "dark";
+        }
+    } catch {
+        return "dark";
+    }
+    return "dark";
+}
+
+function saveStoredTheme(theme) {
+    try {
+        if (typeof localStorage !== "undefined") {
+            localStorage.setItem(MONO_THEME_KEY, theme);
+        }
+    } catch {
+        return;
+    }
+}
+
+export function applyMonographTheme(theme) {
+    const resolved = theme === "light" ? "light" : "dark";
+    if (typeof document !== "undefined") {
+        document.documentElement.dataset.monoTheme = resolved;
+        if (document.body) document.body.classList.add("mono-page-active");
+    }
+    const btn = typeof document !== "undefined" ? document.getElementById("math39-btn-theme") : null;
+    if (btn) {
+        const isLight = resolved === "light";
+        btn.setAttribute("aria-pressed", isLight ? "true" : "false");
+        btn.setAttribute("aria-label", isLight ? "Ubah ke mode gelap" : "Ubah ke mode terang");
+        const sun = btn.querySelector(".mono-ico-sun");
+        const moon = btn.querySelector(".mono-ico-moon");
+        if (sun) sun.classList.toggle("hidden", isLight);
+        if (moon) moon.classList.toggle("hidden", !isLight);
+    }
+}
+
+export function leaveMath39() {
+    if (typeof document === "undefined") return;
+    delete document.documentElement.dataset.monoTheme;
+    if (document.body) document.body.classList.remove("mono-page-active");
+}
 
 function defaultLabelAt(i) {
     const code = 97 + (i % 26);
@@ -103,6 +150,7 @@ function renderTabulateBody() {
 
 export function initMath39() {
     const root = document.getElementById("math-calc-form-39");
+    applyMonographTheme(readStoredTheme());
     if (root) {
         root.classList.add("lr-explain-open");
     }
@@ -110,6 +158,15 @@ export function initMath39() {
         root.dataset.lrBound = "1";
         rowEntries = createInitialEntries();
         renderTabulateBody();
+        const themeBtn = document.getElementById("math39-btn-theme");
+        if (themeBtn) {
+            themeBtn.addEventListener("click", () => {
+                const current = document.documentElement.dataset.monoTheme === "light" ? "light" : "dark";
+                const next = current === "light" ? "dark" : "light";
+                saveStoredTheme(next);
+                applyMonographTheme(next);
+            });
+        }
         if (!resizeAttached && typeof window !== "undefined") {
             resizeAttached = true;
             window.addEventListener("resize", drawAfterArrows);

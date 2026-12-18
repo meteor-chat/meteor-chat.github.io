@@ -63,8 +63,67 @@ export function createBulletExplainBox(items) {
     return box;
 }
 
-function createLinearBox(items) {
-    return createBulletExplainBox(items);
+export function createMonographNote(items, noteTitleParts = null) {
+    const note = document.createElement("aside");
+    note.className = "mono-sidenote";
+    const p = document.createElement("p");
+    p.className = "mono-sidenote-p";
+    if (Array.isArray(noteTitleParts) && noteTitleParts.length > 0) {
+        const lead = document.createElement("span");
+        lead.className = "mono-sidenote-num";
+        appendMathParts(lead, noteTitleParts, "lr-math-inline lr-explain-math");
+        p.appendChild(lead);
+        p.appendChild(document.createTextNode(" "));
+    }
+    items.forEach((parts, idx) => {
+        if (idx > 0) p.appendChild(document.createTextNode(" "));
+        appendMathParts(p, parts, "lr-math-inline lr-explain-math");
+    });
+    note.appendChild(p);
+    return note;
+}
+
+const LINEAR_NOTE_NUMBERS = {
+    tabulate: "1.",
+    mean: "2.",
+    deviations: "3.",
+    twoSums: "4.",
+    slope: "5.",
+    intercept: "6.",
+    prediction: "7.",
+    residuals: "8.",
+    mse: "9.",
+    rmse: "10.",
+    mae: "11."
+};
+
+function createTabulateLinearNote(items) {
+    return createMonographNote(items, ["Catatan ", m("1.")]);
+}
+
+export function buildLinearFigureCaption(res) {
+    if (!res || !res.valid) return null;
+    const { n, meanX, meanY, w0, w1, mse } = res;
+    const mxTok = cTok("lr-tok-w1", fmtNum(meanX, 4));
+    const myTok = cTok("lr-tok-w0", fmtNum(meanY, 4));
+    const eqSign = w1 < 0 ? "-" : "+";
+    const eqTex = `\\hat{y} = ${cTok("lr-tok-w0", fmtNum(w0, 4))} ${eqSign} ${cTok("lr-tok-w1", fmtNum(Math.abs(w1), 4))}\\,x`;
+    return createMonographNote(
+        [
+            [
+                "Plot menampilkan sebaran ",
+                m(cTok("lr-tok-y", String(n))),
+                " titik observasi beserta tanda silang pusat keseimbangan ",
+                m(`(${mxTok}, ${myTok})`),
+                ", garis regresi ",
+                m(eqTex),
+                ", dan ruas garis tegak tiap residual dengan ",
+                m(`\\text{MSE} = ${cTok("lr-tok-err", fmtNum(mse, 4))}`),
+                "."
+            ]
+        ],
+        ["Gambar ", m("1.")]
+    );
 }
 
 export function buildLinearWarnParts(res) {
@@ -110,14 +169,14 @@ function pctTex(part, whole) {
 export function buildTabulateExplain(res) {
     const pts = res && Array.isArray(res.points) ? res.points : [];
     if (pts.length === 0) {
-        return createLinearBox([
+        return createTabulateLinearNote([
             ["Bagian tabulate berfungsi untuk menampung pasangan angka ", m("x"), " dan ", m("y"), " sebelum model mulai mencari garis lurus paling pas."],
             ["Isi minimal ", m("2"), " baris data dengan nilai ", m("x"), " yang berbeda supaya kemiringan garis bisa langsung dihitung."]
         ]);
     }
     if (pts.length === 1) {
         const p0 = pts[0];
-        return createLinearBox([
+        return createTabulateLinearNote([
             [
                 "Saat ini baru masuk ",
                 m(cTok("lr-tok-y", "1")),
@@ -147,7 +206,7 @@ export function buildTabulateExplain(res) {
     const maxY = fmtNum(Math.max(...ys), 3);
     const sameX = !res.valid && res.n >= 2;
     if (sameX) {
-        return createLinearBox([
+        return createTabulateLinearNote([
             [
                 "Sudah ada ",
                 m(cTok("lr-tok-y", String(res.n))),
@@ -168,7 +227,7 @@ export function buildTabulateExplain(res) {
             ]
         ]);
     }
-    return createLinearBox([
+    return createTabulateLinearNote([
         [
             "Tabel ini menampung ",
             m(cTok("lr-tok-y", String(res.n))),
@@ -213,6 +272,8 @@ export function buildTabulateExplain(res) {
 
 export function buildLinearExplainCard(stepKey, res) {
     if (!res || !res.valid) return null;
+    const noteNum = LINEAR_NOTE_NUMBERS[stepKey];
+    const createLinearBox = (items) => createMonographNote(items, noteNum ? ["Catatan ", m(noteNum)] : null);
     const { n, points, sumX, sumY, meanX, meanY, rows, sxy, sxx, w1, w0, predRows, sumResidual, sse, sumAbsRes, mse, rmse, mae } = res;
     const mxTok = cTok("lr-tok-w1", fmtNum(meanX, 4));
     const myTok = cTok("lr-tok-w0", fmtNum(meanY, 4));

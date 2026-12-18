@@ -1,12 +1,14 @@
 import { fmtNum } from "./math-calc-39-engine.js";
+import { renderLinearMonographPlotSvg } from "./math-calc-39-visuals.js?v=55";
 import {
     renderTex,
     m,
     appendMathParts,
     buildTabulateExplain,
     buildLinearExplainCard,
+    buildLinearFigureCaption,
     buildLinearWarnParts
-} from "./math-calc-39-explain.js?v=52";
+} from "./math-calc-39-explain.js?v=55";
 
 export { renderTex };
 
@@ -94,12 +96,23 @@ export function makeTexTable(headers, bodyRows, footerRows = null) {
     return wrap;
 }
 
-export function renderTopFormula39() {
+export function renderTopFormula39(res = null) {
     const el = document.getElementById("math-calc-formula-display-39");
-    if (!el) return;
-    el.textContent = "";
-    const tex = "\\htmlClass{lr-tok-y}{\\hat{y}} = \\htmlClass{lr-tok-w0}{w_0} + \\htmlClass{lr-tok-w1}{w_1}\\,x";
-    renderTex(tex, el, false);
+    if (el) {
+        el.textContent = "";
+        const tex = "\\htmlClass{lr-tok-y}{\\hat{y}} = \\htmlClass{lr-tok-w0}{w_0} + \\htmlClass{lr-tok-w1}{w_1}\\,x";
+        renderTex(tex, el, false);
+    }
+
+    const liveEl = document.getElementById("math39-live-eq");
+    if (liveEl) {
+        liveEl.textContent = "";
+        if (res && res.valid) {
+            const sign = res.w1 < 0 ? "-" : "+";
+            const liveTex = `\\hat{y} = \\htmlClass{mono-tok-accent}{${fmtNum(res.w0, 4)}} ${sign} \\htmlClass{mono-tok-accent}{${fmtNum(Math.abs(res.w1), 4)}}\\,x`;
+            renderTex(liveTex, liveEl, false);
+        }
+    }
 
     const thX = document.getElementById("lr-th-x");
     const thY = document.getElementById("lr-th-y");
@@ -155,72 +168,10 @@ export function syncRightBrace(
 }
 
 export function drawAfterArrows() {
-    syncRightBrace();
-
-    const stage = document.getElementById("math39-stage-top");
-    const svg = document.getElementById("math39-arrows-svg");
-    const srcEl = document.getElementById("math39-n-val");
-    const denX = document.querySelector(".lr-den-x");
-    const denY = document.querySelector(".lr-den-y");
-    if (!stage || !svg) return;
-
-    svg.textContent = "";
-    if (!srcEl || !denX || !denY) return;
-
-    const sRect = stage.getBoundingClientRect();
-    if (!sRect || sRect.width <= 0 || sRect.height <= 0) return;
-
-    const nRect = srcEl.getBoundingClientRect();
-    const dxRect = denX.getBoundingClientRect();
-    const dyRect = denY.getBoundingClientRect();
-    if (nRect.width <= 0 || dxRect.width <= 0 || dyRect.width <= 0) return;
-
-    svg.setAttribute("viewBox", `0 0 ${sRect.width} ${sRect.height}`);
-
-    addArrowMarker(svg, "lr-after-head");
-
-    const startX = nRect.left - sRect.left + nRect.width * 0.5;
-    const startY = nRect.bottom - sRect.top + 5;
-
-    const resX = document.querySelector(".lr-res-x");
-    const resY = document.querySelector(".lr-res-y");
-    const rxRect = resX ? resX.getBoundingClientRect() : null;
-    const rxRight = rxRect ? rxRect.right - sRect.left : 0;
-    const rxBot = rxRect ? rxRect.bottom - sRect.top : 0;
-    const ryRect = resY ? resY.getBoundingClientRect() : null;
-    const ryRight = ryRect ? ryRect.right - sRect.left : 0;
-    const ryBot = ryRect ? ryRect.bottom - sRect.top : 0;
-    const safeOut = Math.min(sRect.width - 4, Math.max(startX + 4, rxRight + 22, ryRight + 22));
-
-    const tx1 = dxRect.left - sRect.left + dxRect.width * 0.72;
-    const ty1 = dxRect.bottom - sRect.top + 4;
-    const cx1a = Math.min(sRect.width - 4, safeOut);
-    const cy1a = Math.max(startY + 40, rxBot + 10);
-    const cx2a = Math.min(sRect.width - 4, Math.max(tx1 + 42, rxRight + 18));
-    addBezierArrow(svg, startX, startY, cx1a, cy1a, cx2a, ty1 + 40, tx1, ty1, "lr-after-head");
-
-    const tx2 = dyRect.left - sRect.left + dyRect.width * 0.72;
-    const ty2 = dyRect.bottom - sRect.top + 4;
-    const cx1b = Math.min(sRect.width - 2, safeOut + 6);
-    const cy1b = Math.max(startY + 60, ryBot + 10);
-    const cx2b = Math.min(sRect.width - 4, Math.max(tx2 + 48, ryRight + 24));
-    addBezierArrow(
-        svg,
-        startX,
-        startY,
-        cx1b,
-        cy1b,
-        cx2b,
-        ty2 + 52,
-        tx2,
-        ty2,
-        "lr-after-head"
-    );
-
     drawSlopeArrows();
 }
 
-export function addArrowMarker(svg, id) {
+export function addArrowMarker(svg, id, color = "#ffffff") {
     const defs = document.createElementNS("http://www.w3.org/2000/svg", "defs");
     const marker = document.createElementNS("http://www.w3.org/2000/svg", "marker");
     marker.setAttribute("id", id);
@@ -231,17 +182,17 @@ export function addArrowMarker(svg, id) {
     marker.setAttribute("orient", "auto");
     const poly = document.createElementNS("http://www.w3.org/2000/svg", "polygon");
     poly.setAttribute("points", "0 0, 7 3.5, 0 7");
-    poly.setAttribute("fill", "#ffffff");
+    poly.setAttribute("fill", color);
     marker.appendChild(poly);
     defs.appendChild(marker);
     svg.appendChild(defs);
 }
 
-export function addBezierArrow(svg, x1, y1, cx1, cy1, cx2, cy2, x2, y2, markerId) {
+export function addBezierArrow(svg, x1, y1, cx1, cy1, cx2, cy2, x2, y2, markerId, strokeColor = "rgba(255,255,255,0.88)") {
     const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
     path.setAttribute("d", `M ${x1} ${y1} C ${cx1} ${cy1}, ${cx2} ${cy2}, ${x2} ${y2}`);
     path.setAttribute("fill", "none");
-    path.setAttribute("stroke", "rgba(255,255,255,0.88)");
+    path.setAttribute("stroke", strokeColor);
     path.setAttribute("stroke-width", "1.4");
     path.setAttribute("marker-end", `url(#${markerId})`);
     svg.appendChild(path);
@@ -265,9 +216,12 @@ export function drawFractionStageArrows(stage, idx, markerPrefix = "lr-frac-head
     const rden = stage.querySelector(".lr-sl-rden");
     if (!num || !den || !mtop || !mbot || !vtop || !vbot || !rnum || !rden) return;
 
+    const isMonograph = Boolean(stage.closest && stage.closest(".mono-page"));
+    const arrowColor = isMonograph ? "currentColor" : "#ffffff";
+    const arrowStroke = isMonograph ? "currentColor" : "rgba(255,255,255,0.88)";
     const markerId = `${markerPrefix}-${idx}`;
     svg.setAttribute("viewBox", `0 0 ${stR.width} ${stR.height}`);
-    addArrowMarker(svg, markerId);
+    addArrowMarker(svg, markerId, arrowColor);
 
     const box = (el) => {
         const b = el.getBoundingClientRect();
@@ -295,11 +249,11 @@ export function drawFractionStageArrows(stage, idx, markerPrefix = "lr-frac-head
         const br2 = box(rden);
 
         const railLeftX = Math.max(6, bl.l - 42);
-        addBezierArrow(svg, bn.cx, bn.t - 4, railLeftX, bn.t - 28, railLeftX, bm.t - 24, bm.cx, bm.t - 5, markerId);
+        addBezierArrow(svg, bn.cx, bn.t - 4, railLeftX, bn.t - 28, railLeftX, bm.t - 24, bm.cx, bm.t - 5, markerId, arrowStroke);
         const midDenY = (bd.b + 4 + bmb.t - 5) * 0.5;
-        addBezierArrow(svg, bd.cx, bd.b + 4, bd.cx, midDenY, bmb.cx, midDenY, bmb.cx, bmb.t - 5, markerId);
-        addBezierArrow(svg, bv1.cx, bv1.b + 4, bv1.cx - 18, br1.cy - 12, br1.l - 30, br1.cy, br1.l - 6, br1.cy, markerId);
-        addBezierArrow(svg, bv2.cx, bv2.b + 4, bv2.cx, br2.b + 24, br2.cx + 12, br2.b + 24, br2.cx, br2.b + 5, markerId);
+        addBezierArrow(svg, bd.cx, bd.b + 4, bd.cx, midDenY, bmb.cx, midDenY, bmb.cx, bmb.t - 5, markerId, arrowStroke);
+        addBezierArrow(svg, bv1.cx, bv1.b + 4, bv1.cx - 18, br1.cy - 12, br1.l - 30, br1.cy, br1.l - 6, br1.cy, markerId, arrowStroke);
+        addBezierArrow(svg, bv2.cx, bv2.b + 4, bv2.cx, br2.b + 24, br2.cx + 12, br2.b + 24, br2.cx, br2.b + 5, markerId, arrowStroke);
     } else {
         const conn = (aEl, bEl, waveY1 = 0, waveY2 = 0) => {
             const a = aEl.getBoundingClientRect();
@@ -310,7 +264,7 @@ export function drawFractionStageArrows(stage, idx, markerPrefix = "lr-frac-head
             const x2 = b.left - stR.left - 6;
             const y2 = b.top + b.height * 0.5 - stR.top;
             const mx = (x1 + x2) * 0.5;
-            addBezierArrow(svg, x1, y1, mx, y1 + waveY1, mx, y2 + waveY2, x2, y2, markerId);
+            addBezierArrow(svg, x1, y1, mx, y1 + waveY1, mx, y2 + waveY2, x2, y2, markerId, arrowStroke);
         };
 
         conn(num, mtop, 0, 0);
@@ -318,47 +272,6 @@ export function drawFractionStageArrows(stage, idx, markerPrefix = "lr-frac-head
         conn(vtop, rnum, -8, -4);
         conn(vbot, rden, 8, 4);
     }
-}
-
-function drawRmseArrows() {
-    const stage = document.getElementById("math39-rmse-stage");
-    const svg = document.getElementById("math39-rmse-svg");
-    if (!stage || !svg) return;
-    svg.textContent = "";
-
-    const stR = stage.getBoundingClientRect();
-    if (!stR || stR.width <= 0 || stR.height <= 0) return;
-
-    const inEl = stage.querySelector(".lr-rm-in");
-    const midEl = stage.querySelector(".lr-rm-mid");
-    const valEl = stage.querySelector(".lr-rm-val");
-    const outEl = stage.querySelector(".lr-rm-out");
-    if (!inEl || !midEl || !valEl || !outEl) return;
-
-    const box = (el) => {
-        const b = el.getBoundingClientRect();
-        return {
-            l: b.left - stR.left,
-            r: b.right - stR.left,
-            b: b.bottom - stR.top,
-            cx: b.left - stR.left + b.width * 0.5,
-            cy: b.top - stR.top + b.height * 0.5
-        };
-    };
-
-    const bin = box(inEl);
-    const bmid = box(midEl);
-    const bval = box(valEl);
-    const bout = box(outEl);
-
-    svg.setAttribute("viewBox", `0 0 ${stR.width} ${stR.height}`);
-    addArrowMarker(svg, "lr-rmse-head");
-
-    const mx1 = (bin.r + 6 + bmid.l - 6) * 0.5;
-    addBezierArrow(svg, bin.r + 6, bin.cy, mx1, bin.cy, mx1, bmid.cy, bmid.l - 6, bmid.cy, "lr-rmse-head");
-
-    const dropY = Math.max(bval.b, bout.b) + 22;
-    addBezierArrow(svg, bval.cx, bval.b + 4, bval.cx, dropY, bout.cx, dropY, bout.cx, bout.b + 5, "lr-rmse-head");
 }
 
 export function drawThreeTierArrows(stage, markerId = "lr-int-head") {
@@ -402,7 +315,7 @@ export function drawThreeTierArrows(stage, markerId = "lr-int-head") {
     });
 }
 
-export function makeHBraceSummary(tex) {
+export function makeHBraceSummary(tex, strokeColor = "#ffffff") {
     const wrap = makeEl("div", "lr-slope-summary");
     const hBrace = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     hBrace.setAttribute("class", "lr-hbrace-svg");
@@ -412,7 +325,7 @@ export function makeHBraceSummary(tex) {
     const hPath = document.createElementNS("http://www.w3.org/2000/svg", "path");
     hPath.setAttribute("d", "M 4 2 Q 4 12 22 12 L 254 12 Q 270 12 270 20 Q 270 12 286 12 L 518 12 Q 536 12 536 2");
     hPath.setAttribute("fill", "none");
-    hPath.setAttribute("stroke", "#ffffff");
+    hPath.setAttribute("stroke", strokeColor);
     hPath.setAttribute("stroke-width", "1.4");
     hPath.setAttribute("vector-effect", "non-scaling-stroke");
     hBrace.appendChild(hPath);
@@ -422,14 +335,14 @@ export function makeHBraceSummary(tex) {
     return wrap;
 }
 
-export function mountDiagramUnit(card, stage, summaryTex) {
+export function mountDiagramUnit(card, stage, summaryTex, strokeColor = "#ffffff") {
     const unit = makeEl("div", "lr-diagram-unit");
-    unit.append(stage, makeHBraceSummary(summaryTex));
+    unit.append(stage, makeHBraceSummary(summaryTex, strokeColor));
     card.appendChild(unit);
     return card;
 }
 
-export function makeFitBrace(tex) {
+export function makeFitBrace(tex, strokeColor = "#ffffff") {
     const wrap = makeEl("div", "lr-fit-brace");
     const bar = makeEl("div", "lr-fit-brace-bar");
     const tip = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -439,7 +352,7 @@ export function makeFitBrace(tex) {
     const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
     path.setAttribute("d", "M 0 1 Q 10 1 10 11 Q 10 1 20 1");
     path.setAttribute("fill", "none");
-    path.setAttribute("stroke", "#ffffff");
+    path.setAttribute("stroke", strokeColor);
     path.setAttribute("stroke-width", "1.4");
     tip.appendChild(path);
     bar.append(makeEl("span", "lr-fit-brace-l"), tip, makeEl("span", "lr-fit-brace-r"));
@@ -449,9 +362,9 @@ export function makeFitBrace(tex) {
     return wrap;
 }
 
-export function mountFitDiagramUnit(card, stage, summaryTex) {
+export function mountFitDiagramUnit(card, stage, summaryTex, strokeColor = "#ffffff") {
     const unit = makeEl("div", "lr-diagram-unit");
-    unit.append(stage, makeFitBrace(summaryTex));
+    unit.append(stage, makeFitBrace(summaryTex, strokeColor));
     card.appendChild(unit);
     return card;
 }
@@ -496,7 +409,7 @@ export function makeInterceptGrid({ meanY, w1, meanX, w0 }) {
 
 const joinCls = (tokCls, baseCls) => (tokCls ? `${tokCls} ${baseCls}` : baseCls);
 
-export function makeFractionFlowCard({ symTex, numTex, denTex, numValTex, denValTex, resValTex, numCls = "", denCls = "", resCls = "", extraCls = "" }) {
+export function makeFractionFlowCard({ symTex, numTex, denTex, numValTex, denValTex, resValTex, numCls = "", denCls = "", resCls = "", extraCls = "", strokeColor = "#ffffff" }) {
     const wrap = makeEl("div", extraCls ? `lr-step-card lr-table-scroll ${extraCls}` : "lr-step-card lr-table-scroll");
     const stage = makeEl("div", "lr-slope-stage lr-frac-stage");
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -527,7 +440,7 @@ export function makeFractionFlowCard({ symTex, numTex, denTex, numValTex, denVal
     );
 
     stage.append(leftNode, midCol, rightNode);
-    return mountDiagramUnit(wrap, stage, `${symTex} = ${resWrapped}`);
+    return mountDiagramUnit(wrap, stage, `${symTex} = ${resWrapped}`, strokeColor);
 }
 
 function drawSlopeArrows() {
@@ -536,16 +449,43 @@ function drawSlopeArrows() {
     form39.querySelectorAll(".lr-frac-stage").forEach((stage, idx) => {
         drawFractionStageArrows(stage, idx, "lr-frac-head-39");
     });
-    drawRmseArrows();
 }
 
-function attachExplain(sec, stepKey, res) {
-    const box = buildLinearExplainCard(stepKey, res);
-    if (box) sec.appendChild(box);
+function makeMonoTable(headers, bodyRows, footerRows = null) {
+    const wrap = makeTexTable(headers, bodyRows, footerRows);
+    const tbl = wrap.querySelector("table");
+    if (tbl) tbl.classList.add("mono-table");
+    return wrap;
+}
+
+function makeMonoBand(mainChildren, sideNode = null, extraCls = "") {
+    const band = makeEl("section", extraCls ? `mono-band lr-sec ${extraCls}` : "mono-band lr-sec");
+    const main = makeEl("div", "mono-main");
+    if (Array.isArray(mainChildren)) {
+        mainChildren.forEach((ch) => {
+            if (ch) main.appendChild(ch);
+        });
+    } else if (mainChildren) {
+        main.appendChild(mainChildren);
+    }
+    const side = makeEl("div", "mono-side");
+    if (sideNode) side.appendChild(sideNode);
+    band.append(main, side);
+    return band;
+}
+
+function makeMonoHeading(titleSpec, sub = false) {
+    const el = makeEl(sub ? "h3" : "h2", sub ? "mono-sub-heading" : "lr-sec-title mono-step-heading");
+    if (Array.isArray(titleSpec)) {
+        appendMathParts(el, titleSpec);
+    } else {
+        el.textContent = String(titleSpec);
+    }
+    return el;
 }
 
 export function renderLRSteps(res) {
-    const braceSide = document.getElementById("math39-brace-side");
+    renderTopFormula39(res);
     const nTag = document.getElementById("math39-n-tag");
     const tabExplain = document.getElementById("math39-tabulate-explain");
     const meanWrap = document.getElementById("math39-mean-wrap");
@@ -561,24 +501,21 @@ export function renderLRSteps(res) {
     }
 
     const validCount = res ? res.n : 0;
-    if (braceSide && nTag) {
+    if (nTag) {
+        nTag.textContent = "";
         if (validCount > 0) {
-            braceSide.classList.remove("hidden");
-            nTag.textContent = "";
-            appendMathParts(nTag, ["jumlah data ", m("=")]);
-            const nValSpan = makeEl("span", "lr-n-val lr-tok-y");
+            appendMathParts(nTag, ["jumlah data ", m("n =")]);
+            const nValSpan = makeEl("span", "lr-n-val mono-tok-accent");
             nValSpan.id = "math39-n-val";
             renderTex(String(validCount), nValSpan, false);
             nTag.appendChild(nValSpan);
-        } else {
-            braceSide.classList.add("hidden");
         }
     }
 
     if (!res || !res.valid) {
         const msg = makeEl("div", "lr-card-subnote lr-subnote-warn");
         appendMathParts(msg, buildLinearWarnParts(res));
-        container.appendChild(msg);
+        container.appendChild(makeMonoBand([msg], null, "mono-warn-band"));
         drawAfterArrows();
         return;
     }
@@ -586,258 +523,259 @@ export function renderLRSteps(res) {
     const { n, meanX, meanY, rows, sxy, sxx, w1, w0, predRows, sumResidual, sse, sumAbsRes, mse, rmse, mae } = res;
 
     if (meanWrap) {
-        const meanSec = makeSection([m("2."), " mean"]);
         const xTerms = rows.map((r) => (r.x < 0 ? `(${fmtNum(r.x, 3)})` : fmtNum(r.x, 3))).join(" + ");
         const yTerms = rows.map((r) => (r.y < 0 ? `(${fmtNum(r.y, 3)})` : fmtNum(r.y, 3))).join(" + ");
 
-        const eqX = makeEl("div", "lr-mean-line");
+        const eqX = makeEl("div", "lr-mean-line mono-eq-line");
         renderTex(
-            `\\text{mean } x = \\frac{${xTerms}}{\\htmlClass{lr-den-x lr-tok-y}{${n}}} = \\htmlClass{lr-tok-w1 lr-res-x}{${fmtNum(meanX, 4)}}`,
+            `\\bar{x} = \\frac{${xTerms}}{${n}} = \\htmlClass{mono-tok-accent}{${fmtNum(meanX, 4)}}`,
             eqX,
             true
         );
-        const eqY = makeEl("div", "lr-mean-line");
+        const eqY = makeEl("div", "lr-mean-line mono-eq-line");
         renderTex(
-            `\\text{mean } y = \\frac{${yTerms}}{\\htmlClass{lr-den-y lr-tok-y}{${n}}} = \\htmlClass{lr-tok-w0 lr-res-y}{${fmtNum(meanY, 4)}}`,
+            `\\bar{y} = \\frac{${yTerms}}{${n}} = \\htmlClass{mono-tok-accent}{${fmtNum(meanY, 4)}}`,
             eqY,
             true
         );
 
-        const summaryBox = makeEl("div", "lr-mean-summary");
-        const sumX = makeEl("div", "lr-mean-line");
-        renderTex(`\\text{mean } x = \\htmlClass{lr-tok-w1}{${fmtNum(meanX, 4)}}`, sumX, false);
-        const sumY = makeEl("div", "lr-mean-line");
-        renderTex(`\\text{mean } y = \\htmlClass{lr-tok-w0}{${fmtNum(meanY, 4)}}`, sumY, false);
-        summaryBox.append(sumX, sumY);
-
-        meanSec.append(eqX, eqY, summaryBox);
-        attachExplain(meanSec, "mean", res);
-        meanWrap.appendChild(meanSec);
+        meanWrap.appendChild(
+            makeMonoBand(
+                [makeMonoHeading([m("2."), " mean"]), eqX, eqY],
+                buildLinearExplainCard("mean", res),
+                "mono-band-mean"
+            )
+        );
     }
 
     const frag = document.createDocumentFragment();
 
-    frag.appendChild(makeArrow());
-    const devSec = makeSection([m("3."), " deviations"]);
-    const mxTex = meanX < 0 ? `(\\htmlClass{lr-tok-w1}{${fmtNum(meanX, 4)}})` : `\\htmlClass{lr-tok-w1}{${fmtNum(meanX, 4)}}`;
-    const myTex = meanY < 0 ? `(\\htmlClass{lr-tok-w0}{${fmtNum(meanY, 4)}})` : `\\htmlClass{lr-tok-w0}{${fmtNum(meanY, 4)}}`;
-    devSec.appendChild(
-        makeTexTable(
+    const mxTex = meanX < 0 ? `(${fmtNum(meanX, 4)})` : fmtNum(meanX, 4);
+    const myTex = meanY < 0 ? `(${fmtNum(meanY, 4)})` : fmtNum(meanY, 4);
+    frag.appendChild(
+        makeMonoBand(
             [
-                { label: "data" },
-                { tex: "x" },
-                { tex: "y" },
-                { tex: "dx\\text{ formula}" },
-                { tex: "dx" },
-                { tex: "dy\\text{ formula}" },
-                { tex: "dy" }
+                makeMonoHeading([m("3."), " deviations"]),
+                makeMonoTable(
+                    [
+                        { label: "data" },
+                        { tex: "x" },
+                        { tex: "y" },
+                        { tex: "dx = x - \\bar{x}" },
+                        { tex: "dx" },
+                        { tex: "dy = y - \\bar{y}" },
+                        { tex: "dy" }
+                    ],
+                    rows.map((r) => [
+                        { tex: r.label },
+                        { tex: fmtNum(r.x, 3) },
+                        { tex: fmtNum(r.y, 3) },
+                        { tex: `${fmtNum(r.x, 3)} - ${mxTex}`, cls: "lr-calc-cell" },
+                        { tex: fmtNum(r.dx, 3), cls: "lr-calc-cell" },
+                        { tex: `${fmtNum(r.y, 3)} - ${myTex}`, cls: "lr-calc-cell" },
+                        { tex: fmtNum(r.dy, 3), cls: "lr-calc-cell" }
+                    ])
+                )
             ],
-            rows.map((r) => [
-                { tex: r.label },
-                { tex: fmtNum(r.x, 3) },
-                { tex: fmtNum(r.y, 3) },
-                { tex: `${fmtNum(r.x, 3)} - ${mxTex}`, cls: "lr-calc-cell" },
-                { tex: fmtNum(r.dx, 3), cls: "lr-calc-cell" },
-                { tex: `${fmtNum(r.y, 3)} - ${myTex}`, cls: "lr-calc-cell" },
-                { tex: fmtNum(r.dy, 3), cls: "lr-calc-cell" }
-            ])
+            buildLinearExplainCard("deviations", res)
         )
     );
-    attachExplain(devSec, "deviations", res);
-    frag.appendChild(devSec);
 
-    frag.appendChild(makeArrow());
-    const sumsSec = makeSection([m("4."), " two sums"]);
-    sumsSec.appendChild(
-        makeTexTable(
+    frag.appendChild(
+        makeMonoBand(
             [
-                { label: "data" },
-                { tex: "(dx \\cdot dy)\\text{ formula}" },
-                { tex: "dx \\cdot dy" },
-                { tex: "dx^2\\text{ formula}" },
-                { tex: "dx^2" }
+                makeMonoHeading([m("4."), " two sums"]),
+                makeMonoTable(
+                    [
+                        { label: "data" },
+                        { tex: "dx \\cdot dy\\text{ formula}" },
+                        { tex: "dx \\cdot dy" },
+                        { tex: "dx^2\\text{ formula}" },
+                        { tex: "dx^2" }
+                    ],
+                    rows.map((r) => [
+                        { tex: r.label },
+                        { tex: `${wrapNeg(r.dx, 3)} \\cdot ${wrapNeg(r.dy, 3)}`, cls: "lr-calc-cell" },
+                        { tex: fmtNum(r.dxdy, 3), cls: "lr-calc-cell" },
+                        { tex: `${wrapNeg(r.dx, 3)}^2`, cls: "lr-calc-cell" },
+                        { tex: fmtNum(r.dx2, 3), cls: "lr-calc-cell" }
+                    ]),
+                    [
+                        { rawText: "total" },
+                        { rawText: "" },
+                        { tex: `\\htmlClass{mono-tok-accent}{${fmtNum(sxy, 4)}}`, cls: "lr-calc-cell" },
+                        { rawText: "" },
+                        { tex: `\\htmlClass{mono-tok-accent}{${fmtNum(sxx, 4)}}`, cls: "lr-calc-cell" }
+                    ]
+                )
             ],
-            rows.map((r) => [
-                { tex: r.label },
-                { tex: `${wrapNeg(r.dx, 3)} \\cdot ${wrapNeg(r.dy, 3)}`, cls: "lr-calc-cell" },
-                { tex: fmtNum(r.dxdy, 3), cls: "lr-calc-cell" },
-                { tex: `${wrapNeg(r.dx, 3)}^2`, cls: "lr-calc-cell" },
-                { tex: fmtNum(r.dx2, 3), cls: "lr-calc-cell" }
-            ]),
-            [
-                { rawText: "total" },
-                { rawText: "" },
-                { tex: `\\htmlClass{lr-tok-w0}{${fmtNum(sxy, 4)}}`, cls: "lr-calc-cell" },
-                { rawText: "" },
-                { tex: `\\htmlClass{lr-tok-w1}{${fmtNum(sxx, 4)}}`, cls: "lr-calc-cell" }
-            ]
+            buildLinearExplainCard("twoSums", res)
         )
     );
-    attachExplain(sumsSec, "twoSums", res);
-    frag.appendChild(sumsSec);
 
-    frag.appendChild(makeArrow());
-    const slopeSec = makeSection([m("5."), " slope"]);
-    slopeSec.appendChild(
-        makeFractionFlowCard({
-            symTex: "w_1",
-            numTex: "\\text{total } (dx \\cdot dy)",
-            denTex: "\\text{total } dx^2",
-            numValTex: fmtNum(sxy, 4),
-            denValTex: fmtNum(sxx, 4),
-            resValTex: fmtNum(w1, 4),
-            numCls: "lr-tok-w0",
-            denCls: "lr-tok-w1",
-            resCls: "lr-tok-w1"
-        })
+    frag.appendChild(
+        makeMonoBand(
+            [
+                makeMonoHeading([m("5."), " slope"]),
+                makeFractionFlowCard({
+                    symTex: "w_1",
+                    numTex: "\\text{total } (dx \\cdot dy)",
+                    denTex: "\\text{total } dx^2",
+                    numValTex: fmtNum(sxy, 4),
+                    denValTex: fmtNum(sxx, 4),
+                    resValTex: fmtNum(w1, 4),
+                    numCls: "lr-tok-w0",
+                    denCls: "lr-tok-w1",
+                    resCls: "mono-tok-accent",
+                    extraCls: "mono-open-diagram",
+                    strokeColor: "currentColor"
+                })
+            ],
+            buildLinearExplainCard("slope", res)
+        )
     );
-    attachExplain(slopeSec, "slope", res);
-    frag.appendChild(slopeSec);
 
-    frag.appendChild(makeArrow());
-    const intSec = makeSection([m("6."), " intercept"]);
-    const intWrap = makeEl("div", "lr-step-card lr-table-scroll");
+    const intWrap = makeEl("div", "lr-step-card lr-table-scroll mono-open-diagram");
     mountFitDiagramUnit(
         intWrap,
         makeInterceptGrid({ meanY, w1, meanX, w0 }),
-        `w_0 = ${texTok("lr-tok-w0", fmtNum(w0, 4))}`
+        `w_0 = ${texTok("mono-tok-accent", fmtNum(w0, 4))}`,
+        "currentColor"
     );
 
     const signW1Tok = w1 < 0
-        ? `- \\htmlClass{lr-tok-w1}{${fmtNum(Math.abs(w1), 4)}}`
-        : `+ \\htmlClass{lr-tok-w1}{${fmtNum(w1, 4)}}`;
-    const eqMath = makeEl("div", "lr-step-card lr-step-eq");
+        ? `- \\htmlClass{mono-tok-accent}{${fmtNum(Math.abs(w1), 4)}}`
+        : `+ \\htmlClass{mono-tok-accent}{${fmtNum(w1, 4)}}`;
+    const eqMath = makeEl("div", "mono-eq-line mono-eq-model");
     renderTex(
-        `\\htmlClass{lr-tok-y}{\\hat{y}} = \\htmlClass{lr-tok-w0}{${fmtNum(w0, 4)}} ${signW1Tok}\\,x`,
+        `\\hat{y} = \\htmlClass{mono-tok-accent}{${fmtNum(w0, 4)}} ${signW1Tok}\\,x`,
         eqMath,
         true
     );
-    intSec.append(intWrap, eqMath);
-    attachExplain(intSec, "intercept", res);
-    frag.appendChild(intSec);
-
-    frag.appendChild(makeArrow());
-    const predSec = makeSection([m("7."), " prediction"]);
-    predSec.appendChild(
-        makeTexTable(
-            [
-                { label: "data" },
-                { tex: "x" },
-                { tex: "y" },
-                { tex: "\\hat{y}\\text{ formula}" },
-                { tex: "\\hat{y}" }
-            ],
-            predRows.map((r) => [
-                { tex: r.label },
-                { tex: fmtNum(r.x, 3) },
-                { tex: fmtNum(r.actual, 3) },
-                {
-                    tex: `\\htmlClass{lr-tok-w0}{${fmtNum(w0, 4)}} ${signW1Tok} \\cdot ${wrapNeg(r.x, 3)}`,
-                    cls: "lr-calc-cell"
-                },
-                { tex: `\\htmlClass{lr-tok-y}{${fmtNum(r.predict, 3)}}`, cls: "lr-calc-cell" }
-            ])
+    frag.appendChild(
+        makeMonoBand(
+            [makeMonoHeading([m("6."), " intercept"]), intWrap, eqMath],
+            buildLinearExplainCard("intercept", res)
         )
     );
-    attachExplain(predSec, "prediction", res);
-    frag.appendChild(predSec);
 
-    frag.appendChild(makeArrow());
-    const resSec = makeSection([m("8."), " residuals and ", m("\\text{SSE}")]);
-    resSec.appendChild(
-        makeTexTable(
+    frag.appendChild(
+        makeMonoBand(
             [
-                { label: "data" },
-                { tex: "(y - \\hat{y})\\text{ formula}" },
-                { tex: "y - \\hat{y}" },
-                { tex: "(y - \\hat{y})^2\\text{ formula}" },
-                { tex: "(y - \\hat{y})^2" },
-                { tex: "|y - \\hat{y}|" }
+                makeMonoHeading("visualisasi garis regresi & residual"),
+                renderLinearMonographPlotSvg(res)
             ],
-            predRows.map((r) => [
-                { tex: r.label },
-                {
-                    tex: `${fmtNum(r.actual, 3)} - \\htmlClass{lr-tok-y}{${wrapNeg(r.predict, 3)}}`,
-                    cls: "lr-calc-cell"
-                },
-                { tex: fmtNum(r.residual, 4), cls: "lr-calc-cell" },
-                { tex: `${wrapNeg(r.residual, 4)}^2`, cls: "lr-calc-cell" },
-                { tex: fmtNum(r.sse, 4), cls: "lr-calc-cell" },
-                { tex: fmtNum(r.absRes, 4), cls: "lr-calc-cell" }
-            ]),
-            [
-                { rawText: "total" },
-                { rawText: "" },
-                { tex: fmtNum(sumResidual, 4), cls: "lr-calc-cell" },
-                { rawText: "" },
-                { tex: `\\htmlClass{lr-tok-err}{${fmtNum(sse, 4)}}`, cls: "lr-calc-cell" },
-                { tex: `\\htmlClass{lr-tok-err}{${fmtNum(sumAbsRes, 4)}}`, cls: "lr-calc-cell" }
-            ]
+            buildLinearFigureCaption(res),
+            "mono-band-figure"
         )
     );
-    attachExplain(resSec, "residuals", res);
-    frag.appendChild(resSec);
 
-    frag.appendChild(makeArrow());
-    const metSec = makeSection([m("\\text{SSE}"), ": Smaller is better"]);
-    metSec.classList.add("lr-metrics-sec");
+    frag.appendChild(
+        makeMonoBand(
+            [
+                makeMonoHeading([m("7."), " prediction"]),
+                makeMonoTable(
+                    [
+                        { label: "data" },
+                        { tex: "x" },
+                        { tex: "y" },
+                        { tex: "\\hat{y}\\text{ formula}" },
+                        { tex: "\\hat{y}" }
+                    ],
+                    predRows.map((r) => [
+                        { tex: r.label },
+                        { tex: fmtNum(r.x, 3) },
+                        { tex: fmtNum(r.actual, 3) },
+                        { tex: `${fmtNum(w0, 4)} ${w1 < 0 ? "-" : "+"} ${fmtNum(Math.abs(w1), 4)} \\cdot ${wrapNeg(r.x, 3)}`, cls: "lr-calc-cell" },
+                        { tex: `\\htmlClass{mono-tok-accent}{${fmtNum(r.predict, 3)}}`, cls: "lr-calc-cell" }
+                    ])
+                )
+            ],
+            buildLinearExplainCard("prediction", res)
+        )
+    );
 
-    const mseCard = makeFractionFlowCard({
-        symTex: "\\text{MSE}",
-        numTex: "\\text{total } (y - \\hat{y})^2",
-        denTex: "\\text{jumlah data}",
-        numValTex: fmtNum(sse, 4),
-        denValTex: String(n),
-        resValTex: fmtNum(mse, 4),
-        numCls: "lr-tok-err",
-        denCls: "lr-tok-y",
-        resCls: "lr-tok-err"
-    });
+    frag.appendChild(
+        makeMonoBand(
+            [
+                makeMonoHeading([m("8."), " residuals and ", m("\\text{SSE}")]),
+                makeMonoTable(
+                    [
+                        { label: "data" },
+                        { tex: "(y - \\hat{y})\\text{ formula}" },
+                        { tex: "y - \\hat{y}" },
+                        { tex: "(y - \\hat{y})^2\\text{ formula}" },
+                        { tex: "(y - \\hat{y})^2" },
+                        { tex: "|y - \\hat{y}|" }
+                    ],
+                    predRows.map((r) => [
+                        { tex: r.label },
+                        { tex: `${fmtNum(r.actual, 3)} - ${wrapNeg(r.predict, 3)}`, cls: "lr-calc-cell" },
+                        { tex: fmtNum(r.residual, 4), cls: "lr-calc-cell" },
+                        { tex: `${wrapNeg(r.residual, 4)}^2`, cls: "lr-calc-cell" },
+                        { tex: fmtNum(r.sse, 4), cls: "lr-calc-cell" },
+                        { tex: fmtNum(r.absRes, 4), cls: "lr-calc-cell" }
+                    ]),
+                    [
+                        { rawText: "total" },
+                        { rawText: "" },
+                        { tex: fmtNum(sumResidual, 4), cls: "lr-calc-cell" },
+                        { rawText: "" },
+                        { tex: `\\htmlClass{mono-tok-accent}{${fmtNum(sse, 4)}}`, cls: "lr-calc-cell" },
+                        { tex: `\\htmlClass{mono-tok-accent}{${fmtNum(sumAbsRes, 4)}}`, cls: "lr-calc-cell" }
+                    ]
+                )
+            ],
+            buildLinearExplainCard("residuals", res)
+        )
+    );
 
-    const rmseCard = makeEl("div", "lr-step-card lr-table-scroll");
-    const rmseStage = makeEl("div", "lr-rmse-stage");
-    rmseStage.id = "math39-rmse-stage";
-    const rmseSvg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    rmseSvg.setAttribute("class", "lr-stage-svg");
-    rmseSvg.setAttribute("aria-hidden", "true");
-    rmseSvg.id = "math39-rmse-svg";
-    rmseStage.appendChild(rmseSvg);
+    const metSec = makeEl("div", "lr-metrics-sec mono-metrics-group");
+    const metHead = makeMonoHeading([m("\\text{SSE}"), ": evaluasi galat model"]);
+    metSec.appendChild(makeMonoBand([metHead], null, "mono-band-subhead"));
 
-    const rmseLeft = makeEl("div", "lr-slope-node");
-    renderTex("\\text{RMSE} = \\sqrt{\\htmlClass{lr-rm-in}{\\text{MSE}}}", rmseLeft, true);
-
-    const rmseMid = makeEl("div", "lr-slope-node");
-    renderTex(`\\htmlClass{lr-rm-mid}{\\text{MSE}} = \\htmlClass{lr-tok-err lr-rm-val}{${fmtNum(mse, 4)}}`, rmseMid, false);
-
-    const rmseRight = makeEl("div", "lr-slope-node");
+    const mseEq = makeEl("div", "mono-eq-line");
     renderTex(
-        `\\sqrt{\\htmlClass{lr-tok-err lr-rm-out}{${fmtNum(mse, 4)}}} = \\htmlClass{lr-tok-err}{${fmtNum(rmse, 4)}}`,
-        rmseRight,
+        `\\text{MSE} = \\frac{\\sum (y - \\hat{y})^2}{n} = \\frac{${fmtNum(sse, 4)}}{${n}} = \\htmlClass{mono-tok-accent}{${fmtNum(mse, 4)}}`,
+        mseEq,
         true
     );
+    metSec.appendChild(
+        makeMonoBand(
+            [makeMonoHeading("Mean Squared Error", true), mseEq],
+            buildLinearExplainCard("mse", res),
+            "mono-metric-band"
+        )
+    );
 
-    rmseStage.append(rmseLeft, rmseMid, rmseRight);
-    mountDiagramUnit(rmseCard, rmseStage, `\\text{RMSE} = \\htmlClass{lr-tok-err}{${fmtNum(rmse, 4)}}`);
+    const rmseEq = makeEl("div", "mono-eq-line");
+    renderTex(
+        `\\text{RMSE} = \\sqrt{\\text{MSE}} = \\sqrt{${fmtNum(mse, 4)}} = \\htmlClass{mono-tok-accent}{${fmtNum(rmse, 4)}}`,
+        rmseEq,
+        true
+    );
+    metSec.appendChild(
+        makeMonoBand(
+            [makeMonoHeading("Root Mean Squared Error", true), rmseEq],
+            buildLinearExplainCard("rmse", res),
+            "mono-metric-band"
+        )
+    );
 
-    const maeCard = makeFractionFlowCard({
-        symTex: "\\text{MAE}",
-        numTex: "\\text{total } |y - \\hat{y}|",
-        denTex: "\\text{jumlah data}",
-        numValTex: fmtNum(sumAbsRes, 4),
-        denValTex: String(n),
-        resValTex: fmtNum(mae, 4),
-        numCls: "lr-tok-err",
-        denCls: "lr-tok-y",
-        resCls: "lr-tok-err",
-        extraCls: "lr-mae-card"
-    });
+    const maeEq = makeEl("div", "mono-eq-line");
+    renderTex(
+        `\\text{MAE} = \\frac{\\sum |y - \\hat{y}|}{n} = \\frac{${fmtNum(sumAbsRes, 4)}}{${n}} = \\htmlClass{mono-tok-accent}{${fmtNum(mae, 4)}}`,
+        maeEq,
+        true
+    );
+    metSec.appendChild(
+        makeMonoBand(
+            [makeMonoHeading("Mean Absolute Error", true), maeEq],
+            buildLinearExplainCard("mae", res),
+            "mono-metric-band"
+        )
+    );
 
-    metSec.append(mseCard);
-    attachExplain(metSec, "mse", res);
-    metSec.append(makeArrow(), rmseCard);
-    attachExplain(metSec, "rmse", res);
-    metSec.append(maeCard);
-    attachExplain(metSec, "mae", res);
     frag.appendChild(metSec);
 
     container.appendChild(frag);

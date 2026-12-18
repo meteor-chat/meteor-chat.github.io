@@ -4,7 +4,7 @@ import { showError, hideError } from "../core/error-view.js";
 import { FORMULAS } from "./math-formulas.js";
 import { bindMathRefs, FORM_COUNT } from "./math-refs.js";
 import { bindMathInputs } from "./math-inputs.js";
-import { loadForm, hasForm } from "./math-modules.js?v=54";
+import { loadForm, hasForm } from "./math-modules.js?v=55";
 import { FORMULA_NAMES } from "./math-formula-names.js";
 import { getFormulaUrl, getCategoryUrl, getScientistsUrl, getScientistUrl } from "./math-routes.js";
 import { getViewState, redrawActiveConstellation } from "./math-filter.js";
@@ -26,12 +26,18 @@ function ensureStylesheet(id, href) {
 function ensureCalcStyles(n) {
     if (typeof document === "undefined") return;
     const themeStyle = document.getElementById("math-theme-css");
-    if (!themeStyle || !themeStyle.textContent.includes(".lr-page")) {
-        ensureStylesheet("math-calc-theme-css", "./styles/math.css?v=54");
+    if (!themeStyle || !themeStyle.textContent.includes(".mono-page")) {
+        ensureStylesheet("math-calc-theme-css", "./styles/math.css?v=55");
     }
     if (n === 23 || n === 24) {
         ensureStylesheet("math-cube-css", "./styles/cube.css");
     }
+}
+
+function clearMonographTheme() {
+    if (typeof document === "undefined") return;
+    delete document.documentElement.dataset.monoTheme;
+    if (document.body) document.body.classList.remove("mono-page-active");
 }
 
 function unwrapCalcTemplates() {
@@ -62,6 +68,7 @@ function renderFormula(n) {
 }
 
 function showForm(n) {
+    if (n !== 39) clearMonographTheme();
     refs.mathMenu.classList.add("hidden");
     refs.mathCalc.classList.remove("hidden");
     for (let i = 1; i <= FORM_COUNT; i++) {
@@ -107,6 +114,7 @@ export async function openForm(n, card, options = {}) {
 
 export function closeForm(options = {}) {
     openToken++;
+    clearMonographTheme();
     refs.mathCalc.classList.add("hidden");
     refs.mathMenu.classList.remove("hidden");
     state.currentView = "math-menu";
