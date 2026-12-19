@@ -57,6 +57,7 @@ export function mountMeteorShell(doc = document, { activeNav = "tools", subLinks
         { id: "tools", label: "Tools", href: "/tools" },
         { id: "learn", label: "Learn", href: "/learn" },
         { id: "explore", label: "Explore", href: "/explore" },
+        { id: "think", label: "Think", href: "/think" },
         { id: "all", label: "All", href: "/lab" }
     ];
     for (const item of links) {

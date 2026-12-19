@@ -25,6 +25,19 @@ describe("Zero-cognitive-fatigue UX navigation & routing", () => {
         expect(matchToolIntent("sensor bukti chat")?.href).toBe("/scan?tab=stitch");
         expect(matchToolIntent("kirim file airdrop")?.href).toBe("/drop");
         expect(matchToolIntent("what is photosynthesis")).toBeNull();
+        expect(matchToolIntent("apa itu fakta vs opini")).toBeNull();
+        expect(matchToolIntent("fakta vs opini")).toBeNull();
+        expect(matchToolIntent("think")).toBeNull();
+        expect(matchToolIntent("ai slop")).toBeNull();
+        expect(matchToolIntent("komentar bot")).toBeNull();
+        expect(matchToolIntent("bacaan panjang")).toBeNull();
+        expect(matchToolIntent("audit jawaban")).toBeNull();
+        expect(matchToolIntent("kalibrasi")).toBeNull();
+        expect(matchToolIntent("metakognisi")).toBeNull();
+        expect(matchToolIntent("think carefully about math")).toBeNull();
+        expect(matchToolIntent("buka radar konsensus")?.href).toBe("/radar");
+        expect(matchToolIntent("latihan literasi pisa level 5")?.href).toBe("/literacy");
+        expect(matchToolIntent("buka lab exoskeleton")?.href).toBe("/exoskeleton");
     });
 
     it("verifies home starter chips, chat topbar, cipher back link, and Nov 22 standards", () => {
@@ -32,6 +45,7 @@ describe("Zero-cognitive-fatigue UX navigation & routing", () => {
         expect(indexHtml).toContain('id="landing-intent-hint"');
         expect(indexHtml).toContain('id="home-cmdk-btn"');
         expect(indexHtml).toContain('id="chat-new-btn"');
+        expect(indexHtml).toContain('href="/think"');
         expect(indexHtml).toContain('href="/lab"');
 
         const cipherHtml = readFileSync("cipher.html", "utf8");

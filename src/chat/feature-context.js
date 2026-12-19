@@ -99,15 +99,40 @@ const MANIFESTS = {
     sudoku: [
         "Fitur: Meteor Sudoku (/sudoku)",
         "- Permainan Sudoku gratis di browser dengan edisi harian deterministik, 7 tingkat kesulitan (Amatir, Beginner, Mudah sampai Master), catatan pensil klasik, dan impor papan kustom dengan validasi solusi unik.",
-        "- Coach Logika bertahap 3 fase yang mengajari 11 teknik manusia dari Naked Single sampai X-Wing, Skyscraper, Two-String Kite, Y-Wing, dan Swordfish.",
+        "- Coach Logika bertahap 3 fase yang mengajari 11 teknik manusia dari Naked Single sampai X-Wing, Skyscraper, Two-String Kite, Y-Wing, dan Swordfish (bagian dari hub Think).",
         "- Arahkan pengguna dengan tautan markdown: [Buka Meteor Sudoku](/sudoku)"
     ].join("\n"),
 
+    think: [
+        "Fitur: Meteor Think Hub (/think)",
+        "- Pusat pemulihan kemampuan berpikir kritis 100% lokal di browser tanpa login: Paket Latihan Harian 3 tahap, Profil Imunitas Kognitif 4 Sumbu dengan Kalibrasi Keyakinan, serta tautan arena Think.",
+        "- Arahkan pengguna dengan tautan markdown: [Buka Meteor Think](/think)"
+    ].join("\n"),
+
+    literacy: [
+        "Fitur: Think Literacy PISA Level 5 (/literacy)",
+        "- Latihan membaca teks panjang mendalam bertahap tanpa ringkasan instan untuk memisahkan fakta terverifikasi, opini, dan bukti lemah.",
+        "- Arahkan pengguna dengan tautan markdown: [Buka Think Literacy](/literacy)"
+    ].join("\n"),
+
+    radar: [
+        "Fitur: Slop & Consensus Radar (/radar)",
+        "- Simulasi feed dan utas komentar untuk melatih deteksi rekayasa konsensus, pemicu emosi primitif, dan konten buatan mesin tanpa label, disertai kasus kontrol valid.",
+        "- Arahkan pengguna dengan tautan markdown: [Buka Radar Konsensus](/radar)"
+    ].join("\n"),
+
+    exoskeleton: [
+        "Fitur: AI Exoskeleton Lab (/exoskeleton)",
+        "- Protokol Think-First: kunci dugaan awal Anda sebelum membuka draf otomatis, lalu audit celah angka, bias konteks, dan kalibrasi keyakinan diri.",
+        "- Arahkan pengguna dengan tautan markdown: [Buka AI Exoskeleton](/exoskeleton)"
+    ].join("\n"),
+
     ecosystem: [
-        "Ekosistem Web Meteor dikelompokkan menjadi tiga pintu berbasis tujuan:",
+        "Ekosistem Web Meteor dikelompokkan menjadi empat pintu berbasis tujuan:",
         "- [Tools](/tools): alat kerja sehari-hari (Agent, Doc, Scan, Studio, Drop, Meet, Record, Web to Markdown, Plot).",
         "- [Learn](/learn): lab STEM dan algoritma (Math, DSA, regresi, cipher, pola bilangan, centrality, LCG).",
-        "- [Explore](/explore): dunia 3D, simulasi, dan benchmark (Voxel, Los Santos 3D, Solar System, Boids, Obstacle Paradox, Multiple Window, AI Benchmarks, Meteor Sudoku).",
+        "- [Explore](/explore): dunia 3D, simulasi, dan benchmark (Voxel, Los Santos 3D, Solar System, Boids, Obstacle Paradox, Multiple Window, AI Benchmarks).",
+        "- [Think](/think): pusat pemulihan berpikir kritis lokal (Latihan Harian, Think Literacy /literacy, Radar Konsensus /radar, AI Exoskeleton /exoskeleton, Meteor Sudoku /sudoku).",
         "- [All Features](/lab): semua fitur dalam satu halaman yang bisa dicari.",
         "- [Math Lab](/math): 25 kalkulator STEM interaktif & simulasi 3D.",
         "- [Sort Visualizer](/sort): Visualisasi 6 algoritma sorting (Bar & Lingkaran 360 derajat).",
@@ -134,6 +159,10 @@ const PATTERNS = {
     studio: /\b(remove\s*bg|hapus\s*(latar|background|bg|objek)|magic\s*erase|heic|hapus\s*exif|foto\s*produk|meteor\s*studio)\b/i,
     agent: /\b(meteor\s*agent|coding\s*agent|ai\s*agent|workspace\s*kode|edit\s*(folder|repo|proyek)|diff\s*viewer|agent\s*ide)\b/i,
     sudoku: /\b(sudoku|main\s*sudoku|teka[\s-]*teki\s*sudoku|x-?wing|swordfish|meteor\s*sudoku)\b/i,
+    think: /\b(think\s*hub|meteor\s*think|latihan\s*kognitif|latihan\s*harian\s*think)\b/i,
+    literacy: /\b(think\s*literacy|latihan\s*literasi\s*pisa|pisa\s*level\s*5(\s*meteor)?)\b/i,
+    radar: /\b(radar\s*(ilusi\s*)?(konsensus|slop)|ilusi\s*konsensus\s*(meteor|radar))\b/i,
+    exoskeleton: /\b(lab\s*exoskeleton|exoskeleton\s*(think|lab|audit|meteor)|audit\s*draf\s*otomatis\s*meteor)\b/i,
     ecosystem: /\b(fitur|menu|halaman|bisa\s+apa|kemampuan|fasilitas|website\s+ini|web\s+ini|aplikasi\s+ini|navigation|navigasi)\b/i
 };
 
@@ -233,6 +262,30 @@ export function getFeatureContext(userText, messages = []) {
     if (PATTERNS.sudoku.test(userText)) {
         if (!hasRecentContext(messages, "sudoku")) {
             return MANIFESTS.sudoku;
+        }
+    }
+
+    if (PATTERNS.literacy.test(userText)) {
+        if (!hasRecentContext(messages, "literacy")) {
+            return MANIFESTS.literacy;
+        }
+    }
+
+    if (PATTERNS.radar.test(userText)) {
+        if (!hasRecentContext(messages, "radar")) {
+            return MANIFESTS.radar;
+        }
+    }
+
+    if (PATTERNS.exoskeleton.test(userText)) {
+        if (!hasRecentContext(messages, "exoskeleton")) {
+            return MANIFESTS.exoskeleton;
+        }
+    }
+
+    if (PATTERNS.think.test(userText)) {
+        if (!hasRecentContext(messages, "think")) {
+            return MANIFESTS.think;
         }
     }
 

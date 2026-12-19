@@ -47,6 +47,15 @@ describe("Client-Side Intent JIT (Feature Context)", () => {
         expect(ctx).toContain("K-Nearest Neighbours");
     });
 
+    it("should route explicit Think cognitive arenas without hijacking normal fakta/opini chat queries", () => {
+        expect(getFeatureContext("jelaskan apa itu fakta dan opini", [])).toBe(null);
+        expect(getFeatureContext("think about ai slop", [])).toBe(null);
+        expect(getFeatureContext("buka radar ilusi konsensus meteor", [])).toContain("/radar");
+        expect(getFeatureContext("latihan literasi pisa level 5 meteor", [])).toContain("/literacy");
+        expect(getFeatureContext("buka lab exoskeleton", [])).toContain("/exoskeleton");
+        expect(getFeatureContext("buka think hub meteor", [])).toContain("/think");
+    });
+
     it("should return ecosystem context when user asks about global features or capabilities", () => {
         const text = "Fitur apa saja yang ada di website ini?";
         const ctx = getFeatureContext(text, []);

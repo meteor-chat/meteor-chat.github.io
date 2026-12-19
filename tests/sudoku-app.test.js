@@ -185,4 +185,21 @@ describe("sudoku-app DOM gameplay, coach, import and persistence", () => {
         const rows = document.querySelectorAll("#sdk-stats-body tbody tr");
         expect(rows.length).toBe(7);
     });
+
+    it("loads today's daily board when ?mode=daily is passed even with an older non-daily saved game", () => {
+        document.getElementById("sdk-difficulty-select").value = "sulit";
+        document.getElementById("sdk-difficulty-select").dispatchEvent(new window.Event("change", { bubbles: true }));
+        expect(app.getState().isDaily).toBe(false);
+        const nonDailySaved = localStorage.getItem(STORAGE_KEYS.state);
+        expect(nonDailySaved).toBeTruthy();
+
+        app.destroy();
+        document.documentElement.innerHTML = SUDOKU_HTML;
+        localStorage.setItem(STORAGE_KEYS.state, nonDailySaved);
+        window.history.replaceState({}, "", "/sudoku?mode=daily");
+        app = createSudokuApp(document, { autoMountShell: false });
+        app.init();
+
+        expect(app.getState().isDaily).toBe(true);
+    });
 });

@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { existsSync, readFileSync } from "fs";
 import { CATALOG, HUBS, hubOf, featuresByHub, sectionsOf } from "../src/core/catalog.js";
 
-const HUB_IDS = ["tools", "learn", "explore"];
+const HUB_IDS = ["tools", "learn", "explore", "think"];
 
 function pageExistsFor(href) {
     const clean = href.replace(/^\//, "");
@@ -55,8 +55,12 @@ describe("Meteor feature catalog contract", () => {
         }
     });
 
-    it("routes the AI benchmarks page into Explore and keeps it off the home doors", () => {
+    it("routes the AI benchmarks page into Explore and Think arenas under Think", () => {
         expect(hubOf("ai").hub).toBe("explore");
+        expect(hubOf("sudoku").hub).toBe("think");
+        for (const id of ["literacy", "radar", "exoskeleton"]) {
+            expect(hubOf(id).hub).toBe("think");
+        }
     });
 
     it("groups features into named sections per hub", () => {
