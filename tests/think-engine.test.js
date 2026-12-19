@@ -5,9 +5,30 @@ import { describe, it, expect } from "vitest";
 import { LITERACY_CASES } from "../src/think/think-cases-literacy.js";
 import { RADAR_CASES } from "../src/think/think-cases-radar.js";
 import { EXOSKELETON_CASES } from "../src/think/think-cases-exoskeleton.js";
+import { getLocalDateKey, getDailyBundle } from "../src/think/think-daily.js";
+import {
+    THINK_STORAGE_KEY,
+    SUDOKU_STATS_KEY,
+    CONFIDENCE_MAP,
+    loadThinkProfile,
+    resetThinkProfile,
+    readSudokuSummary,
+    recordCaseAttempt,
+    markDailyStepComplete,
+    computeProfileMetrics
+} from "../src/think/think-profile.js";
 
 const MODEL_TRACE = /:free\b|openrouter|nemotron|gemma-|gemini|ernie-|baidu\/|cohere\/|liquid\/|lfm-\d|dots-studio|particle-ai|recursive\/flint|model lain|dari provider|provider ai/i;
 const CHAT_TRACE = /cloudflare|provider|api key|secret|nvidia|google ai|googleapis|generativelanguage|vertex|claude|gpt-|llama|qwen|deepseek|mistral|anthropic|openai/i;
+
+function createMemoryStorage() {
+    const map = new Map();
+    return {
+        getItem: (k) => (map.has(k) ? map.get(k) : null),
+        setItem: (k, v) => { map.set(k, String(v)); },
+        removeItem: (k) => { map.delete(k); }
+    };
+}
 
 describe("Think curated offline case banks", () => {
     it("provides at least 5 long-form PISA L5 literacy cases with valid micro-checks and statements", () => {
@@ -119,13 +140,15 @@ describe("Think curated offline case banks", () => {
         expect(healthyControls).toBeGreaterThanOrEqual(1);
     });
 
-    it("enforces zero-comment, zero-dash, line limits, and zero model-leak phrases in case files", () => {
+    it("enforces zero-comment, zero-dash, line limits, and zero model-leak phrases in think engine files", () => {
         const blockRe = new RegExp("\\/\\*[\\s\\S]*?\\*\\/");
         const lineRe = new RegExp("(^|\\s)\\/\\/");
         const files = [
             "src/think/think-cases-literacy.js",
             "src/think/think-cases-radar.js",
             "src/think/think-cases-exoskeleton.js",
+            "src/think/think-profile.js",
+            "src/think/think-daily.js",
             "tests/think-engine.test.js"
         ];
         for (const rel of files) {
@@ -138,7 +161,118 @@ describe("Think curated offline case banks", () => {
             if (rel.startsWith("src/think/")) {
                 expect(MODEL_TRACE.test(text), rel).toBe(false);
                 expect(CHAT_TRACE.test(text), rel).toBe(false);
+                expect(text.includes("/api/chat"), rel).toBe(false);
             }
         }
+    });
+});
+
+describe("Think profile, calibration, Sudoku bridge, and daily bundle engine", () => {
+    it("recovers gracefully when localStorage contains corrupted JSON", () => {
+        const store = createMemoryStorage();
+        store.setItem(THINK_STORAGE_KEY, "{not valid json");
+        store.setItem(SUDOKU_STATS_KEY, "corrupted[");
+
+        const profile = loadThinkProfile(store);
+        expect(profile.version).toBe(1);
+        expect(profile.literacy.attempts).toBe(0);
+        expect(profile.calibration).toEqual([]);
+
+        const sudoku = readSudokuSummary(store);
+        expect(sudoku).toEqual({ totalWins: 0, dailyStreak: 0, bestDailyStreak: 0, lastDailyWinDate: "" });
+    });
+
+    it("records case completion idempotently per caseId and prevents stat farming", () => {
+        const store = createMemoryStorage();
+        expect(CONFIDENCE_MAP.ragu).toBe(0.4);
+        expect(CONFIDENCE_MAP.yakin).toBe(0.7);
+        expect(CONFIDENCE_MAP.sangat_yakin).toBe(0.95);
+
+        const r1 = recordCaseAttempt(
+            { axis: "radar", caseId: "rad-health-slop", score: 1, confidence: "yakin", falseAlarms: 0, missedTraps: 0 },
+            store,
+            "2026-12-19"
+        );
+        expect(r1.isFirstCompletion).toBe(true);
+        expect(r1.profile.radar.attempts).toBe(1);
+        expect(r1.profile.calibration.length).toBe(1);
+
+        const r2 = recordCaseAttempt(
+            { axis: "radar", caseId: "rad-health-slop", score: 0.2, confidence: "sangat_yakin", falseAlarms: 3, missedTraps: 2 },
+            store,
+            "2026-12-19"
+        );
+        expect(r2.isFirstCompletion).toBe(false);
+        expect(r2.profile.radar.attempts).toBe(1);
+        expect(r2.profile.radar.correctScoreSum).toBe(1);
+        expect(r2.profile.radar.falseAlarms).toBe(0);
+        expect(r2.profile.radar.missedTraps).toBe(0);
+        expect(r2.profile.calibration.length).toBe(1);
+    });
+
+    it("computes calibration bias statuses and merges Sudoku stats into Axis 4", () => {
+        const store = createMemoryStorage();
+        store.setItem(SUDOKU_STATS_KEY, JSON.stringify({
+            totalWins: 7,
+            dailyStreak: 3,
+            bestDailyStreak: 5,
+            lastDailyWinDate: "2026-12-19"
+        }));
+
+        recordCaseAttempt({ axis: "literacy", caseId: "c1", score: 0, confidence: "sangat_yakin" }, store, "2026-12-19");
+        let metrics = computeProfileMetrics(loadThinkProfile(store), readSudokuSummary(store), "2026-12-19");
+        expect(metrics.calibrationStatus).toBe("Butuh 3+ Sesi");
+        expect(metrics.sudokuWins).toBe(7);
+        expect(metrics.sudokuStreak).toBe(3);
+
+        recordCaseAttempt({ axis: "radar", caseId: "c2", score: 0, confidence: "sangat_yakin" }, store, "2026-12-19");
+        recordCaseAttempt({ axis: "exoskeleton", caseId: "c3", score: 0.2, confidence: "sangat_yakin" }, store, "2026-12-19");
+        metrics = computeProfileMetrics(loadThinkProfile(store), readSudokuSummary(store), "2026-12-19");
+        expect(metrics.calibrationStatus).toBe("Waspada Overconfident");
+
+        resetThinkProfile(store);
+        recordCaseAttempt({ axis: "literacy", caseId: "d1", score: 1, confidence: "ragu" }, store, "2026-12-19");
+        recordCaseAttempt({ axis: "radar", caseId: "d2", score: 1, confidence: "ragu" }, store, "2026-12-19");
+        recordCaseAttempt({ axis: "exoskeleton", caseId: "d3", score: 0.9, confidence: "ragu" }, store, "2026-12-19");
+        metrics = computeProfileMetrics(loadThinkProfile(store), readSudokuSummary(store), "2026-12-19");
+        expect(metrics.calibrationStatus).toBe("Terlalu Ragu");
+
+        resetThinkProfile(store);
+        recordCaseAttempt({ axis: "literacy", caseId: "e1", score: 0.75, confidence: "yakin" }, store, "2026-12-19");
+        recordCaseAttempt({ axis: "radar", caseId: "e2", score: 1, confidence: "sangat_yakin" }, store, "2026-12-19");
+        recordCaseAttempt({ axis: "exoskeleton", caseId: "e3", score: 0.4, confidence: "ragu" }, store, "2026-12-19");
+        metrics = computeProfileMetrics(loadThinkProfile(store), readSudokuSummary(store), "2026-12-19");
+        expect(metrics.calibrationStatus).toBe("Terkalibrasi Baik");
+        expect(metrics.calibrationPct).toBeGreaterThanOrEqual(90);
+    });
+
+    it("generates deterministic daily bundles and updates streak only on full 3-step days", () => {
+        expect(getLocalDateKey(new Date(2026, 11, 19))).toBe("2026-12-19");
+        const a = getDailyBundle("2026-12-19");
+        const b = getDailyBundle("2026-12-19");
+        expect(a.literacyCase.id).toBe(b.literacyCase.id);
+        expect(a.radarCase.id).toBe(b.radarCase.id);
+        expect(a.exoskeletonCase.id).toBe(b.exoskeletonCase.id);
+
+        const store = createMemoryStorage();
+        markDailyStepComplete("literacy", "2026-12-18", store);
+        markDailyStepComplete("radar", "2026-12-18", store);
+        expect(loadThinkProfile(store).daily.streak).toBe(0);
+
+        markDailyStepComplete("exoskeleton", "2026-12-18", store);
+        expect(loadThinkProfile(store).daily.streak).toBe(1);
+        expect(loadThinkProfile(store).daily.totalDaysCompleted).toBe(1);
+
+        recordCaseAttempt({ axis: "literacy", caseId: a.literacyCase.id, score: 1, confidence: "yakin" }, store, "2026-12-19");
+        expect(loadThinkProfile(store).daily.completedSteps).toContain("literacy");
+        markDailyStepComplete("radar", "2026-12-19", store);
+        markDailyStepComplete("exoskeleton", "2026-12-19", store);
+        expect(loadThinkProfile(store).daily.streak).toBe(2);
+
+        markDailyStepComplete("literacy", "2026-12-21", store);
+        markDailyStepComplete("radar", "2026-12-21", store);
+        markDailyStepComplete("exoskeleton", "2026-12-21", store);
+        expect(loadThinkProfile(store).daily.streak).toBe(1);
+        expect(loadThinkProfile(store).daily.totalDaysCompleted).toBe(3);
     });
 });
