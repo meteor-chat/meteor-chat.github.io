@@ -1,3 +1,19 @@
+.hub-skip {
+    position: absolute;
+    left: -999px;
+    top: 8px;
+    background: var(--ui-accent-blue);
+    color: #ffffff;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-weight: 600;
+    z-index: 50;
+}
+
+.hub-skip:focus {
+    left: 8px;
+}
+
 .think-page {
     width: 100%;
     max-width: 960px;
@@ -557,6 +573,45 @@ html[data-theme="light"] .think-btn-danger {
     gap: 12px;
 }
 
+body[data-hub="think"] .tools-section-head {
+    margin-bottom: 12px;
+}
+
+body[data-hub="think"] .tools-section-title,
+body[data-hub="think"] .hub-section-title {
+    color: var(--ui-text-emphasis);
+}
+
+body[data-hub="think"] .tools-section-count {
+    color: var(--ui-text-muted);
+}
+
+body[data-hub="think"] .hub-card {
+    background: var(--ui-surface);
+    border: 1px solid var(--ui-border);
+    box-shadow: none;
+}
+
+body[data-hub="think"] .hub-card:hover {
+    background: var(--ui-surface-2);
+    border-color: var(--ui-accent-blue);
+    box-shadow: var(--ui-shadow-card);
+}
+
+body[data-hub="think"] .hub-card-title {
+    color: var(--ui-text-emphasis);
+}
+
+body[data-hub="think"] .hub-card-desc {
+    color: var(--ui-text-muted);
+}
+
+body[data-hub="think"] .hub-badge {
+    background: var(--ui-surface-3);
+    color: var(--ui-text);
+    border-color: var(--ui-border);
+}
+
 @media (max-width: 820px) {
     .think-axes-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -567,7 +622,23 @@ html[data-theme="light"] .think-btn-danger {
 }
 
 @media (max-width: 480px) {
-    .think-page {
+    .hub-skip {
+    position: absolute;
+    left: -999px;
+    top: 8px;
+    background: var(--ui-accent-blue);
+    color: #ffffff;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-weight: 600;
+    z-index: 50;
+}
+
+.hub-skip:focus {
+    left: 8px;
+}
+
+.think-page {
         padding: 18px 14px 56px;
         gap: 18px;
     }
