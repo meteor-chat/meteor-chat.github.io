@@ -19,7 +19,7 @@ describe("METEOR_SYSTEM_PROMPT", () => {
     it("keeps one navigation sentence instead of the full feature list", () => {
         expect(METEOR_SYSTEM_PROMPT).not.toContain("Website Meteor memiliki laboratorium");
         expect(METEOR_SYSTEM_PROMPT).not.toContain("/scan (");
-        for (const path of ["/tools", "/learn", "/explore", "/lab"]) {
+        for (const path of ["/tools", "/learn", "/explore", "/think", "/lab"]) {
             expect(METEOR_SYSTEM_PROMPT).toContain(path);
         }
     });

@@ -1,7 +1,8 @@
 export const HUBS = Object.freeze({
     tools: { id: "tools", title: "Tools", href: "/tools", tagline: "Get real work done, 100% in your browser." },
     learn: { id: "learn", title: "Learn", href: "/learn", tagline: "Interactive STEM and algorithm playgrounds." },
-    explore: { id: "explore", title: "Explore", href: "/explore", tagline: "3D worlds, simulations, and benchmarks to play with." }
+    explore: { id: "explore", title: "Explore", href: "/explore", tagline: "3D worlds, simulations, and benchmarks to play with." },
+    think: { id: "think", title: "Think", href: "/think", tagline: "Critical literacy, anti-slop forensics, and metacognition drills." }
 });
 
 export const CATALOG = Object.freeze([
@@ -276,11 +277,41 @@ export const CATALOG = Object.freeze([
         keywords: ["ai", "benchmark", "leaderboard", "model", "intelligence index"]
     },
     {
+        id: "literacy",
+        title: "Think Literacy",
+        href: "/literacy",
+        hub: "think",
+        section: "Critical Reading & Verification",
+        badge: "PISA L5 • Deep Read",
+        summary: "Train long-form comprehension and separate verified facts, opinions, and weak claims without instant summaries.",
+        keywords: ["think literacy", "pisa level 5", "fakta vs opini", "bacaan panjang", "literasi kritis"]
+    },
+    {
+        id: "radar",
+        title: "Slop & Consensus Radar",
+        href: "/radar",
+        hub: "think",
+        section: "Critical Reading & Verification",
+        badge: "Anti-Slop • Forensics",
+        summary: "Spot synthetic comment swarms, primitive emotion hooks, and missing denominators across realistic feeds and valid controls.",
+        keywords: ["radar konsensus", "ilusi konsensus", "ai slop", "komentar bot", "audit konten"]
+    },
+    {
+        id: "exoskeleton",
+        title: "AI Exoskeleton Lab",
+        href: "/exoskeleton",
+        hub: "think",
+        section: "Metacognition & Logic",
+        badge: "Think-First • Audit",
+        summary: "Lock in your own hypothesis before inspecting confident automated drafts, catch hidden flaws, and calibrate confidence.",
+        keywords: ["exoskeleton", "audit jawaban", "metakognisi", "think first", "kalibrasi"]
+    },
+    {
         id: "sudoku",
         title: "Meteor Sudoku",
         href: "/sudoku",
-        hub: "explore",
-        section: "Puzzles",
+        hub: "think",
+        section: "Metacognition & Logic",
         badge: "Daily • Coach",
         summary: "Daily Sudoku with 7 difficulty tiers, an 11-technique logical coach, and unique-solution custom board import.",
         keywords: ["sudoku", "puzzle", "logika", "daily", "coach", "angka", "asah otak", "teka-teki"]

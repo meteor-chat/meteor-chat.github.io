@@ -20,8 +20,8 @@ GitHub Pages is turned off for this repo, so `https://meteor-chat.github.io` ret
 | Path | Purpose |
 | --- | --- |
 | `index.html`, `*.html` | Feature pages. Most features also ship `<name>/index.html` so `/name/` works. Each pair must keep the same content |
-| `src/<feature>/` | Browser modules per feature: `agent`, `ai`, `chat`, `control`, `core`, `dl`, `doc`, `drop`, `lab`, `math`, `meet`, `plot`, `pro`, `record`, `scan`, `studio`, `sudoku`, `tablesync` |
-| `src/core/catalog.js` | Single source for the Tools, Learn, and Explore hubs and the All Features page |
+| `src/<feature>/` | Browser modules per feature: `agent`, `ai`, `chat`, `control`, `core`, `dl`, `doc`, `drop`, `lab`, `math`, `meet`, `plot`, `pro`, `record`, `scan`, `studio`, `sudoku`, `tablesync`, `think` |
+| `src/core/catalog.js` | Single source for the Tools, Learn, Explore, and Think hubs and the All Features page |
 | `styles/` | One stylesheet per feature |
 | `worker/` | Cloudflare Worker code. Never served as an asset |
 | `bridge/` | npm package `meteor-control-bridge`: local Node helper that turns Control commands from the phone into mouse, keyboard, media, and clipboard input. Never served as an asset, see section 7 for releases |
@@ -101,7 +101,7 @@ Set with `npx.cmd wrangler secret put NAME`. Local values go in `.dev.vars` (see
 
 - D1 schema: `migrations/0001_billing.sql`. Apply new migrations by hand with `npx.cmd wrangler d1 migrations apply meteor-db --remote` before deploying code that needs them.
 - `MeetRoom` stores only room access state (`ctx.storage` key `room`: access mode, salted PIN hash, host key, recent PIN failures, admitted session ids). Chat, signaling, and media are never stored. Media is peer to peer.
-- The browser keeps only small preferences in `localStorage`: theme, recent command palette entries, Meet and Drop display names, TableSync identity, and layout sizes. Chat history is not persisted. There are no user accounts.
+- The browser keeps only small preferences in `localStorage`: theme, recent command palette entries, Meet and Drop display names, TableSync identity, Sudoku stats, Think cognitive immunity profile (`meteor_think_profile_v1`), and layout sizes. Chat history is not persisted. There are no user accounts.
 
 ## 5. Regression invariants
 

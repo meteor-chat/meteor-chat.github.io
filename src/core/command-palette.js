@@ -11,7 +11,11 @@ const SUB_ACTIONS = [
     { id: "doc-pasfoto", title: "Pas Foto 3x4 / 4x6 & Print Sheet", href: "/doc?tab=pasfoto", badge: "Meteor Doc", keywords: ["pas foto", "pasfoto", "3x4", "4x6", "2x3", "4r", "a4"] },
     { id: "scan-stitch", title: "Stitch & Redact Screenshots", href: "/scan?tab=stitch", badge: "Meteor Scan", keywords: ["stitch", "jahit", "sensor", "redact", "bukti chat", "blur"] },
     { id: "dsa-search", title: "Pathfinding Arena (BFS, DFS, Dijkstra)", href: "/search", badge: "DSA", keywords: ["search", "pathfinding", "bfs", "dfs", "dijkstra", "maze"] },
-    { id: "dsa-sort", title: "Sorting Visualizer (6 Algorithms)", href: "/sort", badge: "DSA", keywords: ["sort", "sorting", "quicksort", "mergesort", "bubble"] }
+    { id: "dsa-sort", title: "Sorting Visualizer (6 Algorithms)", href: "/sort", badge: "DSA", keywords: ["sort", "sorting", "quicksort", "mergesort", "bubble"] },
+    { id: "think-daily", title: "Think Hub & Daily Cognitive Workout", href: "/think", badge: "Think", keywords: ["think hub", "latihan kognitif", "latihan harian"] },
+    { id: "think-literacy", title: "Think Literacy: PISA Level 5", href: "/literacy", badge: "Think", keywords: ["pisa level 5", "fakta vs opini", "literasi kritis"] },
+    { id: "think-radar", title: "Slop & Consensus Radar", href: "/radar", badge: "Think", keywords: ["radar konsensus", "ilusi konsensus", "ai slop"] },
+    { id: "think-exo", title: "AI Exoskeleton: Think-First Audit", href: "/exoskeleton", badge: "Think", keywords: ["exoskeleton", "metakognisi", "audit jawaban"] }
 ];
 
 const NAV_ACTIONS = [

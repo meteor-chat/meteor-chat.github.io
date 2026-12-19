@@ -914,7 +914,16 @@ export function createSudokuApp(doc = document, { autoMountShell = true } = {}) 
 
     function init() {
         if (autoMountShell) {
-            mountMeteorShell(doc, { activeNav: "explore" });
+            mountMeteorShell(doc, {
+                activeNav: "think",
+                subLinks: [
+                    { label: "Overview", href: "/think" },
+                    { label: "Literacy L5", href: "/literacy" },
+                    { label: "Radar Konsensus", href: "/radar" },
+                    { label: "Exoskeleton", href: "/exoskeleton" },
+                    { label: "Sudoku", href: "/sudoku", active: true }
+                ]
+            });
         }
         buildBoardDOM();
         buildNumpadDOM();

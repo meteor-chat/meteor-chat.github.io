@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<base href="/">
+<meta name="theme-color" content="#000000">
+<meta name="description" content="All Meteor features in one place - search tools, learning labs, and 3D explorables, all 100% in your browser with no login.">
+<title>All Features - Meteor</title>
+<link rel="icon" href="./assets/icons/icon-48.png" type="image/png" sizes="48x48">
+<link rel="stylesheet" href="./styles/hub.css">
+</head>
+<body>
+<a href="#hub-main" class="hub-skip">Skip to content</a>
+<main id="hub-main" class="hub-view">
+    <nav class="hub-top-nav" aria-label="Meteor sections">
+        <a href="/" class="hub-nav-pill">Home</a>
+        <a href="/tools" class="hub-nav-pill">Tools</a>
+        <a href="/learn" class="hub-nav-pill">Learn</a>
+        <a href="/explore" class="hub-nav-pill">Explore</a>
+        <a href="/think" class="hub-nav-pill">Think</a>
+        <a href="/lab" class="hub-nav-pill active" aria-current="page">All</a>
+    </nav>
+    <header class="hub-header">
+        <h1 class="hub-title">All Features</h1>
+        <p class="hub-desc">Every Meteor tool, lab, and explorable in one searchable place.</p>
+    </header>
+    <div class="hub-controls">
+        <div class="hub-search-wrap">
+            <input type="search" id="hub-search" class="hub-search-input" placeholder="Search features, press /…" aria-label="Search Meteor features" autocomplete="off" spellcheck="false">
+            <span id="hub-search-count" class="hub-search-count" aria-live="polite"></span>
+        </div>
+        <div class="hub-filter-row" role="tablist" aria-label="Filter by section">
+            <button type="button" class="hub-filter-btn active" data-hub="all" role="tab" aria-selected="true">All</button>
+            <button type="button" class="hub-filter-btn" data-hub="tools" role="tab" aria-selected="false">Tools</button>
+            <button type="button" class="hub-filter-btn" data-hub="learn" role="tab" aria-selected="false">Learn</button>
+            <button type="button" class="hub-filter-btn" data-hub="explore" role="tab" aria-selected="false">Explore</button>
+            <button type="button" class="hub-filter-btn" data-hub="think" role="tab" aria-selected="false">Think</button>
+        </div>
+    </div>
+    <div id="hub-empty" class="hub-empty hidden">No features match your search.</div>
+    <div id="hub-grid"></div>
+    <a href="/" class="hub-back-link" aria-label="Back to Home"><img src="./assets/svg/back.svg" alt="" width="36" height="36"></a>
+</main>
+<script type="module" src="./src/core/all-features.js"></script>
+</body>
+</html>

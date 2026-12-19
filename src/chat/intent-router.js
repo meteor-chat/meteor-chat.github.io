@@ -13,7 +13,11 @@ const INTENT_RULES = [
     { re: /\b(tablesync|table\s*sync|sinkronisasi\s*layar|proyektor\s*qr|laser\s*pointer)\b/i, href: "/tablesync", title: "Meteor TableSync: QR Live Sync", badge: "Instant Tool" },
     { re: /\b(meteor\s*control|webcam\s*hp|hp\s*jadi\s*webcam|mic\s*hp|remote\s*mouse|trackpad\s*hp)\b/i, href: "/control", title: "Meteor Control: Phone Cam, Mic & HID", badge: "Instant Tool" },
     { re: /\b(meteor\s*agent|coding\s*agent|ai\s*agent|buka\s*agent|edit\s*folder|buka\s*ide)\b/i, href: "/agent", title: "Meteor Agent: AI Coding Workspace", badge: "Instant Agent" },
-    { re: /\b(sudoku|main\s*sudoku|puzzle\s*sudoku|meteor\s*sudoku)\b/i, href: "/sudoku", title: "Meteor Sudoku: Daily & Logical Coach", badge: "Instant Puzzle" }
+    { re: /\b(sudoku|main\s*sudoku|puzzle\s*sudoku|meteor\s*sudoku)\b/i, href: "/sudoku", title: "Meteor Sudoku: Daily & Logical Coach", badge: "Instant Puzzle" },
+    { re: /\b(think\s*hub|latihan\s*kognitif|latihan\s*berpikir\s*kritis)\b/i, href: "/think", title: "Meteor Think: Cognitive Recovery Hub", badge: "Think Hub" },
+    { re: /\b(think\s*literacy|latihan\s*literasi\s*pisa|pisa\s*level\s*5)\b/i, href: "/literacy", title: "Think Literacy: PISA Level 5", badge: "Think Arena" },
+    { re: /\b(radar\s*(konsensus|ilusi|ai\s*slop)|ilusi\s*konsensus\s*radar)\b/i, href: "/radar", title: "Slop & Consensus Radar", badge: "Think Arena" },
+    { re: /\b(lab\s*exoskeleton|exoskeleton\s*(think|audit)|audit\s*draf\s*otomatis)\b/i, href: "/exoskeleton", title: "AI Exoskeleton Lab", badge: "Think Arena" }
 ];
 
 export function matchToolIntent(query) {
