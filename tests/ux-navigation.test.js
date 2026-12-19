@@ -26,6 +26,14 @@ describe("Zero-cognitive-fatigue UX navigation & routing", () => {
         expect(matchToolIntent("kirim file airdrop")?.href).toBe("/drop");
         expect(matchToolIntent("what is photosynthesis")).toBeNull();
         expect(matchToolIntent("apa itu fakta vs opini")).toBeNull();
+        expect(matchToolIntent("fakta vs opini")).toBeNull();
+        expect(matchToolIntent("think")).toBeNull();
+        expect(matchToolIntent("ai slop")).toBeNull();
+        expect(matchToolIntent("komentar bot")).toBeNull();
+        expect(matchToolIntent("bacaan panjang")).toBeNull();
+        expect(matchToolIntent("audit jawaban")).toBeNull();
+        expect(matchToolIntent("kalibrasi")).toBeNull();
+        expect(matchToolIntent("metakognisi")).toBeNull();
         expect(matchToolIntent("think carefully about math")).toBeNull();
         expect(matchToolIntent("buka radar konsensus")?.href).toBe("/radar");
         expect(matchToolIntent("latihan literasi pisa level 5")?.href).toBe("/literacy");

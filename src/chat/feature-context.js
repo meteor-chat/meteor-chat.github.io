@@ -162,7 +162,7 @@ const PATTERNS = {
     think: /\b(think\s*hub|meteor\s*think|latihan\s*kognitif|latihan\s*harian\s*think)\b/i,
     literacy: /\b(think\s*literacy|latihan\s*literasi\s*pisa|pisa\s*level\s*5(\s*meteor)?)\b/i,
     radar: /\b(radar\s*(ilusi\s*)?(konsensus|slop)|ilusi\s*konsensus\s*(meteor|radar))\b/i,
-    exoskeleton: /\b(exoskeleton\s*(think|lab|audit|meteor)|audit\s*draf\s*otomatis\s*meteor)\b/i,
+    exoskeleton: /\b(lab\s*exoskeleton|exoskeleton\s*(think|lab|audit|meteor)|audit\s*draf\s*otomatis\s*meteor)\b/i,
     ecosystem: /\b(fitur|menu|halaman|bisa\s+apa|kemampuan|fasilitas|website\s+ini|web\s+ini|aplikasi\s+ini|navigation|navigasi)\b/i
 };
 

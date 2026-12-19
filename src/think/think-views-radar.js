@@ -155,7 +155,7 @@ export function mountRadarView(container, caseData, { onComplete, doc = document
         });
         commentHintNodes.forEach((n) => n.classList.remove("hidden"));
 
-        let falseAlarms = 0;
+        let hlFalseAlarms = 0;
         let missedTraps = 0;
         let correctMarks = 0;
         const redFlagCount = caseData.highlights.filter((h) => h.kind === "red_flag").length;
@@ -165,7 +165,7 @@ export function mountRadarView(container, caseData, { onComplete, doc = document
             if (pick === hl.kind) {
                 correctMarks += 1;
             } else if (pick === "red_flag" && hl.kind === "verified_cue") {
-                falseAlarms += 1;
+                hlFalseAlarms += 1;
             } else if (hl.kind === "red_flag" && pick === "verified_cue") {
                 missedTraps += 1;
             } else if (hl.kind === "red_flag" && pick === null) {
@@ -183,18 +183,19 @@ export function mountRadarView(container, caseData, { onComplete, doc = document
             row.appendChild(note);
         }
 
+        const verdictOk = chosenVerdict === caseData.verdict ? 1 : 0;
+        const denom = redFlagCount === 0 ? Math.max(2, marks.size) : Math.max(marks.size, redFlagCount);
+        const rawHighlightScore = Math.max(0, correctMarks - hlFalseAlarms) / denom;
+        const highlightScore = Math.min(1, rawHighlightScore);
+        const score = Number(((verdictOk * 0.5) + (highlightScore * 0.5)).toFixed(4));
+
+        let falseAlarms = hlFalseAlarms;
         if (chosenVerdict === "manipulatif" && caseData.verdict === "valid_terverifikasi") {
             falseAlarms += 1;
         }
         if (chosenVerdict === "valid_terverifikasi" && caseData.verdict === "manipulatif") {
             missedTraps += 1;
         }
-
-        const verdictOk = chosenVerdict === caseData.verdict ? 1 : 0;
-        const denom = redFlagCount === 0 ? Math.max(2, marks.size) : Math.max(marks.size, redFlagCount);
-        const rawHighlightScore = Math.max(0, correctMarks - falseAlarms) / denom;
-        const highlightScore = Math.min(1, rawHighlightScore);
-        const score = Number(((verdictOk * 0.5) + (highlightScore * 0.5)).toFixed(4));
 
         const verdictLabel = VERDICT_OPTIONS.find((v) => v.id === caseData.verdict)?.label || caseData.verdict;
         forensicBox.classList.remove("hidden");

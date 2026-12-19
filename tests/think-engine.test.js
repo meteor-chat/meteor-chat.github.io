@@ -105,6 +105,12 @@ describe("Think curated offline case banks", () => {
                 const verifiedCues = item.highlights.filter((h) => h.kind === "verified_cue");
                 expect(verifiedCues.length).toBeGreaterThanOrEqual(2);
             }
+            if (item.id === "rad-sad-music-slop") {
+                const audioObs = item.highlights.find((h) => h.id === "h2");
+                expect(audioObs.kind).toBe("verified_cue");
+                const missingLabel = item.highlights.find((h) => h.snippet.includes("label konten sintetis"));
+                expect(missingLabel?.kind).toBe("red_flag");
+            }
             expect(item.forensicSummary.length).toBeGreaterThan(15);
         }
         expect(controlCount).toBeGreaterThanOrEqual(2);
@@ -180,6 +186,25 @@ describe("Think profile, calibration, Sudoku bridge, and daily bundle engine", (
 
         const sudoku = readSudokuSummary(store);
         expect(sudoku).toEqual({ totalWins: 0, dailyStreak: 0, bestDailyStreak: 0, lastDailyWinDate: "" });
+    });
+
+    it("handles globalThis.localStorage SecurityError getters without throwing", () => {
+        const desc = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+        Object.defineProperty(globalThis, "localStorage", {
+            configurable: true,
+            get() {
+                throw new Error("SecurityError: blocked");
+            }
+        });
+        try {
+            const p = loadThinkProfile();
+            const s = readSudokuSummary();
+            expect(p.version).toBe(1);
+            expect(s.totalWins).toBe(0);
+        } finally {
+            if (desc) Object.defineProperty(globalThis, "localStorage", desc);
+            else delete globalThis.localStorage;
+        }
     });
 
     it("records case completion idempotently per caseId and prevents stat farming", () => {

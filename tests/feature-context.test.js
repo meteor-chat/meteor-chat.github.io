@@ -52,6 +52,7 @@ describe("Client-Side Intent JIT (Feature Context)", () => {
         expect(getFeatureContext("think about ai slop", [])).toBe(null);
         expect(getFeatureContext("buka radar ilusi konsensus meteor", [])).toContain("/radar");
         expect(getFeatureContext("latihan literasi pisa level 5 meteor", [])).toContain("/literacy");
+        expect(getFeatureContext("buka lab exoskeleton", [])).toContain("/exoskeleton");
         expect(getFeatureContext("buka think hub meteor", [])).toContain("/think");
     });
 

@@ -13,7 +13,11 @@ const MAX_CALIBRATION = 120;
 
 function safeStorage(storage) {
     if (storage && typeof storage.getItem === "function") return storage;
-    return typeof localStorage !== "undefined" ? localStorage : null;
+    try {
+        return typeof localStorage !== "undefined" ? localStorage : null;
+    } catch {
+        return null;
+    }
 }
 
 function defaultProfile() {

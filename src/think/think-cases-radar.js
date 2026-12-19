@@ -107,9 +107,9 @@ export const RADAR_CASES = Object.freeze([
             {
                 id: "h2",
                 snippet: "Perhatikan napas vokalnya gak ada jeda dan 6 jari anak di thumbnail gambarnya.",
-                kind: "red_flag",
-                signalLabel: "Indikator Konten Sintetis Tersembunyi",
-                explain: "Cacat anatomi visual dan kualitas audio studio pada skenario 'rekaman HP rusak' menandakan generasi mesin tanpa label transparan."
+                kind: "verified_cue",
+                signalLabel: "Pengamatan Teknis Anomali Media",
+                explain: "Catatan skeptis yang valid: ketidakkonsistenan napas vokal dan cacat visual 6 jari membantu membongkar manipulasi di balik skenario rekaman HP rusak."
             },
             {
                 id: "h3",
@@ -117,6 +117,13 @@ export const RADAR_CASES = Object.freeze([
                 kind: "red_flag",
                 signalLabel: "Eksploitasi Donasi",
                 explain: "Mengubah cerita fiktif menyedihkan menjadi penggalangan dana komersial tanpa verifikasi identitas penerima."
+            },
+            {
+                id: "h4",
+                snippet: "deskripsi tidak mencantumkan label konten sintetis",
+                kind: "red_flag",
+                signalLabel: "Label Konten Sintetis Disembunyikan",
+                explain: "Menghilangkan keterangan buatan mesin menjaga simpati dan interaksi tinggi meski konteks fisiknya janggal."
             }
         ],
         verdict: "manipulatif",

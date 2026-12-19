@@ -867,6 +867,7 @@ export function createSudokuApp(doc = document, { autoMountShell = true } = {}) 
     }
 
     function loadInitialGame() {
+        let forceDaily = false;
         if (typeof window !== "undefined" && window.location && window.location.search) {
             const params = new URLSearchParams(window.location.search);
             const rawShared = params.get("s");
@@ -886,15 +887,28 @@ export function createSudokuApp(doc = document, { autoMountShell = true } = {}) 
                     }
                 }
             }
+            if (params.get("mode") === "daily") {
+                forceDaily = true;
+            }
         }
 
+        const todayKey = getLocalDateKey();
         const saved = loadGameState();
+        if (forceDaily) {
+            if (saved && saved.isDaily && saved.dateKey === todayKey) {
+                state = saved;
+                return;
+            }
+            state = createGameState(generateDailyPuzzle(todayKey));
+            return;
+        }
+
         if (saved) {
             state = saved;
             return;
         }
 
-        state = createGameState(generateDailyPuzzle(getLocalDateKey()));
+        state = createGameState(generateDailyPuzzle(todayKey));
     }
 
     function startClock() {

@@ -622,23 +622,7 @@ body[data-hub="think"] .hub-badge {
 }
 
 @media (max-width: 480px) {
-    .hub-skip {
-    position: absolute;
-    left: -999px;
-    top: 8px;
-    background: var(--ui-accent-blue);
-    color: #ffffff;
-    padding: 8px 14px;
-    border-radius: 8px;
-    font-weight: 600;
-    z-index: 50;
-}
-
-.hub-skip:focus {
-    left: 8px;
-}
-
-.think-page {
+    .think-page {
         padding: 18px 14px 56px;
         gap: 18px;
     }

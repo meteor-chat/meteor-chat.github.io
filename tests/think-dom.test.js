@@ -128,6 +128,21 @@ describe("Think reusable arena view components and deliberate friction", () => {
             missedTraps: 0
         });
         expect(mount.querySelector(".think-forensic-summary").classList.contains("hidden")).toBe(false);
+
+        const rightMarksWrongVerdictCase = RADAR_CASES.find((c) => c.verdict === "valid_terverifikasi");
+        let splitPayload = null;
+        mountRadarView(mount, rightMarksWrongVerdictCase, {
+            doc,
+            onComplete: (res) => { splitPayload = res; }
+        });
+        const cueRows2 = Array.from(mount.querySelectorAll(".think-hl-item"));
+        cueRows2[0].querySelector("[data-mark='verified_cue']").click();
+        cueRows2[1].querySelector("[data-mark='verified_cue']").click();
+        mount.querySelector("[data-verdict='manipulatif']").click();
+        mount.querySelector("[data-conf='yakin']").click();
+        mount.querySelector(".think-submit-btn").click();
+        expect(splitPayload.score).toBe(0.5);
+        expect(splitPayload.falseAlarms).toBe(1);
     });
 
     it("locks Stage 2 in Exoskeleton behind Think-First input, prevents XSS injection, and runs calibration", () => {

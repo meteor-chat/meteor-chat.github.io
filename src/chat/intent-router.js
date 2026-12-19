@@ -20,6 +20,17 @@ const INTENT_RULES = [
     { re: /\b(lab\s*exoskeleton|exoskeleton\s*(think|audit)|audit\s*draf\s*otomatis)\b/i, href: "/exoskeleton", title: "AI Exoskeleton Lab", badge: "Think Arena" }
 ];
 
+const THINK_UNPREFIXED_SKIP = new Set([
+    "nav-think",
+    "think-daily",
+    "think-literacy",
+    "think-radar",
+    "think-exo",
+    "literacy",
+    "radar",
+    "exoskeleton"
+]);
+
 export function matchToolIntent(query) {
     const q = String(query || "").trim();
     if (q.length < 2) return null;
@@ -32,6 +43,7 @@ export function matchToolIntent(query) {
     const hits = matchCommands(lower, 3);
     if (hits.length > 0 && q.split(/\s+/).length <= 4) {
         const top = hits[0];
+        if (THINK_UNPREFIXED_SKIP.has(top.id)) return null;
         const titleMatch = top.title.toLowerCase().includes(lower) || top.keywords.some((k) => k.toLowerCase() === lower);
         if (titleMatch) {
             return { title: top.title, href: top.href, badge: top.badge };
