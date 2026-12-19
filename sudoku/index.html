@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="./vendor/remixicon/remixicon.css">
 <link rel="stylesheet" href="./styles/meteor-ui.css">
 <link rel="stylesheet" href="./styles/sudoku.css">
+<link rel="stylesheet" href="./styles/sudoku-focus.css">
 </head>
 <body data-hub="think">
 <main id="sudoku-root" class="sdk-page">
@@ -60,6 +61,10 @@
             <span id="sdk-timer" class="sdk-timer" aria-label="Waktu bermain">00:00</span>
             <button type="button" id="sdk-pause-btn" class="sdk-icon-pill" title="Jeda permainan (P)" aria-label="Jeda permainan">
                 <i id="sdk-pause-icon" class="ri-pause-line" aria-hidden="true"></i>
+            </button>
+            <button type="button" id="sdk-focus-btn" class="sdk-btn" aria-label="Masuk mode fokus">
+                <i class="ri-fullscreen-line" aria-hidden="true"></i>
+                <span>Fokus</span>
             </button>
         </div>
     </section>
@@ -156,6 +161,7 @@
                         <i class="ri-shield-check-line" aria-hidden="true"></i>
                         <span>Cek Papan</span>
                     </button>
+                    <button type="button" id="sdk-focus-new" class="sdk-tool-btn" aria-haspopup="dialog">Papan baru</button>
                     <button type="button" id="sdk-hint-btn" class="sdk-tool-btn sdk-tool-hint" title="Minta bimbingan Coach Logika (H)">
                         <i class="ri-lightbulb-flash-line" aria-hidden="true"></i>
                         <span>Hint Coach</span>
@@ -170,6 +176,17 @@
             </div>
         </aside>
     </section>
+
+    <dialog id="sdk-focus-dialog" aria-labelledby="sdk-focus-title" aria-describedby="sdk-focus-warning">
+        <h2 id="sdk-focus-title">Papan baru</h2>
+        <p id="sdk-focus-warning">Jika kamu membuat papan baru, progres permainan ini akan hilang.</p>
+        <label for="sdk-focus-difficulty">Tingkat kesulitan</label>
+        <select class="sdk-select" id="sdk-focus-difficulty"></select>
+        <div class="sdk-focus-actions">
+            <button type="button" id="sdk-focus-cancel" class="sdk-btn">Batal</button>
+            <button type="button" id="sdk-focus-confirm" class="sdk-btn sdk-btn-primary">Buat papan baru</button>
+        </div>
+    </dialog>
 
     <div id="sdk-import-modal" class="sdk-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="sdk-import-heading">
         <div class="sdk-modal">

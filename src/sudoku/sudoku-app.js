@@ -1,5 +1,6 @@
 import { mountMeteorShell } from "../core/meteor-shell.js";
 import { createSudokuAudio } from "./sudoku-audio.js";
+import { createFocusMode } from "./sudoku-focus.js";
 import {
     BIT,
     COL_OF,
@@ -114,14 +115,17 @@ export function createSudokuApp(doc = document, { autoMountShell = true } = {}) 
         statsBody: doc.getElementById("sdk-stats-body")
     };
 
+    const focus = createFocusMode(doc, el, { render, showToast, startNewDifficultyGame });
     const cellButtons = [];
     const numpadButtons = [];
     const miniCellButtons = [];
 
-    function showToast(msg) {
+    function showToast(msg, conflict = false) {
         if (!el.toast) return;
         el.toast.textContent = msg;
+        el.toast.classList.toggle("is-warning", conflict);
         if (toastTimerId) clearTimeout(toastTimerId);
+        if (!msg) return;
         toastTimerId = setTimeout(() => {
             if (el.toast) el.toast.textContent = "";
         }, 2800);
@@ -258,19 +262,26 @@ export function createSudokuApp(doc = document, { autoMountShell = true } = {}) 
             showToast("Sel petunjuk awal tidak dapat diubah.");
             return;
         }
-        if (state.notesMode) {
+        if (state.notesMode && !focus.active) {
             const next = toggleNote(state, idx, digit);
             audio.playNote();
             commitState(next);
             return;
         }
         const next = placeDigit(state, idx, digit);
-        const conflicts = findConflicts(next.board);
-        if (conflicts.has(idx)) {
+        if (!focus.active && findConflicts(next.board).has(idx)) {
             audio.playConflict();
         } else {
             audio.playTap();
         }
+        commitState(next);
+    }
+
+    function eraseSelected() {
+        if (focus.active && !state.board[state.selectedCell]) return;
+        const next = eraseCell(state, state.selectedCell);
+        if (next === state) return;
+        audio.playErase();
         commitState(next);
     }
 
@@ -313,7 +324,7 @@ export function createSudokuApp(doc = document, { autoMountShell = true } = {}) 
         const selBox = Math.floor(selRow / 3) * 3 + Math.floor(selCol / 3);
         const selVal = state.board[sel];
 
-        const hint = state.activeHint && state.hintStage >= 2 ? state.activeHint : null;
+        const hint = !focus.active && state.activeHint && state.hintStage >= 2 ? state.activeHint : null;
         const focusSet = new Set(hint ? hint.focusCells : []);
         const regionSet = new Set(hint ? hint.regionCells : []);
         const elimMap = new Map();
@@ -340,8 +351,8 @@ export function createSudokuApp(doc = document, { autoMountShell = true } = {}) 
             btn.classList.toggle("is-selected", isSel);
             btn.classList.toggle("is-peer", isPeer);
             btn.classList.toggle("is-same", isSame);
-            btn.classList.toggle("is-conflict", conflicts.has(i));
-            btn.classList.toggle("is-wrong", state.wrongCells.has(i));
+            btn.classList.toggle("is-conflict", Boolean(conflicts?.has(i)));
+            btn.classList.toggle("is-wrong", !focus.active && state.wrongCells.has(i));
             btn.classList.toggle("is-coach-region", regionSet.has(i));
             btn.classList.toggle("is-coach-focus", focusSet.has(i));
 
@@ -349,7 +360,7 @@ export function createSudokuApp(doc = document, { autoMountShell = true } = {}) 
                 btn.textContent = String(val);
             } else {
                 const elimSet = elimMap.get(i) || null;
-                let notesMask = state.notes[i];
+                let notesMask = focus.active ? 0 : state.notes[i];
                 if (elimSet && notesMask === 0) {
                     const base = computeCandidates(state.board);
                     notesMask = base[i];
@@ -397,7 +408,7 @@ export function createSudokuApp(doc = document, { autoMountShell = true } = {}) 
     function renderCoach() {
         if (!el.coachCard) return;
         const hint = state.activeHint;
-        if (!hint || state.paused || state.won) {
+        if (focus.active || !hint || state.paused || state.won) {
             el.coachCard.classList.add("hidden");
             return;
         }
@@ -463,8 +474,7 @@ export function createSudokuApp(doc = document, { autoMountShell = true } = {}) 
 
     function render() {
         if (!state) return;
-        const conflicts = findConflicts(state.board);
-        renderBoard(conflicts);
+        renderBoard(focus.visibleConflicts(state.board));
         renderNumpad();
         renderCoach();
         renderStatusAndControls();
@@ -615,6 +625,9 @@ export function createSudokuApp(doc = document, { autoMountShell = true } = {}) 
     }
 
     function handleKeydown(e) {
+        if (focus.dialogOpen || e.defaultPrevented) return;
+        if (e.key === " " && e.target?.id === "sdk-focus-btn") return;
+        if (focus.active && e.key === "Escape") return focus.exit();
         const modalOpen = el.importModal && !el.importModal.classList.contains("hidden");
         const statsOpen = el.statsModal && !el.statsModal.classList.contains("hidden");
 
@@ -712,20 +725,19 @@ export function createSudokuApp(doc = document, { autoMountShell = true } = {}) 
             applyDigitInput(Number(e.key));
         } else if (e.key === "Backspace" || e.key === "Delete" || e.key === "0") {
             e.preventDefault();
-            const next = eraseCell(state, state.selectedCell);
-            audio.playErase();
-            commitState(next);
-        } else if (e.key === " " || lower === "n") {
+            eraseSelected();
+        } else if (!focus.active && (e.key === " " || lower === "n")) {
             e.preventDefault();
             state = { ...state, notesMode: !state.notesMode };
             render();
-        } else if (lower === "h") {
+        } else if (!focus.active && lower === "h") {
             e.preventDefault();
             handleHintAction();
         }
     }
 
     function bindEvents() {
+        focus.init();
         el.dailyBtn?.addEventListener("click", startDailyGame);
         el.newBtn?.addEventListener("click", () => startNewDifficultyGame(el.diffSelect?.value || "sedang"));
         el.diffSelect?.addEventListener("change", (e) => startNewDifficultyGame(e.target.value));
@@ -755,11 +767,7 @@ export function createSudokuApp(doc = document, { autoMountShell = true } = {}) 
 
         el.undoBtn?.addEventListener("click", () => commitState(undoMove(state)));
         el.redoBtn?.addEventListener("click", () => commitState(redoMove(state)));
-        el.eraseBtn?.addEventListener("click", () => {
-            const next = eraseCell(state, state.selectedCell);
-            audio.playErase();
-            commitState(next);
-        });
+        el.eraseBtn?.addEventListener("click", eraseSelected);
         el.notesBtn?.addEventListener("click", () => {
             state = { ...state, notesMode: !state.notesMode };
             render();
@@ -770,6 +778,10 @@ export function createSudokuApp(doc = document, { autoMountShell = true } = {}) 
             showToast("Kandidat otomatis diisi ke sel kosong.");
         });
         el.checkBtn?.addEventListener("click", () => {
+            if (focus.active) {
+                if (!state.paused) focus.check(state.board);
+                return;
+            }
             const next = checkBoard(state);
             if (next.wrongCells.size > 0) {
                 audio.playConflict();
@@ -807,7 +819,10 @@ export function createSudokuApp(doc = document, { autoMountShell = true } = {}) 
             showToast("Papan dikembalikan ke kondisi awal.");
         });
 
-        el.victoryNewBtn?.addEventListener("click", () => startNewDifficultyGame(state.difficulty));
+        el.victoryNewBtn?.addEventListener("click", () => {
+            if (focus.active) focus.openDialog();
+            else startNewDifficultyGame(state.difficulty);
+        });
         el.victoryShareBtn?.addEventListener("click", () => {
             const meta = DIFFICULTY_META[state.difficulty]?.label || "Sedang";
             const summary = `Meteor Sudoku (${meta}) selesai dalam ${formatClock(state.elapsedSec)} (${state.hintsUsed} hint).`;
@@ -856,6 +871,7 @@ export function createSudokuApp(doc = document, { autoMountShell = true } = {}) 
 
         doc.addEventListener("keydown", handleKeydown);
         doc.addEventListener("paste", (e) => {
+            if (focus.active) return;
             const tag = e.target && e.target.tagName ? e.target.tagName.toUpperCase() : "";
             if (tag === "INPUT" || tag === "TEXTAREA") return;
             const text = e.clipboardData?.getData("text") || "";
@@ -917,7 +933,7 @@ export function createSudokuApp(doc = document, { autoMountShell = true } = {}) 
             if (!state || state.paused || state.won) return;
             const modalOpen = (el.importModal && !el.importModal.classList.contains("hidden"))
                 || (el.statsModal && !el.statsModal.classList.contains("hidden"));
-            if (modalOpen) return;
+            if (modalOpen || focus.dialogOpen) return;
             state = { ...state, elapsedSec: state.elapsedSec + 1 };
             if (el.timer) el.timer.textContent = formatClock(state.elapsedSec);
             if (state.elapsedSec % 5 === 0) {
@@ -952,6 +968,7 @@ export function createSudokuApp(doc = document, { autoMountShell = true } = {}) 
         if (timerId) clearInterval(timerId);
         if (toastTimerId) clearTimeout(toastTimerId);
         doc.removeEventListener("keydown", handleKeydown);
+        focus.destroy();
     }
 
     return {

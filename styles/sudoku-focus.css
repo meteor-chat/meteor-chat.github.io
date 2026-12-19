@@ -1,0 +1,203 @@
+#sdk-focus-btn,
+#sdk-focus-new {
+    display: none;
+}
+
+@media screen and (max-width: 860px) {
+    #sdk-focus-btn {
+        display: inline-flex;
+        min-height: 40px;
+    }
+}
+
+@media screen {
+    .sdk-focus {
+        --focus-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+        --board-size: min(100vw - 24px, 540px, max(216px, var(--focus-height) - 260px));
+        padding: env(safe-area-inset-top) 12px env(safe-area-inset-bottom);
+        overscroll-behavior: contain;
+    }
+
+    .sdk-focus :is(.mui-header, .mui-subnav, .mui-mobile-drawer, .sdk-masthead,
+        .sdk-status-left, .sdk-timer, .sdk-share-bar, .sdk-shortcuts-hint),
+    .sdk-focus #sdk-pause-btn,
+    .sdk-focus #sdk-focus-btn span,
+    .sdk-focus .sdk-tool-btn i,
+    .sdk-focus .sdk-tool-btn:not(#sdk-erase-btn, #sdk-check-btn, #sdk-focus-new),
+    .sdk-focus .sdk-victory-card:not(.hidden) ~ .sdk-controls-card {
+        display: none;
+    }
+
+    .sdk-focus .sdk-page {
+        position: relative;
+        width: var(--board-size);
+        height: var(--focus-height);
+        min-height: calc(var(--board-size) + 260px);
+        max-height: calc(2 * var(--board-size) + 116px);
+        margin-block: max(0px, (var(--focus-height) - 2 * var(--board-size) - 116px) / 2);
+        padding: 0 0 12px;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .sdk-focus .sdk-status-bar {
+        justify-content: flex-end;
+        border: 0;
+        padding: 0;
+    }
+
+    .sdk-focus #sdk-focus-btn {
+        width: 44px;
+        height: 44px;
+        padding: 0;
+        background: transparent;
+        border: 0;
+        font-size: 1.375rem;
+    }
+
+    .sdk-focus .sdk-bottom-row {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 46px;
+        height: 44px;
+        pointer-events: none;
+    }
+
+    .sdk-focus .sdk-toast.is-warning {
+        color: var(--sdk-conflict-ink);
+    }
+
+    .sdk-focus .sdk-workspace,
+    .sdk-focus .sdk-side-col,
+    .sdk-focus .sdk-controls-card {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+        gap: 8px;
+        margin: 0;
+        align-items: stretch;
+    }
+
+    .sdk-focus .sdk-controls-card {
+        padding: 0;
+        background: transparent;
+        border: none;
+        box-shadow: none;
+    }
+
+    .sdk-focus .sdk-cell {
+        font-size: clamp(1rem, calc(var(--board-size) / 16), 1.8rem);
+    }
+
+    .sdk-focus .sdk-tool-grid,
+    .sdk-focus .sdk-numpad {
+        margin: 0;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 6px;
+    }
+
+    .sdk-focus .sdk-tool-btn,
+    .sdk-focus #sdk-focus-new {
+        display: flex;
+        justify-content: center;
+        min-height: 44px;
+        padding: 4px 2px;
+        font-size: clamp(0.75rem, 3.6vw, 0.9rem);
+    }
+
+    .sdk-focus .sdk-numpad {
+        flex: 1;
+        grid-template-rows: repeat(3, minmax(44px, 1fr));
+    }
+
+    .sdk-focus .sdk-num-btn {
+        justify-content: center;
+        padding: 0;
+        gap: 0;
+    }
+
+    .sdk-focus .sdk-num-val {
+        font-size: clamp(1.25rem, 3.75dvh, 2rem);
+    }
+
+    .sdk-focus button {
+        touch-action: manipulation;
+    }
+
+    .sdk-focus .sdk-pause-curtain {
+        padding: 10px;
+    }
+}
+
+@media screen and (orientation: landscape) and (max-height: 600px) {
+    .sdk-focus {
+        --board-size: min((100vw - 36px) / 2, max(220px, var(--focus-height) - 56px));
+    }
+
+    .sdk-focus .sdk-page {
+        width: calc(2 * var(--board-size) + 12px);
+        margin-block: auto;
+        min-height: calc(var(--board-size) + 56px);
+        max-height: calc(var(--board-size) + 56px);
+    }
+
+    .sdk-focus .sdk-workspace {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+
+    .sdk-focus .sdk-tool-btn,
+    .sdk-focus #sdk-focus-new {
+        font-size: 0.75rem;
+    }
+}
+
+#sdk-focus-dialog {
+    margin: auto;
+    padding: 22px;
+    width: min(360px, 100% - 32px);
+    color: var(--sdk-ink);
+    background: var(--sdk-surface);
+    border: 1px solid var(--sdk-hairline);
+    border-radius: 16px;
+}
+
+#sdk-focus-confirm {
+    background: var(--sdk-ink);
+}
+
+#sdk-focus-dialog::backdrop {
+    background: rgb(0 0 0 / 55%);
+}
+
+#sdk-focus-title {
+    font-size: 1.25rem;
+    font-weight: 600;
+}
+
+#sdk-focus-warning {
+    margin: 8px 0 20px;
+    color: var(--sdk-muted);
+    font-size: 0.92rem;
+    line-height: 1.45;
+}
+
+#sdk-focus-difficulty {
+    width: 100%;
+    margin: 6px 0 22px;
+    min-height: 44px;
+    appearance: auto;
+    font-size: 1rem;
+}
+
+.sdk-focus-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.sdk-focus-actions button {
+    min-height: 44px;
+}

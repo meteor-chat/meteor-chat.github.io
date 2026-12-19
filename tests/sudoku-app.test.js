@@ -27,7 +27,9 @@ describe("sudoku static invariants", () => {
             "sudoku.html",
             "sudoku/index.html",
             "styles/sudoku.css",
+            "styles/sudoku-focus.css",
             "src/sudoku/sudoku-core.js",
+            "src/sudoku/sudoku-focus.js",
             "src/sudoku/sudoku-solver.js",
             "src/sudoku/sudoku-techniques.js",
             "src/sudoku/sudoku-techniques-advanced.js",
@@ -36,7 +38,8 @@ describe("sudoku static invariants", () => {
             "src/sudoku/sudoku-audio.js",
             "src/sudoku/sudoku-app.js",
             "tests/sudoku-engine.test.js",
-            "tests/sudoku-app.test.js"
+            "tests/sudoku-app.test.js",
+            "tests/sudoku-focus.test.js"
         ];
 
         for (const filePath of files) {
