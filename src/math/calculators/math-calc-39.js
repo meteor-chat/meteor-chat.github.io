@@ -1,6 +1,7 @@
 import { refs } from "../../core/dom-refs.js";
 import { DEFAULT_LR_POINTS, computeLinearRegressionOLS } from "./math-calc-39-engine.js";
-import { renderTopFormula39, renderLRSteps, drawAfterArrows, renderTex } from "./math-calc-39-cards.js?v=56";
+import { renderTopFormula39, renderLRSteps, drawAfterArrows, renderTex } from "./math-calc-39-cards.js?v=57";
+import { bindSourceLinks } from "./math-calc-39-links.js?v=57";
 
 const MONO_THEME_KEY = "meteor-math-monograph-theme";
 
@@ -84,7 +85,7 @@ function buildRowElement(entry, idx, tbody) {
     inX.type = "number";
     inX.step = "any";
     inX.inputMode = "decimal";
-    inX.placeholder = "...";
+    inX.placeholder = "+";
     inX.value = entry.xStr;
     inX.setAttribute("aria-label", `x ${defaultLabelAt(idx)}`);
 
@@ -93,7 +94,7 @@ function buildRowElement(entry, idx, tbody) {
     inY.type = "number";
     inY.step = "any";
     inY.inputMode = "decimal";
-    inY.placeholder = "...";
+    inY.placeholder = "+";
     inY.value = entry.yStr;
     inY.setAttribute("aria-label", `y ${defaultLabelAt(idx)}`);
 
@@ -156,6 +157,7 @@ export function initMath39() {
     }
     if (root && root.dataset.lrBound !== "1") {
         root.dataset.lrBound = "1";
+        bindSourceLinks(root);
         rowEntries = createInitialEntries();
         renderTabulateBody();
         const themeBtn = document.getElementById("math39-btn-theme");

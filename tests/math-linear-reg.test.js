@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { pathToFileURL } from "node:url";
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { loadKatex } from "../scripts/lib/load-katex.mjs";
 import {
     DEFAULT_LR_POINTS,
@@ -325,8 +325,8 @@ describe("Formula 39: Linear Regression", () => {
             expect(visibleText(grid.querySelector(".lr-ig-sw"))).toMatch(/^\(.+10\)$/);
             expect(visibleText(grid.querySelector(".lr-ig-st"))).toContain("100");
             const txt = visibleText(form);
-            expect(txt).toContain("pola turun berlawanan");
-            expect(txt).toContain("turun 10 poin");
+            expect(txt).toContain("cenderung turun");
+            expect(txt).toContain("turun 10");
             expect(txt).toContain("SSE=0");
             const metBoxes = Array.from(form.querySelectorAll(".lr-metrics-sec .mono-sidenote")).map(visibleText);
             expect(metBoxes.length).toBe(3);
@@ -335,6 +335,49 @@ describe("Formula 39: Linear Regression", () => {
             expect(metBoxes[2]).toContain("MAE=");
             expect(metBoxes[2]).toContain("berjarak absolut 0");
             assertAllExplanationsUseKatex(form);
+        });
+
+        it("links source numbers across steps with hover, pin, and arrows", () => {
+            initMath39();
+            const form = document.getElementById("math-calc-form-39");
+            const tbody = document.getElementById("math39-tabulate-body");
+            const meanWrap = document.getElementById("math39-mean-wrap");
+            const steps = document.getElementById("math39-steps-container");
+            expect(document.getElementById("lr-th-x").querySelector(".lr-th-cap").textContent).toBe("fitur");
+            expect(document.getElementById("lr-th-y").querySelector(".lr-th-cap").textContent).toBe("target");
+            expect(tbody.lastElementChild.querySelector("input").placeholder).toBe("+");
+            expect(visibleText(meanWrap)).toContain("30");
+            expect(visibleText(meanWrap)).toContain("330");
+            expect(meanWrap.querySelectorAll(".mono-src.src-n").length).toBe(4);
+            expect(steps.querySelectorAll(".mono-src.src-xbar").length).toBeGreaterThan(5);
+            expect(steps.querySelectorAll(".mono-src.src-sxy").length).toBeGreaterThan(1);
+            expect(steps.querySelectorAll(".mono-src.src-sxx").length).toBeGreaterThan(1);
+            expect(steps.querySelectorAll(".mono-src.src-w1").length).toBeGreaterThan(1);
+
+            const rect = { left: 0, top: 0, right: 100, bottom: 20, width: 100, height: 20 };
+            const spy = vi.spyOn(window.Element.prototype, "getBoundingClientRect").mockReturnValue(rect);
+            const origin = meanWrap.querySelector(".mono-src.src-xbar");
+            expect(origin.getAttribute("tabindex")).toBe("0");
+            origin.dispatchEvent(new window.MouseEvent("mouseover", { bubbles: true }));
+            expect(form.classList.contains("mono-linking")).toBe(true);
+            const hot = form.querySelectorAll(".mono-src.src-xbar.is-hot").length;
+            expect(hot).toBe(form.querySelectorAll(".mono-src.src-xbar").length);
+            expect(form.querySelectorAll(".mono-link-layer path").length).toBe(4);
+
+            origin.click();
+            origin.dispatchEvent(new window.MouseEvent("mouseout", { bubbles: true }));
+            expect(form.classList.contains("mono-linking")).toBe(true);
+            form.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+            expect(form.classList.contains("mono-linking")).toBe(false);
+            expect(form.querySelectorAll(".is-hot").length).toBe(0);
+
+            origin.click();
+            const inX = tbody.firstElementChild.querySelectorAll("input")[0];
+            inX.value = "3";
+            inX.dispatchEvent(new window.Event("input"));
+            expect(form.classList.contains("mono-linking")).toBe(false);
+            expect(form.querySelectorAll("button").length).toBe(2);
+            spy.mockRestore();
         });
 
         it("renders uniform-residual explanations cleanly in KaTeX without Intinya", () => {
@@ -377,6 +420,7 @@ describe("Formula 39: Linear Regression", () => {
             "src/math/calculators/math-calc-39-visuals.js",
             "src/math/calculators/math-calc-39-explain.js",
             "src/math/calculators/math-calc-39-cards.js",
+            "src/math/calculators/math-calc-39-links.js",
             "src/math/calculators/math-calc-39.js",
             "tests/math-linear-reg.test.js"
         ];
@@ -400,6 +444,9 @@ describe("Formula 39: Linear Regression", () => {
         expect(/\.lr-sheet-table\s*\{[^}]*text-align:\s*center/.test(lrCss)).toBe(true);
         expect(/\.mono-hero-formula\s*\{[^}]*overflow-y:\s*hidden/.test(lrCss)).toBe(true);
         expect(/\.mono-eq-line\s*\{[^}]*overflow-y:\s*hidden/.test(lrCss)).toBe(true);
+        expect(css.includes("--mono-bg: #000000")).toBe(true);
+        expect(css.includes("--mono-bg: #ffffff")).toBe(true);
+        expect(css.includes("255, 122, 61")).toBe(false);
         expect(lrCss.includes("Roboto Mono")).toBe(false);
         expect(lrCss.includes("700")).toBe(false);
     });
