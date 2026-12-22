@@ -6,6 +6,7 @@ const ROW_KEY = /^(x|y|dx|dy|p|q|yh|r|s|a)\d+$/;
 let activeKey = null;
 let pinned = false;
 let showAll = false;
+let activeFx = null;
 
 function getRoot() {
     return typeof document === "undefined" ? null : document.getElementById(ROOT_ID);
@@ -81,12 +82,7 @@ function routePath(a, d, side) {
     return `M ${a.cx} ${sy} C ${a.cx} ${mid}, ${d.cx} ${mid}, ${d.cx} ${ey}`;
 }
 
-function drawKey(layer, root, rootRect, key, strong) {
-    const nodes = nodesOf(root, key);
-    if (nodes.length < 2) return;
-    const origin = nodes[0];
-    const color = window.getComputedStyle(origin).getPropertyValue("--c").trim() || "currentColor";
-    const markerId = `mono-link-head-${key}`;
+function addMarker(layer, markerId, color) {
     const defs = makeSvg("defs", {});
     const marker = makeSvg("marker", {
         id: markerId,
@@ -99,6 +95,59 @@ function drawKey(layer, root, rootRect, key, strong) {
     marker.appendChild(makeSvg("polygon", { points: "0 0, 7 3.5, 0 7", fill: color }));
     defs.appendChild(marker);
     layer.appendChild(defs);
+    return markerId;
+}
+
+function fxIdOf(el) {
+    for (const c of el.classList) {
+        if (c.startsWith("fx-") && c.length > 3) return c.slice(3);
+    }
+    return null;
+}
+
+function fxNodes(root, id) {
+    return Array.from(root.querySelectorAll(`.fx-${id}`)).filter((el) => el.matches(".mono-fx"));
+}
+
+function fxTargets(root, id) {
+    const elements = fxNodes(root, id);
+    const keys = new Set();
+    elements.forEach((el) => {
+        el.classList.forEach((c) => {
+            if (c.startsWith("to-") && c.length > 3) keys.add(c.slice(3));
+        });
+    });
+    const out = [];
+    keys.forEach((key) => {
+        const target = nodesOf(root, key)[0];
+        if (!target || out.includes(target)) return;
+        if (elements.some((el) => el === target || el.contains(target) || target.contains(el))) return;
+        out.push(target);
+    });
+    return out;
+}
+
+function drawFx(layer, root, rootRect, id) {
+    const elements = fxNodes(root, id);
+    if (!elements.length) return;
+    const color = window.getComputedStyle(root).getPropertyValue("--mono-accent").trim() || "currentColor";
+    const markerId = addMarker(layer, `mono-link-head-fx-${id}`, color);
+    const a = rectOf(elements[0], rootRect);
+    fxTargets(root, id).forEach((target) => {
+        const path = routePath(a, rectOf(target, rootRect), 0);
+        layer.appendChild(makeSvg("path", { d: path, fill: "none", stroke: "var(--mono-bg)", "stroke-width": "5" }));
+        layer.appendChild(
+            makeSvg("path", { d: path, fill: "none", stroke: color, "stroke-width": "1.8", "marker-end": `url(#${markerId})` })
+        );
+    });
+}
+
+function drawKey(layer, root, rootRect, key, strong) {
+    const nodes = nodesOf(root, key);
+    if (nodes.length < 2) return;
+    const origin = nodes[0];
+    const color = window.getComputedStyle(origin).getPropertyValue("--c").trim() || "currentColor";
+    const markerId = addMarker(layer, `mono-link-head-${key}`, color);
 
     const a = rectOf(origin, rootRect);
     let side = 0;
@@ -124,7 +173,7 @@ function drawKey(layer, root, rootRect, key, strong) {
 function paint(root) {
     const layer = layerOf(root);
     layer.textContent = "";
-    if (!showAll && !activeKey) return;
+    if (!showAll && !activeKey && !activeFx) return;
     const rootRect = root.getBoundingClientRect();
     if (!rootRect || rootRect.width <= 0) return;
     layer.setAttribute("viewBox", `0 0 ${rootRect.width} ${rootRect.height}`);
@@ -134,6 +183,7 @@ function paint(root) {
             .forEach((k) => drawKey(layer, root, rootRect, k, false));
     }
     if (activeKey) drawKey(layer, root, rootRect, activeKey, true);
+    if (activeFx) drawFx(layer, root, rootRect, activeFx);
 }
 
 function feedNodes(root, key) {
@@ -149,9 +199,10 @@ function feedNodes(root, key) {
 
 function clearActive(root) {
     activeKey = null;
+    activeFx = null;
     pinned = false;
     root.classList.remove("mono-linking");
-    root.querySelectorAll(".is-hot, .is-feed").forEach((el) => el.classList.remove("is-hot", "is-feed"));
+    root.querySelectorAll(".is-hot, .is-feed, .is-fxt").forEach((el) => el.classList.remove("is-hot", "is-feed", "is-fxt"));
     root.querySelectorAll(".mono-src[aria-pressed]").forEach((el) => el.setAttribute("aria-pressed", "false"));
     paint(root);
 }
@@ -168,6 +219,24 @@ function setActive(root, key, isPinned) {
         nodes[0].setAttribute("aria-pressed", isPinned ? "true" : "false");
     }
     paint(root);
+}
+
+function setActiveFx(root, id) {
+    clearActive(root);
+    activeFx = id;
+    pinned = true;
+    root.classList.add("mono-linking");
+    fxNodes(root, id).forEach((el) => el.classList.add("is-hot"));
+    fxTargets(root, id).forEach((el) => el.classList.add("is-fxt"));
+    paint(root);
+}
+
+function toggleFx(root, id) {
+    if (activeFx === id) {
+        clearActive(root);
+        return;
+    }
+    setActiveFx(root, id);
 }
 
 function toggle(root, key) {
@@ -202,6 +271,12 @@ export function bindSourceLinks(root) {
         const key = el ? keyOf(el) : null;
         if (key && el.classList.contains("mono-src")) {
             toggle(root, key);
+            return;
+        }
+        const fx = e.target && e.target.closest ? e.target.closest(".mono-fx") : null;
+        const id = fx ? fxIdOf(fx) : null;
+        if (id) {
+            toggleFx(root, id);
         } else if (pinned) {
             clearActive(root);
         }
@@ -215,9 +290,16 @@ export function bindSourceLinks(root) {
         if (e.key !== "Enter" && e.key !== " ") return;
         const el = pillFrom(e.target);
         const key = el && el.classList.contains("mono-src") ? keyOf(el) : null;
-        if (!key) return;
+        if (key) {
+            e.preventDefault();
+            toggle(root, key);
+            return;
+        }
+        const fx = e.target && e.target.closest ? e.target.closest(".mono-fx") : null;
+        const id = fx ? fxIdOf(fx) : null;
+        if (!id) return;
         e.preventDefault();
-        toggle(root, key);
+        toggleFx(root, id);
     });
 }
 
@@ -230,6 +312,21 @@ export function resetSourceLinks() {
         el.removeAttribute("role");
         el.removeAttribute("aria-pressed");
         el.removeAttribute("aria-label");
+    });
+    root.querySelectorAll(".mono-fx[tabindex]").forEach((el) => {
+        el.removeAttribute("tabindex");
+        el.removeAttribute("role");
+        el.removeAttribute("aria-label");
+    });
+    const fxSeen = new Set();
+    root.querySelectorAll(".mono-fx").forEach((el) => {
+        const id = fxIdOf(el);
+        if (!id || fxSeen.has(id)) return;
+        fxSeen.add(id);
+        if (el.closest("table")) return;
+        el.setAttribute("tabindex", "0");
+        el.setAttribute("role", "button");
+        el.setAttribute("aria-label", "Tampilkan angka yang masuk ke rumus ini");
     });
     allKeys(root).forEach((key) => {
         if (ROW_KEY.test(key)) return;

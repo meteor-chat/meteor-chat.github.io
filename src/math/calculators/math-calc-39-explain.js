@@ -41,6 +41,14 @@ export function srcTok(key, tex, style = true, from = []) {
     return `\\htmlClass{${cls.join(" ")}}{${tex}}`;
 }
 
+export function fxCls(id, operands) {
+    return ["mono-fx", `fx-${id}`, ...operands.map((k) => `to-${k}`)].join(" ");
+}
+
+export function fxTok(id, operands, tex) {
+    return `\\htmlClass{${fxCls(id, operands)}}{${tex}}`;
+}
+
 export function hueTok(axis, tex) {
     return `\\htmlClass{mono-hue-${axis}}{${tex}}`;
 }

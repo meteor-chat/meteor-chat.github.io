@@ -457,6 +457,61 @@ describe("Formula 39: Linear Regression", () => {
             });
         });
 
+        it("points a pressed formula at every number that enters it", () => {
+            initMath39();
+            const form = document.getElementById("math-calc-form-39");
+            const rect = { left: 0, top: 0, right: 100, bottom: 20, width: 100, height: 20 };
+            const spy = vi.spyOn(window.Element.prototype, "getBoundingClientRect").mockReturnValue(rect);
+            const targetTexts = () => Array.from(form.querySelectorAll(".is-fxt")).map(visibleText);
+            const press = (selector) => {
+                form.querySelector(selector).click();
+                return targetTexts();
+            };
+
+            const mse = press(".fx-mse");
+            expect(mse.length).toBe(6);
+            ["0.04", "0.16", "1", "2.56", "0.64", "5"].forEach((t) => expect(mse).toContain(t));
+            expect(form.querySelectorAll(".mono-link-layer path").length).toBe(12);
+            expect(form.querySelector(".mono-fx.fx-mse").classList.contains("is-hot")).toBe(true);
+            form.querySelector(".fx-mse").click();
+            expect(form.querySelectorAll(".is-fxt").length).toBe(0);
+            expect(form.querySelectorAll(".mono-link-layer path").length).toBe(0);
+
+            const mae = press(".fx-mae");
+            ["0.2", "0.4", "1", "1.6", "0.8", "5"].forEach((t) => expect(mae).toContain(t));
+            expect(mae.length).toBe(6);
+            form.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+            expect(form.querySelectorAll(".is-fxt, .is-hot").length).toBe(0);
+
+            expect(press(".fx-rmse").length).toBe(1);
+            expect(press(".fx-meanx").length).toBe(6);
+            expect(press(".fx-hero").length).toBe(7);
+            const slope = press(".fx-slope");
+            expect(slope.sort()).toEqual(["152", "40"]);
+            const icpt = press(".fx-icpt");
+            expect(icpt.sort()).toEqual(["3.8", "6", "66"]);
+            expect(press(".fx-pr-0").length).toBe(3);
+            expect(press(".fx-rs-0").length).toBe(2);
+            expect(press(".fx-devx-0").length).toBe(2);
+            expect(press(".fx-sp-0").length).toBe(2);
+            expect(press(".fx-sq2-0").length).toBe(1);
+
+            const inner = form.querySelector(".fx-rs-0 .mono-src");
+            inner.click();
+            expect(form.querySelector(".mono-fx.is-hot")).toBeNull();
+            expect(form.classList.contains("mono-linking")).toBe(true);
+            form.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+
+            form.querySelector(".fx-mse").click();
+            const tbody = document.getElementById("math39-tabulate-body");
+            const inX = tbody.firstElementChild.querySelectorAll("input")[0];
+            inX.value = "3";
+            inX.dispatchEvent(new window.Event("input"));
+            expect(form.querySelectorAll(".is-fxt, .is-hot").length).toBe(0);
+            expect(form.querySelectorAll("button").length).toBe(3);
+            spy.mockRestore();
+        });
+
         it("renders uniform-residual explanations cleanly in KaTeX without Intinya", () => {
             initMath39();
             const form = document.getElementById("math-calc-form-39");
