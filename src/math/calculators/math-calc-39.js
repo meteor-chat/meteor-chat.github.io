@@ -1,7 +1,7 @@
 import { refs } from "../../core/dom-refs.js";
 import { DEFAULT_LR_POINTS, computeLinearRegressionOLS } from "./math-calc-39-engine.js";
-import { renderTopFormula39, renderLRSteps, drawAfterArrows, renderTex } from "./math-calc-39-cards.js?v=57";
-import { bindSourceLinks } from "./math-calc-39-links.js?v=57";
+import { renderTopFormula39, renderLRSteps, drawAfterArrows, renderTex } from "./math-calc-39-cards.js?v=58";
+import { bindSourceLinks, setShowAllLinks, isShowAllLinks } from "./math-calc-39-links.js?v=58";
 
 const MONO_THEME_KEY = "meteor-math-monograph-theme";
 
@@ -64,6 +64,56 @@ function makeEl(tag, className, textContent) {
     if (className) el.className = className;
     if (textContent !== undefined) el.textContent = textContent;
     return el;
+}
+
+function buildLinksButton() {
+    const svgNs = "http://www.w3.org/2000/svg";
+    const btn = makeEl("button", "mono-theme-btn mono-links-btn");
+    btn.id = "math39-btn-links";
+    btn.type = "button";
+    btn.title = "Tampilkan semua panah asal angka";
+    btn.setAttribute("aria-label", "Tampilkan semua panah asal angka");
+    btn.setAttribute("aria-pressed", "false");
+    const svg = document.createElementNS(svgNs, "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("width", "20");
+    svg.setAttribute("height", "20");
+    svg.setAttribute("fill", "none");
+    svg.setAttribute("stroke", "currentColor");
+    svg.setAttribute("stroke-width", "1.8");
+    svg.setAttribute("stroke-linecap", "round");
+    svg.setAttribute("stroke-linejoin", "round");
+    svg.setAttribute("aria-hidden", "true");
+    ["M4 5c8 0 4 14 12 14", "M13 16l3 3-3 3", "M4 12c5 0 3 -5 8 -5", "M10 4l3 3-3 3"].forEach((d) => {
+        const path = document.createElementNS(svgNs, "path");
+        path.setAttribute("d", d);
+        svg.appendChild(path);
+    });
+    btn.appendChild(svg);
+    btn.addEventListener("click", () => {
+        const next = !isShowAllLinks();
+        setShowAllLinks(next);
+        btn.setAttribute("aria-pressed", next ? "true" : "false");
+    });
+    const actions = makeEl("div", "mono-header-actions");
+    actions.appendChild(btn);
+    return actions;
+}
+
+function markTableSources(tbody, rowIdxs) {
+    if (!tbody) return;
+    tbody.querySelectorAll(".lr-tab-input-cell").forEach((td) => {
+        Array.from(td.classList)
+            .filter((c) => c === "mono-src-cell" || c.startsWith("src-") || c.startsWith("sf-"))
+            .forEach((c) => td.classList.remove(c));
+    });
+    rowIdxs.forEach((rowIdx, j) => {
+        const tr = tbody.children[rowIdx];
+        if (!tr) return;
+        const cells = tr.querySelectorAll(".lr-tab-input-cell");
+        if (cells[0]) cells[0].classList.add("mono-src-cell", `src-x${j}`, "sf-x");
+        if (cells[1]) cells[1].classList.add("mono-src-cell", `src-y${j}`, "sf-y");
+    });
 }
 
 function createInitialEntries() {
@@ -158,10 +208,14 @@ export function initMath39() {
     if (root && root.dataset.lrBound !== "1") {
         root.dataset.lrBound = "1";
         bindSourceLinks(root);
+        setShowAllLinks(false);
         rowEntries = createInitialEntries();
         renderTabulateBody();
         const themeBtn = document.getElementById("math39-btn-theme");
         if (themeBtn) {
+            const actions = buildLinksButton();
+            themeBtn.parentNode.insertBefore(actions, themeBtn);
+            actions.appendChild(themeBtn);
             themeBtn.addEventListener("click", () => {
                 const current = document.documentElement.dataset.monoTheme === "light" ? "light" : "dark";
                 const next = current === "light" ? "dark" : "light";
@@ -185,9 +239,10 @@ export function calculateMath39() {
         const x = parseFloat(rowEntries[i].xStr);
         const y = parseFloat(rowEntries[i].yStr);
         if (Number.isFinite(x) && Number.isFinite(y)) {
-            pts.push({ label: defaultLabelAt(i), x, y });
+            pts.push({ label: defaultLabelAt(i), x, y, rowIdx: i });
         }
     }
+    markTableSources(refs.m39Rows || document.getElementById("math39-tabulate-body"), pts.map((p) => p.rowIdx));
     const res = computeLinearRegressionOLS(pts);
     renderLRSteps(res);
 }

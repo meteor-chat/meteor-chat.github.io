@@ -17,8 +17,28 @@ export function cTok(cls, tex) {
     return cls ? `\\htmlClass{${cls}}{${tex}}` : String(tex);
 }
 
-export function srcTok(key, tex, pill = true) {
-    return `\\htmlClass{${pill ? "mono-src " : ""}src-${key}}{${tex}}`;
+const FAMILIES = [
+    [/^(x\d+|xbar|dx\d+)$/, "x"],
+    [/^(y\d+|ybar|dy\d+)$/, "y"],
+    [/^n$/, "n"],
+    [/^(p\d+|sxy)$/, "p"],
+    [/^(q\d+|sxx)$/, "q"],
+    [/^w1$/, "w1"],
+    [/^w0$/, "w0"],
+    [/^yh\d+$/, "yh"]
+];
+
+export function familyOf(key) {
+    const hit = FAMILIES.find(([re]) => re.test(key));
+    return hit ? hit[1] : "err";
+}
+
+export function srcTok(key, tex, style = true, from = []) {
+    const cls = [];
+    if (style !== false) cls.push(style === "lite" ? "mono-src mono-src-lite" : "mono-src");
+    cls.push(`src-${key}`, `sf-${familyOf(key)}`);
+    from.forEach((k) => cls.push(`from-${k}`));
+    return `\\htmlClass{${cls.join(" ")}}{${tex}}`;
 }
 
 export function hueTok(axis, tex) {
@@ -145,6 +165,11 @@ function pctTex(part, whole) {
     return `${fmtNum((part / whole) * 100, 1)}\\%`;
 }
 
+function negWrap(v, d = 3) {
+    const s = fmtNum(v, d);
+    return s.startsWith("-") ? `(${s})` : s;
+}
+
 export function buildTabulateExplain(res) {
     const pts = res && Array.isArray(res.points) ? res.points : [];
     const xTok = m(hueTok("x", "x"));
@@ -162,11 +187,11 @@ export function buildTabulateExplain(res) {
             ["Tambah satu baris lagi dengan nilai ", m("x"), " yang berbeda"]
         ]);
     }
-    const lowXRow = pts.reduce((best, p) => (p.x < best.x ? p : best), pts[0]);
-    const highXRow = pts.reduce((best, p) => (p.x > best.x ? p : best), pts[0]);
+    const p0 = pts[0];
+    const xs = pts.map((p) => p.x);
     const ys = pts.map((p) => p.y);
-    const minX = fmtNum(lowXRow.x, 3);
-    const maxX = fmtNum(highXRow.x, 3);
+    const minX = fmtNum(Math.min(...xs), 3);
+    const maxX = fmtNum(Math.max(...xs), 3);
     const minY = fmtNum(Math.min(...ys), 3);
     const maxY = fmtNum(Math.max(...ys), 3);
     if (!res.valid && res.n >= 2) {
@@ -184,62 +209,82 @@ export function buildTabulateExplain(res) {
         ]);
     }
     return createMonographNote([
-        ["Nilai ", xTok, " dari ", m(minX), " sampai ", m(maxX), ", nilai ", yTok, " dari ", m(minY), " sampai ", m(maxY)],
-        [
-            "Paling kiri data ",
-            m(lowXRow.label),
-            " (",
-            m(`x = ${fmtNum(lowXRow.x, 3)},\\, y = ${fmtNum(lowXRow.y, 3)}`),
-            "), paling kanan data ",
-            m(highXRow.label),
-            " (",
-            m(`x = ${fmtNum(highXRow.x, 3)},\\, y = ${fmtNum(highXRow.y, 3)}`),
-            ")"
-        ],
-        ["Tujuan: satu garis yang menebak ", yTok, " dari ", xTok]
+        ["Tabel ini data mentah: ", xTok, " adalah informasi yang diketahui, ", yTok, " adalah nilai yang mau ditebak"],
+        ["Data ", m(p0.label), " berarti saat ", m(`x = ${fmtNum(p0.x, 3)}`), ", nilai ", yTok, " yang tercatat adalah ", m(fmtNum(p0.y, 3))],
+        ["Rentang ", xTok, " dari ", m(minX), " sampai ", m(maxX), ", rentang ", yTok, " dari ", m(minY), " sampai ", m(maxY)]
     ]);
 }
 
 export function buildLinearExplainCard(stepKey, res) {
     if (!res || !res.valid) return null;
-    const { n, points, meanX, meanY, rows, sxy, sxx, w1, w0, predRows, sumResidual, sse, sumAbsRes, mse, rmse, mae } = res;
+    const { n, points, sumX, meanX, meanY, rows, sxy, sxx, w1, w0, predRows, sumResidual, sse, sumAbsRes, mse, rmse, mae } = res;
     const mxTok = srcTok("xbar", fmtNum(meanX, 4), false);
     const myTok = srcTok("ybar", fmtNum(meanY, 4), false);
     const sxyTok = srcTok("sxy", fmtNum(sxy, 4), false);
     const sxxTok = srcTok("sxx", fmtNum(sxx, 4), false);
-    const w1Tok = srcTok("w1", fmtNum(w1, 4), false);
+    const w0Tok = srcTok("w0", fmtNum(w0, 4), false);
     const eqTex = eqOf(w0, w1);
     const centerTex = `(${mxTok}, ${myTok})`;
     const errTok = (v) => cTok("lr-tok-err", v);
-    const nTok = cTok("lr-tok-y", String(n));
+    const nTok = srcTok("n", String(n), false);
+    const xTok = m(hueTok("x", "x"));
+    const yTok = m(hueTok("y", "y"));
+    const r0 = rows[0];
+    const p0 = predRows[0];
 
     if (stepKey === "mean") {
-        const leftCount = rows.filter((r) => r.dx < -1e-11).length;
-        const rightCount = rows.filter((r) => r.dx > 1e-11).length;
         return createMonographNote([
-            ["Rata-rata ", m(hueTok("x", "x")), " adalah ", m(mxTok), ", rata-rata ", m(hueTok("y", "y")), " adalah ", m(myTok)],
-            ["Titik pusat data: ", m(centerTex), ". Garis melewati titik ini"],
-            ["Di kiri pusat ada ", m(String(leftCount)), " data, di kanan pusat ada ", m(String(rightCount)), " data"]
+            ["Mencari titik pusat: nilai tengah dari semua ", xTok, " dan dari semua ", yTok],
+            [
+                "Semua ",
+                xTok,
+                " dijumlahkan jadi ",
+                m(fmtNum(sumX, 4)),
+                ", dibagi ",
+                m(nTok),
+                " data, hasilnya ",
+                m(mxTok)
+            ],
+            ["Titik pusat ", m(centerTex), ". Garis nanti pasti melewati titik ini"]
         ]);
     }
 
     if (stepKey === "deviations") {
+        const far = rows.reduce((b, r) => (r.dx * r.dx + r.dy * r.dy > b.dx * b.dx + b.dy * b.dy ? r : b), rows[0]);
         return createMonographNote([
-            ["Tiap titik diukur jaraknya ke pusat ", m(centerTex)],
-            ["Nilai ", m("dx"), " negatif berarti titik di kiri pusat, nilai ", m("dy"), " negatif berarti di bawah pusat"],
-            ["Jumlah semua ", m("dx"), " dan jumlah semua ", m("dy"), " selalu ", m("0")]
+            ["Mengukur jarak tiap titik dari pusat, ke arah ", xTok, " dan ke arah ", yTok],
+            [
+                "Data ",
+                m(r0.label),
+                ": ",
+                m(`${fmtNum(r0.x, 3)} - ${negWrap(meanX, 4)} = ${fmtNum(r0.dx, 3)}`),
+                " untuk ",
+                xTok,
+                ", ",
+                m(`${fmtNum(r0.y, 3)} - ${negWrap(meanY, 4)} = ${fmtNum(r0.dy, 3)}`),
+                " untuk ",
+                yTok
+            ],
+            ["Titik terjauh dari pusat: data ", m(far.label), ". Jumlah semua ", m("dx"), " dan ", m("dy"), " masing-masing ", m("0")]
         ]);
     }
 
     if (stepKey === "twoSums") {
         const trendParts = sxy > 1e-11
-            ? ["Hasil positif: ", m("y"), " cenderung naik saat ", m("x"), " naik"]
+            ? ["Total ", m(sxyTok), " positif: ", yTok, " cenderung naik saat ", xTok, " naik. Total ", m(sxxTok), " jadi pembagi"]
             : sxy < -1e-11
-                ? ["Hasil negatif: ", m("y"), " cenderung turun saat ", m("x"), " naik"]
-                : ["Hasil ", m("0"), ": tidak ada kecenderungan naik atau turun"];
+                ? ["Total ", m(sxyTok), " negatif: ", yTok, " cenderung turun saat ", xTok, " naik. Total ", m(sxxTok), " jadi pembagi"]
+                : ["Total ", m(sxyTok), " nol: tidak ada kecenderungan naik atau turun. Total ", m(sxxTok), " jadi pembagi"];
         return createMonographNote([
-            ["Kalikan ", m("dx"), " dengan ", m("dy"), " tiap baris, jumlahnya ", m(sxyTok)],
-            ["Kuadratkan ", m("dx"), " tiap baris, jumlahnya ", m(sxxTok)],
+            ["Mengukur apakah ", xTok, " dan ", yTok, " bergerak searah, dan menyiapkan pembagi kemiringan"],
+            [
+                "Data ",
+                m(r0.label),
+                ": ",
+                m(`${negWrap(r0.dx)} \\cdot ${negWrap(r0.dy)} = ${fmtNum(r0.dxdy, 3)}`),
+                " dan ",
+                m(`${negWrap(r0.dx)}^2 = ${fmtNum(r0.dx2, 3)}`)
+            ],
             trendParts
         ]);
     }
@@ -250,12 +295,13 @@ export function buildLinearExplainCard(stepKey, res) {
         const spanX = highXRow.x - lowXRow.x;
         const predSpan = w1 * spanX;
         const actualSpan = highXRow.y - lowXRow.y;
+        const purpose = ["Mencari berapa ", yTok, " berubah tiap ", xTok, " naik satu satuan"];
         if (Math.abs(w1) < 1e-11) {
             return createMonographNote([
-                ["Kemiringan ", m(`w_1 = \\frac{${sxyTok}}{${sxxTok}} = ${w1Tok}`), ", garis datar"],
-                ["Tiap ", m("x"), " naik ", m("1"), " satuan, tebakan ", m("y"), " tetap"],
+                purpose,
+                ["Tiap ", m("x"), " naik ", m("1"), ", tebakan ", m("y"), " tetap, garisnya datar"],
                 [
-                    "Dari ",
+                    "Dari data ",
                     m(lowXRow.label),
                     " ke ",
                     m(highXRow.label),
@@ -272,10 +318,10 @@ export function buildLinearExplainCard(stepKey, res) {
         const spanVerb = predSpan >= 0 ? "naik" : "turun";
         const actualVerb = actualSpan >= 0 ? "naik" : "turun";
         return createMonographNote([
-            ["Kemiringan ", m(`w_1 = \\frac{${sxyTok}}{${sxxTok}} = ${w1Tok}`)],
-            ["Tiap ", m("x"), " naik ", m("1"), " satuan, tebakan ", m("y"), ` ${move} `, m(srcTok("w1", fmtNum(Math.abs(w1), 4), false))],
+            purpose,
+            ["Tiap ", m("x"), " naik ", m("1"), ", tebakan ", m("y"), ` ${move} `, m(srcTok("w1", fmtNum(Math.abs(w1), 4), false))],
             [
-                "Dari ",
+                "Dari data ",
                 m(lowXRow.label),
                 " ke ",
                 m(highXRow.label),
@@ -292,30 +338,19 @@ export function buildLinearExplainCard(stepKey, res) {
     }
 
     if (stepKey === "intercept") {
+        const purpose = ["Mencari tinggi garis saat ", m("x = 0"), ", dengan garis melewati titik pusat ", m(centerTex)];
+        const calc = ["Dari pusat mundur ke ", m("x = 0"), ": ", m(`${myTok} - ${negWrap(w1, 4)} \\cdot ${negWrap(meanX, 4)} = ${w0Tok}`)];
         if (Math.abs(meanX) < 1e-11) {
-            const sampleRow = rows.find((r) => Math.abs(r.x) > 1e-11) || rows[0];
-            const samplePred = predRows.find((r) => r.label === sampleRow.label) || predRows[0];
             return createMonographNote([
-                ["Pusat ada di ", m("x = 0"), ", jadi ", m(`w_0 = \\bar{y} = ${cTok("lr-tok-w0", fmtNum(w0, 4))}`)],
-                ["Persamaan garis: ", m(eqTex)],
-                [
-                    "Uji data ",
-                    m(sampleRow.label),
-                    " (",
-                    m(`x = ${fmtNum(sampleRow.x, 3)}`),
-                    "): ",
-                    m(`\\hat{y} = ${cTok("lr-tok-y", fmtNum(samplePred.predict, 3))}`),
-                    " lawan ",
-                    m(`y = ${fmtNum(samplePred.actual, 3)}`)
-                ]
+                purpose,
+                calc,
+                ["Pusat ada di ", m("x = 0"), ", jadi garis mulai tepat di rata-rata ", m("y")]
             ]);
         }
-        const shift = w1 * meanX;
-        const shiftWord = shift >= 0 ? "naik" : "turun";
         return createMonographNote([
-            ["Garis harus melewati titik pusat ", m(centerTex)],
-            ["Dari ", m("x = 0"), " ke ", m(`x = ${mxTok}`), `, garis ${shiftWord} `, m(fmtNum(Math.abs(shift), 4))],
-            ["Jadi di ", m("x = 0"), ", tinggi garis ", m(`w_0 = ${cTok("lr-tok-w0", fmtNum(w0, 4))}`)]
+            purpose,
+            calc,
+            ["Garis mulai di ", m(w0Tok), `, lalu ${w1 > 0 ? "naik" : "turun"} `, m(srcTok("w1", fmtNum(Math.abs(w1), 4), false)), " tiap ", m("x"), " naik satu"]
         ]);
     }
 
@@ -324,108 +359,84 @@ export function buildLinearExplainCard(stepKey, res) {
         const minX = fmtNum(Math.min(...xs), 3);
         const maxX = fmtNum(Math.max(...xs), 3);
         const rangeTex = minX === maxX ? `x = ${minX}` : `${minX} \\le x \\le ${maxX}`;
-        const rangeParts = ["Garis berlaku untuk ", m(rangeTex)];
+        const sign = w1 < 0 ? "-" : "+";
+        const purpose = ["Menghitung tebakan ", m("\\hat{y}"), " untuk tiap ", m("x"), " lewat persamaan garis ", m(eqTex)];
+        const calc = [
+            "Data ",
+            m(p0.label),
+            ": ",
+            m(`${w0Tok} ${sign} ${srcTok("w1", fmtNum(Math.abs(w1), 4), false)} \\cdot ${negWrap(p0.x)} = ${fmtNum(p0.predict, 3)}`),
+            ", data asli ",
+            m(fmtNum(p0.actual, 3))
+        ];
         if (sse <= 1e-11) {
-            const pFirst = predRows[0];
-            const pLast = predRows[predRows.length - 1];
-            return createMonographNote([
-                ["Persamaan ", m(eqTex), " menebak semua titik tanpa selisih"],
-                [
-                    "Cocok persis dari data ",
-                    m(pFirst.label),
-                    " (",
-                    m(`\\hat{y} = y = ${cTok("lr-tok-y", fmtNum(pFirst.predict, 3))}`),
-                    ") sampai data ",
-                    m(pLast.label),
-                    " (",
-                    m(`\\hat{y} = y = ${cTok("lr-tok-y", fmtNum(pLast.predict, 3))}`),
-                    ")"
-                ],
-                rangeParts
-            ]);
+            return createMonographNote([purpose, calc, ["Semua tebakan cocok persis dengan data asli. Garis berlaku untuk ", m(rangeTex)]]);
         }
         const best = predRows.reduce((b, r) => (r.absRes < b.absRes ? r : b), predRows[0]);
         const worst = predRows.reduce((w, r) => (r.absRes > w.absRes ? r : w), predRows[0]);
         if (Math.abs(worst.absRes - best.absRes) <= 1e-6) {
             return createMonographNote([
-                ["Persamaan ", m(eqTex), " untuk semua ", m("x")],
-                [
-                    "Semua tebakan meleset sama besar, yaitu ",
-                    m(fmtNum(worst.absRes, 3)),
-                    ". Contoh data ",
-                    m(predRows[0].label),
-                    " (",
-                    m(`\\hat{y} = ${cTok("lr-tok-y", fmtNum(predRows[0].predict, 3))}`),
-                    " lawan ",
-                    m(`y = ${fmtNum(predRows[0].actual, 3)}`),
-                    ")"
-                ],
-                rangeParts
+                purpose,
+                calc,
+                ["Semua tebakan meleset sama besar, yaitu ", m(fmtNum(worst.absRes, 3)), ". Garis berlaku untuk ", m(rangeTex)]
             ]);
         }
         const worstWord = worst.actual - worst.predict > 0 ? "di bawah" : "di atas";
         return createMonographNote([
-            ["Masukkan tiap ", m("x"), " ke persamaan ", m(eqTex)],
+            purpose,
+            calc,
             [
-                "Paling pas: data ",
-                m(best.label),
-                " (",
-                m(`\\hat{y} = ${cTok("lr-tok-y", fmtNum(best.predict, 3))}`),
-                " lawan ",
-                m(`y = ${fmtNum(best.actual, 3)}`),
-                "). Paling meleset: data ",
+                "Paling meleset: data ",
                 m(worst.label),
                 " (",
                 m(`\\hat{y} = ${cTok("lr-tok-y", fmtNum(worst.predict, 3))}`),
                 " lawan ",
                 m(`y = ${fmtNum(worst.actual, 3)}`),
-                `, tebakan ${worstWord} nilai asli)`
-            ],
-            rangeParts
+                `, tebakan ${worstWord} nilai asli). Garis berlaku untuk `,
+                m(rangeTex)
+            ]
         ]);
     }
 
     if (stepKey === "residuals") {
         const worst = predRows.reduce((w, r) => (r.absRes > w.absRes ? r : w), predRows[0]);
         const best = predRows.reduce((b, r) => (r.absRes < b.absRes ? r : b), predRows[0]);
+        const purpose = ["Mengukur meleset berapa tiap tebakan ", m("\\hat{y}"), ", lalu menjumlahkannya jadi satu angka"];
+        const calc = [
+            "Data ",
+            m(p0.label),
+            ": ",
+            m(`${fmtNum(p0.actual, 3)} - ${negWrap(p0.predict)} = ${fmtNum(p0.residual, 4)}`),
+            ", dikuadratkan ",
+            m(fmtNum(p0.sse, 4))
+        ];
         if (sse <= 1e-11) {
-            return createMonographNote([
-                ["Semua selisih ", m("y - \\hat{y} = 0"), " dari data ", m(predRows[0].label), " sampai data ", m(predRows[predRows.length - 1].label)],
-                ["Total kuadrat ", m(`\\text{SSE} = ${errTok("0")}`), ", total selisih tanpa tanda ", m(`\\sum |y - \\hat{y}| = ${errTok("0")}`)]
-            ]);
+            return createMonographNote([purpose, calc, ["Semua selisih ", m("0"), ", jadi ", m(`\\text{SSE} = ${errTok("0")}`)]]);
         }
-        const biasWord = worst.residual > 0 ? "tebakan terlalu rendah" : "tebakan terlalu tinggi";
         if (Math.abs(worst.absRes - best.absRes) <= 1e-6) {
             return createMonographNote([
-                ["Seluruh ", m(nTok), " data meleset sama besar ", m(fmtNum(worst.absRes, 4)), ", jumlah selisihnya ", m(fmtNum(sumResidual, 4))],
-                ["Selisih dikuadratkan: ", m(`\\text{SSE} = ${errTok(fmtNum(sse, 4))}`), ", total selisih tanpa tanda ", m(`\\sum |y - \\hat{y}| = ${errTok(fmtNum(sumAbsRes, 4))}`)]
+                purpose,
+                calc,
+                ["Seluruh ", m(nTok), " data meleset sama besar ", m(fmtNum(worst.absRes, 4)), ". Hasil dikuadratkan: ", m(`\\text{SSE} = ${errTok(fmtNum(sse, 4))}`)]
             ]);
         }
         return createMonographNote([
-            ["Selisih adalah ", m("y"), " asli dikurangi tebakan ", m("\\hat{y}")],
-            [
-                "Paling besar di data ",
-                m(worst.label),
-                " (",
-                m(fmtNum(worst.residual, 4)),
-                `, ${biasWord}), paling kecil di data `,
-                m(best.label),
-                " (",
-                m(fmtNum(best.residual, 4)),
-                ")"
-            ],
+            purpose,
+            calc,
             [
                 "Selisih plus dan minus saling menghapus, jumlahnya ",
                 m(fmtNum(sumResidual, 4)),
-                ". Maka selisih dikuadratkan: ",
+                ". Maka dikuadratkan dulu: ",
                 m(`\\text{SSE} = ${errTok(fmtNum(sse, 4))}`)
             ]
         ]);
     }
 
     if (stepKey === "mse") {
+        const purpose = ["Merata-ratakan ", m("\\text{SSE}"), " supaya tidak bergantung pada banyak data"];
         if (sse <= 1e-11) {
             return createMonographNote([
+                purpose,
                 [m(`\\text{MSE} = ${errTok("0")}`), " dalam satuan kuadrat ", m("y^2")],
                 ["Semua ", m(nTok), " baris (", m(predRows[0].label), " sampai ", m(predRows[predRows.length - 1].label), ") tanpa selisih"]
             ]);
@@ -433,78 +444,62 @@ export function buildLinearExplainCard(stepKey, res) {
         const worst = predRows.reduce((w, r) => (r.sse > w.sse ? r : w), predRows[0]);
         const best = predRows.reduce((b, r) => (r.sse < b.sse ? r : b), predRows[0]);
         const mseTex = `\\text{MSE} = \\frac{${errTok(fmtNum(sse, 4))}}{${nTok}} = ${errTok(fmtNum(mse, 4))}`;
+        const calc = [m(mseTex), " (satuan kuadrat ", m("y^2"), ")"];
         if (Math.abs(worst.absRes - best.absRes) <= 1e-6) {
-            return createMonographNote([
-                [m(mseTex), " (satuan kuadrat ", m("y^2"), ")"],
-                ["Tiap baris menyumbang porsi sama ", m(fmtNum(worst.sse, 4)), " (", m(pctTex(worst.sse, sse)), ")"]
-            ]);
+            return createMonographNote([purpose, calc, ["Tiap baris menyumbang porsi sama ", m(fmtNum(worst.sse, 4)), " (", m(pctTex(worst.sse, sse)), ")"]]);
         }
         return createMonographNote([
-            [m(mseTex), " (rata-rata selisih kuadrat, satuan ", m("y^2"), ")"],
-            ["Data ", m(worst.label), " menyumbang paling banyak: ", m(pctTex(worst.sse, sse)), " dari ", m("\\text{SSE}")],
-            ["Data ", m(best.label), " menyumbang paling sedikit: ", m(fmtNum(best.sse, 4)), " (", m(pctTex(best.sse, sse)), ")"]
+            purpose,
+            calc,
+            ["Data ", m(worst.label), " menyumbang paling banyak: ", m(pctTex(worst.sse, sse)), " dari ", m("\\text{SSE}")]
         ]);
     }
 
     if (stepKey === "rmse") {
+        const purpose = ["Mengembalikan ", m("\\text{MSE}"), " ke satuan ", m("y"), " asli lewat akar"];
         if (sse <= 1e-11) {
             return createMonographNote([
+                purpose,
                 [m(`\\text{RMSE} = \\sqrt{${errTok("0")}} = ${errTok("0")}`), " dalam satuan asli ", m("y")],
                 ["Seluruh ", m(nTok), " baris tepat di garis"]
             ]);
         }
         const worst = predRows.reduce((w, r) => (r.absRes > w.absRes ? r : w), predRows[0]);
         const gap = rmse - mae;
-        const rmseTex = `\\text{RMSE} = \\sqrt{${errTok(fmtNum(mse, 4))}} = ${errTok(fmtNum(rmse, 4))}`;
+        const calc = [m(`\\text{RMSE} = \\sqrt{${errTok(fmtNum(mse, 4))}} = ${errTok(fmtNum(rmse, 4))}`), " (kembali ke satuan ", m("y"), ")"];
         if (gap <= 1e-4) {
             return createMonographNote([
-                [m(rmseTex), " (satuan asli ", m("y"), ")"],
-                [
-                    "Selisih sama besar ",
-                    m(fmtNum(worst.absRes, 3)),
-                    " membuat ",
-                    m("\\text{RMSE}"),
-                    " tepat sama dengan ",
-                    m(`\\text{MAE} = ${errTok(fmtNum(mae, 4))}`)
-                ]
+                purpose,
+                calc,
+                ["Selisih sama besar ", m(fmtNum(worst.absRes, 3)), " membuat ", m("\\text{RMSE}"), " tepat sama dengan ", m(`\\text{MAE} = ${errTok(fmtNum(mae, 4))}`)]
             ]);
         }
         return createMonographNote([
-            [m(rmseTex), " (kembali ke satuan ", m("y"), ")"],
-            ["Lebih besar ", m(fmtNum(gap, 4)), " dari ", m(`\\text{MAE} = ${errTok(fmtNum(mae, 4))}`)],
-            ["Selisih besar di data ", m(worst.label), " (", m(`|y - \\hat{y}| = ${fmtNum(worst.absRes, 3)}`), ") ikut menaikkan nilainya"]
+            purpose,
+            calc,
+            ["Tebakan rata-rata meleset sekitar ", m(fmtNum(rmse, 3)), ". Lebih besar ", m(fmtNum(gap, 4)), " dari ", m(`\\text{MAE} = ${errTok(fmtNum(mae, 4))}`)]
         ]);
     }
 
     if (stepKey === "mae") {
+        const purpose = ["Merata-ratakan selisih ", m("|y - \\hat{y}|"), " tanpa tanda, lebih jinak terhadap selisih ekstrem"];
         if (sse <= 1e-11) {
             return createMonographNote([
+                purpose,
                 [m(`\\text{MAE} = \\frac{${errTok("0")}}{${nTok}} = ${errTok("0")}`), " dalam satuan asli ", m("y")],
                 ["Seluruh ", m(nTok), " data berjarak absolut ", m("0")]
             ]);
         }
         const worst = predRows.reduce((w, r) => (r.absRes > w.absRes ? r : w), predRows[0]);
         const best = predRows.reduce((b, r) => (r.absRes < b.absRes ? r : b), predRows[0]);
-        const maeTex = `\\text{MAE} = \\frac{${errTok(fmtNum(sumAbsRes, 4))}}{${nTok}} = ${errTok(fmtNum(mae, 4))}`;
+        const calc = [m(`\\text{MAE} = \\frac{${errTok(fmtNum(sumAbsRes, 4))}}{${nTok}} = ${errTok(fmtNum(mae, 4))}`), " (satuan asli ", m("y"), ")"];
         if (Math.abs(worst.absRes - best.absRes) <= 1e-6) {
-            return createMonographNote([
-                [m(maeTex), " (satuan asli ", m("y"), ")"],
-                ["Tiap baris menyumbang porsi sama, ", m(pctTex(worst.absRes, sumAbsRes)), " dari total"]
-            ]);
+            return createMonographNote([purpose, calc, ["Tiap baris menyumbang porsi sama, ", m(pctTex(worst.absRes, sumAbsRes)), " dari total"]]);
         }
         return createMonographNote([
-            [m(maeTex), " (rata-rata selisih tanpa tanda, satuan ", m("y"), ")"],
-            [
-                "Data ",
-                m(worst.label),
-                " menyumbang ",
-                m(pctTex(worst.absRes, sumAbsRes)),
-                " dari total, di ",
-                m("\\text{MSE}"),
-                " porsinya ",
-                m(pctTex(worst.sse, sse))
-            ],
-            ["Satu selisih besar tidak membuat ", m("\\text{MAE}"), " melonjak seperti pada ", m("\\text{MSE}")]
+            purpose,
+            calc,
+            ["Data ", m(worst.label), " menyumbang ", m(pctTex(worst.absRes, sumAbsRes)), " dari total, di ", m("\\text{MSE}"), " porsinya ", m(pctTex(worst.sse, sse))]
         ]);
     }
 

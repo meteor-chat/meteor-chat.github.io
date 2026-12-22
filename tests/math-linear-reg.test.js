@@ -185,7 +185,7 @@ describe("Formula 39: Linear Regression", () => {
             const themeBtn = document.getElementById("math39-btn-theme");
 
             expect(document.getElementById("math39-btn-explain-toggle")).toBeNull();
-            expect(form.querySelectorAll("button").length).toBe(2);
+            expect(form.querySelectorAll("button").length).toBe(3);
             expect(themeBtn).not.toBeNull();
             expect(document.documentElement.dataset.monoTheme).toBe("dark");
             expect(document.body.classList.contains("mono-page-active")).toBe(true);
@@ -362,7 +362,7 @@ describe("Formula 39: Linear Regression", () => {
             expect(form.classList.contains("mono-linking")).toBe(true);
             const hot = form.querySelectorAll(".mono-src.src-xbar.is-hot").length;
             expect(hot).toBe(form.querySelectorAll(".mono-src.src-xbar").length);
-            expect(form.querySelectorAll(".mono-link-layer path").length).toBe(4);
+            expect(form.querySelectorAll(".mono-link-layer path").length).toBe((form.querySelectorAll(".mono-src.src-xbar").length - 1) * 2);
 
             origin.click();
             origin.dispatchEvent(new window.MouseEvent("mouseout", { bubbles: true }));
@@ -376,8 +376,85 @@ describe("Formula 39: Linear Regression", () => {
             inX.value = "3";
             inX.dispatchEvent(new window.Event("input"));
             expect(form.classList.contains("mono-linking")).toBe(false);
-            expect(form.querySelectorAll("button").length).toBe(2);
+            expect(form.querySelectorAll("button").length).toBe(3);
             spy.mockRestore();
+        });
+
+        it("traces raw data, results, prediction and error steps to every use", () => {
+            initMath39();
+            const form = document.getElementById("math-calc-form-39");
+            const tbody = document.getElementById("math39-tabulate-body");
+            const steps = document.getElementById("math39-steps-container");
+            const uses = (key) => form.querySelectorAll(`.mono-src.src-${key}, .mono-src-cell.src-${key}`).length;
+            const bands = (key) => new Set(Array.from(form.querySelectorAll(`.mono-src.src-${key}`)).map((el) => el.closest(".mono-band"))).size;
+
+            expect(tbody.children[0].querySelector(".lr-tab-input-cell").classList.contains("src-x0")).toBe(true);
+            expect(tbody.children[4].querySelectorAll(".lr-tab-input-cell")[1].classList.contains("src-y4")).toBe(true);
+            expect(tbody.children[5].querySelector(".mono-src-cell")).toBeNull();
+            expect(uses("x0")).toBeGreaterThanOrEqual(5);
+            expect(uses("y0")).toBeGreaterThanOrEqual(5);
+            expect(uses("n")).toBeGreaterThanOrEqual(7);
+            expect(bands("n")).toBeGreaterThanOrEqual(3);
+            expect(steps.querySelectorAll(".mono-src.src-w0").length).toBeGreaterThanOrEqual(7);
+            expect(steps.querySelector(".lr-ig-st .mono-src.src-w0")).not.toBeNull();
+            ["dx0", "dy0", "p0", "q0", "yh0", "r0", "s0", "a0"].forEach((key) => {
+                expect(uses(key), key).toBeGreaterThanOrEqual(1);
+            });
+            ["rmse", "mae"].forEach((key) => {
+                expect(uses(key), key).toBe(1);
+            });
+            ["sxy", "sxx", "sse", "sabs", "mse"].forEach((key) => {
+                expect(uses(key), key).toBeGreaterThanOrEqual(2);
+            });
+            expect(steps.querySelector(".mono-src.src-sse").classList.contains("from-s0")).toBe(true);
+
+            const rect = { left: 0, top: 0, right: 100, bottom: 20, width: 100, height: 20 };
+            const spy = vi.spyOn(window.Element.prototype, "getBoundingClientRect").mockReturnValue(rect);
+            const cell = tbody.children[0].querySelector(".lr-tab-input-cell");
+            cell.dispatchEvent(new window.MouseEvent("mouseover", { bubbles: true }));
+            expect(form.querySelectorAll(".mono-link-layer path").length).toBe((uses("x0") - 1) * 2);
+            cell.dispatchEvent(new window.MouseEvent("mouseout", { bubbles: true }));
+            expect(form.querySelectorAll(".mono-link-layer path").length).toBe(0);
+
+            const sse = steps.querySelector(".mono-src.src-sse");
+            sse.dispatchEvent(new window.MouseEvent("mouseover", { bubbles: true }));
+            expect(form.querySelectorAll(".is-feed").length).toBeGreaterThan(4);
+            sse.dispatchEvent(new window.MouseEvent("mouseout", { bubbles: true }));
+
+            const toggleBtn = document.getElementById("math39-btn-links");
+            expect(toggleBtn.getAttribute("aria-pressed")).toBe("false");
+            toggleBtn.click();
+            expect(toggleBtn.getAttribute("aria-pressed")).toBe("true");
+            expect(form.querySelectorAll(".mono-link-layer path").length).toBeGreaterThan(60);
+            const inX = tbody.firstElementChild.querySelectorAll("input")[0];
+            inX.value = "3";
+            inX.dispatchEvent(new window.Event("input"));
+            expect(form.querySelectorAll(".mono-link-layer path").length).toBeGreaterThan(60);
+            toggleBtn.click();
+            expect(form.querySelectorAll(".mono-link-layer path").length).toBe(0);
+            spy.mockRestore();
+        });
+
+        it("writes purpose, worked example, and meaning that follow the user input", () => {
+            initMath39();
+            const form = document.getElementById("math-calc-form-39");
+            const tbody = document.getElementById("math39-tabulate-body");
+            const notes = () => Array.from(form.querySelectorAll(".mono-sidenote")).map(visibleText);
+            const before = notes();
+            expect(before[0]).toContain("x=2");
+            expect(before[2]).toContain("2\u22126=\u22124");
+            expect(before[5]).toContain("66\u22123.8");
+            expect(before[5]).toContain("=43.2");
+            const inX = tbody.firstElementChild.querySelectorAll("input")[0];
+            inX.value = "3";
+            inX.dispatchEvent(new window.Event("input"));
+            const after = notes();
+            expect(after[0]).toContain("x=3");
+            expect(after[0]).not.toBe(before[0]);
+            expect(after[2]).not.toBe(before[2]);
+            form.querySelectorAll(".mono-sidenote").forEach((note) => {
+                expect(note.querySelectorAll("li.mono-sidenote-item").length).toBeGreaterThanOrEqual(2);
+            });
         });
 
         it("renders uniform-residual explanations cleanly in KaTeX without Intinya", () => {
