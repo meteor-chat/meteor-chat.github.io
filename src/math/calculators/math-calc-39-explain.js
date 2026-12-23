@@ -33,20 +33,21 @@ export function familyOf(key) {
     return hit ? hit[1] : "err";
 }
 
-export function srcTok(key, tex, style = true, from = []) {
+export function srcTok(key, tex, style = true, from = [], via = null) {
     const cls = [];
     if (style !== false) cls.push(style === "lite" ? "mono-src mono-src-lite" : "mono-src");
     cls.push(`src-${key}`, `sf-${familyOf(key)}`);
     from.forEach((k) => cls.push(`from-${k}`));
+    if (via) cls.push(`via-${via}`);
     return `\\htmlClass{${cls.join(" ")}}{${tex}}`;
 }
 
-export function fxCls(id, operands) {
-    return ["mono-fx", `fx-${id}`, ...operands.map((k) => `to-${k}`)].join(" ");
+export function fxCls(id, operands, part = false) {
+    return ["mono-fx", ...(part ? ["mono-fx-part"] : []), `fx-${id}`, ...operands.map((k) => `to-${k}`)].join(" ");
 }
 
-export function fxTok(id, operands, tex) {
-    return `\\htmlClass{${fxCls(id, operands)}}{${tex}}`;
+export function fxTok(id, operands, tex, part = false) {
+    return `\\htmlClass{${fxCls(id, operands, part)}}{${tex}}`;
 }
 
 export function hueTok(axis, tex) {

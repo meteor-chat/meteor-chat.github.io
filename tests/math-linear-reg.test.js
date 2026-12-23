@@ -468,18 +468,21 @@ describe("Formula 39: Linear Regression", () => {
                 return targetTexts();
             };
 
-            const mse = press(".fx-mse");
-            expect(mse.length).toBe(6);
-            ["0.04", "0.16", "1", "2.56", "0.64", "5"].forEach((t) => expect(mse).toContain(t));
-            expect(form.querySelectorAll(".mono-link-layer path").length).toBe(12);
-            expect(form.querySelector(".mono-fx.fx-mse").classList.contains("is-hot")).toBe(true);
-            form.querySelector(".fx-mse").click();
+            const mseNum = press(".fx-mse-num");
+            expect(mseNum.slice().sort()).toEqual(["0.04", "0.16", "0.64", "1", "2.56"]);
+            expect(form.querySelectorAll(".mono-link-layer path").length).toBe(10);
+            expect(form.querySelector(".mono-fx.fx-mse-num").classList.contains("is-hot")).toBe(true);
+            form.querySelector(".fx-mse-num").click();
             expect(form.querySelectorAll(".is-fxt").length).toBe(0);
             expect(form.querySelectorAll(".mono-link-layer path").length).toBe(0);
+            expect(press(".fx-mse-den")).toEqual(["5"]);
 
-            const mae = press(".fx-mae");
-            ["0.2", "0.4", "1", "1.6", "0.8", "5"].forEach((t) => expect(mae).toContain(t));
-            expect(mae.length).toBe(6);
+            const maeNum = press(".fx-mae-num");
+            expect(maeNum.slice().sort()).toEqual(["0.2", "0.4", "0.8", "1", "1.6"]);
+            expect(press(".fx-mae-den")).toEqual(["5"]);
+            ["mse-num", "mse-den", "mae-num", "mae-den", "rmse"].forEach((id) => {
+                expect(form.querySelector(`.fx-${id}`).classList.contains("mono-fx-part")).toBe(true);
+            });
             form.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
             expect(form.querySelectorAll(".is-fxt, .is-hot").length).toBe(0);
 
@@ -502,7 +505,24 @@ describe("Formula 39: Linear Regression", () => {
             expect(form.classList.contains("mono-linking")).toBe(true);
             form.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
 
-            form.querySelector(".fx-mse").click();
+            ["sp", "sq", "pr", "rs", "sq2"].forEach((col) => {
+                const targets = press(`.fx-${col}-r`);
+                expect(targets.length, col).toBe(5);
+                expect(Array.from(form.querySelectorAll(".is-fxt")).every((el) => el.classList.contains(`an-${col}-${Array.from(el.classList).find((c) => c.startsWith(`an-${col}-`)).split("-").pop()}`))).toBe(true);
+            });
+            expect(form.querySelector(".an-sq-0").querySelectorAll(".src-dx0").length).toBe(2);
+            expect(form.querySelector(".an-sq-0 .msupsub")).toBeNull();
+            expect(form.querySelector(".an-sq2-0").querySelectorAll(".src-r0").length).toBe(2);
+            expect(form.querySelector(".an-sq2-0 .msupsub")).toBeNull();
+            form.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+
+            const resultPill = form.querySelector(".mono-src.src-s0");
+            resultPill.dispatchEvent(new window.MouseEvent("mouseover", { bubbles: true }));
+            expect(form.querySelector(".an-sq2-0").classList.contains("is-feed")).toBe(true);
+            expect(form.querySelectorAll(".mono-link-layer path").length).toBe(2);
+            resultPill.dispatchEvent(new window.MouseEvent("mouseout", { bubbles: true }));
+
+            form.querySelector(".fx-mse-num").click();
             const tbody = document.getElementById("math39-tabulate-body");
             const inX = tbody.firstElementChild.querySelectorAll("input")[0];
             inX.value = "3";

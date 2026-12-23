@@ -119,7 +119,7 @@ function fxTargets(root, id) {
     });
     const out = [];
     keys.forEach((key) => {
-        const target = nodesOf(root, key)[0];
+        const target = key.startsWith("an-") ? root.querySelector(`.${key}`) : nodesOf(root, key)[0];
         if (!target || out.includes(target)) return;
         if (elements.some((el) => el === target || el.contains(target) || target.contains(el))) return;
         out.push(target);
@@ -142,9 +142,18 @@ function drawFx(layer, root, rootRect, id) {
     });
 }
 
+function viaOf(root, el) {
+    if (!el) return null;
+    for (const c of el.classList) {
+        if (c.startsWith("via-") && c.length > 4) return root.querySelector(`.${c.slice(4)}`);
+    }
+    return null;
+}
+
 function drawKey(layer, root, rootRect, key, strong) {
     const nodes = nodesOf(root, key);
-    if (nodes.length < 2) return;
+    const via = viaOf(root, nodes[0]);
+    if (!nodes.length || (nodes.length < 2 && !via)) return;
     const origin = nodes[0];
     const color = window.getComputedStyle(origin).getPropertyValue("--c").trim() || "currentColor";
     const markerId = addMarker(layer, `mono-link-head-${key}`, color);
@@ -152,8 +161,9 @@ function drawKey(layer, root, rootRect, key, strong) {
     const a = rectOf(origin, rootRect);
     let side = 0;
     if (origin.classList.contains("mono-src-cell")) side = key.charAt(0) === "x" ? -1 : 1;
-    nodes.slice(1).forEach((node) => {
-        const path = routePath(a, rectOf(node, rootRect), side);
+    const routes = nodes.slice(1).map((node) => routePath(a, rectOf(node, rootRect), side));
+    if (via) routes.push(routePath(rectOf(via, rootRect), a, 0));
+    routes.forEach((path) => {
         if (strong) {
             layer.appendChild(makeSvg("path", { d: path, fill: "none", stroke: "var(--mono-bg)", "stroke-width": "5" }));
         }
@@ -192,6 +202,8 @@ function feedNodes(root, key) {
         el.classList.forEach((c) => {
             if (c.startsWith("from-")) nodesOf(root, c.slice(5)).forEach((n) => out.add(n));
         });
+        const via = viaOf(root, el);
+        if (via) out.add(via);
     });
     root.querySelectorAll(`.from-${key}`).forEach((el) => out.add(el));
     return out;
