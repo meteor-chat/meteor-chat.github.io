@@ -498,7 +498,7 @@ describe("Formula 39: Linear Regression", () => {
             expect(press(".fx-rs-0").length).toBe(2);
             expect(press(".fx-devx-0").length).toBe(2);
             expect(press(".fx-sp-0").length).toBe(2);
-            expect(press(".fx-sq2-0").length).toBe(1);
+            expect(form.querySelector(".fx-sq2-0")).toBeNull();
 
             const inner = form.querySelector(".fx-rs-0 .mono-src");
             inner.click();
@@ -506,20 +506,20 @@ describe("Formula 39: Linear Regression", () => {
             expect(form.classList.contains("mono-linking")).toBe(true);
             form.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
 
-            ["sp", "sq", "pr", "rs", "sq2"].forEach((col) => {
+            ["sp", "pr", "rs"].forEach((col) => {
                 const targets = press(`.fx-${col}-r`);
                 expect(targets.length, col).toBe(5);
                 expect(Array.from(form.querySelectorAll(".is-fxt")).every((el) => el.classList.contains(`an-${col}-${Array.from(el.classList).find((c) => c.startsWith(`an-${col}-`)).split("-").pop()}`))).toBe(true);
             });
-            expect(form.querySelector(".an-sq-0").querySelectorAll(".src-dx0").length).toBe(2);
-            expect(form.querySelector(".an-sq-0 .msupsub")).toBeNull();
-            expect(form.querySelector(".an-sq2-0").querySelectorAll(".src-r0").length).toBe(2);
-            expect(form.querySelector(".an-sq2-0 .msupsub")).toBeNull();
+            expect(press(".fx-sq-r").length).toBe(5);
+            expect(form.querySelector(".fx-sq-f")).toBeNull();
+            expect(press(".fx-sq2-r").length).toBe(5);
+            expect(form.querySelector(".fx-sq2-f")).toBeNull();
             form.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
 
             const resultPill = form.querySelector(".mono-src.src-s0");
             resultPill.dispatchEvent(new window.MouseEvent("mouseover", { bubbles: true }));
-            expect(form.querySelector(".an-sq2-0").classList.contains("is-via")).toBe(true);
+            expect(form.querySelector(".mono-src.src-r0").classList.contains("is-via")).toBe(true);
             expect(form.querySelectorAll(".mono-link-layer path").length).toBe(2);
             resultPill.dispatchEvent(new window.MouseEvent("mouseout", { bubbles: true }));
 
@@ -545,31 +545,32 @@ describe("Formula 39: Linear Regression", () => {
             const fed = Array.from(form.querySelectorAll(".is-feed"));
             expect(fed.some((el) => el.classList.contains("src-r0"))).toBe(true);
             expect(fed.filter((el) => el.classList.contains("src-r0")).length).toBe(1);
-            expect(fed.some((el) => el.closest(".an-sq2-0"))).toBe(false);
+            expect(form.querySelector(".an-sq2-0")).toBeNull();
             abs.dispatchEvent(new window.MouseEvent("mouseout", { bubbles: true }));
 
             const residual = form.querySelector(".mono-src.src-r0");
             residual.dispatchEvent(new window.MouseEvent("mouseover", { bubbles: true }));
             const uses = mainPaths();
-            expect(uses.length).toBeGreaterThanOrEqual(3);
-            expect(uses.some((d) => d.startsWith("M 50 -2 C"))).toBe(true);
+            expect(uses.length).toBe(1);
+            expect(uses[0].startsWith("M 50 22 C")).toBe(true);
             residual.dispatchEvent(new window.MouseEvent("mouseout", { bubbles: true }));
 
             const result = form.querySelector(".mono-src.src-s0");
             result.dispatchEvent(new window.MouseEvent("mouseover", { bubbles: true }));
             expect(mainPaths().some((d) => d.startsWith("M 50 22 C"))).toBe(true);
-            expect(form.querySelector(".an-sq2-0").classList.contains("is-via")).toBe(true);
+            expect(form.querySelector(".mono-src.src-r0").classList.contains("is-via")).toBe(true);
             result.dispatchEvent(new window.MouseEvent("mouseout", { bubbles: true }));
             expect(form.querySelectorAll(".is-via").length).toBe(0);
 
-            form.querySelector(".fx-sq2-1").click();
-            expect(form.querySelectorAll(".is-fxt").length).toBe(1);
-            expect(mainPaths()).toEqual(["M 50 -2 C 50 -18, 50 -18, 50 -4"]);
-            form.querySelector(".fx-sq2-1").click();
+            form.querySelector(".fx-sq2-r").click();
+            expect(form.querySelectorAll(".is-fxt").length).toBe(5);
+            expect(mainPaths().length).toBe(5);
+            expect(mainPaths()[0]).toBe("M 50 -2 C 50 -18, 50 -18, 50 -4");
+            form.querySelector(".fx-sq2-r").click();
             expect(form.querySelectorAll(".mono-link-layer path").length).toBe(0);
-            form.querySelector(".fx-sq2-1").click();
+            form.querySelector(".fx-sq2-r").click();
             expect(form.querySelector("marker").getAttribute("markerUnits")).toBe("userSpaceOnUse");
-            form.querySelector(".fx-sq2-1").click();
+            form.querySelector(".fx-sq2-r").click();
             spy.mockRestore();
         });
 

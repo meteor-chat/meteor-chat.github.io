@@ -1,5 +1,5 @@
 import { fmtNum } from "./math-calc-39-engine.js";
-import { renderLinearMonographPlotSvg } from "./math-calc-39-visuals.js?v=62";
+import { renderLinearMonographPlotSvg } from "./math-calc-39-visuals.js?v=63";
 import {
     renderTex,
     m,
@@ -12,8 +12,8 @@ import {
     hueTok,
     fxCls,
     fxTok
-} from "./math-calc-39-explain.js?v=62";
-import { resetSourceLinks, redrawSourceLinks } from "./math-calc-39-links.js?v=62";
+} from "./math-calc-39-explain.js?v=63";
+import { resetSourceLinks, redrawSourceLinks } from "./math-calc-39-links.js?v=63";
 
 export { renderTex };
 
@@ -596,21 +596,18 @@ export function renderLRSteps(res) {
                         { label: "data" },
                         { tex: fxTok("sp-f", [...keys("dx"), ...keys("dy")], "dx \\cdot dy\\text{ formula}") },
                         { tex: fxTok("sp-r", keys("an-sp-"), "dx \\cdot dy") },
-                        { tex: fxTok("sq-f", keys("dx"), "dx^2\\text{ formula}") },
-                        { tex: fxTok("sq-r", keys("an-sq-"), "dx^2") }
+                        { tex: fxTok("sq-r", keys("dx"), "dx^2") }
                     ],
                     rows.map((r, i) => [
                         { tex: r.label },
                         { tex: `${srcTok(`dx${i}`, wrapNeg(r.dx, 3))} \\cdot ${srcTok(`dy${i}`, wrapNeg(r.dy, 3))}`, cls: `lr-calc-cell an-sp-${i} ${fxCls(`sp-${i}`, [`dx${i}`, `dy${i}`])}` },
                         { tex: srcTok(`p${i}`, fmtNum(r.dxdy, 3), true, [], `an-sp-${i}`), cls: "lr-calc-cell" },
-                        { tex: `${srcTok(`dx${i}`, wrapNeg(r.dx, 3))} \\cdot ${srcTok(`dx${i}`, wrapNeg(r.dx, 3))}`, cls: `lr-calc-cell an-sq-${i} ${fxCls(`sq-${i}`, [`dx${i}`])}` },
-                        { tex: srcTok(`q${i}`, fmtNum(r.dx2, 3), true, [], `an-sq-${i}`), cls: "lr-calc-cell" }
+                        { tex: srcTok(`q${i}`, fmtNum(r.dx2, 3), true, [], `src-dx${i}`), cls: "lr-calc-cell" }
                     ]),
                     [
                         { rawText: "total" },
                         { rawText: "" },
                         { tex: srcTok("sxy", fmtNum(sxy, 3), true, rows.map((_, i) => `p${i}`)), cls: "lr-calc-cell" },
-                        { rawText: "" },
                         { tex: srcTok("sxx", fmtNum(sxx, 3), true, rows.map((_, i) => `q${i}`)), cls: "lr-calc-cell" }
                     ]
                 )
@@ -711,23 +708,20 @@ export function renderLRSteps(res) {
                         { label: "data" },
                         { tex: fxTok("rs-f", [...keys("y"), ...keys("yh")], "(y - \\hat{y})\\text{ formula}") },
                         { tex: fxTok("rs-r", keys("an-rs-"), "y - \\hat{y}") },
-                        { tex: fxTok("sq2-f", keys("r"), "(y - \\hat{y})^2\\text{ formula}") },
-                        { tex: fxTok("sq2-r", keys("an-sq2-"), "(y - \\hat{y})^2") },
+                        { tex: fxTok("sq2-r", keys("r"), "(y - \\hat{y})^2") },
                         { tex: fxTok("ab-r", keys("r"), "|y - \\hat{y}|") }
                     ],
                     predRows.map((r, i) => [
                         { tex: r.label },
                         { tex: `${lite(`y${i}`, fmtNum(r.actual, 3))} - ${srcTok(`yh${i}`, wrapNeg(r.predict, 3))}`, cls: `lr-calc-cell an-rs-${i} ${fxCls(`rs-${i}`, [`y${i}`, `yh${i}`])}` },
                         { tex: srcTok(`r${i}`, fmtNum(r.residual, 3), true, [], `an-rs-${i}`), cls: "lr-calc-cell" },
-                        { tex: `${srcTok(`r${i}`, wrapNeg(r.residual, 3))} \\cdot ${srcTok(`r${i}`, wrapNeg(r.residual, 3))}`, cls: `lr-calc-cell an-sq2-${i} ${fxCls(`sq2-${i}`, [`r${i}`])}` },
-                        { tex: srcTok(`s${i}`, fmtNum(r.sse, 3), true, [], `an-sq2-${i}`), cls: "lr-calc-cell" },
+                        { tex: srcTok(`s${i}`, fmtNum(r.sse, 3), true, [], `src-r${i}`), cls: "lr-calc-cell" },
                         { tex: srcTok(`a${i}`, fmtNum(r.absRes, 3), true, [`r${i}`]), cls: "lr-calc-cell" }
                     ]),
                     [
                         { rawText: "total" },
                         { rawText: "" },
                         { tex: srcTok("sres", fmtNum(sumResidual, 3), true, predRows.map((_, i) => `r${i}`)), cls: "lr-calc-cell" },
-                        { rawText: "" },
                         { tex: srcTok("sse", fmtNum(sse, 3), true, predRows.map((_, i) => `s${i}`)), cls: "lr-calc-cell" },
                         { tex: srcTok("sabs", fmtNum(sumAbsRes, 3), true, predRows.map((_, i) => `a${i}`)), cls: "lr-calc-cell" }
                     ]
