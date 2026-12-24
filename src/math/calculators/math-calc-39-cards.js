@@ -1,5 +1,5 @@
 import { fmtNum } from "./math-calc-39-engine.js";
-import { renderLinearMonographPlotSvg } from "./math-calc-39-visuals.js?v=63";
+import { renderLinearMonographPlotSvg } from "./math-calc-39-visuals.js?v=64";
 import {
     renderTex,
     m,
@@ -11,9 +11,11 @@ import {
     srcTok,
     hueTok,
     fxCls,
-    fxTok
-} from "./math-calc-39-explain.js?v=63";
-import { resetSourceLinks, redrawSourceLinks } from "./math-calc-39-links.js?v=63";
+    fxTok,
+    fxGroupCls,
+    fxGroupTok
+} from "./math-calc-39-explain.js?v=64";
+import { resetSourceLinks, redrawSourceLinks } from "./math-calc-39-links.js?v=64";
 
 export { renderTex };
 
@@ -105,9 +107,12 @@ export function renderTopFormula39(count = 0) {
     const el = document.getElementById("math-calc-formula-display-39");
     if (el) {
         el.textContent = "";
-        const operands = ["w0", "w1", ...Array.from({ length: count }, (_, i) => `x${i}`)];
-        const body = `${hueTok("y", "\\hat{y}")} = \\htmlClass{lr-tok-w0}{w_0} + \\htmlClass{lr-tok-w1}{w_1}\\,${hueTok("x", "x")}`;
-        renderTex(fxTok("hero", operands, body), el, false);
+        const idx = (prefix) => Array.from({ length: count }, (_, i) => `${prefix}${i}`);
+        const yhat = fxTok("hero-yh", idx("yh"), hueTok("y", "\\hat{y}"), true, "hero");
+        const w0 = fxTok("hero-w0", ["w0"], "\\htmlClass{lr-tok-w0}{w_0}", true, "hero");
+        const w1 = fxTok("hero-w1", ["w1"], "\\htmlClass{lr-tok-w1}{w_1}", true, "hero");
+        const xs = fxTok("hero-x", idx("x"), hueTok("x", "x"), true, "hero");
+        renderTex(fxGroupTok("hero", `${yhat} = ${w0} + ${w1}\\,${xs}`), el, false);
     }
 
     const thX = document.getElementById("lr-th-x");
@@ -389,14 +394,14 @@ function makeIntDown(area) {
 
 export function makeInterceptGrid({ meanY, w1, meanX, w0 }) {
     const grid = makeEl("div", "lr-int-grid");
-    const fx = fxCls("icpt", ["ybar", "w1", "xbar"]);
+    const handle = fxGroupCls("icpt");
     grid.append(
-        makeIntCell("l", "w_0 =", false, fx),
-        makeIntCell("fy", "\\bar{y}", false, fx),
-        makeIntCell("fm", "-", false, fx),
-        makeIntCell("fw", "w_1", false, fx),
-        makeIntCell("fd", "\\cdot", false, fx),
-        makeIntCell("fx", "\\bar{x}", false, fx),
+        makeIntCell("l", "w_0 =", false, fxCls("icpt-w0", ["w0"], true, "icpt")),
+        makeIntCell("fy", "\\bar{y}", false, fxCls("icpt-yb", ["ybar"], true, "icpt")),
+        makeIntCell("fm", "-", false, handle),
+        makeIntCell("fw", "w_1", false, fxCls("icpt-w1", ["w1"], true, "icpt")),
+        makeIntCell("fd", "\\cdot", false, handle),
+        makeIntCell("fx", "\\bar{x}", false, fxCls("icpt-xb", ["xbar"], true, "icpt")),
         makeIntDown("n1"),
         makeIntCell("dy", `\\bar{y} = ${srcTok("ybar", fmtNum(meanY, 3))}`, true),
         makeIntCell("dw", `w_1 = ${srcTok("w1", fmtNum(w1, 3))}`, true),
@@ -414,7 +419,8 @@ export function makeInterceptGrid({ meanY, w1, meanX, w0 }) {
 
 const joinCls = (tokCls, baseCls) => (tokCls ? `${tokCls} ${baseCls}` : baseCls);
 
-export function makeFractionFlowCard({ symTex, numTex, denTex, numValTex, denValTex, resValTex, numCls = "", denCls = "", resCls = "", extraCls = "", leftCls = "", strokeColor = "#ffffff" }) {
+export function makeFractionFlowCard({ symTex, numTex, denTex, numValTex, denValTex, resValTex, numCls = "", denCls = "", resCls = "", extraCls = "", leftCls = "", symFx = "", numFx = "", denFx = "", strokeColor = "#ffffff" }) {
+    const wrapFx = (cls, tex) => (cls ? `\\htmlClass{${cls}}{${tex}}` : tex);
     const wrap = makeEl("div", extraCls ? `lr-step-card lr-table-scroll ${extraCls}` : "lr-step-card lr-table-scroll");
     const stage = makeEl("div", "lr-slope-stage lr-frac-stage");
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -424,7 +430,7 @@ export function makeFractionFlowCard({ symTex, numTex, denTex, numValTex, denVal
 
     const leftNode = makeEl("div", leftCls ? `lr-slope-node ${leftCls}` : "lr-slope-node");
     renderTex(
-        `${symTex} = \\frac{\\htmlClass{lr-sl-num}{${numTex}}}{\\htmlClass{lr-sl-den}{${denTex}}}`,
+        `${wrapFx(symFx, symTex)} = \\frac{\\htmlClass{lr-sl-num}{${wrapFx(numFx, numTex)}}}{\\htmlClass{lr-sl-den}{${wrapFx(denFx, denTex)}}}`,
         leftNode,
         true
     );
@@ -567,9 +573,9 @@ export function renderLRSteps(res) {
                         { label: "data" },
                         { tex: "x" },
                         { tex: "y" },
-                        { tex: fxTok("devx", [...keys("x"), "xbar"], `dx = ${hueTok("x", "x")} - ${srcTok("xbar", "\\bar{x}", false)}`) },
+                        { tex: fxGroupTok("devx", `${fxTok("devx-dx", keys("dx"), "dx", true, "devx")} = ${fxTok("devx-x", keys("x"), hueTok("x", "x"), true, "devx")} - ${fxTok("devx-xb", ["xbar"], srcTok("xbar", "\\bar{x}", false), true, "devx")}`) },
                         { tex: "dx" },
-                        { tex: fxTok("devy", [...keys("y"), "ybar"], `dy = ${hueTok("y", "y")} - ${srcTok("ybar", "\\bar{y}", false)}`) },
+                        { tex: fxGroupTok("devy", `${fxTok("devy-dy", keys("dy"), "dy", true, "devy")} = ${fxTok("devy-y", keys("y"), hueTok("y", "y"), true, "devy")} - ${fxTok("devy-yb", ["ybar"], srcTok("ybar", "\\bar{y}", false), true, "devy")}`) },
                         { tex: "dy" }
                     ],
                     rows.map((r, i) => [
@@ -594,7 +600,7 @@ export function renderLRSteps(res) {
                 makeMonoTable(
                     [
                         { label: "data" },
-                        { tex: fxTok("sp-f", [...keys("dx"), ...keys("dy")], "dx \\cdot dy\\text{ formula}") },
+                        { tex: fxGroupTok("sp-f", `${fxTok("sp-f-dx", keys("dx"), "dx", true, "sp-f")} \\cdot ${fxTok("sp-f-dy", keys("dy"), "dy", true, "sp-f")}\\text{ formula}`) },
                         { tex: fxTok("sp-r", keys("an-sp-"), "dx \\cdot dy") },
                         { tex: fxTok("sq-r", keys("dx"), "dx^2") }
                     ],
@@ -631,7 +637,10 @@ export function renderLRSteps(res) {
                     denCls: "mono-src src-sxx sf-q",
                     resCls: "mono-src src-w1 sf-w1",
                     extraCls: "mono-open-diagram",
-                    leftCls: fxCls("slope", ["sxy", "sxx"]),
+                    leftCls: fxGroupCls("slope"),
+                    symFx: fxCls("slope-w1", ["w1"], true, "slope"),
+                    numFx: fxCls("slope-num", ["sxy"], true, "slope"),
+                    denFx: fxCls("slope-den", ["sxx"], true, "slope"),
                     strokeColor: "currentColor"
                 })
             ],
@@ -652,7 +661,7 @@ export function renderLRSteps(res) {
         : `+ ${srcTok("w1", fmtNum(w1, 3))}`;
     const eqMath = makeEl("div", "mono-eq-line mono-eq-model");
     renderTex(
-        `${fxTok("model", ["w0", "w1"], "\\hat{y}")} = ${srcTok("w0", fmtNum(w0, 3))} ${signW1Tok}\\,x`,
+        `${fxTok("model", ["w0", "w1", ...keys("yh")], "\\hat{y}")} = ${srcTok("w0", fmtNum(w0, 3))} ${signW1Tok}\\,x`,
         eqMath,
         true
     );
@@ -706,7 +715,7 @@ export function renderLRSteps(res) {
                 makeMonoTable(
                     [
                         { label: "data" },
-                        { tex: fxTok("rs-f", [...keys("y"), ...keys("yh")], "(y - \\hat{y})\\text{ formula}") },
+                        { tex: fxGroupTok("rs-f", `(${fxTok("rs-f-y", keys("y"), "y", true, "rs-f")} - ${fxTok("rs-f-yh", keys("yh"), "\\hat{y}", true, "rs-f")})\\text{ formula}`) },
                         { tex: fxTok("rs-r", keys("an-rs-"), "y - \\hat{y}") },
                         { tex: fxTok("sq2-r", keys("r"), "(y - \\hat{y})^2") },
                         { tex: fxTok("ab-r", keys("r"), "|y - \\hat{y}|") }

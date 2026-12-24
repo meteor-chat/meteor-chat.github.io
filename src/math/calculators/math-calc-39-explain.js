@@ -42,12 +42,20 @@ export function srcTok(key, tex, style = true, from = [], via = null) {
     return `\\htmlClass{${cls.join(" ")}}{${tex}}`;
 }
 
-export function fxCls(id, operands, part = false) {
-    return ["mono-fx", ...(part ? ["mono-fx-part"] : []), `fx-${id}`, ...operands.map((k) => `to-${k}`)].join(" ");
+export function fxCls(id, operands, part = false, group = null) {
+    return ["mono-fx", ...(part ? ["mono-fx-part"] : []), ...(group ? [`in-${group}`] : []), `fx-${id}`, ...operands.map((k) => `to-${k}`)].join(" ");
 }
 
-export function fxTok(id, operands, tex, part = false) {
-    return `\\htmlClass{${fxCls(id, operands, part)}}{${tex}}`;
+export function fxTok(id, operands, tex, part = false, group = null) {
+    return `\\htmlClass{${fxCls(id, operands, part, group)}}{${tex}}`;
+}
+
+export function fxGroupCls(id) {
+    return `mono-fx fx-${id} fx-group`;
+}
+
+export function fxGroupTok(id, tex) {
+    return `\\htmlClass{${fxGroupCls(id)}}{${tex}}`;
 }
 
 export function hueTok(axis, tex) {

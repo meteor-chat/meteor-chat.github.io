@@ -489,11 +489,11 @@ describe("Formula 39: Linear Regression", () => {
 
             expect(press(".fx-rmse").length).toBe(1);
             expect(press(".fx-meanx").length).toBe(6);
-            expect(press(".fx-hero").length).toBe(7);
+            expect(press(".fx-hero").length).toBe(12);
             const slope = press(".fx-slope");
-            expect(slope.sort()).toEqual(["152", "40"]);
+            expect(slope.sort()).toEqual(["152", "3.8", "40"]);
             const icpt = press(".fx-icpt");
-            expect(icpt.sort()).toEqual(["3.8", "6", "66"]);
+            expect(icpt.sort()).toEqual(["3.8", "43.2", "6", "66"]);
             expect(press(".fx-pr-0").length).toBe(3);
             expect(press(".fx-rs-0").length).toBe(2);
             expect(press(".fx-devx-0").length).toBe(2);
@@ -571,6 +571,75 @@ describe("Formula 39: Linear Regression", () => {
             form.querySelector(".fx-sq2-r").click();
             expect(form.querySelector("marker").getAttribute("markerUnits")).toBe("userSpaceOnUse");
             form.querySelector(".fx-sq2-r").click();
+            spy.mockRestore();
+        });
+
+        it("selects formula symbols one by one and as a group", () => {
+            initMath39();
+            const form = document.getElementById("math-calc-form-39");
+            const rect = { left: 0, top: 0, right: 100, bottom: 20, width: 100, height: 20 };
+            const spy = vi.spyOn(window.Element.prototype, "getBoundingClientRect").mockReturnValue(rect);
+            const targets = () => Array.from(form.querySelectorAll(".is-fxt")).map(visibleText).sort();
+            const click = (selector) => form.querySelector(selector).click();
+            const esc = () => form.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+
+            click(".fx-hero-w0");
+            expect(targets()).toEqual(["43.2"]);
+            expect(form.querySelector(".fx-hero-w0").classList.contains("is-hot")).toBe(true);
+            expect(form.querySelector(".fx-hero").classList.contains("is-hot")).toBe(false);
+            click(".fx-hero-w1");
+            expect(targets()).toEqual(["3.8", "43.2"]);
+            expect(form.querySelectorAll(".mono-link-layer path[marker-end]").length).toBe(2);
+            click(".fx-hero-w0");
+            expect(targets()).toEqual(["3.8"]);
+            click(".fx-hero-x");
+            expect(targets().length).toBe(6);
+            click(".fx-hero-yh");
+            expect(targets().length).toBe(11);
+            expect(form.querySelector(".fx-hero").classList.contains("is-hot")).toBe(false);
+            click(".fx-hero-w0");
+            expect(targets().length).toBe(12);
+            expect(form.querySelector(".fx-hero").classList.contains("is-hot")).toBe(true);
+            click(".fx-hero-w0");
+            expect(form.querySelector(".fx-hero").classList.contains("is-hot")).toBe(false);
+            esc();
+            expect(form.querySelectorAll(".is-fxt, .is-hot").length).toBe(0);
+
+            click(".fx-hero");
+            expect(targets().length).toBe(12);
+            click(".fx-hero");
+            expect(targets().length).toBe(0);
+            expect(form.querySelectorAll(".mono-link-layer path").length).toBe(0);
+
+            click(".fx-hero-w1");
+            click(".fx-icpt-w0");
+            expect(targets()).toEqual(["43.2"]);
+            click(".fx-icpt");
+            expect(targets()).toEqual(["3.8", "43.2", "6", "66"]);
+            click(".fx-slope-num");
+            expect(targets()).toEqual(["152"]);
+            click(".fx-slope-den");
+            expect(targets()).toEqual(["152", "40"]);
+            esc();
+
+            click(".fx-devx-x");
+            expect(targets().length).toBe(5);
+            click(".fx-devx-xb");
+            expect(targets().length).toBe(6);
+            click(".fx-devx-dx");
+            expect(targets().length).toBe(11);
+            expect(form.querySelector(".fx-devx").classList.contains("is-hot")).toBe(true);
+            esc();
+            click(".fx-sp-f-dy");
+            expect(targets().length).toBe(5);
+            click(".fx-rs-f-yh");
+            expect(targets().length).toBe(5);
+            expect(form.querySelectorAll(".fx-rs-f-y.is-hot").length).toBe(0);
+
+            const pill = form.querySelector(".mono-src.src-w1");
+            pill.click();
+            expect(form.querySelectorAll(".is-fxt").length).toBe(0);
+            expect(form.querySelectorAll("button").length).toBe(3);
             spy.mockRestore();
         });
 

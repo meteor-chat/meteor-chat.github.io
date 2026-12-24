@@ -2,7 +2,7 @@ import { refs } from "../core/dom-refs.js";
 import { loadScript, loadStylesheet } from "../core/lazy-assets.js";
 
 export const KATEX_SRC = new URL("../../vendor/katex/katex.min.js", import.meta.url).href;
-export const CALC_CSS = new URL("../../styles/math.css?v=63", import.meta.url).href;
+export const CALC_CSS = new URL("../../styles/math.css?v=64", import.meta.url).href;
 const MATHJS_SRC = new URL("../../vendor/mathjs/math.min.js", import.meta.url).href;
 
 const FORMS = {
@@ -55,7 +55,7 @@ const FORMS = {
 const pending = new Map();
 
 function importModule(file) {
-    return import(`./calculators/${file}.js?v=63`);
+    return import(`./calculators/${file}.js?v=64`);
 }
 
 function buildForm(spec, module) {

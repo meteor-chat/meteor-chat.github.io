@@ -6,7 +6,7 @@ const ROW_KEY = /^(x|y|dx|dy|p|q|yh|r|s|a)\d+$/;
 let activeKey = null;
 let pinned = false;
 let showAll = false;
-let activeFx = null;
+let fxSel = new Set();
 
 function getRoot() {
     return typeof document === "undefined" ? null : document.getElementById(ROOT_ID);
@@ -138,12 +138,13 @@ function fxTargets(root, id) {
 
 function drawFx(layer, root, rootRect, id) {
     const elements = fxNodes(root, id);
-    if (!elements.length) return;
+    const targets = fxTargets(root, id);
+    if (!elements.length || !targets.length) return;
     const color = window.getComputedStyle(root).getPropertyValue("--mono-accent").trim() || "currentColor";
     const markerId = addMarker(layer, `mono-link-head-fx-${id}`, color);
     const a = rectOf(elements[0], rootRect);
     let arcs = 0;
-    fxTargets(root, id).forEach((target) => {
+    targets.forEach((target) => {
         const curve = elements[0].closest("table") && target.closest("table") ? { lift: Math.min(26, 14 + 6 * arcs), up: true } : null;
         if (curve) arcs += 1;
         const path = routePath(a, rectOf(target, rootRect), 0, curve);
@@ -204,7 +205,7 @@ function drawKey(layer, root, rootRect, key, strong) {
 function paint(root) {
     const layer = layerOf(root);
     layer.textContent = "";
-    if (!showAll && !activeKey && !activeFx) return;
+    if (!showAll && !activeKey && !fxSel.size) return;
     const rootRect = root.getBoundingClientRect();
     if (!rootRect || rootRect.width <= 0) return;
     layer.setAttribute("viewBox", `0 0 ${rootRect.width} ${rootRect.height}`);
@@ -214,7 +215,7 @@ function paint(root) {
             .forEach((k) => drawKey(layer, root, rootRect, k, false));
     }
     if (activeKey) drawKey(layer, root, rootRect, activeKey, true);
-    if (activeFx) drawFx(layer, root, rootRect, activeFx);
+    fxSel.forEach((id) => drawFx(layer, root, rootRect, id));
 }
 
 function feedNodes(root, key) {
@@ -241,7 +242,7 @@ function viaNodes(root, key) {
 
 function clearActive(root) {
     activeKey = null;
-    activeFx = null;
+    fxSel = new Set();
     pinned = false;
     root.classList.remove("mono-linking");
     root.querySelectorAll(".is-hot, .is-feed, .is-fxt, .is-via").forEach((el) => el.classList.remove("is-hot", "is-feed", "is-fxt", "is-via"));
@@ -264,22 +265,60 @@ function setActive(root, key, isPinned) {
     paint(root);
 }
 
-function setActiveFx(root, id) {
+function formulaOf(root, id) {
+    const el = fxNodes(root, id)[0];
+    if (!el) return id;
+    for (const c of el.classList) {
+        if (c.startsWith("in-") && c.length > 3) return c.slice(3);
+    }
+    return id;
+}
+
+function isGroup(root, id) {
+    return fxNodes(root, id).some((el) => el.classList.contains("fx-group"));
+}
+
+function membersOf(root, groupId) {
+    const ids = new Set();
+    root.querySelectorAll(`.in-${groupId}`).forEach((el) => {
+        const id = fxIdOf(el);
+        if (id) ids.add(id);
+    });
+    return Array.from(ids);
+}
+
+function applyFx(root, selection) {
     clearActive(root);
-    activeFx = id;
+    if (!selection.size) return;
+    fxSel = selection;
     pinned = true;
     root.classList.add("mono-linking");
-    fxNodes(root, id).forEach((el) => el.classList.add("is-hot"));
-    fxTargets(root, id).forEach((el) => el.classList.add("is-fxt"));
+    selection.forEach((id) => {
+        fxNodes(root, id).forEach((el) => el.classList.add("is-hot"));
+        fxTargets(root, id).forEach((el) => el.classList.add("is-fxt"));
+    });
     paint(root);
 }
 
 function toggleFx(root, id) {
-    if (activeFx === id) {
-        clearActive(root);
-        return;
+    const formula = formulaOf(root, id);
+    const next = new Set(fxSel);
+    if (Array.from(next).some((sid) => formulaOf(root, sid) !== formula)) next.clear();
+    if (isGroup(root, id)) {
+        const members = membersOf(root, id);
+        const all = members.length > 0 && members.every((m) => next.has(m));
+        members.forEach((m) => (all ? next.delete(m) : next.add(m)));
+    } else if (next.has(id)) {
+        next.delete(id);
+    } else {
+        next.add(id);
     }
-    setActiveFx(root, id);
+    if (isGroup(root, formula)) {
+        const members = membersOf(root, formula);
+        if (members.length > 0 && members.every((m) => next.has(m))) next.add(formula);
+        else next.delete(formula);
+    }
+    applyFx(root, next);
 }
 
 function toggle(root, key) {
