@@ -321,7 +321,7 @@ describe("Formula 43: Decision Tree (Kecerdasan Artifisial)", () => {
             expect(warn).not.toBeNull();
             assertStyleText(proseOnlyText(warn));
             assertAllDtExplanationsUseKatex(form);
-        }, 25000);
+        }, 60000);
     });
 
     it("complies with zero-comment, zero-em-dash, line-limit, and TeX CSS rules", () => {

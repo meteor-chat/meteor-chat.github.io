@@ -153,7 +153,7 @@ describe("Meteor Drop P2P transfer engine", () => {
         expect(incomingOffer.totalBytes).toBe(40000);
 
         await receiver.acceptOffer(incomingOffer.id);
-        await new Promise((r) => setTimeout(r, 80));
+        await vi.waitFor(() => expect(readyFiles.length).toBe(1), { timeout: 10000, interval: 20 });
 
         expect(readyFiles.length).toBe(1);
         expect(readyFiles[0].name).toBe("video-asli.bin");
@@ -214,7 +214,7 @@ describe("Meteor Drop P2P transfer engine", () => {
 
         sender.offerFiles("b", [file]);
         await receiver.acceptOffer(incomingOffer.id, { writableHandle: fakeHandle });
-        await new Promise((r) => setTimeout(r, 80));
+        await vi.waitFor(() => expect(closed && readyFiles.length === 1).toBe(true), { timeout: 10000, interval: 20 });
 
         expect(closed).toBe(true);
         expect(readyFiles[0].streamedToDisk).toBe(true);
