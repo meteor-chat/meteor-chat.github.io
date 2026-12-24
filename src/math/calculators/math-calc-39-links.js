@@ -114,6 +114,19 @@ function addMarker(layer, markerId, color) {
     return markerId;
 }
 
+function appendArrow(layer, d, color, markerId) {
+    layer.appendChild(
+        makeSvg("path", {
+            d,
+            fill: "none",
+            stroke: color,
+            "stroke-width": "1.1",
+            opacity: "0.5",
+            "marker-end": `url(#${markerId})`
+        })
+    );
+}
+
 function fxIdOf(el) {
     for (const c of el.classList) {
         if (c.startsWith("fx-") && c.length > 3) return c.slice(3);
@@ -163,10 +176,7 @@ function drawFx(layer, root, rootRect, id) {
             if (curve) arcs += 1;
             path = routePath(a, d, 0, curve);
         }
-        layer.appendChild(makeSvg("path", { d: path, fill: "none", stroke: "var(--mono-bg)", "stroke-width": "5" }));
-        layer.appendChild(
-            makeSvg("path", { d: path, fill: "none", stroke: color, "stroke-width": "1.8", "marker-end": `url(#${markerId})` })
-        );
+        appendArrow(layer, path, color, markerId);
     });
 }
 
@@ -178,7 +188,7 @@ function viaOf(root, el) {
     return null;
 }
 
-function drawKey(layer, root, rootRect, key, strong) {
+function drawKey(layer, root, rootRect, key) {
     const nodes = nodesOf(root, key);
     const via = viaOf(root, nodes[0]);
     if (!nodes.length || (nodes.length < 2 && !via)) return;
@@ -200,21 +210,7 @@ function drawKey(layer, root, rootRect, key, strong) {
         const curve = inTable(origin) && inTable(via) ? { lift: 14, up: false } : null;
         routes.push(routePath(rectOf(via, rootRect), a, 0, curve));
     }
-    routes.forEach((path) => {
-        if (strong) {
-            layer.appendChild(makeSvg("path", { d: path, fill: "none", stroke: "var(--mono-bg)", "stroke-width": "5" }));
-        }
-        layer.appendChild(
-            makeSvg("path", {
-                d: path,
-                fill: "none",
-                stroke: color,
-                "stroke-width": strong ? "1.8" : "1.1",
-                opacity: strong ? "1" : "0.5",
-                "marker-end": `url(#${markerId})`
-            })
-        );
-    });
+    routes.forEach((path) => appendArrow(layer, path, color, markerId));
 }
 
 function paint(root) {
@@ -227,9 +223,9 @@ function paint(root) {
     if (showAll) {
         allKeys(root)
             .filter((k) => k !== activeKey)
-            .forEach((k) => drawKey(layer, root, rootRect, k, false));
+            .forEach((k) => drawKey(layer, root, rootRect, k));
     }
-    if (activeKey) drawKey(layer, root, rootRect, activeKey, true);
+    if (activeKey) drawKey(layer, root, rootRect, activeKey);
     fxSel.forEach((id) => drawFx(layer, root, rootRect, id));
 }
 

@@ -362,7 +362,7 @@ describe("Formula 39: Linear Regression", () => {
             expect(form.classList.contains("mono-linking")).toBe(true);
             const hot = form.querySelectorAll(".mono-src.src-xbar.is-hot").length;
             expect(hot).toBe(form.querySelectorAll(".mono-src.src-xbar").length);
-            expect(form.querySelectorAll(".mono-link-layer path").length).toBe((form.querySelectorAll(".mono-src.src-xbar").length - 1) * 2);
+            expect(form.querySelectorAll(".mono-link-layer path").length).toBe(form.querySelectorAll(".mono-src.src-xbar").length - 1);
 
             origin.click();
             origin.dispatchEvent(new window.MouseEvent("mouseout", { bubbles: true }));
@@ -413,7 +413,7 @@ describe("Formula 39: Linear Regression", () => {
             const spy = vi.spyOn(window.Element.prototype, "getBoundingClientRect").mockReturnValue(rect);
             const cell = tbody.children[0].querySelector(".lr-tab-input-cell");
             cell.dispatchEvent(new window.MouseEvent("mouseover", { bubbles: true }));
-            expect(form.querySelectorAll(".mono-link-layer path").length).toBe((uses("x0") - 1) * 2);
+            expect(form.querySelectorAll(".mono-link-layer path").length).toBe(uses("x0") - 1);
             cell.dispatchEvent(new window.MouseEvent("mouseout", { bubbles: true }));
             expect(form.querySelectorAll(".mono-link-layer path").length).toBe(0);
 
@@ -471,7 +471,7 @@ describe("Formula 39: Linear Regression", () => {
 
             const mseNum = press(".fx-mse-num");
             expect(mseNum.slice().sort()).toEqual(["0.04", "0.16", "0.64", "1", "2.56"]);
-            expect(form.querySelectorAll(".mono-link-layer path").length).toBe(10);
+            expect(form.querySelectorAll(".mono-link-layer path").length).toBe(5);
             expect(form.querySelector(".mono-fx.fx-mse-num").classList.contains("is-hot")).toBe(true);
             form.querySelector(".fx-mse-num").click();
             expect(form.querySelectorAll(".is-fxt").length).toBe(0);
@@ -520,7 +520,7 @@ describe("Formula 39: Linear Regression", () => {
             const resultPill = form.querySelector(".mono-src.src-s0");
             resultPill.dispatchEvent(new window.MouseEvent("mouseover", { bubbles: true }));
             expect(form.querySelector(".mono-src.src-r0").classList.contains("is-via")).toBe(true);
-            expect(form.querySelectorAll(".mono-link-layer path").length).toBe(2);
+            expect(form.querySelectorAll(".mono-link-layer path").length).toBe(1);
             resultPill.dispatchEvent(new window.MouseEvent("mouseout", { bubbles: true }));
 
             form.querySelector(".fx-mse-num").click();
@@ -762,6 +762,40 @@ describe("Formula 39: Linear Regression", () => {
             expect(targets()).toBe(0);
             pill.dispatchEvent(new window.MouseEvent("mouseout", { bubbles: true }));
             expect(form.querySelectorAll("button").length).toBe(3);
+            spy.mockRestore();
+        });
+
+        it("draws every arrow with the same thin style", () => {
+            initMath39();
+            const form = document.getElementById("math-calc-form-39");
+            const rect = { left: 0, top: 0, right: 100, bottom: 20, width: 100, height: 20 };
+            const spy = vi.spyOn(window.Element.prototype, "getBoundingClientRect").mockReturnValue(rect);
+            const esc = () => form.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+            const thin = () => {
+                const paths = Array.from(form.querySelectorAll(".mono-link-layer path"));
+                expect(paths.length).toBeGreaterThan(0);
+                paths.forEach((p) => {
+                    expect(p.hasAttribute("marker-end")).toBe(true);
+                    expect(p.getAttribute("stroke-width")).toBe("1.1");
+                    expect(p.getAttribute("opacity")).toBe("0.5");
+                });
+            };
+
+            form.querySelector(".mono-src.src-xbar").dispatchEvent(new window.MouseEvent("mouseover", { bubbles: true }));
+            thin();
+            esc();
+            form.querySelector(".fx-devx-dx").dispatchEvent(new window.MouseEvent("mouseover", { bubbles: true }));
+            thin();
+            esc();
+            form.querySelector(".fx-devx-dx").click();
+            thin();
+            esc();
+            form.querySelector(".mono-src.src-xbar").click();
+            thin();
+            esc();
+            document.getElementById("math39-btn-links").click();
+            thin();
+            document.getElementById("math39-btn-links").click();
             spy.mockRestore();
         });
 
