@@ -561,6 +561,15 @@ describe("Formula 39: Linear Regression", () => {
             expect(form.querySelector(".an-sq2-0").classList.contains("is-via")).toBe(true);
             result.dispatchEvent(new window.MouseEvent("mouseout", { bubbles: true }));
             expect(form.querySelectorAll(".is-via").length).toBe(0);
+
+            form.querySelector(".fx-sq2-1").click();
+            expect(form.querySelectorAll(".is-fxt").length).toBe(1);
+            expect(mainPaths()).toEqual(["M 50 -2 C 50 -18, 50 -18, 50 -4"]);
+            form.querySelector(".fx-sq2-1").click();
+            expect(form.querySelectorAll(".mono-link-layer path").length).toBe(0);
+            form.querySelector(".fx-sq2-1").click();
+            expect(form.querySelector("marker").getAttribute("markerUnits")).toBe("userSpaceOnUse");
+            form.querySelector(".fx-sq2-1").click();
             spy.mockRestore();
         });
 

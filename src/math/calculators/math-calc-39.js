@@ -1,7 +1,7 @@
 import { refs } from "../../core/dom-refs.js";
 import { DEFAULT_LR_POINTS, computeLinearRegressionOLS } from "./math-calc-39-engine.js";
-import { renderTopFormula39, renderLRSteps, drawAfterArrows, renderTex } from "./math-calc-39-cards.js?v=61";
-import { bindSourceLinks, setShowAllLinks, isShowAllLinks } from "./math-calc-39-links.js?v=61";
+import { renderTopFormula39, renderLRSteps, drawAfterArrows, renderTex } from "./math-calc-39-cards.js?v=62";
+import { bindSourceLinks, setShowAllLinks, isShowAllLinks } from "./math-calc-39-links.js?v=62";
 
 const MONO_THEME_KEY = "meteor-math-monograph-theme";
 

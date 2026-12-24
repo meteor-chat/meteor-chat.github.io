@@ -1,5 +1,5 @@
 import { fmtNum } from "./math-calc-39-engine.js";
-import { renderLinearMonographPlotSvg } from "./math-calc-39-visuals.js?v=61";
+import { renderLinearMonographPlotSvg } from "./math-calc-39-visuals.js?v=62";
 import {
     renderTex,
     m,
@@ -12,8 +12,8 @@ import {
     hueTok,
     fxCls,
     fxTok
-} from "./math-calc-39-explain.js?v=61";
-import { resetSourceLinks, redrawSourceLinks } from "./math-calc-39-links.js?v=61";
+} from "./math-calc-39-explain.js?v=62";
+import { resetSourceLinks, redrawSourceLinks } from "./math-calc-39-links.js?v=62";
 
 export { renderTex };
 

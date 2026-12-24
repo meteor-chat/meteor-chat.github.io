@@ -94,13 +94,14 @@ function addMarker(layer, markerId, color) {
     const defs = makeSvg("defs", {});
     const marker = makeSvg("marker", {
         id: markerId,
-        markerWidth: "7",
-        markerHeight: "7",
-        refX: "5.5",
-        refY: "3.5",
+        markerUnits: "userSpaceOnUse",
+        markerWidth: "9",
+        markerHeight: "9",
+        refX: "7",
+        refY: "4.5",
         orient: "auto"
     });
-    marker.appendChild(makeSvg("polygon", { points: "0 0, 7 3.5, 0 7", fill: color }));
+    marker.appendChild(makeSvg("polygon", { points: "0 0.5, 8 4.5, 0 8.5", fill: color }));
     defs.appendChild(marker);
     layer.appendChild(defs);
     return markerId;
@@ -141,8 +142,11 @@ function drawFx(layer, root, rootRect, id) {
     const color = window.getComputedStyle(root).getPropertyValue("--mono-accent").trim() || "currentColor";
     const markerId = addMarker(layer, `mono-link-head-fx-${id}`, color);
     const a = rectOf(elements[0], rootRect);
+    let arcs = 0;
     fxTargets(root, id).forEach((target) => {
-        const path = routePath(a, rectOf(target, rootRect), 0);
+        const curve = elements[0].closest("table") && target.closest("table") ? { lift: Math.min(26, 14 + 6 * arcs), up: true } : null;
+        if (curve) arcs += 1;
+        const path = routePath(a, rectOf(target, rootRect), 0, curve);
         layer.appendChild(makeSvg("path", { d: path, fill: "none", stroke: "var(--mono-bg)", "stroke-width": "5" }));
         layer.appendChild(
             makeSvg("path", { d: path, fill: "none", stroke: color, "stroke-width": "1.8", "marker-end": `url(#${markerId})` })
