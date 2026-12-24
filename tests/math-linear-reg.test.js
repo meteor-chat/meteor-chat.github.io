@@ -865,6 +865,7 @@ describe("Formula 39: Linear Regression", () => {
         expect(/\.mono-eq-line\s*\{[^}]*overflow-y:\s*hidden/.test(lrCss)).toBe(true);
         expect(css.includes("--mono-bg: #000000")).toBe(true);
         expect(css.includes("--mono-bg: #ffffff")).toBe(true);
+        expect(/\.mono-fx-part\s*\{[^}]*pointer-events:\s*none/.test(css)).toBe(true);
         expect(css.includes("255, 122, 61")).toBe(false);
         expect(lrCss.includes("Roboto Mono")).toBe(false);
         expect(lrCss.includes("700")).toBe(false);
