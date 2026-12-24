@@ -60,7 +60,15 @@ function rectOf(el, rootRect) {
     return { l, t, r: l + b.width, b: t + b.height, cx: l + b.width * 0.5, cy: t + b.height * 0.5 };
 }
 
-function routePath(a, d, side) {
+function arcPath(a, d, lift, up) {
+    const sy = up ? a.t - 2 : a.b + 2;
+    const ey = up ? d.t - 4 : d.b + 4;
+    const cy = up ? Math.min(sy, ey) - lift : Math.max(sy, ey) + lift;
+    return `M ${a.cx} ${sy} C ${a.cx} ${cy}, ${d.cx} ${cy}, ${d.cx} ${ey}`;
+}
+
+function routePath(a, d, side, curve = null) {
+    if (curve && side === 0 && Math.abs(a.cy - d.cy) < 14) return arcPath(a, d, curve.lift, curve.up);
     if (side !== 0) {
         const sx = side < 0 ? a.l - 2 : a.r + 2;
         const ex = d.cx;
@@ -161,8 +169,17 @@ function drawKey(layer, root, rootRect, key, strong) {
     const a = rectOf(origin, rootRect);
     let side = 0;
     if (origin.classList.contains("mono-src-cell")) side = key.charAt(0) === "x" ? -1 : 1;
-    const routes = nodes.slice(1).map((node) => routePath(a, rectOf(node, rootRect), side));
-    if (via) routes.push(routePath(rectOf(via, rootRect), a, 0));
+    const inTable = (el) => Boolean(el.closest("table"));
+    let arcs = 0;
+    const routes = nodes.slice(1).map((node) => {
+        const curve = inTable(origin) && inTable(node) ? { lift: Math.min(26, 14 + 6 * arcs), up: true } : null;
+        if (curve) arcs += 1;
+        return routePath(a, rectOf(node, rootRect), side, curve);
+    });
+    if (via) {
+        const curve = inTable(origin) && inTable(via) ? { lift: 14, up: false } : null;
+        routes.push(routePath(rectOf(via, rootRect), a, 0, curve));
+    }
     routes.forEach((path) => {
         if (strong) {
             layer.appendChild(makeSvg("path", { d: path, fill: "none", stroke: "var(--mono-bg)", "stroke-width": "5" }));
@@ -200,12 +217,21 @@ function feedNodes(root, key) {
     const out = new Set();
     nodesOf(root, key).forEach((el) => {
         el.classList.forEach((c) => {
-            if (c.startsWith("from-")) nodesOf(root, c.slice(5)).forEach((n) => out.add(n));
+            if (!c.startsWith("from-")) return;
+            const source = nodesOf(root, c.slice(5))[0];
+            if (source) out.add(source);
         });
+    });
+    root.querySelectorAll(`.from-${key}`).forEach((el) => out.add(el));
+    return out;
+}
+
+function viaNodes(root, key) {
+    const out = new Set();
+    nodesOf(root, key).forEach((el) => {
         const via = viaOf(root, el);
         if (via) out.add(via);
     });
-    root.querySelectorAll(`.from-${key}`).forEach((el) => out.add(el));
     return out;
 }
 
@@ -214,7 +240,7 @@ function clearActive(root) {
     activeFx = null;
     pinned = false;
     root.classList.remove("mono-linking");
-    root.querySelectorAll(".is-hot, .is-feed, .is-fxt").forEach((el) => el.classList.remove("is-hot", "is-feed", "is-fxt"));
+    root.querySelectorAll(".is-hot, .is-feed, .is-fxt, .is-via").forEach((el) => el.classList.remove("is-hot", "is-feed", "is-fxt", "is-via"));
     root.querySelectorAll(".mono-src[aria-pressed]").forEach((el) => el.setAttribute("aria-pressed", "false"));
     paint(root);
 }
@@ -227,6 +253,7 @@ function setActive(root, key, isPinned) {
     const nodes = nodesOf(root, key);
     nodes.forEach((el) => el.classList.add("is-hot"));
     feedNodes(root, key).forEach((el) => el.classList.add("is-feed"));
+    viaNodes(root, key).forEach((el) => el.classList.add("is-via"));
     if (nodes[0] && nodes[0].hasAttribute("aria-pressed")) {
         nodes[0].setAttribute("aria-pressed", isPinned ? "true" : "false");
     }

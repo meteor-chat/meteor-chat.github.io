@@ -75,7 +75,7 @@ export function renderLinearMonographPlotSvg(res) {
         class: "mono-plot-svg",
         viewBox: `0 0 ${W} ${H}`,
         role: "img",
-        "aria-label": `Plot sebar regresi linear untuk ${res.n} titik data dengan persamaan y_hat = ${fmtNum(res.w0, 4)} + ${fmtNum(res.w1, 4)}x dan MSE = ${fmtNum(res.mse, 4)}`
+        "aria-label": `Plot sebar regresi linear untuk ${res.n} titik data dengan persamaan y_hat = ${fmtNum(res.w0, 3)} + ${fmtNum(res.w1, 3)}x dan MSE = ${fmtNum(res.mse, 3)}`
     });
 
     const defs = svgEl("defs");

@@ -248,7 +248,7 @@ describe("Formula 39: Linear Regression", () => {
             expect(mseExplainInit).not.toContain("RMSE");
             expect(mseExplainInit).not.toContain("MAE");
             expect(rmseExplainInit).toContain("RMSE=");
-            expect(rmseExplainInit).toContain("0.9381");
+            expect(rmseExplainInit).toContain("0.938");
             expect(rmseExplainInit).toContain("MAE=0.8");
             expect(maeExplainInit).toContain("MAE=");
             expect(maeExplainInit).toContain("40%");
@@ -401,7 +401,8 @@ describe("Formula 39: Linear Regression", () => {
                 expect(uses(key), key).toBeGreaterThanOrEqual(1);
             });
             ["rmse", "mae"].forEach((key) => {
-                expect(uses(key), key).toBe(1);
+                expect(uses(key), key).toBe(0);
+                expect(form.querySelector(`.src-${key}`), key).not.toBeNull();
             });
             ["sxy", "sxx", "sse", "sabs", "mse"].forEach((key) => {
                 expect(uses(key), key).toBeGreaterThanOrEqual(2);
@@ -518,7 +519,7 @@ describe("Formula 39: Linear Regression", () => {
 
             const resultPill = form.querySelector(".mono-src.src-s0");
             resultPill.dispatchEvent(new window.MouseEvent("mouseover", { bubbles: true }));
-            expect(form.querySelector(".an-sq2-0").classList.contains("is-feed")).toBe(true);
+            expect(form.querySelector(".an-sq2-0").classList.contains("is-via")).toBe(true);
             expect(form.querySelectorAll(".mono-link-layer path").length).toBe(2);
             resultPill.dispatchEvent(new window.MouseEvent("mouseout", { bubbles: true }));
 
@@ -529,6 +530,37 @@ describe("Formula 39: Linear Regression", () => {
             inX.dispatchEvent(new window.Event("input"));
             expect(form.querySelectorAll(".is-fxt, .is-hot").length).toBe(0);
             expect(form.querySelectorAll("button").length).toBe(3);
+            spy.mockRestore();
+        });
+
+        it("highlights only the source cell and curves arrows between table cells", () => {
+            initMath39();
+            const form = document.getElementById("math-calc-form-39");
+            const rect = { left: 0, top: 0, right: 100, bottom: 20, width: 100, height: 20 };
+            const spy = vi.spyOn(window.Element.prototype, "getBoundingClientRect").mockReturnValue(rect);
+            const mainPaths = () => Array.from(form.querySelectorAll(".mono-link-layer path[marker-end]")).map((p) => p.getAttribute("d"));
+
+            const abs = form.querySelector(".mono-src.src-a0");
+            abs.dispatchEvent(new window.MouseEvent("mouseover", { bubbles: true }));
+            const fed = Array.from(form.querySelectorAll(".is-feed"));
+            expect(fed.some((el) => el.classList.contains("src-r0"))).toBe(true);
+            expect(fed.filter((el) => el.classList.contains("src-r0")).length).toBe(1);
+            expect(fed.some((el) => el.closest(".an-sq2-0"))).toBe(false);
+            abs.dispatchEvent(new window.MouseEvent("mouseout", { bubbles: true }));
+
+            const residual = form.querySelector(".mono-src.src-r0");
+            residual.dispatchEvent(new window.MouseEvent("mouseover", { bubbles: true }));
+            const uses = mainPaths();
+            expect(uses.length).toBeGreaterThanOrEqual(3);
+            expect(uses.some((d) => d.startsWith("M 50 -2 C"))).toBe(true);
+            residual.dispatchEvent(new window.MouseEvent("mouseout", { bubbles: true }));
+
+            const result = form.querySelector(".mono-src.src-s0");
+            result.dispatchEvent(new window.MouseEvent("mouseover", { bubbles: true }));
+            expect(mainPaths().some((d) => d.startsWith("M 50 22 C"))).toBe(true);
+            expect(form.querySelector(".an-sq2-0").classList.contains("is-via")).toBe(true);
+            result.dispatchEvent(new window.MouseEvent("mouseout", { bubbles: true }));
+            expect(form.querySelectorAll(".is-via").length).toBe(0);
             spy.mockRestore();
         });
 

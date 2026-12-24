@@ -1,5 +1,5 @@
 import { fmtNum } from "./math-calc-39-engine.js";
-import { renderLinearMonographPlotSvg } from "./math-calc-39-visuals.js?v=60";
+import { renderLinearMonographPlotSvg } from "./math-calc-39-visuals.js?v=61";
 import {
     renderTex,
     m,
@@ -12,8 +12,8 @@ import {
     hueTok,
     fxCls,
     fxTok
-} from "./math-calc-39-explain.js?v=60";
-import { resetSourceLinks, redrawSourceLinks } from "./math-calc-39-links.js?v=60";
+} from "./math-calc-39-explain.js?v=61";
+import { resetSourceLinks, redrawSourceLinks } from "./math-calc-39-links.js?v=61";
 
 export { renderTex };
 
@@ -398,16 +398,16 @@ export function makeInterceptGrid({ meanY, w1, meanX, w0 }) {
         makeIntCell("fd", "\\cdot", false, fx),
         makeIntCell("fx", "\\bar{x}", false, fx),
         makeIntDown("n1"),
-        makeIntCell("dy", `\\bar{y} = ${srcTok("ybar", fmtNum(meanY, 4))}`, true),
-        makeIntCell("dw", `w_1 = ${srcTok("w1", fmtNum(w1, 4))}`, true),
-        makeIntCell("dx", `\\bar{x} = ${srcTok("xbar", fmtNum(meanX, 4))}`, true),
+        makeIntCell("dy", `\\bar{y} = ${srcTok("ybar", fmtNum(meanY, 3))}`, true),
+        makeIntCell("dw", `w_1 = ${srcTok("w1", fmtNum(w1, 3))}`, true),
+        makeIntCell("dx", `\\bar{x} = ${srcTok("xbar", fmtNum(meanX, 3))}`, true),
         makeIntDown("n2"),
-        makeIntCell("sy", srcTok("ybar", wrapNeg(meanY, 4)), true),
+        makeIntCell("sy", srcTok("ybar", wrapNeg(meanY, 3)), true),
         makeIntCell("sm", "-"),
-        makeIntCell("sw", srcTok("w1", wrapNeg(w1, 4)), true),
+        makeIntCell("sw", srcTok("w1", wrapNeg(w1, 3)), true),
         makeIntCell("sd", "\\cdot"),
-        makeIntCell("sx", srcTok("xbar", wrapNeg(meanX, 4)), true),
-        makeIntCell("st", `= ${srcTok("w0", fmtNum(w0, 4))}`)
+        makeIntCell("sx", srcTok("xbar", wrapNeg(meanX, 3)), true),
+        makeIntCell("st", `= ${srcTok("w0", fmtNum(w0, 3))}`)
     );
     return grid;
 }
@@ -534,13 +534,13 @@ export function renderLRSteps(res) {
 
         const eqX = makeEl("div", "lr-mean-line mono-eq-line");
         renderTex(
-            `${fxTok("meanx", [...keys("x"), "n"], "\\bar{x}")} = \\frac{${xTerms}}{${nTok}} = \\frac{${hueTok("x", fmtNum(sumX, 4))}}{${nTok}} = ${srcTok("xbar", fmtNum(meanX, 4))}`,
+            `${fxTok("meanx", [...keys("x"), "n"], "\\bar{x}")} = \\frac{${xTerms}}{${nTok}} = \\frac{${hueTok("x", fmtNum(sumX, 3))}}{${nTok}} = ${srcTok("xbar", fmtNum(meanX, 3))}`,
             eqX,
             true
         );
         const eqY = makeEl("div", "lr-mean-line mono-eq-line");
         renderTex(
-            `${fxTok("meany", [...keys("y"), "n"], "\\bar{y}")} = \\frac{${yTerms}}{${nTok}} = \\frac{${hueTok("y", fmtNum(sumY, 4))}}{${nTok}} = ${srcTok("ybar", fmtNum(meanY, 4))}`,
+            `${fxTok("meany", [...keys("y"), "n"], "\\bar{y}")} = \\frac{${yTerms}}{${nTok}} = \\frac{${hueTok("y", fmtNum(sumY, 3))}}{${nTok}} = ${srcTok("ybar", fmtNum(meanY, 3))}`,
             eqY,
             true
         );
@@ -556,8 +556,8 @@ export function renderLRSteps(res) {
 
     const frag = document.createDocumentFragment();
 
-    const mxTex = meanX < 0 ? `(${fmtNum(meanX, 4)})` : fmtNum(meanX, 4);
-    const myTex = meanY < 0 ? `(${fmtNum(meanY, 4)})` : fmtNum(meanY, 4);
+    const mxTex = meanX < 0 ? `(${fmtNum(meanX, 3)})` : fmtNum(meanX, 3);
+    const myTex = meanY < 0 ? `(${fmtNum(meanY, 3)})` : fmtNum(meanY, 3);
     frag.appendChild(
         makeMonoBand(
             [
@@ -609,9 +609,9 @@ export function renderLRSteps(res) {
                     [
                         { rawText: "total" },
                         { rawText: "" },
-                        { tex: srcTok("sxy", fmtNum(sxy, 4), true, rows.map((_, i) => `p${i}`)), cls: "lr-calc-cell" },
+                        { tex: srcTok("sxy", fmtNum(sxy, 3), true, rows.map((_, i) => `p${i}`)), cls: "lr-calc-cell" },
                         { rawText: "" },
-                        { tex: srcTok("sxx", fmtNum(sxx, 4), true, rows.map((_, i) => `q${i}`)), cls: "lr-calc-cell" }
+                        { tex: srcTok("sxx", fmtNum(sxx, 3), true, rows.map((_, i) => `q${i}`)), cls: "lr-calc-cell" }
                     ]
                 )
             ],
@@ -627,9 +627,9 @@ export function renderLRSteps(res) {
                     symTex: "w_1",
                     numTex: "\\text{total } (dx \\cdot dy)",
                     denTex: "\\text{total } dx^2",
-                    numValTex: fmtNum(sxy, 4),
-                    denValTex: fmtNum(sxx, 4),
-                    resValTex: fmtNum(w1, 4),
+                    numValTex: fmtNum(sxy, 3),
+                    denValTex: fmtNum(sxx, 3),
+                    resValTex: fmtNum(w1, 3),
                     numCls: "mono-src src-sxy sf-p",
                     denCls: "mono-src src-sxx sf-q",
                     resCls: "mono-src src-w1 sf-w1",
@@ -646,16 +646,16 @@ export function renderLRSteps(res) {
     mountFitDiagramUnit(
         intWrap,
         makeInterceptGrid({ meanY, w1, meanX, w0 }),
-        `w_0 = ${srcTok("w0", fmtNum(w0, 4))}`,
+        `w_0 = ${srcTok("w0", fmtNum(w0, 3))}`,
         "currentColor"
     );
 
     const signW1Tok = w1 < 0
-        ? `- ${srcTok("w1", fmtNum(Math.abs(w1), 4))}`
-        : `+ ${srcTok("w1", fmtNum(w1, 4))}`;
+        ? `- ${srcTok("w1", fmtNum(Math.abs(w1), 3))}`
+        : `+ ${srcTok("w1", fmtNum(w1, 3))}`;
     const eqMath = makeEl("div", "mono-eq-line mono-eq-model");
     renderTex(
-        `${fxTok("model", ["w0", "w1"], "\\hat{y}")} = ${srcTok("w0", fmtNum(w0, 4))} ${signW1Tok}\\,x`,
+        `${fxTok("model", ["w0", "w1"], "\\hat{y}")} = ${srcTok("w0", fmtNum(w0, 3))} ${signW1Tok}\\,x`,
         eqMath,
         true
     );
@@ -693,7 +693,7 @@ export function renderLRSteps(res) {
                         { tex: r.label },
                         { tex: lite(`x${i}`, fmtNum(r.x, 3)) },
                         { tex: lite(`y${i}`, fmtNum(r.actual, 3)) },
-                        { tex: `${srcTok("w0", fmtNum(w0, 4))} ${w1 < 0 ? "-" : "+"} ${srcTok("w1", fmtNum(Math.abs(w1), 4))} \\cdot ${lite(`x${i}`, wrapNeg(r.x, 3))}`, cls: `lr-calc-cell an-pr-${i} ${fxCls(`pr-${i}`, ["w0", "w1", `x${i}`])}` },
+                        { tex: `${srcTok("w0", fmtNum(w0, 3))} ${w1 < 0 ? "-" : "+"} ${srcTok("w1", fmtNum(Math.abs(w1), 3))} \\cdot ${lite(`x${i}`, wrapNeg(r.x, 3))}`, cls: `lr-calc-cell an-pr-${i} ${fxCls(`pr-${i}`, ["w0", "w1", `x${i}`])}` },
                         { tex: srcTok(`yh${i}`, fmtNum(r.predict, 3), true, [], `an-pr-${i}`), cls: "lr-calc-cell" }
                     ])
                 )
@@ -718,18 +718,18 @@ export function renderLRSteps(res) {
                     predRows.map((r, i) => [
                         { tex: r.label },
                         { tex: `${lite(`y${i}`, fmtNum(r.actual, 3))} - ${srcTok(`yh${i}`, wrapNeg(r.predict, 3))}`, cls: `lr-calc-cell an-rs-${i} ${fxCls(`rs-${i}`, [`y${i}`, `yh${i}`])}` },
-                        { tex: srcTok(`r${i}`, fmtNum(r.residual, 4), true, [], `an-rs-${i}`), cls: "lr-calc-cell" },
-                        { tex: `${srcTok(`r${i}`, wrapNeg(r.residual, 4))} \\cdot ${srcTok(`r${i}`, wrapNeg(r.residual, 4))}`, cls: `lr-calc-cell an-sq2-${i} ${fxCls(`sq2-${i}`, [`r${i}`])}` },
-                        { tex: srcTok(`s${i}`, fmtNum(r.sse, 4), true, [], `an-sq2-${i}`), cls: "lr-calc-cell" },
-                        { tex: srcTok(`a${i}`, fmtNum(r.absRes, 4), true, [`r${i}`]), cls: "lr-calc-cell" }
+                        { tex: srcTok(`r${i}`, fmtNum(r.residual, 3), true, [], `an-rs-${i}`), cls: "lr-calc-cell" },
+                        { tex: `${srcTok(`r${i}`, wrapNeg(r.residual, 3))} \\cdot ${srcTok(`r${i}`, wrapNeg(r.residual, 3))}`, cls: `lr-calc-cell an-sq2-${i} ${fxCls(`sq2-${i}`, [`r${i}`])}` },
+                        { tex: srcTok(`s${i}`, fmtNum(r.sse, 3), true, [], `an-sq2-${i}`), cls: "lr-calc-cell" },
+                        { tex: srcTok(`a${i}`, fmtNum(r.absRes, 3), true, [`r${i}`]), cls: "lr-calc-cell" }
                     ]),
                     [
                         { rawText: "total" },
                         { rawText: "" },
-                        { tex: srcTok("sres", fmtNum(sumResidual, 4), true, predRows.map((_, i) => `r${i}`)), cls: "lr-calc-cell" },
+                        { tex: srcTok("sres", fmtNum(sumResidual, 3), true, predRows.map((_, i) => `r${i}`)), cls: "lr-calc-cell" },
                         { rawText: "" },
-                        { tex: srcTok("sse", fmtNum(sse, 4), true, predRows.map((_, i) => `s${i}`)), cls: "lr-calc-cell" },
-                        { tex: srcTok("sabs", fmtNum(sumAbsRes, 4), true, predRows.map((_, i) => `a${i}`)), cls: "lr-calc-cell" }
+                        { tex: srcTok("sse", fmtNum(sse, 3), true, predRows.map((_, i) => `s${i}`)), cls: "lr-calc-cell" },
+                        { tex: srcTok("sabs", fmtNum(sumAbsRes, 3), true, predRows.map((_, i) => `a${i}`)), cls: "lr-calc-cell" }
                     ]
                 )
             ],
@@ -743,7 +743,7 @@ export function renderLRSteps(res) {
 
     const mseEq = makeEl("div", "mono-eq-line");
     renderTex(
-        `\\text{MSE} = \\frac{${fxTok("mse-num", keys("s"), "\\sum (y - \\hat{y})^2", true)}}{${fxTok("mse-den", ["n"], "n", true)}} = \\frac{${srcTok("sse", fmtNum(sse, 4))}}{${srcTok("n", String(n))}} = ${srcTok("mse", fmtNum(mse, 4))}`,
+        `\\text{MSE} = \\frac{${fxTok("mse-num", keys("s"), "\\sum (y - \\hat{y})^2", true)}}{${fxTok("mse-den", ["n"], "n", true)}} = \\frac{${srcTok("sse", fmtNum(sse, 3))}}{${srcTok("n", String(n))}} = ${srcTok("mse", fmtNum(mse, 3))}`,
         mseEq,
         true
     );
@@ -757,7 +757,7 @@ export function renderLRSteps(res) {
 
     const rmseEq = makeEl("div", "mono-eq-line");
     renderTex(
-        `\\text{RMSE} = ${fxTok("rmse", ["mse"], "\\sqrt{\\text{MSE}}", true)} = \\sqrt{${srcTok("mse", fmtNum(mse, 4))}} = ${srcTok("rmse", fmtNum(rmse, 4))}`,
+        `\\text{RMSE} = ${fxTok("rmse", ["mse"], "\\sqrt{\\text{MSE}}", true)} = \\sqrt{${srcTok("mse", fmtNum(mse, 3))}} = ${srcTok("rmse", fmtNum(rmse, 3), false)}`,
         rmseEq,
         true
     );
@@ -771,7 +771,7 @@ export function renderLRSteps(res) {
 
     const maeEq = makeEl("div", "mono-eq-line");
     renderTex(
-        `\\text{MAE} = \\frac{${fxTok("mae-num", keys("a"), "\\sum |y - \\hat{y}|", true)}}{${fxTok("mae-den", ["n"], "n", true)}} = \\frac{${srcTok("sabs", fmtNum(sumAbsRes, 4))}}{${srcTok("n", String(n))}} = ${srcTok("mae", fmtNum(mae, 4))}`,
+        `\\text{MAE} = \\frac{${fxTok("mae-num", keys("a"), "\\sum |y - \\hat{y}|", true)}}{${fxTok("mae-den", ["n"], "n", true)}} = \\frac{${srcTok("sabs", fmtNum(sumAbsRes, 3))}}{${srcTok("n", String(n))}} = ${srcTok("mae", fmtNum(mae, 3), false)}`,
         maeEq,
         true
     );
