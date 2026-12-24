@@ -1,5 +1,5 @@
 import { fmtNum } from "./math-calc-39-engine.js";
-import { renderLinearMonographPlotSvg } from "./math-calc-39-visuals.js?v=64";
+import { renderLinearMonographPlotSvg } from "./math-calc-39-visuals.js?v=65";
 import {
     renderTex,
     m,
@@ -14,8 +14,8 @@ import {
     fxTok,
     fxGroupCls,
     fxGroupTok
-} from "./math-calc-39-explain.js?v=64";
-import { resetSourceLinks, redrawSourceLinks } from "./math-calc-39-links.js?v=64";
+} from "./math-calc-39-explain.js?v=65";
+import { resetSourceLinks, redrawSourceLinks } from "./math-calc-39-links.js?v=65";
 
 export { renderTex };
 
@@ -607,7 +607,7 @@ export function renderLRSteps(res) {
                     rows.map((r, i) => [
                         { tex: r.label },
                         { tex: `${srcTok(`dx${i}`, wrapNeg(r.dx, 3))} \\cdot ${srcTok(`dy${i}`, wrapNeg(r.dy, 3))}`, cls: `lr-calc-cell an-sp-${i} ${fxCls(`sp-${i}`, [`dx${i}`, `dy${i}`])}` },
-                        { tex: srcTok(`p${i}`, fmtNum(r.dxdy, 3), true, [], `an-sp-${i}`), cls: "lr-calc-cell" },
+                        { tex: srcTok(`p${i}`, fmtNum(r.dxdy, 3)), cls: "lr-calc-cell" },
                         { tex: srcTok(`q${i}`, fmtNum(r.dx2, 3), true, [], `src-dx${i}`), cls: "lr-calc-cell" }
                     ]),
                     [
@@ -660,8 +660,10 @@ export function renderLRSteps(res) {
         ? `- ${srcTok("w1", fmtNum(Math.abs(w1), 3))}`
         : `+ ${srcTok("w1", fmtNum(w1, 3))}`;
     const eqMath = makeEl("div", "mono-eq-line mono-eq-model");
+    const modelYh = fxTok("model-yh", ["w0", "w1", ...keys("yh")], "\\hat{y}", true, "model");
+    const modelX = fxTok("model-x", keys("x"), "x", true, "model");
     renderTex(
-        `${fxTok("model", ["w0", "w1", ...keys("yh")], "\\hat{y}")} = ${srcTok("w0", fmtNum(w0, 3))} ${signW1Tok}\\,x`,
+        fxGroupTok("model", `${modelYh} = ${srcTok("w0", fmtNum(w0, 3))} ${signW1Tok}\\,${modelX}`),
         eqMath,
         true
     );
@@ -700,7 +702,7 @@ export function renderLRSteps(res) {
                         { tex: lite(`x${i}`, fmtNum(r.x, 3)) },
                         { tex: lite(`y${i}`, fmtNum(r.actual, 3)) },
                         { tex: `${srcTok("w0", fmtNum(w0, 3))} ${w1 < 0 ? "-" : "+"} ${srcTok("w1", fmtNum(Math.abs(w1), 3))} \\cdot ${lite(`x${i}`, wrapNeg(r.x, 3))}`, cls: `lr-calc-cell an-pr-${i} ${fxCls(`pr-${i}`, ["w0", "w1", `x${i}`])}` },
-                        { tex: srcTok(`yh${i}`, fmtNum(r.predict, 3), true, [], `an-pr-${i}`), cls: "lr-calc-cell" }
+                        { tex: srcTok(`yh${i}`, fmtNum(r.predict, 3)), cls: "lr-calc-cell" }
                     ])
                 )
             ],
@@ -723,14 +725,14 @@ export function renderLRSteps(res) {
                     predRows.map((r, i) => [
                         { tex: r.label },
                         { tex: `${lite(`y${i}`, fmtNum(r.actual, 3))} - ${srcTok(`yh${i}`, wrapNeg(r.predict, 3))}`, cls: `lr-calc-cell an-rs-${i} ${fxCls(`rs-${i}`, [`y${i}`, `yh${i}`])}` },
-                        { tex: srcTok(`r${i}`, fmtNum(r.residual, 3), true, [], `an-rs-${i}`), cls: "lr-calc-cell" },
+                        { tex: srcTok(`r${i}`, fmtNum(r.residual, 3)), cls: "lr-calc-cell" },
                         { tex: srcTok(`s${i}`, fmtNum(r.sse, 3), true, [], `src-r${i}`), cls: "lr-calc-cell" },
                         { tex: srcTok(`a${i}`, fmtNum(r.absRes, 3), true, [`r${i}`]), cls: "lr-calc-cell" }
                     ]),
                     [
                         { rawText: "total" },
                         { rawText: "" },
-                        { tex: srcTok("sres", fmtNum(sumResidual, 3), true, predRows.map((_, i) => `r${i}`)), cls: "lr-calc-cell" },
+                        { tex: srcTok("sres", fmtNum(sumResidual, 3), false, predRows.map((_, i) => `r${i}`)), cls: "lr-calc-cell" },
                         { tex: srcTok("sse", fmtNum(sse, 3), true, predRows.map((_, i) => `s${i}`)), cls: "lr-calc-cell" },
                         { tex: srcTok("sabs", fmtNum(sumAbsRes, 3), true, predRows.map((_, i) => `a${i}`)), cls: "lr-calc-cell" }
                     ]

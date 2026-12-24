@@ -90,6 +90,12 @@ function routePath(a, d, side, curve = null) {
     return `M ${a.cx} ${sy} C ${a.cx} ${mid}, ${d.cx} ${mid}, ${d.cx} ${ey}`;
 }
 
+function sidePath(a, d) {
+    const dir = d.cx >= a.cx ? 1 : -1;
+    const ex = dir > 0 ? d.l - 4 : d.r + 4;
+    return `M ${a.cx} ${a.b + 2} C ${a.cx + dir * 24} ${a.b + 18}, ${ex - dir * 40} ${d.cy}, ${ex} ${d.cy}`;
+}
+
 function addMarker(layer, markerId, color) {
     const defs = makeSvg("defs", {});
     const marker = makeSvg("marker", {
@@ -143,11 +149,19 @@ function drawFx(layer, root, rootRect, id) {
     const color = window.getComputedStyle(root).getPropertyValue("--mono-accent").trim() || "currentColor";
     const markerId = addMarker(layer, `mono-link-head-fx-${id}`, color);
     const a = rectOf(elements[0], rootRect);
+    const head = elements[0].closest("thead");
+    const headTable = head ? head.closest("table") : null;
     let arcs = 0;
     targets.forEach((target) => {
-        const curve = elements[0].closest("table") && target.closest("table") ? { lift: Math.min(26, 14 + 6 * arcs), up: true } : null;
-        if (curve) arcs += 1;
-        const path = routePath(a, rectOf(target, rootRect), 0, curve);
+        const d = rectOf(target, rootRect);
+        let path;
+        if (headTable && target.closest("table") === headTable && Math.abs(a.cy - d.cy) >= 14) {
+            path = sidePath(a, d);
+        } else {
+            const curve = elements[0].closest("table") && target.closest("table") ? { lift: Math.min(26, 14 + 6 * arcs), up: true } : null;
+            if (curve) arcs += 1;
+            path = routePath(a, d, 0, curve);
+        }
         layer.appendChild(makeSvg("path", { d: path, fill: "none", stroke: "var(--mono-bg)", "stroke-width": "5" }));
         layer.appendChild(
             makeSvg("path", { d: path, fill: "none", stroke: color, "stroke-width": "1.8", "marker-end": `url(#${markerId})` })

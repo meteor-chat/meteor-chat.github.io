@@ -550,10 +550,24 @@ describe("Formula 39: Linear Regression", () => {
 
             const residual = form.querySelector(".mono-src.src-r0");
             residual.dispatchEvent(new window.MouseEvent("mouseover", { bubbles: true }));
-            const uses = mainPaths();
-            expect(uses.length).toBe(1);
-            expect(uses[0].startsWith("M 50 22 C")).toBe(true);
+            expect(mainPaths().length).toBe(0);
+            expect(form.querySelector(".an-rs-0").classList.contains("is-via")).toBe(false);
             residual.dispatchEvent(new window.MouseEvent("mouseout", { bubbles: true }));
+
+            const predicted = form.querySelector(".mono-src.src-yh0");
+            predicted.dispatchEvent(new window.MouseEvent("mouseover", { bubbles: true }));
+            expect(mainPaths().length).toBe(1);
+            expect(form.querySelector(".an-pr-0").classList.contains("is-via")).toBe(false);
+            predicted.dispatchEvent(new window.MouseEvent("mouseout", { bubbles: true }));
+
+            const product = form.querySelector(".mono-src.src-p0");
+            product.dispatchEvent(new window.MouseEvent("mouseover", { bubbles: true }));
+            expect(mainPaths().length).toBe(0);
+            expect(form.querySelector(".an-sp-0").classList.contains("is-via")).toBe(false);
+            product.dispatchEvent(new window.MouseEvent("mouseout", { bubbles: true }));
+
+            expect(form.querySelector(".mono-src.src-sres")).toBeNull();
+            expect(form.querySelector(".src-sres")).not.toBeNull();
 
             const result = form.querySelector(".mono-src.src-s0");
             result.dispatchEvent(new window.MouseEvent("mouseover", { bubbles: true }));
@@ -639,6 +653,64 @@ describe("Formula 39: Linear Regression", () => {
             const pill = form.querySelector(".mono-src.src-w1");
             pill.click();
             expect(form.querySelectorAll(".is-fxt").length).toBe(0);
+            expect(form.querySelectorAll("button").length).toBe(3);
+            spy.mockRestore();
+        });
+
+        it("lands header arrows on the side of cells in the same table", () => {
+            initMath39();
+            const form = document.getElementById("math-calc-form-39");
+            let headLeft = 200;
+            const spy = vi.spyOn(window.Element.prototype, "getBoundingClientRect").mockImplementation(function () {
+                if (this === form) return { left: 0, top: 0, right: 1000, bottom: 1000, width: 1000, height: 1000 };
+                if (this.closest("thead")) return { left: headLeft, top: 0, right: headLeft + 60, bottom: 20, width: 60, height: 20 };
+                return { left: 400, top: 100, right: 500, bottom: 120, width: 100, height: 20 };
+            });
+            const mainPaths = () => Array.from(form.querySelectorAll(".mono-link-layer path[marker-end]")).map((p) => p.getAttribute("d"));
+
+            form.querySelector(".fx-sp-r").click();
+            expect(mainPaths()).toEqual(Array(5).fill("M 230 22 C 254 38, 356 110, 396 110"));
+            form.querySelector(".fx-sp-r").click();
+            expect(mainPaths().length).toBe(0);
+
+            headLeft = 600;
+            form.querySelector(".fx-sp-r").click();
+            expect(mainPaths()).toEqual(Array(5).fill("M 630 22 C 606 38, 544 110, 504 110"));
+            form.querySelector(".fx-sp-r").click();
+
+            form.querySelector(".fx-sp-f-dy").click();
+            expect(mainPaths().length).toBe(5);
+            expect(mainPaths().every((d) => d.startsWith("M 630 23 C 630"))).toBe(true);
+            form.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+            spy.mockRestore();
+        });
+
+        it("makes the model equation symbols selectable one by one and as a group", () => {
+            initMath39();
+            const form = document.getElementById("math-calc-form-39");
+            const rect = { left: 0, top: 0, right: 100, bottom: 20, width: 100, height: 20 };
+            const spy = vi.spyOn(window.Element.prototype, "getBoundingClientRect").mockReturnValue(rect);
+            const targets = () => Array.from(form.querySelectorAll(".is-fxt")).map(visibleText);
+
+            form.querySelector(".fx-model-x").click();
+            expect(targets().length).toBe(5);
+            expect(form.querySelectorAll(".is-fxt.mono-src-cell").length).toBe(5);
+            expect(form.querySelector(".fx-model").classList.contains("is-hot")).toBe(false);
+            form.querySelector(".fx-model-yh").click();
+            expect(targets().length).toBe(12);
+            expect(form.querySelector(".fx-model").classList.contains("is-hot")).toBe(true);
+            form.querySelector(".fx-model-x").click();
+            expect(targets().length).toBe(7);
+            expect(targets()).toContain("43.2");
+            expect(targets()).toContain("3.8");
+            expect(form.querySelector(".fx-model").classList.contains("is-hot")).toBe(false);
+            form.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+
+            form.querySelector(".fx-model").click();
+            expect(targets().length).toBe(12);
+            expect(form.querySelectorAll(".mono-link-layer path[marker-end]").length).toBe(12);
+            form.querySelector(".fx-model").click();
+            expect(targets().length).toBe(0);
             expect(form.querySelectorAll("button").length).toBe(3);
             spy.mockRestore();
         });
