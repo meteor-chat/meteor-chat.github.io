@@ -7,6 +7,7 @@ let activeKey = null;
 let pinned = false;
 let showAll = false;
 let fxSel = new Set();
+let hoverFormula = null;
 
 function getRoot() {
     return typeof document === "undefined" ? null : document.getElementById(ROOT_ID);
@@ -258,6 +259,7 @@ function clearActive(root) {
     activeKey = null;
     fxSel = new Set();
     pinned = false;
+    hoverFormula = null;
     root.classList.remove("mono-linking");
     root.querySelectorAll(".is-hot, .is-feed, .is-fxt, .is-via").forEach((el) => el.classList.remove("is-hot", "is-feed", "is-fxt", "is-via"));
     root.querySelectorAll(".mono-src[aria-pressed]").forEach((el) => el.setAttribute("aria-pressed", "false"));
@@ -301,11 +303,24 @@ function membersOf(root, groupId) {
     return Array.from(ids);
 }
 
-function applyFx(root, selection) {
+function hoverIdOf(root, target) {
+    const fx = target && target.closest ? target.closest(".mono-fx") : null;
+    const id = fx ? fxIdOf(fx) : null;
+    return id ? formulaOf(root, id) : null;
+}
+
+function previewFx(root, formula) {
+    const sel = new Set([formula]);
+    if (isGroup(root, formula)) membersOf(root, formula).forEach((m) => sel.add(m));
+    applyFx(root, sel, false);
+    hoverFormula = formula;
+}
+
+function applyFx(root, selection, keep = true) {
     clearActive(root);
     if (!selection.size) return;
     fxSel = selection;
-    pinned = true;
+    pinned = keep;
     root.classList.add("mono-linking");
     selection.forEach((id) => {
         fxNodes(root, id).forEach((el) => el.classList.add("is-hot"));
@@ -316,7 +331,7 @@ function applyFx(root, selection) {
 
 function toggleFx(root, id) {
     const formula = formulaOf(root, id);
-    const next = new Set(fxSel);
+    const next = new Set(pinned ? fxSel : []);
     if (Array.from(next).some((sid) => formulaOf(root, sid) !== formula)) next.clear();
     if (isGroup(root, id)) {
         const members = membersOf(root, id);
@@ -348,18 +363,27 @@ export function bindSourceLinks(root) {
     root.dataset.linksBound = "1";
 
     root.addEventListener("mouseover", (e) => {
+        if (pinned) return;
         const el = pillFrom(e.target);
-        if (!el || pinned) return;
-        const key = keyOf(el);
-        if (key && key !== activeKey) setActive(root, key, false);
+        if (el) {
+            const key = keyOf(el);
+            if (key && key !== activeKey) setActive(root, key, false);
+            return;
+        }
+        const formula = hoverIdOf(root, e.target);
+        if (formula && formula !== hoverFormula) previewFx(root, formula);
     });
 
     root.addEventListener("mouseout", (e) => {
+        if (pinned) return;
         const el = pillFrom(e.target);
-        if (!el || pinned) return;
-        const to = pillFrom(e.relatedTarget);
-        if (to && keyOf(to) === activeKey) return;
-        clearActive(root);
+        if (el) {
+            const to = pillFrom(e.relatedTarget);
+            if (to && keyOf(to) === activeKey) return;
+            clearActive(root);
+            return;
+        }
+        if (hoverFormula && hoverIdOf(root, e.relatedTarget) !== hoverFormula) clearActive(root);
     });
 
     root.addEventListener("click", (e) => {

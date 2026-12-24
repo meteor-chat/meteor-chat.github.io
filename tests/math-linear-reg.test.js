@@ -715,6 +715,56 @@ describe("Formula 39: Linear Regression", () => {
             spy.mockRestore();
         });
 
+        it("previews arrows when a formula is hovered and pins on click", () => {
+            initMath39();
+            const form = document.getElementById("math-calc-form-39");
+            const rect = { left: 0, top: 0, right: 100, bottom: 20, width: 100, height: 20 };
+            const spy = vi.spyOn(window.Element.prototype, "getBoundingClientRect").mockReturnValue(rect);
+            const over = (selector) => form.querySelector(selector).dispatchEvent(new window.MouseEvent("mouseover", { bubbles: true }));
+            const out = (selector, to = null) => form.querySelector(selector).dispatchEvent(new window.MouseEvent("mouseout", { bubbles: true, relatedTarget: to }));
+            const targets = () => form.querySelectorAll(".is-fxt").length;
+            const arrows = () => form.querySelectorAll(".mono-link-layer path[marker-end]").length;
+
+            over(".fx-devx-dx");
+            expect(targets()).toBe(11);
+            expect(arrows()).toBe(11);
+            expect(form.querySelector(".fx-devx").classList.contains("is-hot")).toBe(true);
+            out(".fx-devx-dx", form.querySelector(".fx-devx-x"));
+            expect(targets()).toBe(11);
+            out(".fx-devx-dx");
+            expect(targets()).toBe(0);
+            expect(arrows()).toBe(0);
+            expect(form.classList.contains("mono-linking")).toBe(false);
+
+            over(".fx-pr-0");
+            expect(targets()).toBe(3);
+            out(".fx-pr-0");
+            over(".fx-hero");
+            expect(targets()).toBe(12);
+            out(".fx-hero");
+            over(".fx-sp-r");
+            expect(targets()).toBe(5);
+            out(".fx-sp-r");
+
+            over(".fx-devx-dx");
+            form.querySelector(".fx-devx-dx").click();
+            expect(targets()).toBe(5);
+            expect(form.querySelector(".fx-devx").classList.contains("is-hot")).toBe(false);
+            over(".fx-meanx");
+            expect(targets()).toBe(5);
+            out(".fx-devx-dx");
+            expect(targets()).toBe(5);
+            form.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+
+            const pill = form.querySelector(".fx-pr-0 .mono-src");
+            pill.dispatchEvent(new window.MouseEvent("mouseover", { bubbles: true }));
+            expect(form.querySelectorAll(".is-hot").length).toBeGreaterThan(0);
+            expect(targets()).toBe(0);
+            pill.dispatchEvent(new window.MouseEvent("mouseout", { bubbles: true }));
+            expect(form.querySelectorAll("button").length).toBe(3);
+            spy.mockRestore();
+        });
+
         it("renders uniform-residual explanations cleanly in KaTeX without Intinya", () => {
             initMath39();
             const form = document.getElementById("math-calc-form-39");
