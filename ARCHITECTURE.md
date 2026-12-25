@@ -13,14 +13,14 @@ Meteor is one Cloudflare Worker named `meteor` (`wrangler.jsonc`, entry `worker/
 
 Production site: `https://meteor.fqh.workers.dev`. It is the only site with a working API.
 
-GitHub Pages is turned off for this repo, so `https://meteor-chat.github.io` returns 404. Do not turn it back on: it can only serve a static copy without the worker, where chat, Meet, Drop, and billing do not work.
+GitHub Pages is turned off for this repo, so `https://meteor-chat.github.io` returns 404. Do not turn it back on: it can only serve a static copy without the worker, where chat, Meet, and Drop do not work.
 
 ## 2. Repository map
 
 | Path | Purpose |
 | --- | --- |
 | `index.html`, `*.html` | Feature pages. Most features also ship `<name>/index.html` so `/name/` works. Each pair must keep the same content |
-| `src/<feature>/` | Browser modules per feature: `agent`, `ai`, `chat`, `control`, `core`, `dl`, `doc`, `drop`, `lab`, `math`, `meet`, `plot`, `pro`, `record`, `scan`, `studio`, `sudoku`, `tablesync`, `think` |
+| `src/<feature>/` | Browser modules per feature: `agent`, `ai`, `chat`, `control`, `core`, `dl`, `doc`, `drop`, `lab`, `math`, `meet`, `plot`, `record`, `scan`, `studio`, `sudoku`, `tablesync`, `think` |
 | `src/core/catalog.js` | Single source for the Tools, Learn, Explore, and Think hubs and the All Features page |
 | `styles/` | One stylesheet per feature |
 | `worker/` | Cloudflare Worker code. Never served as an asset |
@@ -40,7 +40,7 @@ About 6,400 files under `node_modules/` were committed in October 2026 even thou
 
 | Route | Handler | Origin check | Notes |
 | --- | --- | --- | --- |
-| `/api/chat` | `worker/chat-proxy.js` | Yes | Streams chat completions and `agent` tool-calling turns. Pro users get the `pro` route |
+| `/api/chat` | `worker/chat-proxy.js` | Yes | Streams chat completions and `agent` tool-calling turns |
 | `/api/meet/ice` | `handleIceRequest` in `worker/meet-room-core.js` | Yes, in `worker/index.js` | STUN list plus optional TURN (including Cloudflare Realtime TURN) |
 | `/api/meet/sfu/sessions/new`, `/api/meet/sfu/sessions/{id}/tracks/new`, `/api/meet/sfu/sessions/{id}/renegotiate`, `/api/meet/sfu/sessions/{id}/tracks/close` | `handleMeetSfuRequest` in `worker/meet-sfu-route.js` | Yes | Proxies Cloudflare Realtime SFU calls for Meet |
 | `/api/drop/ice` | same | Yes | |
@@ -52,8 +52,6 @@ About 6,400 files under `node_modules/` were committed in October 2026 even thou
 | `/api/tablesync/room/{code}` | `MeetRoom` named `TABLESYNC-ROOM:{code}` | Yes | `worker/tablesync-route.js` |
 | `/api/control/room/{code}` | `MeetRoom` named `CONTROL-ROOM:{code}` | Yes | `worker/control-route.js`. The laptop locks the room with a random PIN that travels only inside the QR link |
 | `/api/dl/health`, `/api/dl/info`, `/api/dl/download` | `worker/dl-route.js` | Yes | Media Downloader. Forwards to the external yt-dlp backend at `YTDLP_BACKEND_URL` |
-| `/api/billing/webhook` | `worker/billing-route.js` | No, Midtrans calls it | POST only. Midtrans signature check |
-| `/api/billing/checkout`, `/api/billing/order-status`, `/api/billing/activate`, `/api/billing/me` | `worker/billing-route.js` | Yes | |
 | Any other `/api/*` | `worker/index.js` | | 404 JSON |
 
 `isAllowedOrigin` lives in `worker/proxy-http.js`. It allows the same origin, localhost to localhost, origins in `ALLOWED_ORIGINS`, and requests with no `Origin` but `Sec-Fetch-Site: same-origin`. It blocks cross site browsers only. A script can forge `Origin`, so it is not authentication.
@@ -68,7 +66,7 @@ Room codes never contain `:`, so Meet rooms cannot collide with the prefixed Dro
 | --- | --- | --- |
 | `AI` | Cloudflare Workers AI | Last-resort serverless edge fallback when external free providers fail or hit rate limits |
 | `ASSETS` | Static assets | The site |
-| `DB` | D1 database `meteor-db` | Billing: `payments`, `licenses`, `usage_daily` |
+| `DB` | D1 database `meteor-db` | `rate_limits` (API burst limit) and `meet_health` (TURN alert state) |
 | `MEET_ROOMS` | Durable Object class `MeetRoom` (SQLite) | Meet, Drop, TableSync, and Control rooms |
 
 ### Secrets and variables
@@ -78,13 +76,10 @@ Set with `npx.cmd wrangler secret put NAME`. Local values go in `.dev.vars` (see
 | Name | Required | Use |
 | --- | --- | --- |
 | `GROQ_API_KEYS` | No | Comma separated Groq keys for primary fast Free Tier (`GROQ_API_KEY` is the single key form) |
-| `OPENROUTER_API_KEYS` | No (or `AI` binding / other free keys) | Comma separated keys for the OpenRouter pool and the `pro` route. `OPENROUTER_API_KEY` is the single key form |
+| `OPENROUTER_API_KEYS` | No (or `AI` binding / other free keys) | Comma separated keys for the OpenRouter pool. `OPENROUTER_API_KEY` is the single key form |
 | `GEMINI_API_KEYS` | No | Google AI Studio fallback (Gemma 4 / Gemini 2.5). `GEMINI_API_KEY` is the single key form |
 | `ZAI_API_KEYS` | No | Z.ai GLM Flash fallback (`ZAI_API_KEY` is the single key form) |
 | `ALLOWED_ORIGINS` | No | Extra origins allowed by `isAllowedOrigin` |
-| `MIDTRANS_SERVER_KEY` | For billing | Snap checkout and webhook signature |
-| `MIDTRANS_IS_PRODUCTION` | For billing | `true` uses the production Snap endpoint |
-| `PRO_SESSION_SECRET` | For billing | Signs the `meteor_pro` cookie |
 | `TURN_URL`, `TURN_STATIC_SECRET` | No | Own coturn server. Mints 300 second credentials |
 | `TURN_USERNAME`, `TURN_CREDENTIAL` | No | Fixed TURN account. Testing only |
 | `METERED_TURN_URL` | No | Metered.ca credential endpoint |
@@ -99,7 +94,7 @@ Set with `npx.cmd wrangler secret put NAME`. Local values go in `.dev.vars` (see
 
 ### Data
 
-- D1 schema: `migrations/0001_billing.sql`. Apply new migrations by hand with `npx.cmd wrangler d1 migrations apply meteor-db --remote` before deploying code that needs them.
+- D1 schema: `migrations/`. `migrations/0004_drop_billing.sql` removes the tables that `migrations/0001_billing.sql` once created. Apply new migrations by hand with `npx.cmd wrangler d1 migrations apply meteor-db --remote` before deploying code that needs them.
 - `MeetRoom` stores only room access state (`ctx.storage` key `room`: access mode, salted PIN hash, host key, recent PIN failures, admitted session ids). Chat, signaling, and media are never stored. Media is peer to peer.
 - The browser keeps only small preferences in `localStorage`: theme, recent command palette entries, Meet and Drop display names, TableSync identity, Sudoku stats, Think cognitive immunity profile (`meteor_think_profile_v1`), and layout sizes. Chat history is not persisted. There are no user accounts.
 
@@ -109,23 +104,22 @@ Breaking any of these has caused or would cause a real incident. Each row names 
 
 | # | Rule | Why | Guarded by |
 | --- | --- | --- | --- |
-| 1 | The Midtrans webhook answers `200` for an empty body or an `order_id` starting with `payment_notif_test_` before it checks the signature | The Midtrans dashboard Test button sends an unsigned ping and marks the URL broken on any non 2xx answer | `tests/billing.test.js` |
-| 2 | Real Midtrans notifications with a bad signature get `403` and never touch D1 | Otherwise anyone could issue Pro licenses | `tests/billing.test.js` |
-| 3 | No model id, vendor name, or `:free` pool hint reaches any served file, chat response, or error | Product rule. The model list changes often and users only see Meteor | `tests/no-model-leak.test.js`, `tests/worker-sse-scrub.test.js`, `tests/worker-chat-errors.test.js` |
-| 4 | Pro models live in their own tier, are aliased like free models, and are used only by the `pro` route | Free users must never consume paid quota | `tests/worker-model-pool.test.js` |
-| 5 | Every `/api/*/ice` route calls `isAllowedOrigin` | TURN credentials must not be readable by other websites | `tests/meet-security.test.js` |
-| 6 | Peer text in Meet (names, chat, knocks) is set with `textContent` or `appendSafeLinkedText`, never `innerHTML` | Stored XSS between meeting participants | `tests/meet-security.test.js`, `tests/meet-access-ui.test.js` |
-| 7 | Broadcasts carry only public peer fields. The private `sid` is never sent to other peers | A leaked `sid` lets a peer evict its owner through the reconnect dedupe | `tests/meet-security.test.js` |
-| 8 | The room PIN is stored only as a salted hash and never appears in any message | PINs would leak to every participant | `tests/meet-access.test.js` |
-| 9 | Pending sockets in PIN or approval rooms receive no broadcast and cannot relay signaling | A locked room must stay closed until admitted | `tests/meet-access.test.js`, `tests/meet-waiting-room.test.js` |
-| 10 | Connect and message rate limits stay in place, and join codes shorter than 6 characters are refused | Room enumeration and flooding | `tests/meet-security.test.js` |
-| 11 | `.assetsignore` keeps `worker`, `tests`, `bridge`, `agent-bridge`, `.dev.vars`, and this file out of the deploy | Server code and secrets must never be served | `tests/worker-chat-errors.test.js`, `tests/architecture-doc.test.js` |
-| 12 | Every `x.html` that has an `x/index.html` copy keeps the same content, ignoring line endings | `/x` and `/x/` are served from different files | `tests/architecture-doc.test.js` |
-| 13 | Code files have zero comments and zero em dashes, CSS font weight stays at 600 or below, and files stay at 1000 lines or fewer | Repository style rules | Feature suites such as `tests/meet-app.test.js`, `tests/meteor-ui-shell.test.js`, `tests/doc-app.test.js` |
-| 14 | The Control bridge listens only on `127.0.0.1`, refuses any `Origin` outside its allowlist and any non loopback `Host`, and accepts only validated commands from a fixed key and media list. The laptop forwards commands only from the paired phone | Any website open in the browser could otherwise move the mouse and type on the user's computer | `tests/control-bridge.test.js`, `tests/control-app.test.js` |
+| 1 | No model id, vendor name, or `:free` pool hint reaches any served file, chat response, or error | Product rule. The model list changes often and users only see Meteor | `tests/no-model-leak.test.js`, `tests/worker-sse-scrub.test.js`, `tests/worker-chat-errors.test.js` |
+| 2 | Every `/api/*/ice` route calls `isAllowedOrigin` | TURN credentials must not be readable by other websites | `tests/meet-security.test.js` |
+| 3 | Peer text in Meet (names, chat, knocks) is set with `textContent` or `appendSafeLinkedText`, never `innerHTML` | Stored XSS between meeting participants | `tests/meet-security.test.js`, `tests/meet-access-ui.test.js` |
+| 4 | Broadcasts carry only public peer fields. The private `sid` is never sent to other peers | A leaked `sid` lets a peer evict its owner through the reconnect dedupe | `tests/meet-security.test.js` |
+| 5 | The room PIN is stored only as a salted hash and never appears in any message | PINs would leak to every participant | `tests/meet-access.test.js` |
+| 6 | Pending sockets in PIN or approval rooms receive no broadcast and cannot relay signaling | A locked room must stay closed until admitted | `tests/meet-access.test.js`, `tests/meet-waiting-room.test.js` |
+| 7 | Connect and message rate limits stay in place, and join codes shorter than 6 characters are refused | Room enumeration and flooding | `tests/meet-security.test.js` |
+| 8 | `.assetsignore` keeps `worker`, `tests`, `bridge`, `agent-bridge`, `.dev.vars`, and this file out of the deploy | Server code and secrets must never be served | `tests/worker-chat-errors.test.js`, `tests/architecture-doc.test.js` |
+| 9 | Every `x.html` that has an `x/index.html` copy keeps the same content, ignoring line endings | `/x` and `/x/` are served from different files | `tests/architecture-doc.test.js` |
+| 10 | Code files have zero comments and zero em dashes, CSS font weight stays at 600 or below, and files stay at 1000 lines or fewer | Repository style rules | Feature suites such as `tests/meet-app.test.js`, `tests/meteor-ui-shell.test.js`, `tests/doc-app.test.js` |
+| 11 | The Control bridge listens only on `127.0.0.1`, refuses any `Origin` outside its allowlist and any non loopback `Host`, and accepts only validated commands from a fixed key and media list. The laptop forwards commands only from the paired phone | Any website open in the browser could otherwise move the mouse and type on the user's computer | `tests/control-bridge.test.js`, `tests/control-app.test.js` |
+| 12 | No paid plans, locked features, or ads, and every model in the pool is a free variant. Voluntary donations that grant nothing extra are allowed | Product rule: Meteor is free | `tests/no-monetization.test.js` |
 
 ## 6. Working rules
 
+- All Meteor features are free: no paid plans, no locked features, no ads. Donations are allowed if they are voluntary and grant no extra features or quota (`AGENTS.md`).
 - Run `npm run verify` (`npm run lint` and `npm run test:run`) before every push. Both must pass with zero errors.
 - Keep the local pre-push hook active (`npm run hooks:install`, configured automatically by `npm install` via `.githooks/pre-push`) so broken commits cannot be pushed.
 - Push after each finished task. Stage files by name, never `git add .`, and run `git pull --rebase --autostash origin main` first.
@@ -143,7 +137,7 @@ Deploy rules:
 
 - Production deploys only through CI from a green `main`. The deploy job skips itself when a newer commit has reached `main`, and deploys never run in parallel.
 - CI needs the GitHub Actions secrets `CLOUDFLARE_API_TOKEN` (template "Edit Cloudflare Workers", Meteor account only) and `CLOUDFLARE_ACCOUNT_ID`.
-- The smoke test checks `/`, the ICE origin gate, and both Midtrans webhook cases. When it fails, roll back with `npx.cmd wrangler rollback`.
+- The smoke test checks `/` and the ICE origin gate. When it fails, roll back with `npx.cmd wrangler rollback`.
 - Worker secrets are still set by hand with `wrangler secret put`, and D1 migrations are still applied by hand.
 - The `meteor-control-bridge` npm package is published by hand from `bridge/` (`npm publish`, owner `faqiih`, 2FA by security key). Publish it before deploying a site change that needs a new bridge version, because the Control page shows `npx meteor-control-bridge@1`. Steps and the release checklist are in `bridge/README.md` and `bridge/QA-CHECKLIST.md`.
 - Emergency manual deploy: only from a clean worktree of `origin/main` (`git worktree add --detach $env:TEMP\meteor-deploy-wt origin/main`, then `npx.cmd wrangler deploy` inside it), never from a working copy with uncommitted changes.

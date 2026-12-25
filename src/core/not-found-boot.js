@@ -51,8 +51,6 @@ if (route) {
     window.location.replace("/tools.html");
 } else if (p === "/learn") {
     window.location.replace("/learn.html");
-} else if (p === "/pro") {
-    window.location.replace("/pro.html" + window.location.search);
 } else if (p === "/dl" || p === "/lab/dl") {
     window.location.replace("/dl.html" + window.location.search);
 } else if (p === "/explore") {

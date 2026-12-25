@@ -1,4 +1,4 @@
-import { MODEL_TIERS, POOL_COOLDOWN, createModelPool } from "./model-pool.js";
+import { POOL_COOLDOWN, createModelPool } from "./model-pool.js";
 import { aliasForProviderModel, resolvePreferredAlias } from "./provider-alias.js";
 import { MAX_AGENT_BODY_BYTES, MAX_BODY_BYTES, sanitizePayload, stripProviderSignatures } from "./proxy-payload.js";
 import { corsHeaders, isAllowedOrigin } from "./proxy-http.js";
@@ -21,7 +21,6 @@ import { tryGroqKeys } from "./proxy-groq.js";
 import { tryGeminiKeys } from "./proxy-gemini.js";
 import { tryZaiKeys } from "./proxy-zai.js";
 import { tryCloudflareAi } from "./proxy-cf-ai.js";
-import { checkProEntitlement, incrementProUsage } from "./billing-route.js";
 
 export { isAllowedOrigin, parseApiKeys, parseGeminiKeys, parseGroqKeys, parseZaiKeys, sanitizePayload };
 
@@ -156,9 +155,6 @@ async function tryOpenRouterKeys({
     requestSignal,
     fetchImpl,
     allowFallback,
-    chargePro,
-    proStatus,
-    env,
     forcedModels = null
 }) {
     const cleanPayload = stripProviderSignatures(payload);
@@ -197,9 +193,6 @@ async function tryOpenRouterKeys({
 
         if (upstream.ok) {
             markKeyHealthy(key);
-            if (chargePro) {
-                await incrementProUsage(env, proStatus.licenseId);
-            }
             return { ok: true, body: upstream.body, status: upstream.status };
         }
 
@@ -249,11 +242,11 @@ function avoidModelsFor(avoid, provider) {
     return out;
 }
 
-async function tryPreferred({ prefer, payload, route, avoid, referer, request, fetchImpl, env, keys, proStatus, originCheck }) {
+async function tryPreferred({ prefer, payload, route, avoid, referer, request, fetchImpl, keys, originCheck }) {
     if (avoid.includes(prefer)) return null;
     if (prefer.startsWith("r")) {
         const model = workerPool.modelForAlias(prefer);
-        if (!model || keys.openRouter.length === 0 || (MODEL_TIERS.pro || []).includes(model)) return null;
+        if (!model || keys.openRouter.length === 0) return null;
         const res = await tryOpenRouterKeys({
             keys: keys.openRouter,
             payload,
@@ -263,9 +256,6 @@ async function tryPreferred({ prefer, payload, route, avoid, referer, request, f
             requestSignal: request.signal,
             fetchImpl,
             allowFallback: true,
-            chargePro: false,
-            proStatus,
-            env,
             forcedModels: [model]
         });
         if (res.ok) return streamResponse(res.body, res.status, originCheck);
@@ -327,42 +317,12 @@ export async function handleChatRequest(request, env, fetchImpl = fetch) {
         return errorResponse("not_configured", 503, originCheck);
     }
 
-    const proStatus = await checkProEntitlement(request, env);
-    const isPro = Boolean(proStatus.active && proStatus.withinQuota);
     const referer = `${originCheck.origin || new URL(request.url).origin}/`;
     const hasDownstreamAfterOpenRouter = geminiKeys.length > 0 || zaiKeys.length > 0 || hasCfAi;
-    const hasDownstreamForPro = groqKeys.length > 0 || hasDownstreamAfterOpenRouter;
     const openRouterAvoid = avoid.filter((a) => a.startsWith("r"));
     let openRouterResult = null;
 
-    if (isPro && openRouterKeys.length > 0) {
-        openRouterResult = await tryOpenRouterKeys({
-            keys: openRouterKeys,
-            payload,
-            effectiveRoute: "pro",
-            avoid: openRouterAvoid,
-            referer,
-            requestSignal: request.signal,
-            fetchImpl,
-            allowFallback: hasDownstreamForPro,
-            chargePro: true,
-            proStatus,
-            env
-        });
-        if (openRouterResult.ok) return streamResponse(openRouterResult.body, openRouterResult.status, originCheck);
-        if (openRouterResult.aborted) return errorResponse("busy", 502, originCheck);
-        if (openRouterResult.hardStop) {
-            return upstreamErrorResponse(
-                openRouterResult.status,
-                openRouterResult.body,
-                openRouterResult.retryAfter,
-                originCheck,
-                openRouterResult.failedModels
-            );
-        }
-    }
-
-    if (!isPro && route === "agent" && prefer) {
+    if (route === "agent" && prefer) {
         const preferred = await tryPreferred({
             prefer,
             payload,
@@ -371,17 +331,15 @@ export async function handleChatRequest(request, env, fetchImpl = fetch) {
             referer,
             request,
             fetchImpl,
-            env,
             keys: { groq: groqKeys, openRouter: openRouterKeys, gemini: geminiKeys, zai: zaiKeys, cf: hasCfAi },
-            proStatus,
             originCheck
         });
         if (preferred) return preferred;
     }
 
     if (groqKeys.length > 0) {
-        const hasGroqFallback = (!isPro && openRouterKeys.length > 0) || hasDownstreamAfterOpenRouter;
-        const hasNonCfAfterGroq = (!isPro && openRouterKeys.length > 0) || geminiKeys.length > 0 || zaiKeys.length > 0;
+        const hasGroqFallback = openRouterKeys.length > 0 || hasDownstreamAfterOpenRouter;
+        const hasNonCfAfterGroq = openRouterKeys.length > 0 || geminiKeys.length > 0 || zaiKeys.length > 0;
         const groqRes = await tryGroqKeys(groqKeys, payload, route, request.signal, fetchImpl, hasGroqFallback, null, {
             avoidModels: avoidModelsFor(avoid, "groq"),
             allowSkipAll: hasNonCfAfterGroq
@@ -390,7 +348,7 @@ export async function handleChatRequest(request, env, fetchImpl = fetch) {
         if (groqRes.aborted) return errorResponse("busy", 502, originCheck);
     }
 
-    if (!isPro && openRouterKeys.length > 0) {
+    if (openRouterKeys.length > 0) {
         openRouterResult = await tryOpenRouterKeys({
             keys: openRouterKeys,
             payload,
@@ -399,10 +357,7 @@ export async function handleChatRequest(request, env, fetchImpl = fetch) {
             referer,
             requestSignal: request.signal,
             fetchImpl,
-            allowFallback: hasDownstreamAfterOpenRouter,
-            chargePro: false,
-            proStatus,
-            env
+            allowFallback: hasDownstreamAfterOpenRouter
         });
         if (openRouterResult.ok) return streamResponse(openRouterResult.body, openRouterResult.status, originCheck);
         if (openRouterResult.aborted) return errorResponse("busy", 502, originCheck);

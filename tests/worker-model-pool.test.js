@@ -19,34 +19,14 @@ describe("worker model pool", () => {
         const pool = createModelPool();
         const freeTiers = [...MODEL_TIERS.heavy, ...MODEL_TIERS.fast, ...MODEL_TIERS.last];
         expect(new Set(pool.models).size).toBe(pool.models.length);
-        expect(pool.models).toHaveLength(freeTiers.length + MODEL_TIERS.pro.length);
+        expect(pool.models).toHaveLength(freeTiers.length);
         for (const m of freeTiers) expect(m).toMatch(/^[\w.-]+\/[\w.-]+:free$/);
-        for (const m of MODEL_TIERS.pro) expect(m).not.toMatch(/:free$/);
         expect(ROUTES).toEqual(["micro", "standard", "heavy", "summary"]);
-    });
-
-    it("keeps the paid Pro tier separate, aliased, and used only by the pro route", () => {
-        const pool = createModelPool();
-        expect(MODEL_TIERS.pro.length).toBeGreaterThanOrEqual(3);
-        expect(pool.models.slice(-MODEL_TIERS.pro.length)).toEqual([...MODEL_TIERS.pro]);
-        for (const m of MODEL_TIERS.pro) {
-            expect(pool.aliasFor(m)).toMatch(/^r\d+$/);
-            expect(pool.modelForAlias(pool.aliasFor(m))).toBe(m);
-        }
-        for (const batch of simulate(pool, "pro", 12).batches) {
-            expect(batch).toHaveLength(3);
-            for (const m of batch) expect(MODEL_TIERS.pro).toContain(m);
-        }
-        for (const route of ROUTES) {
-            for (const batch of simulate(createModelPool(), route, 30).batches) {
-                for (const m of batch) expect(MODEL_TIERS.pro).not.toContain(m);
-            }
-        }
     });
 
     it("keeps the active free model pool with slow or small models only in the last tier", () => {
         const pool = createModelPool();
-        const freeModels = pool.models.filter((m) => !MODEL_TIERS.pro.includes(m));
+        const freeModels = pool.models;
         expect(freeModels).toHaveLength(11);
         expect(MODEL_TIERS.last).toEqual(["liquid/lfm-3-1.7b:free", "recursive/flint-v1.1:free"]);
         expect(freeModels.slice(-2)).toEqual([...MODEL_TIERS.last]);

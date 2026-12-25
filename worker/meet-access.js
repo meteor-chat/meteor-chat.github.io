@@ -1,4 +1,4 @@
-import { sha256Hex, timingSafeEqualStr } from "./billing-crypto.js";
+import { sha256Hex, timingSafeEqualStr } from "./crypto-utils.js";
 
 export const ACCESS_MODES = Object.freeze(["open", "pin", "approval"]);
 export const PIN_PATTERN = /^\d{4,8}$/;

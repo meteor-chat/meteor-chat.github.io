@@ -6,9 +6,6 @@ import {
     resetWorkerState
 } from "../worker/chat-proxy.js";
 import { CF_AI_MODELS } from "../worker/proxy-cf-ai.js";
-import { MODEL_TIERS } from "../worker/model-pool.js";
-import { signSessionToken } from "../worker/billing-crypto.js";
-import { PRO_COOKIE_NAME } from "../worker/billing-route.js";
 
 const { Request, Response, ReadableStream, TextEncoder, AbortController } = globalThis;
 const encoder = new TextEncoder();
@@ -41,33 +38,6 @@ function openAiSse(text = "OK", extra = {}) {
         status: 200,
         headers: { "Content-Type": "text/event-stream; charset=utf-8" }
     });
-}
-
-function makeProDb() {
-    return {
-        prepare(sql) {
-            const stmt = {
-                bind() {
-                    return stmt;
-                },
-                async first() {
-                    if (sql.includes("FROM licenses")) {
-                        return {
-                            id: "lic-pro-1",
-                            code_hint: "MTR-****-****-PRO1",
-                            plan: "pro",
-                            pro_until: Date.now() + 86400000
-                        };
-                    }
-                    return { req_count: 0 };
-                },
-                async run() {
-                    return { success: true };
-                }
-            };
-            return stmt;
-        }
-    };
 }
 
 describe("multi-provider free tier failover", () => {
@@ -143,38 +113,6 @@ describe("multi-provider free tier failover", () => {
         expect(res.status).toBe(200);
         expect(urls).toEqual(["https://openrouter.ai/api/v1/chat/completions"]);
         expect(await res.text()).toContain("OpenRouter panjang OK");
-    });
-
-    it("keeps Pro license requests routed to OpenRouter pro tier first even when Groq is configured", async () => {
-        const calls = [];
-        const fetchMock = vi.fn(async (url, init) => {
-            calls.push({ url, body: JSON.parse(init.body) });
-            return openAiSse("Pro OK");
-        });
-
-        const secret = "test-billing-secret";
-        const token = await signSessionToken({ lid: "lic-pro-1" }, secret);
-        const env = {
-            GROQ_API_KEYS: "gsk-1",
-            OPENROUTER_API_KEYS: "sk-or-1",
-            PRO_SESSION_SECRET: secret,
-            DB: makeProDb()
-        };
-
-        const res = await handleChatRequest(
-            makeRequest(
-                { route: "standard", messages: [{ role: "user", content: "halo pro" }] },
-                { extraHeaders: { Cookie: `${PRO_COOKIE_NAME}=${encodeURIComponent(token)}` } }
-            ),
-            env,
-            fetchMock
-        );
-        expect(res.status).toBe(200);
-        expect(calls[0].url).toBe("https://openrouter.ai/api/v1/chat/completions");
-        for (const m of calls[0].body.models) {
-            expect(MODEL_TIERS.pro).toContain(m);
-        }
-        expect(await res.text()).toContain("Pro OK");
     });
 
     it("rotates across Gemma 4 and Gemini 2.5 on the same Google key on 429, while aborting remaining models on 401", async () => {

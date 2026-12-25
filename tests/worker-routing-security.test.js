@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { handleChatRequest, resetWorkerState, sanitizePayload, workerPool } from "../worker/chat-proxy.js";
+import { handleChatRequest, resetWorkerState, sanitizePayload } from "../worker/chat-proxy.js";
 import { METEOR_AGENT_PROMPT, METEOR_IDENTITY_GUARD, METEOR_SYSTEM_PROMPT } from "../worker/meteor-prompt.js";
 import { ERROR_TEXT } from "../worker/error-map.js";
 import { createSecretRedactor, scrubStream } from "../worker/sse-scrub.js";
@@ -99,7 +99,7 @@ describe("Multi-provider routing security & credential/identity protection", () 
         expect(fetchMock).not.toHaveBeenCalled();
     });
 
-    it("ignores prefer outside agent route and blocks Workers AI (c*) or Pro tier pinning", async () => {
+    it("ignores prefer outside agent route and blocks Workers AI (c*) pinning", async () => {
         expect(sanitizePayload({ route: "standard", prefer: "m2", messages: [{ role: "user", content: "hi" }] }).prefer).toBeNull();
         expect(sanitizePayload({ route: "heavy", prefer: "c1", messages: [{ role: "user", content: "hi" }] }).prefer).toBeNull();
         expect(sanitizePayload({ route: "agent", prefer: "g1", messages: [{ role: "user", content: "hi" }] }).prefer).toBe("g1");
@@ -117,16 +117,6 @@ describe("Multi-provider routing security & credential/identity protection", () 
         expect(fetchMock).toHaveBeenCalledTimes(1);
         expect(aiRun).not.toHaveBeenCalled();
 
-        // prefer pointing to pro tier alias (r9..r11) must be ignored
-        const proAlias = workerPool.aliasFor("openai/gpt-4o-mini");
-        const fetchOr = vi.fn(async () => sseOk("Free pool"));
-        await handleChatRequest(
-            makeReq({ route: "agent", prefer: proAlias, messages: [{ role: "user", content: "halo" }] }),
-            { OPENROUTER_API_KEYS: "sk-or-1" },
-            fetchOr
-        );
-        const sentModels = JSON.parse(fetchOr.mock.calls[0][1].body).models;
-        expect(sentModels).not.toContain("openai/gpt-4o-mini");
     });
 
     it("enforces per-IP burst rate limiting and returns generic 429 without vendor hints", async () => {

@@ -95,6 +95,4 @@ jobs:
           expected=200; check "$base/"
           expected=200; check -H "Origin: $base" "$base/api/meet/ice"
           expected=403; check -H "Origin: https://evil.example.com" "$base/api/meet/ice"
-          expected=200; check -X POST -H "Content-Type: application/json" --data '{"order_id":"payment_notif_test_ci","status_code":"200","gross_amount":"1.00","signature_key":"x"}' "$base/api/billing/webhook"
-          expected=403; check -X POST -H "Content-Type: application/json" --data '{"order_id":"MTR-ci-0000","status_code":"200","gross_amount":"1500.00","signature_key":"bad"}' "$base/api/billing/webhook"
           if [ "$fail" != "0" ]; then echo "::error::Smoke test failed. Roll back with: npx wrangler rollback"; exit 1; fi

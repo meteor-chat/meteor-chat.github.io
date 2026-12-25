@@ -1,0 +1,3 @@
+DROP TABLE IF EXISTS usage_daily;
+DROP TABLE IF EXISTS licenses;
+DROP TABLE IF EXISTS payments;

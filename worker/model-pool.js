@@ -15,11 +15,6 @@ export const MODEL_TIERS = Object.freeze({
     last: Object.freeze([
         "liquid/lfm-3-1.7b:free",
         "recursive/flint-v1.1:free"
-    ]),
-    pro: Object.freeze([
-        "google/gemini-2.5-flash-lite",
-        "openai/gpt-4o-mini",
-        "deepseek/deepseek-chat"
     ])
 });
 
@@ -33,7 +28,7 @@ function unique(list) {
 }
 
 export function createModelPool({ tiers = MODEL_TIERS, now = () => Date.now() } = {}) {
-    const models = unique([...tiers.fast, ...tiers.heavy, ...tiers.last, ...(tiers.pro || [])]);
+    const models = unique([...tiers.fast, ...tiers.heavy, ...tiers.last]);
     const failures = new Map();
     const cursors = new Map();
 
@@ -68,10 +63,8 @@ export function createModelPool({ tiers = MODEL_TIERS, now = () => Date.now() } 
     };
 
     const select = (route, avoidAliases = []) => {
-        const isPro = route === "pro";
         const isHeavy = route === "heavy" || route === "agent";
-        const proList = isPro && Array.isArray(tiers.pro) && tiers.pro.length > 0 ? tiers.pro : null;
-        const primaryAll = unique(proList || (isHeavy ? tiers.heavy : tiers.fast));
+        const primaryAll = unique(isHeavy ? tiers.heavy : tiers.fast);
         const restAll = unique([...(isHeavy ? tiers.fast : tiers.heavy), ...tiers.last]).filter((m) => !primaryAll.includes(m));
         const ranked = [...primaryAll, ...restAll];
         if (ranked.length === 0) return [];
@@ -83,7 +76,7 @@ export function createModelPool({ tiers = MODEL_TIERS, now = () => Date.now() } 
             primary = primaryAll;
             rest = restAll;
         }
-        const key = isPro ? "pro" : isHeavy ? "heavy" : "fast";
+        const key = isHeavy ? "heavy" : "fast";
         const cursor = cursors.get(key) || 0;
         const num = Math.min(PICK_COUNT, ranked.length);
         const selected = [];
