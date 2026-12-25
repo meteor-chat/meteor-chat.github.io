@@ -1,5 +1,5 @@
 import { fmtNum } from "./math-calc-39-engine.js";
-import { renderLinearMonographPlotSvg } from "./math-calc-39-visuals.js?v=67";
+import { renderLinearMonographPlotSvg } from "./math-calc-39-visuals.js?v=68";
 import {
     renderTex,
     m,
@@ -14,8 +14,8 @@ import {
     fxTok,
     fxGroupCls,
     fxGroupTok
-} from "./math-calc-39-explain.js?v=67";
-import { resetSourceLinks, redrawSourceLinks } from "./math-calc-39-links.js?v=67";
+} from "./math-calc-39-explain.js?v=68";
+import { resetSourceLinks, redrawSourceLinks } from "./math-calc-39-links.js?v=68";
 
 export { renderTex };
 
@@ -748,7 +748,7 @@ export function renderLRSteps(res) {
 
     const mseEq = makeEl("div", "mono-eq-line");
     renderTex(
-        `\\text{MSE} = \\frac{${fxTok("mse-num", keys("s"), "\\sum (y - \\hat{y})^2", true)}}{${fxTok("mse-den", ["n"], "n", true)}} = \\frac{${srcTok("sse", fmtNum(sse, 3))}}{${srcTok("n", String(n))}} = ${srcTok("mse", fmtNum(mse, 3))}`,
+        fxGroupTok("mse", `\\text{MSE} = \\frac{${fxTok("mse-num", keys("s"), "\\sum (y - \\hat{y})^2", true, "mse")}}{${fxTok("mse-den", ["n"], "n", true, "mse")}} = \\frac{${srcTok("sse", fmtNum(sse, 3))}}{${srcTok("n", String(n))}} = ${srcTok("mse", fmtNum(mse, 3))}`),
         mseEq,
         true
     );
@@ -776,7 +776,7 @@ export function renderLRSteps(res) {
 
     const maeEq = makeEl("div", "mono-eq-line");
     renderTex(
-        `\\text{MAE} = \\frac{${fxTok("mae-num", keys("a"), "\\sum |y - \\hat{y}|", true)}}{${fxTok("mae-den", ["n"], "n", true)}} = \\frac{${srcTok("sabs", fmtNum(sumAbsRes, 3))}}{${srcTok("n", String(n))}} = ${srcTok("mae", fmtNum(mae, 3), false)}`,
+        fxGroupTok("mae", `\\text{MAE} = \\frac{${fxTok("mae-num", keys("a"), "\\sum |y - \\hat{y}|", true, "mae")}}{${fxTok("mae-den", ["n"], "n", true, "mae")}} = \\frac{${srcTok("sabs", fmtNum(sumAbsRes, 3))}}{${srcTok("n", String(n))}} = ${srcTok("mae", fmtNum(mae, 3), false)}`),
         maeEq,
         true
     );

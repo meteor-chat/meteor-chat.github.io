@@ -301,8 +301,7 @@ function membersOf(root, groupId) {
 
 function hoverIdOf(root, target) {
     const fx = target && target.closest ? target.closest(".mono-fx") : null;
-    const id = fx ? fxIdOf(fx) : null;
-    return id ? formulaOf(root, id) : null;
+    return fx ? fxIdOf(fx) : null;
 }
 
 function previewFx(root, formula) {

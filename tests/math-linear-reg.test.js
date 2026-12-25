@@ -480,7 +480,7 @@ describe("Formula 39: Linear Regression", () => {
 
             const maeNum = press(".fx-mae-num");
             expect(maeNum.slice().sort()).toEqual(["0.2", "0.4", "0.8", "1", "1.6"]);
-            expect(press(".fx-mae-den")).toEqual(["5"]);
+            expect(press(".fx-mae-den").length).toBe(6);
             ["mse-num", "mse-den", "mae-num", "mae-den", "rmse"].forEach((id) => {
                 expect(form.querySelector(`.fx-${id}`).classList.contains("mono-fx-part")).toBe(true);
             });
@@ -726,12 +726,24 @@ describe("Formula 39: Linear Regression", () => {
             const arrows = () => form.querySelectorAll(".mono-link-layer path[marker-end]").length;
 
             over(".fx-devx-dx");
-            expect(targets()).toBe(11);
-            expect(arrows()).toBe(11);
-            expect(form.querySelector(".fx-devx").classList.contains("is-hot")).toBe(true);
+            expect(targets()).toBe(5);
+            expect(arrows()).toBe(5);
+            expect(form.querySelector(".fx-devx").classList.contains("is-hot")).toBe(false);
             out(".fx-devx-dx", form.querySelector(".fx-devx-x"));
+            over(".fx-devx-x");
+            expect(targets()).toBe(5);
+            expect(form.querySelector(".fx-devx-x").classList.contains("is-hot")).toBe(true);
+            expect(form.querySelector(".fx-devx-dx").classList.contains("is-hot")).toBe(false);
+            out(".fx-devx-x", form.querySelector(".fx-devx"));
+            over(".fx-devx");
             expect(targets()).toBe(11);
-            out(".fx-devx-dx");
+            expect(form.querySelector(".fx-devx").classList.contains("is-hot")).toBe(true);
+            out(".fx-devx");
+            ["mse", "mae"].forEach((id) => {
+                over(`.fx-${id}`);
+                expect(targets()).toBe(6);
+                out(`.fx-${id}`);
+            });
             expect(targets()).toBe(0);
             expect(arrows()).toBe(0);
             expect(form.classList.contains("mono-linking")).toBe(false);

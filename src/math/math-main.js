@@ -2,9 +2,9 @@ import { initFilters, applyFilter, setViewMode, setFormulaHandlers } from "./mat
 import { parseFormulaUrl, parseCategoryUrl, parseScientistUrl } from "./math-routes.js";
 
 const KATEX_HREF = new URL("../../vendor/katex/katex.min.js", import.meta.url).href;
-const CALC_CSS_HREF = new URL("../../styles/math.css?v=67", import.meta.url).href;
+const CALC_CSS_HREF = new URL("../../styles/math.css?v=68", import.meta.url).href;
 const CONTROLLER_GRAPH = [
-    "./math-controller.js?v=67",
+    "./math-controller.js?v=68",
     "./math-routes.js",
     "../core/dom-refs.js",
     "../core/app-state.js",
@@ -12,7 +12,7 @@ const CONTROLLER_GRAPH = [
     "./math-formulas.js",
     "./math-refs.js",
     "./math-inputs.js",
-    "./math-modules.js?v=67",
+    "./math-modules.js?v=68",
     "../core/lazy-assets.js"
 ];
 
@@ -20,7 +20,7 @@ let controllerPromise = null;
 
 function loadController() {
     if (!controllerPromise) {
-        controllerPromise = import("./math-controller.js?v=67").catch((error) => {
+        controllerPromise = import("./math-controller.js?v=68").catch((error) => {
             controllerPromise = null;
             throw error;
         });
