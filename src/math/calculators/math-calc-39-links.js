@@ -188,10 +188,24 @@ function viaOf(root, el) {
     return null;
 }
 
-function drawKey(layer, root, rootRect, key) {
+function argPairs(root) {
+    const out = [];
+    root.querySelectorAll(".mono-arg").forEach((result) => {
+        result.classList.forEach((c) => {
+            if (!c.startsWith("arg-")) return;
+            const source = root.querySelector(`.${c.slice(4)}`);
+            const pill = source && (source.matches(TRACK) ? source : source.querySelector(TRACK));
+            if (pill) out.push({ source, result, from: keyOf(pill), to: keyOf(result) });
+        });
+    });
+    return out;
+}
+
+function drawKey(layer, root, rootRect, key, all) {
     const nodes = nodesOf(root, key);
     const via = viaOf(root, nodes[0]);
-    if (!nodes.length || (nodes.length < 2 && !via)) return;
+    const pairs = all.filter((p) => p.from === key || (p.to === key && key === activeKey));
+    if (!nodes.length || (nodes.length < 2 && !via && !pairs.length)) return;
     const origin = nodes[0];
     const color = window.getComputedStyle(origin).getPropertyValue("--c").trim() || "currentColor";
     const markerId = addMarker(layer, `mono-link-head-${key}`, color);
@@ -210,6 +224,10 @@ function drawKey(layer, root, rootRect, key) {
         const curve = inTable(origin) && inTable(via) ? { lift: 14, up: false } : null;
         routes.push(routePath(rectOf(via, rootRect), a, 0, curve));
     }
+    pairs.forEach(({ source, result, to }) => {
+        const own = to === key;
+        routes.push(routePath(rectOf(own ? result : source, rootRect), rectOf(own ? source : result, rootRect), 0));
+    });
     routes.forEach((path) => appendArrow(layer, path, color, markerId));
 }
 
@@ -220,12 +238,13 @@ function paint(root) {
     const rootRect = root.getBoundingClientRect();
     if (!rootRect || rootRect.width <= 0) return;
     layer.setAttribute("viewBox", `0 0 ${rootRect.width} ${rootRect.height}`);
+    const pairs = argPairs(root);
     if (showAll) {
         allKeys(root)
             .filter((k) => k !== activeKey)
-            .forEach((k) => drawKey(layer, root, rootRect, k));
+            .forEach((k) => drawKey(layer, root, rootRect, k, pairs));
     }
-    if (activeKey) drawKey(layer, root, rootRect, activeKey);
+    if (activeKey) drawKey(layer, root, rootRect, activeKey, pairs);
     fxSel.forEach((id) => drawFx(layer, root, rootRect, id));
 }
 
@@ -271,6 +290,12 @@ function setActive(root, key, isPinned) {
     nodes.forEach((el) => el.classList.add("is-hot"));
     feedNodes(root, key).forEach((el) => el.classList.add("is-feed"));
     viaNodes(root, key).forEach((el) => el.classList.add("is-via"));
+    argPairs(root).filter((p) => p.from === key || p.to === key).forEach(({ source, result }) => {
+        [source, result].forEach((el) => {
+            const pill = el.matches(TRACK) ? el : el.querySelector(TRACK);
+            if (pill && !pill.classList.contains("is-hot")) pill.classList.add("is-feed");
+        });
+    });
     if (nodes[0] && nodes[0].hasAttribute("aria-pressed")) {
         nodes[0].setAttribute("aria-pressed", isPinned ? "true" : "false");
     }

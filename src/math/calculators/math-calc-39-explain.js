@@ -33,12 +33,14 @@ export function familyOf(key) {
     return hit ? hit[1] : "err";
 }
 
-export function srcTok(key, tex, style = true, from = [], via = null) {
+export function srcTok(key, tex, style = true, from = [], via = null, args = []) {
     const cls = [];
     if (style !== false) cls.push(style === "lite" ? "mono-src mono-src-lite" : "mono-src");
     cls.push(`src-${key}`, `sf-${familyOf(key)}`);
     from.forEach((k) => cls.push(`from-${k}`));
     if (via) cls.push(`via-${via}`);
+    if (args.length) cls.push("mono-arg");
+    args.forEach((k) => cls.push(`arg-${k}`));
     return `\\htmlClass{${cls.join(" ")}}{${tex}}`;
 }
 

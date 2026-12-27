@@ -495,18 +495,17 @@ describe("Formula 39: Linear Regression", () => {
             const icpt = press(".fx-icpt");
             expect(icpt.sort()).toEqual(["3.8", "43.2", "6", "66"]);
             expect(press(".fx-pr-0").length).toBe(3);
-            expect(press(".fx-rs-0").length).toBe(2);
+            expect(form.querySelector(".fx-rs-0, .fx-sp-0, .fx-sp-f, .fx-rs-f")).toBeNull();
             expect(press(".fx-devx-0").length).toBe(2);
-            expect(press(".fx-sp-0").length).toBe(2);
             expect(form.querySelector(".fx-sq2-0")).toBeNull();
 
-            const inner = form.querySelector(".fx-rs-0 .mono-src");
+            const inner = form.querySelector(".fx-pr-0 .mono-src");
             inner.click();
             expect(form.querySelector(".mono-fx.is-hot")).toBeNull();
             expect(form.classList.contains("mono-linking")).toBe(true);
             form.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
 
-            ["sp", "pr", "rs"].forEach((col) => {
+            ["pr"].forEach((col) => {
                 const targets = press(`.fx-${col}-r`);
                 expect(targets.length, col).toBe(5);
                 expect(Array.from(form.querySelectorAll(".is-fxt")).every((el) => el.classList.contains(`an-${col}-${Array.from(el.classList).find((c) => c.startsWith(`an-${col}-`)).split("-").pop()}`))).toBe(true);
@@ -550,8 +549,7 @@ describe("Formula 39: Linear Regression", () => {
 
             const residual = form.querySelector(".mono-src.src-r0");
             residual.dispatchEvent(new window.MouseEvent("mouseover", { bubbles: true }));
-            expect(mainPaths().length).toBe(0);
-            expect(form.querySelector(".an-rs-0").classList.contains("is-via")).toBe(false);
+            expect(mainPaths().length).toBe(2);
             residual.dispatchEvent(new window.MouseEvent("mouseout", { bubbles: true }));
 
             const predicted = form.querySelector(".mono-src.src-yh0");
@@ -562,8 +560,7 @@ describe("Formula 39: Linear Regression", () => {
 
             const product = form.querySelector(".mono-src.src-p0");
             product.dispatchEvent(new window.MouseEvent("mouseover", { bubbles: true }));
-            expect(mainPaths().length).toBe(0);
-            expect(form.querySelector(".an-sp-0").classList.contains("is-via")).toBe(false);
+            expect(mainPaths().length).toBe(2);
             product.dispatchEvent(new window.MouseEvent("mouseout", { bubbles: true }));
 
             expect(form.querySelector(".mono-src.src-sres")).toBeNull();
@@ -644,11 +641,11 @@ describe("Formula 39: Linear Regression", () => {
             expect(targets().length).toBe(11);
             expect(form.querySelector(".fx-devx").classList.contains("is-hot")).toBe(true);
             esc();
-            click(".fx-sp-f-dy");
+            click(".fx-sp-r-dy");
             expect(targets().length).toBe(5);
-            click(".fx-rs-f-yh");
+            click(".fx-rs-r-yh");
             expect(targets().length).toBe(5);
-            expect(form.querySelectorAll(".fx-rs-f-y.is-hot").length).toBe(0);
+            expect(form.querySelectorAll(".fx-rs-r-y.is-hot").length).toBe(0);
 
             const pill = form.querySelector(".mono-src.src-w1");
             pill.click();
@@ -668,17 +665,17 @@ describe("Formula 39: Linear Regression", () => {
             });
             const mainPaths = () => Array.from(form.querySelectorAll(".mono-link-layer path[marker-end]")).map((p) => p.getAttribute("d"));
 
-            form.querySelector(".fx-sp-r").click();
+            form.querySelector(".fx-pr-r").click();
             expect(mainPaths()).toEqual(Array(5).fill("M 230 22 C 254 38, 356 110, 396 110"));
-            form.querySelector(".fx-sp-r").click();
+            form.querySelector(".fx-pr-r").click();
             expect(mainPaths().length).toBe(0);
 
             headLeft = 600;
-            form.querySelector(".fx-sp-r").click();
+            form.querySelector(".fx-pr-r").click();
             expect(mainPaths()).toEqual(Array(5).fill("M 630 22 C 606 38, 544 110, 504 110"));
-            form.querySelector(".fx-sp-r").click();
+            form.querySelector(".fx-pr-r").click();
 
-            form.querySelector(".fx-sp-f-dy").click();
+            form.querySelector(".fx-sp-r-dy").click();
             expect(mainPaths().length).toBe(5);
             expect(mainPaths().every((d) => d.startsWith("M 630 23 C 630"))).toBe(true);
             form.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
@@ -755,7 +752,7 @@ describe("Formula 39: Linear Regression", () => {
             expect(targets()).toBe(12);
             out(".fx-hero");
             over(".fx-sp-r");
-            expect(targets()).toBe(5);
+            expect(targets()).toBe(10);
             out(".fx-sp-r");
 
             over(".fx-devx-dx");
