@@ -8,13 +8,13 @@ import {
     fxTok,
     fxGroupCls,
     fxGroupTok
-} from "./math-calc-39-explain.js?v=71";
+} from "./math-calc-39-explain.js?v=72";
 import {
     buildLogTabulateExplain,
     buildLogInitExplain,
     buildLogisticExplainCard,
     buildLogFigureCaption
-} from "./math-calc-40-explain.js?v=71";
+} from "./math-calc-40-explain.js?v=72";
 import {
     wrapNeg,
     makeEl,
@@ -26,8 +26,8 @@ import {
     makeMonoTable,
     makeMonoBand,
     makeMonoHeading
-} from "./math-calc-39-cards.js?v=71";
-import { resetSourceLinks, redrawSourceLinks } from "./math-calc-39-links.js?v=71";
+} from "./math-calc-39-cards.js?v=72";
+import { resetSourceLinks, redrawSourceLinks } from "./math-calc-39-links.js?v=72";
 
 const FORM_ID = "math-calc-form-40";
 const SVG_NS = "http://www.w3.org/2000/svg";

@@ -1,5 +1,5 @@
 import { fmtNum } from "./math-calc-40-engine.js";
-import { m, cTok, createMonographNote } from "./math-calc-39-explain.js?v=71";
+import { m, cTok, createMonographNote } from "./math-calc-39-explain.js?v=72";
 
 function gradAction(g) {
     if (Math.abs(g) < 1e-11) return "sudah seimbang";

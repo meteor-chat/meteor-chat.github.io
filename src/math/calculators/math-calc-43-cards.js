@@ -4,8 +4,8 @@ import {
     evaluateAllFeatures,
     buildDecisionTree
 } from "./math-calc-43-engine.js";
-import { renderDecisionTreeSvg } from "./math-calc-43-visuals.js?v=71";
-import { buildDtExplainCard } from "./math-calc-43-explain.js?v=71";
+import { renderDecisionTreeSvg } from "./math-calc-43-visuals.js?v=72";
+import { buildDtExplainCard } from "./math-calc-43-explain.js?v=72";
 import {
     makeEl,
     renderTex,
@@ -14,9 +14,9 @@ import {
     makeMonoTable,
     makeMonoBand,
     makeMonoHeading
-} from "./math-calc-39-cards.js?v=71";
-import { m, appendMathParts, srcTok, fxCls, fxTok, fxGroupCls, fxGroupTok } from "./math-calc-39-explain.js?v=71";
-import { resetSourceLinks, redrawSourceLinks } from "./math-calc-39-links.js?v=71";
+} from "./math-calc-39-cards.js?v=72";
+import { m, appendMathParts, srcTok, fxCls, fxTok, fxGroupCls, fxGroupTok } from "./math-calc-39-explain.js?v=72";
+import { resetSourceLinks, redrawSourceLinks } from "./math-calc-39-links.js?v=72";
 
 const FORM_ID = "math-calc-form-43";
 
