@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { pathToFileURL } from "node:url";
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { loadKatex } from "../scripts/lib/load-katex.mjs";
 import {
     DT_PRESETS,
@@ -80,21 +80,21 @@ function assertStyleText(prose) {
 }
 
 function assertAllDtExplanationsUseKatex(form) {
-    const boxes = form.querySelectorAll(".lr-explain-box");
+    const boxes = form.querySelectorAll(".mono-sidenote");
     expect(boxes.length).toBeGreaterThan(0);
     const hasDigit = /\d/;
     const hasOp = new RegExp("[=+*\\/<>^]|\\B-|\\s-\\s");
     const hasMathVar = /\b(x|y|t|p|n|H|G|SI|GR|SSE|R|alpha|ln|log)\b/;
     boxes.forEach((box) => {
         expect(box.querySelectorAll(".katex").length).toBeGreaterThan(0);
-        const list = box.querySelector("ul.lr-explain-list");
+        const list = box.querySelector("ul.mono-sidenote-list");
         expect(list).not.toBeNull();
-        const items = list.querySelectorAll(":scope > li.lr-explain-item");
+        const items = list.querySelectorAll(":scope > li.mono-sidenote-item");
         expect(items.length).toBeGreaterThanOrEqual(2);
         items.forEach((item) => {
             expect(proseOnlyText(item).length).toBeGreaterThan(0);
         });
-        const prose = proseOnlyText(box.querySelector(".lr-explain-text"));
+        const prose = proseOnlyText(box.querySelector(".mono-sidenote-list"));
         expect(hasDigit.test(prose), `Digit in prose: ${prose}`).toBe(false);
         expect(hasOp.test(prose), `Op in prose: ${prose}`).toBe(false);
         expect(hasMathVar.test(prose), `Var in prose: ${prose}`).toBe(false);
@@ -272,7 +272,7 @@ describe("Formula 43: Decision Tree (Kecerdasan Artifisial)", () => {
             const tbody = document.getElementById("math43-tabulate-body");
             const steps = document.getElementById("math43-steps-container");
 
-            expect(form.querySelectorAll("button").length).toBe(1);
+            expect(form.querySelectorAll("button").length).toBe(3);
             expect(document.getElementById("math43-btn-preset-week10")).toBeNull();
             expect(document.getElementById("math43-btn-explain-toggle")).toBeNull();
             expect(document.getElementById("math43-btn-basics-toggle")).toBeNull();
@@ -283,7 +283,7 @@ describe("Formula 43: Decision Tree (Kecerdasan Artifisial)", () => {
             expect(document.getElementById("math43-basics-panel")).toBeNull();
             expect(document.getElementById("math43-practice-panel")).toBeNull();
             expect(form.classList.contains("lr-explain-open")).toBe(true);
-            expect(form.querySelectorAll(".lr-explain-box").length).toBe(7);
+            expect(form.querySelectorAll(".mono-sidenote").length).toBe(8);
             expect(form.querySelectorAll(".lr-explain-tag").length).toBe(0);
             expect(visibleText(form)).not.toContain("Intinya:");
 
@@ -300,14 +300,14 @@ describe("Formula 43: Decision Tree (Kecerdasan Artifisial)", () => {
             expect(steps.textContent).not.toContain("Gini(root)");
             expect(document.getElementById("math43-node-inspector")).toBeNull();
             expect(steps.querySelector(".dt-rules-box")).toBeNull();
-            expect(steps.lastElementChild.lastElementChild.classList.contains("dt-svg-wrap")).toBe(true);
+            expect(steps.lastElementChild.querySelector(".mono-main").lastElementChild.classList.contains("dt-svg-wrap")).toBe(true);
             expect(steps.lastElementChild.querySelector("table")).toBeNull();
             assertAllDtExplanationsUseKatex(form);
 
             const firstOutcome = tbody.firstElementChild.querySelector(".dt-target-select");
             firstOutcome.value = "fail";
             firstOutcome.dispatchEvent(new window.Event("change"));
-            expect(visibleText(form.querySelectorAll(".lr-explain-box")[1])).not.toContain("814");
+            expect(visibleText(form.querySelectorAll(".mono-sidenote")[1])).not.toContain("814");
             assertAllDtExplanationsUseKatex(form);
 
             while (tbody.children.length > 2) {
@@ -322,6 +322,44 @@ describe("Formula 43: Decision Tree (Kecerdasan Artifisial)", () => {
             assertStyleText(proseOnlyText(warn));
             assertAllDtExplanationsUseKatex(form);
         }, 60000);
+
+        it("draws arrows from counted numbers to their inputs and keeps them after edits", () => {
+            initMath43();
+            const form = document.getElementById("math-calc-form-43");
+            const rect = { left: 0, top: 0, right: 100, bottom: 20, width: 100, height: 20 };
+            const spy = vi.spyOn(window.Element.prototype, "getBoundingClientRect").mockReturnValue(rect);
+            const styleSpy = vi.spyOn(window, "getComputedStyle").mockReturnValue({ getPropertyValue: () => "" });
+            const over = (key) => form.querySelector(`.mono-src.src-${key}`).dispatchEvent(new window.MouseEvent("mouseover", { bubbles: true }));
+            const esc = () => form.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+            const fed = () => Array.from(form.querySelectorAll("#math43-tabulate-body .is-feed")).map((td) => td.parentNode.querySelector("input").value);
+            const lit = (key) => form.querySelector(`.src-${key}`).classList.contains("is-feed");
+
+            over("dtbp0b0");
+            expect(fed()).toEqual(["S01", "S02", "S03", "S14"]);
+            esc();
+            over("dtP");
+            expect(fed().length).toBe(8);
+            esc();
+            over("dtH");
+            expect(lit("dttp") && lit("dttf")).toBe(true);
+            expect(form.querySelector("tspan.src-dtH").textContent).toBe("0.985");
+            expect(form.querySelector("tspan.src-dtH").classList.contains("is-hot")).toBe(true);
+            esc();
+            over("dtG1");
+            expect(form.querySelector(".src-dtG1").textContent).toContain("0.258");
+            expect(lit("dtH") && lit("dtW1")).toBe(true);
+            esc();
+
+            const outcome = document.querySelector("#math43-tabulate-body .dt-target-select");
+            outcome.value = "fail";
+            outcome.dispatchEvent(new window.Event("change"));
+            over("dtP");
+            expect(fed().length).toBe(7);
+            esc();
+            expect(form.querySelectorAll(".mono-link-layer path[marker-end]").length).toBe(0);
+            styleSpy.mockRestore();
+            spy.mockRestore();
+        }, 200000);
     });
 
     it("complies with zero-comment, zero-em-dash, line-limit, and TeX CSS rules", () => {

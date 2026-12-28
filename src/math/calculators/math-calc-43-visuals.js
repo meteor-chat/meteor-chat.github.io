@@ -51,6 +51,7 @@ export function renderDecisionTreeSvg(tree, opts = {}) {
 
     const selectedNodeId = opts.selectedNodeId || tree.root.id;
     const highlightPathIds = new Set(opts.highlightPathIds || []);
+    const tokens = typeof opts.tokens === "function" ? opts.tokens : () => null;
     const onSelectNode = typeof opts.onSelectNode === "function" ? opts.onSelectNode : null;
 
     const { width, height, positions } = layoutTreeCoordinates(tree.root);
@@ -134,9 +135,11 @@ export function renderDecisionTreeSvg(tree, opts = {}) {
         const title = node.isLeaf
             ? `${node.prediction.toUpperCase()}`
             : `${node.splitFeatureLabel}?`;
-        const sub = node.isLeaf
-            ? `${node.pass}P / ${node.fail}F (n=${node.n})`
-            : `${node.pass}P / ${node.fail}F · H=${fmtFixed(node.entropy, 2)}`;
+        const keys = tokens(node);
+        const num = (value, key, family) => (key ? svgEl("tspan", { class: `mono-src src-${key} sf-${family}` }, value) : String(value));
+        const sub = [num(node.pass, keys?.pass, "y"), "P / ", num(node.fail, keys?.fail, "q")];
+        if (node.isLeaf) sub.push("F (n=", num(node.n, keys?.n, "n"), ")");
+        else sub.push("F · H=", num(fmtFixed(node.entropy, 3), keys?.h, "p"));
 
         const t1 = svgEl("text", {
             x,
@@ -149,7 +152,8 @@ export function renderDecisionTreeSvg(tree, opts = {}) {
             y: y + 13,
             "text-anchor": "middle",
             class: "dt-node-sub"
-        }, sub);
+        });
+        t2.append(...sub);
 
         g.append(rect, t1, t2);
         if (onSelectNode) {

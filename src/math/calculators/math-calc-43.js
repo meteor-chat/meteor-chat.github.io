@@ -1,6 +1,11 @@
 import { DT_PRESETS } from "./math-calc-43-engine.js";
-import { renderTopFormula43, renderDtSteps, drawDtArrows } from "./math-calc-43-cards.js?v=54";
-import { makeEl } from "./math-calc-39-cards.js";
+import { renderDtSteps, drawDtArrows } from "./math-calc-43-cards.js?v=71";
+import { makeEl } from "./math-calc-39-cards.js?v=71";
+import { applyMonographTheme, readStoredTheme, setupMonographHeader } from "./math-calc-39.js?v=71";
+import { bindSourceLinks, setShowAllLinks } from "./math-calc-39-links.js?v=71";
+
+const FORM_ID = "math-calc-form-43";
+const ROW_KEY = /^dt[of]\d/;
 
 let catFeatureDefs = [];
 let catEntries = [];
@@ -54,12 +59,12 @@ function buildTabulateHeader() {
     catFeatureDefs.forEach((f) => {
         const th = makeEl("th");
         th.appendChild(makeEl("div", "dt-th-name", f.label));
-        th.appendChild(makeEl("div", "dt-role-pill is-feat", "Fitur (bertanya)"));
+        th.appendChild(makeEl("small", "lr-th-cap", "fitur"));
         tr.appendChild(th);
     });
     const thT = makeEl("th");
     thT.appendChild(makeEl("div", "dt-th-name", "outcome"));
-    thT.appendChild(makeEl("div", "dt-role-pill is-target", "Target (ditebak)"));
+    thT.appendChild(makeEl("small", "lr-th-cap", "target"));
     tr.appendChild(thT);
     thead.appendChild(tr);
 }
@@ -72,7 +77,7 @@ function buildCatRowElement(entry, tbody) {
     const inId = makeEl("input", "lr-cell-input dt-id-input");
     inId.type = "text";
     inId.value = entry.id || "";
-    inId.placeholder = "...";
+    inId.placeholder = "+";
     inId.setAttribute("aria-label", `id ${entry.id}`);
     inId.addEventListener("input", () => {
         const idx = Array.prototype.indexOf.call(tbody.children, tr);
@@ -110,7 +115,7 @@ function buildCatRowElement(entry, tbody) {
         sel.setAttribute("aria-label", `${f.key} ${entry.id}`);
         const emptyOpt = makeEl("option");
         emptyOpt.value = "";
-        emptyOpt.textContent = "-";
+        emptyOpt.textContent = "+";
         sel.appendChild(emptyOpt);
         const vals = Array.from(new Set([...(f.options || []), ...catEntries.map((r) => String(r[f.key] || ""))])).filter(Boolean);
         vals.forEach((opt) => {
@@ -133,7 +138,7 @@ function buildCatRowElement(entry, tbody) {
     const selOut = makeEl("select", "dt-cell-select dt-target-select");
     selOut.setAttribute("aria-label", `outcome ${entry.id}`);
     [
-        { v: "", l: "-" },
+        { v: "", l: "+" },
         { v: "pass", l: "pass" },
         { v: "fail", l: "fail" }
     ].forEach((opt) => {
@@ -170,12 +175,16 @@ function getCurrentStateSnapshot() {
 }
 
 export function initMath43() {
-    const root = document.getElementById("math-calc-form-43");
+    const root = document.getElementById(FORM_ID);
+    applyMonographTheme(readStoredTheme(), "math43-btn-theme");
     if (root) {
         root.classList.add("lr-explain-open");
     }
     if (root && root.dataset.dtBound !== "1") {
         root.dataset.dtBound = "1";
+        bindSourceLinks(root, ROW_KEY);
+        setShowAllLinks(false, FORM_ID);
+        setupMonographHeader(FORM_ID, "math43-btn-theme", "math43-btn-links");
         initStateDefaults();
 
         if (!resizeAttached && typeof window !== "undefined") {
@@ -184,7 +193,6 @@ export function initMath43() {
         }
     }
 
-    renderTopFormula43();
     renderTabulateTable();
     calculateMath43();
 }

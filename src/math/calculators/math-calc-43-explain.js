@@ -1,19 +1,19 @@
 import { fmtFixed } from "./math-calc-43-engine.js";
-import { createBulletExplainBox, m, cTok } from "./math-calc-39-explain.js?v=52";
+import { createMonographNote, m } from "./math-calc-39-explain.js?v=71";
 
 export function buildDtExplainCard(stepKey, ctx = {}) {
     if (stepKey === "tabulate") {
         const n = ctx.n || 0;
         if (n < 2) {
-            return createBulletExplainBox([
+            return createMonographNote([
                 ["Bagian tabulate berfungsi untuk menampung baris fitur dan kolom target sebelum pohon keputusan mulai dihitung."],
                 ["Isi minimal ", m("2"), " baris data yang lengkap agar entropi node induk dan perolehan gain tiap fitur bisa dibandingkan."]
             ]);
         }
-        return createBulletExplainBox([
+        return createMonographNote([
             [
                 "Tabel ini menampung ",
-                m(cTok("dt-tok-pass", String(n))),
+                m(String(n)),
                 " baris data lengkap dengan kolom fitur sebagai bahan pertanyaan di tiap cabang."
             ],
             [
@@ -32,7 +32,7 @@ export function buildDtExplainCard(stepKey, ctx = {}) {
     if (stepKey === "rootProb") {
         const { ent } = ctx;
         if (!ent) return null;
-        return createBulletExplainBox([
+        return createMonographNote([
             [
                 "Sebelum memilih pertanyaan pertama, hitung dulu proporsi tiap kelas di node induk untuk melihat komposisi awalnya."
             ],
@@ -40,14 +40,14 @@ export function buildDtExplainCard(stepKey, ctx = {}) {
                 "Dari total ",
                 m(String(ent.n)),
                 " baris, peluangnya menjadi ",
-                m(`p(\\text{pass}) = \\frac{${ent.pass}}{${ent.n}} = ${cTok("dt-tok-pass", fmtFixed(ent.pPass, 4))}`),
+                m(`p(\\text{pass}) = \\frac{${ent.pass}}{${ent.n}} = ${fmtFixed(ent.pPass, 3)}`),
                 " dan ",
-                m(`p(\\text{fail}) = \\frac{${ent.fail}}{${ent.n}} = ${cTok("dt-tok-fail", fmtFixed(ent.pFail, 4))}`),
+                m(`p(\\text{fail}) = \\frac{${ent.fail}}{${ent.n}} = ${fmtFixed(ent.pFail, 3)}`),
                 "."
             ],
             [
                 "Total kedua peluang wajib pas di angka ",
-                m(`${fmtFixed(ent.sumP, 4)} = 1`),
+                m(`${fmtFixed(ent.sumP, 3)} = 1`),
                 " sebagai pengecekan cepat bahwa semua baris sudah terhitung."
             ]
         ]);
@@ -57,7 +57,7 @@ export function buildDtExplainCard(stepKey, ctx = {}) {
         const { ent } = ctx;
         if (!ent) return null;
         if (ent.isPure) {
-            return createBulletExplainBox([
+            return createMonographNote([
                 [
                     "Semua ",
                     m(String(ent.n)),
@@ -65,12 +65,12 @@ export function buildDtExplainCard(stepKey, ctx = {}) {
                 ],
                 [
                     "Nilai ketidakmurniannya langsung jatuh ke ",
-                    m(`H(\\text{root}) = ${cTok("dt-tok-h", "0.0000")}`),
+                    m(`H(\\text{root}) = ${"0.000"}`),
                     " tanpa perlu menghitung logaritma."
                 ]
             ]);
         }
-        return createBulletExplainBox([
+        return createMonographNote([
             [
                 "Entropi ",
                 m("H"),
@@ -87,7 +87,7 @@ export function buildDtExplainCard(stepKey, ctx = {}) {
             ],
             [
                 "Penjumlahan semua sukunya menghasilkan ",
-                m(`H(\\text{root}) = ${cTok("dt-tok-h", fmtFixed(ent.H, 4))}`),
+                m(`H(\\text{root}) = ${fmtFixed(ent.H, 3)}`),
                 ", inilah angka kebingungan awal yang mau diturunkan tiap pertanyaan."
             ]
         ]);
@@ -105,7 +105,7 @@ export function buildDtExplainCard(stepKey, ctx = {}) {
                 " cabang yang langsung murni (contohnya ",
                 m(`\\text{${bestBranch.value}}`),
                 " dengan ",
-                m(`H = ${fmtFixed(bestBranch.entropy, 4)}`),
+                m(`H = ${fmtFixed(bestBranch.entropy, 3)}`),
                 "), sedangkan bobot ",
                 m("\\frac{n_v}{n}"),
                 " memastikan cabang kecil tidak mendominasi rata-ratanya."
@@ -114,10 +114,10 @@ export function buildDtExplainCard(stepKey, ctx = {}) {
                 "Pembobotan ",
                 m("\\frac{n_v}{n}"),
                 " wajib digunakan agar cabang berjumlah data sedikit tidak menipu rata-rata ",
-                m(`\\text{Weighted } H = ${cTok("dt-tok-w", fmtFixed(ev.weightedEntropy, 4))}`),
+                m(`\\text{Weighted } H = ${fmtFixed(ev.weightedEntropy, 3)}`),
                 "."
             ];
-        return createBulletExplainBox([
+        return createMonographNote([
             [
                 "Fitur ",
                 m(`\\text{${ev.featureLabel}}`),
@@ -130,7 +130,7 @@ export function buildDtExplainCard(stepKey, ctx = {}) {
             pureBullet,
             [
                 "Mengurangi entropi awal dengan rata-rata tertimbang tersebut menyisakan ",
-                m(`\\text{Gain} = ${cTok("dt-tok-gain", fmtFixed(ev.gainEntropy, 4))}`),
+                m(`\\text{Gain} = ${fmtFixed(ev.gainEntropy, 3)}`),
                 " untuk fitur ini."
             ]
         ]);
@@ -140,12 +140,12 @@ export function buildDtExplainCard(stepKey, ctx = {}) {
         const { evalRes } = ctx;
         if (!evalRes || !evalRes.valid) return null;
         if (evalRes.isXorTie) {
-            return createBulletExplainBox([
+            return createMonographNote([
                 [
                     "Semua fitur hanya menghasilkan ",
-                    m(`\\text{Gain} = ${cTok("dt-tok-gain", "0.0000")}`),
+                    m(`\\text{Gain} = ${"0.000"}`),
                     " meskipun kebingungan awal di node induk cukup besar (",
-                    m(`H(\\text{root}) = ${cTok("dt-tok-h", fmtFixed(evalRes.rootEntropy, 4))}`),
+                    m(`H(\\text{root}) = ${fmtFixed(evalRes.rootEntropy, 3)}`),
                     ")."
                 ],
                 [
@@ -167,15 +167,15 @@ export function buildDtExplainCard(stepKey, ctx = {}) {
                 "Angka itu mengungguli kandidat berikutnya yaitu ",
                 m(`\\text{${runner.featureLabel}}`),
                 " (",
-                m(`\\text{Gain} = ${fmtFixed(runner.gainEntropy, 4)}`),
+                m(`\\text{Gain} = ${fmtFixed(runner.gainEntropy, 3)}`),
                 ") dengan selisih ",
-                m(fmtFixed(gap, 4)),
+                m(fmtFixed(gap, 3)),
                 "."
             ]
             : [
                 "Fitur ini menjadi satu-satunya kandidat split di tabel."
             ];
-        return createBulletExplainBox([
+        return createMonographNote([
             [
                 "Algoritma memilih fitur dengan ",
                 m("\\text{Gain}"),
@@ -185,10 +185,23 @@ export function buildDtExplainCard(stepKey, ctx = {}) {
                 "Pada tabel ini pemenangnya adalah ",
                 m(`\\text{${evalRes.winner.featureLabel}}`),
                 " dengan ",
-                m(`\\text{Gain} = ${cTok("dt-tok-gain", fmtFixed(evalRes.winner.gainEntropy, 4))}`),
+                m(`\\text{Gain} = ${fmtFixed(evalRes.winner.gainEntropy, 3)}`),
                 ", makanya dijadikan pertanyaan pertama di puncak pohon."
             ],
             runnerBullet
+        ]);
+    }
+
+    if (stepKey === "tree") {
+        const { tree } = ctx;
+        if (!tree || !tree.valid) return null;
+        return createMonographNote([
+            [
+                tree.root.isLeaf ? "Node induk langsung menjadi daun dengan tebakan " : "Pertanyaan pertama di puncak pohon adalah ",
+                m(`\\text{${tree.root.isLeaf ? tree.root.prediction : tree.root.splitFeatureLabel}}`),
+                "."
+            ],
+            ["Jumlah daun pohon ini ", m(String(tree.leafCount)), ", tiap daun memberi satu tebakan."]
         ]);
     }
 

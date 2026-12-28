@@ -68,7 +68,7 @@ function renderFormula(n) {
 }
 
 function showForm(n) {
-    if (n !== 39 && n !== 40) clearMonographTheme();
+    if (n !== 39 && n !== 40 && n !== 43) clearMonographTheme();
     refs.mathMenu.classList.add("hidden");
     refs.mathCalc.classList.remove("hidden");
     for (let i = 1; i <= FORM_COUNT; i++) {
