@@ -25,7 +25,12 @@ const FAMILIES = [
     [/^(q\d+|sxx)$/, "q"],
     [/^w1$/, "w1"],
     [/^w0$/, "w0"],
-    [/^yh\d+$/, "yh"]
+    [/^(yh|yn|al|an)\d+$/, "yh"],
+    [/^(z|zn)\d+$/, "p"],
+    [/^(gz\d+|tg0|ag0|ig0k\d+)$/, "q"],
+    [/^(gx\d+|tg1|ag1|ig1k\d+|lr|th)$/, "n"],
+    [/^(nw0|iw0k\d+)$/, "w0"],
+    [/^(nw1|iw1k\d+)$/, "w1"]
 ];
 
 export function familyOf(key) {

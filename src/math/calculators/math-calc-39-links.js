@@ -3,14 +3,19 @@ const SVG_NS = "http://www.w3.org/2000/svg";
 const TRACK = ".mono-src, .mono-src-cell";
 const ROW_KEY = /^(x|y|dx|dy|p|q|yh|r|s|a)\d+$/;
 
+const rowKeys = new WeakMap();
+
 let activeKey = null;
 let pinned = false;
-let showAll = false;
 let fxSel = new Set();
 let hoverFormula = null;
 
-function getRoot() {
-    return typeof document === "undefined" ? null : document.getElementById(ROOT_ID);
+function getRoot(id = ROOT_ID) {
+    return typeof document === "undefined" ? null : document.getElementById(id);
+}
+
+function showsAll(root) {
+    return root.dataset.linksAll === "1";
 }
 
 function keyOf(el) {
@@ -97,7 +102,8 @@ function sidePath(a, d) {
     return `M ${a.cx} ${a.b + 2} C ${a.cx + dir * 24} ${a.b + 18}, ${ex - dir * 40} ${d.cy}, ${ex} ${d.cy}`;
 }
 
-function addMarker(layer, markerId, color) {
+function addMarker(layer, name, color) {
+    const markerId = `${layer.parentNode.id}-${name}`;
     const defs = makeSvg("defs", {});
     const marker = makeSvg("marker", {
         id: markerId,
@@ -234,6 +240,7 @@ function drawKey(layer, root, rootRect, key, all) {
 function paint(root) {
     const layer = layerOf(root);
     layer.textContent = "";
+    const showAll = showsAll(root);
     if (!showAll && !activeKey && !fxSel.size) return;
     const rootRect = root.getBoundingClientRect();
     if (!rootRect || rootRect.width <= 0) return;
@@ -378,9 +385,10 @@ function toggle(root, key) {
     setActive(root, key, true);
 }
 
-export function bindSourceLinks(root) {
+export function bindSourceLinks(root, rowKey = ROW_KEY) {
     if (!root || root.dataset.linksBound === "1") return;
     root.dataset.linksBound = "1";
+    rowKeys.set(root, rowKey);
 
     root.addEventListener("mouseover", (e) => {
         if (pinned) return;
@@ -443,8 +451,8 @@ export function bindSourceLinks(root) {
     });
 }
 
-export function resetSourceLinks() {
-    const root = getRoot();
+export function resetSourceLinks(id) {
+    const root = getRoot(id);
     if (!root) return;
     clearActive(root);
     root.querySelectorAll(".mono-src[tabindex]").forEach((el) => {
@@ -469,7 +477,7 @@ export function resetSourceLinks() {
         el.setAttribute("aria-label", "Tampilkan angka yang masuk ke rumus ini");
     });
     allKeys(root).forEach((key) => {
-        if (ROW_KEY.test(key)) return;
+        if ((rowKeys.get(root) || ROW_KEY).test(key)) return;
         const origin = nodesOf(root, key).find((el) => el.classList.contains("mono-src"));
         if (!origin) return;
         origin.setAttribute("tabindex", "0");
@@ -479,16 +487,19 @@ export function resetSourceLinks() {
     });
 }
 
-export function redrawSourceLinks() {
-    const root = getRoot();
+export function redrawSourceLinks(id) {
+    const root = getRoot(id);
     if (root) paint(root);
 }
 
-export function setShowAllLinks(on) {
-    showAll = Boolean(on);
-    redrawSourceLinks();
+export function setShowAllLinks(on, id) {
+    const root = getRoot(id);
+    if (!root) return;
+    root.dataset.linksAll = on ? "1" : "0";
+    paint(root);
 }
 
-export function isShowAllLinks() {
-    return showAll;
+export function isShowAllLinks(id) {
+    const root = getRoot(id);
+    return Boolean(root) && showsAll(root);
 }

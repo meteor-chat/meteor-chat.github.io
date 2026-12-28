@@ -1,14 +1,14 @@
 import { refs } from "../../core/dom-refs.js";
 import { DEFAULT_LR_POINTS, computeLinearRegressionOLS } from "./math-calc-39-engine.js";
-import { renderTopFormula39, renderLRSteps, drawAfterArrows, renderTex } from "./math-calc-39-cards.js?v=70";
-import { bindSourceLinks, setShowAllLinks, isShowAllLinks } from "./math-calc-39-links.js?v=70";
+import { renderTopFormula39, renderLRSteps, drawAfterArrows, renderTex } from "./math-calc-39-cards.js?v=71";
+import { bindSourceLinks, setShowAllLinks, isShowAllLinks } from "./math-calc-39-links.js?v=71";
 
 const MONO_THEME_KEY = "meteor-math-monograph-theme";
 
 let rowEntries = [];
 let resizeAttached = false;
 
-function readStoredTheme() {
+export function readStoredTheme() {
     try {
         if (typeof localStorage !== "undefined") {
             return localStorage.getItem(MONO_THEME_KEY) === "light" ? "light" : "dark";
@@ -29,13 +29,13 @@ function saveStoredTheme(theme) {
     }
 }
 
-export function applyMonographTheme(theme) {
+export function applyMonographTheme(theme, buttonId = "math39-btn-theme") {
     const resolved = theme === "light" ? "light" : "dark";
     if (typeof document !== "undefined") {
         document.documentElement.dataset.monoTheme = resolved;
         if (document.body) document.body.classList.add("mono-page-active");
     }
-    const btn = typeof document !== "undefined" ? document.getElementById("math39-btn-theme") : null;
+    const btn = typeof document !== "undefined" ? document.getElementById(buttonId) : null;
     if (btn) {
         const isLight = resolved === "light";
         btn.setAttribute("aria-pressed", isLight ? "true" : "false");
@@ -66,10 +66,10 @@ function makeEl(tag, className, textContent) {
     return el;
 }
 
-function buildLinksButton() {
+function buildLinksButton(id, formId) {
     const svgNs = "http://www.w3.org/2000/svg";
     const btn = makeEl("button", "mono-theme-btn mono-links-btn");
-    btn.id = "math39-btn-links";
+    btn.id = id;
     btn.type = "button";
     btn.title = "Tampilkan semua panah asal angka";
     btn.setAttribute("aria-label", "Tampilkan semua panah asal angka");
@@ -91,8 +91,8 @@ function buildLinksButton() {
     });
     btn.appendChild(svg);
     btn.addEventListener("click", () => {
-        const next = !isShowAllLinks();
-        setShowAllLinks(next);
+        const next = !isShowAllLinks(formId);
+        setShowAllLinks(next, formId);
         btn.setAttribute("aria-pressed", next ? "true" : "false");
     });
     const actions = makeEl("div", "mono-header-actions");
@@ -100,7 +100,21 @@ function buildLinksButton() {
     return actions;
 }
 
-function markTableSources(tbody, rowIdxs) {
+export function setupMonographHeader(formId, themeId, linksId) {
+    const themeBtn = document.getElementById(themeId);
+    if (!themeBtn) return;
+    const actions = buildLinksButton(linksId, formId);
+    themeBtn.parentNode.insertBefore(actions, themeBtn);
+    actions.appendChild(themeBtn);
+    themeBtn.addEventListener("click", () => {
+        const current = document.documentElement.dataset.monoTheme === "light" ? "light" : "dark";
+        const next = current === "light" ? "dark" : "light";
+        saveStoredTheme(next);
+        applyMonographTheme(next, themeId);
+    });
+}
+
+export function markTableSources(tbody, rowIdxs) {
     if (!tbody) return;
     tbody.querySelectorAll(".lr-tab-input-cell").forEach((td) => {
         Array.from(td.classList)
@@ -211,18 +225,7 @@ export function initMath39() {
         setShowAllLinks(false);
         rowEntries = createInitialEntries();
         renderTabulateBody();
-        const themeBtn = document.getElementById("math39-btn-theme");
-        if (themeBtn) {
-            const actions = buildLinksButton();
-            themeBtn.parentNode.insertBefore(actions, themeBtn);
-            actions.appendChild(themeBtn);
-            themeBtn.addEventListener("click", () => {
-                const current = document.documentElement.dataset.monoTheme === "light" ? "light" : "dark";
-                const next = current === "light" ? "dark" : "light";
-                saveStoredTheme(next);
-                applyMonographTheme(next);
-            });
-        }
+        setupMonographHeader("math-calc-form-39", "math39-btn-theme", "math39-btn-links");
         if (!resizeAttached && typeof window !== "undefined") {
             resizeAttached = true;
             window.addEventListener("resize", drawAfterArrows);

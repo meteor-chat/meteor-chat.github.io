@@ -4,7 +4,7 @@ import { showError, hideError } from "../core/error-view.js";
 import { FORMULAS } from "./math-formulas.js";
 import { bindMathRefs, FORM_COUNT } from "./math-refs.js";
 import { bindMathInputs } from "./math-inputs.js";
-import { loadForm, hasForm } from "./math-modules.js?v=70";
+import { loadForm, hasForm } from "./math-modules.js?v=71";
 import { FORMULA_NAMES } from "./math-formula-names.js";
 import { getFormulaUrl, getCategoryUrl, getScientistsUrl, getScientistUrl } from "./math-routes.js";
 import { getViewState, redrawActiveConstellation } from "./math-filter.js";
@@ -27,7 +27,7 @@ function ensureCalcStyles(n) {
     if (typeof document === "undefined") return;
     const themeStyle = document.getElementById("math-theme-css");
     if (!themeStyle || !themeStyle.textContent.includes(".mono-page")) {
-        ensureStylesheet("math-calc-theme-css", "./styles/math.css?v=70");
+        ensureStylesheet("math-calc-theme-css", "./styles/math.css?v=71");
     }
     if (n === 23 || n === 24) {
         ensureStylesheet("math-cube-css", "./styles/cube.css");
@@ -68,7 +68,7 @@ function renderFormula(n) {
 }
 
 function showForm(n) {
-    if (n !== 39) clearMonographTheme();
+    if (n !== 39 && n !== 40) clearMonographTheme();
     refs.mathMenu.classList.add("hidden");
     refs.mathCalc.classList.remove("hidden");
     for (let i = 1; i <= FORM_COUNT; i++) {

@@ -1,5 +1,5 @@
 import { fmtNum } from "./math-calc-39-engine.js";
-import { renderLinearMonographPlotSvg } from "./math-calc-39-visuals.js?v=70";
+import { renderLinearMonographPlotSvg } from "./math-calc-39-visuals.js?v=71";
 import {
     renderTex,
     m,
@@ -14,8 +14,8 @@ import {
     fxTok,
     fxGroupCls,
     fxGroupTok
-} from "./math-calc-39-explain.js?v=70";
-import { resetSourceLinks, redrawSourceLinks } from "./math-calc-39-links.js?v=70";
+} from "./math-calc-39-explain.js?v=71";
+import { resetSourceLinks, redrawSourceLinks } from "./math-calc-39-links.js?v=71";
 
 export { renderTex };
 
@@ -311,7 +311,8 @@ export function drawThreeTierArrows(stage, markerId = "lr-int-head") {
     };
 
     svg.setAttribute("viewBox", `0 0 ${stR.width} ${stR.height}`);
-    addArrowMarker(svg, markerId);
+    const color = stage.closest(".mono-page") ? "currentColor" : undefined;
+    addArrowMarker(svg, markerId, color);
 
     pairs.forEach(([fromEl, toEl]) => {
         const a = box(fromEl);
@@ -319,7 +320,7 @@ export function drawThreeTierArrows(stage, markerId = "lr-int-head") {
         const y1 = a.b + 4;
         const y2 = b.t - 5;
         const midY = (y1 + y2) * 0.5;
-        addBezierArrow(svg, a.cx, y1, a.cx, midY, b.cx, midY, b.cx, y2, markerId);
+        addBezierArrow(svg, a.cx, y1, a.cx, midY, b.cx, midY, b.cx, y2, markerId, color);
     });
 }
 
@@ -462,7 +463,7 @@ function drawSlopeArrows() {
     });
 }
 
-function makeMonoTable(headers, bodyRows, footerRows = null) {
+export function makeMonoTable(headers, bodyRows, footerRows = null) {
     const wrap = makeTexTable(headers, bodyRows, footerRows);
     const tbl = wrap.querySelector("table");
     if (tbl) tbl.classList.add("mono-table");
@@ -472,7 +473,7 @@ function makeMonoTable(headers, bodyRows, footerRows = null) {
     return wrap;
 }
 
-function makeMonoBand(mainChildren, sideNode = null, extraCls = "") {
+export function makeMonoBand(mainChildren, sideNode = null, extraCls = "") {
     const band = makeEl("section", extraCls ? `mono-band lr-sec ${extraCls}` : "mono-band lr-sec");
     const main = makeEl("div", "mono-main");
     if (Array.isArray(mainChildren)) {
@@ -488,7 +489,7 @@ function makeMonoBand(mainChildren, sideNode = null, extraCls = "") {
     return band;
 }
 
-function makeMonoHeading(titleSpec, sub = false) {
+export function makeMonoHeading(titleSpec, sub = false) {
     const el = makeEl(sub ? "h3" : "h2", sub ? "mono-sub-heading" : "lr-sec-title mono-step-heading");
     if (Array.isArray(titleSpec)) {
         appendMathParts(el, titleSpec);

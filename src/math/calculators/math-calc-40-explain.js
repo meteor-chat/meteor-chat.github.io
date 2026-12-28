@@ -1,5 +1,5 @@
 import { fmtNum } from "./math-calc-40-engine.js";
-import { m, cTok, createBulletExplainBox } from "./math-calc-39-explain.js?v=52";
+import { m, cTok, createMonographNote } from "./math-calc-39-explain.js?v=71";
 
 function gradAction(g) {
     if (Math.abs(g) < 1e-11) return "sudah seimbang";
@@ -16,13 +16,13 @@ export function buildLogTabulateExplain(res) {
     const pts = res && Array.isArray(res.points) ? res.points : [];
     const n = res ? res.n : pts.length;
     if (n === 0) {
-        return createBulletExplainBox([
+        return createMonographNote([
             ["Bagian tabulate berfungsi untuk menampung pasangan angka ", m("x"), " dan target biner ", m("y \\in \\{0, 1\\}"), " sebelum model belajar mengklasifikasikan data."],
             ["Isi minimal ", m("1"), " baris data (", m("x"), " dan ", m("y"), ") supaya skor, peluang sigmoid, dan gradiennya bisa langsung dihitung."]
         ]);
     }
     if (!res.valid && res.code === "target") {
-        return createBulletExplainBox([
+        return createMonographNote([
             ["Sudah ada ", m(cTok("lr-tok-y", String(n))), " baris data, tapi kolom target ", m("y"), " berisi angka di luar kelas biner."],
             ["Untuk regresi logistik biner, nilai ", m("y"), " harus ", m("0"), " atau ", m("1"), " saja agar probabilitas dan log loss bisa dihitung."]
         ]);
@@ -34,7 +34,7 @@ export function buildLogTabulateExplain(res) {
     const nPos = ys.filter((v) => Math.round(v) === 1).length;
     const nNeg = ys.length - nPos;
     const xRangeParts = minX === maxX ? [m(minX)] : [m(minX), " sampai ", m(maxX)];
-    return createBulletExplainBox([
+    return createMonographNote([
         [
             "Tabel ini menampung ",
             m(cTok("lr-tok-y", String(n))),
@@ -70,26 +70,26 @@ export function buildLogInitExplain(res, rawParams = {}) {
     const th = res && res.valid ? res.threshold : rawParams.th;
 
     if (!Number.isFinite(w0) || !Number.isFinite(w1)) {
-        return createBulletExplainBox([
+        return createMonographNote([
             ["Bobot awal ", m("w_0"), " dan ", m("w_1"), " masih kosong atau bukan angka."],
             ["Isi keduanya dengan angka supaya skor awal ", m("z"), " dan kurva peluang sigmoid bisa dihitung."]
         ]);
     }
     if (!Number.isFinite(lr) || lr < 0) {
-        return createBulletExplainBox([
+        return createMonographNote([
             ["Learning rate ", m("\\eta"), " mengatur seberapa besar langkah pembaruan bobot pada tiap iterasi."],
             ["Nilainya tidak boleh negatif, maka isi ", m("\\eta \\ge 0"), " agar proses penurunan loss berjalan normal."]
         ]);
     }
     if (!Number.isFinite(th) || th < 0 || th > 1) {
-        return createBulletExplainBox([
+        return createMonographNote([
             ["Threshold ", m("\\theta"), " adalah batas peluang untuk memisahkan kelas ", m("0"), " dan kelas ", m("1"), "."],
             ["Karena nilai peluang selalu berada di rentang ", m("0"), " sampai ", m("1"), ", isi ", m("\\theta"), " di antara ", m("0"), " dan ", m("1"), "."]
         ]);
     }
 
-    const w0Tok = cTok("lr-tok-w0", fmtNum(w0, 4));
-    const w1Tok = cTok("lr-tok-w1", fmtNum(w1, 4));
+    const w0Tok = cTok("lr-tok-w0", fmtNum(w0, 3));
+    const w1Tok = cTok("lr-tok-w1", fmtNum(w1, 3));
     const isNeutral = Math.abs(w0) < 1e-11 && Math.abs(w1) < 1e-11;
     const startBullet = isNeutral
         ? [
@@ -108,7 +108,7 @@ export function buildLogInitExplain(res, rawParams = {}) {
         ];
     const lrBullet = Math.abs(lr) < 1e-11
         ? ["Karena learning rate ", m("\\eta = 0"), ", bobot tidak akan berubah sama sekali saat pembaruan dijalankan."]
-        : ["Learning rate ", m(`\\eta = ${fmtNum(lr, 4)}`), " berfungsi untuk mengatur besar langkah perbaikan bobot di setiap iterasi."];
+        : ["Learning rate ", m(`\\eta = ${fmtNum(lr, 3)}`), " berfungsi untuk mengatur besar langkah perbaikan bobot di setiap iterasi."];
     const thFmt = fmtNum(th, 2);
     const thBullet = [
         "Batas ",
@@ -121,7 +121,7 @@ export function buildLogInitExplain(res, rawParams = {}) {
         m("0"),
         "."
     ];
-    return createBulletExplainBox([startBullet, lrBullet, thBullet]);
+    return createMonographNote([startBullet, lrBullet, thBullet]);
 }
 
 export function buildLogisticExplainCard(stepKey, res) {
@@ -166,12 +166,12 @@ export function buildLogisticExplainCard(stepKey, res) {
                 " (",
                 m(`x = ${fmtNum(r0.x, 3)}`),
                 "), skor ",
-                m(`z = ${fmtNum(r0.z, 4)}`),
+                m(`z = ${fmtNum(r0.z, 3)}`),
                 " diperas sigmoid menjadi peluang ",
-                m(`\\alpha(z) = ${cTok("lr-tok-y", fmtNum(r0.alpha, 4))}`),
+                m(`\\alpha(z) = ${cTok("lr-tok-y", fmtNum(r0.alpha, 3))}`),
                 "."
             ];
-        return createBulletExplainBox([
+        return createMonographNote([
             [
                 "Skor linear ",
                 m("z"),
@@ -201,9 +201,9 @@ export function buildLogisticExplainCard(stepKey, res) {
         const sampleBullet = uniformLoss
             ? [
                 "Karena seluruh peluangnya sama di ",
-                m(cTok("lr-tok-y", fmtNum(rows[0].alpha, 4))),
+                m(cTok("lr-tok-y", fmtNum(rows[0].alpha, 3))),
                 ", setiap baris mendapat penalti log loss yang sama persis sebesar ",
-                m(fmtNum(rows[0].loss, 4)),
+                m(fmtNum(rows[0].loss, 3)),
                 "."
             ]
             : [
@@ -212,21 +212,21 @@ export function buildLogisticExplainCard(stepKey, res) {
                 " (target ",
                 m(`y = ${fmtNum(worst.y, 3)}`),
                 ", peluang ",
-                m(cTok("lr-tok-y", fmtNum(worst.alpha, 4))),
+                m(cTok("lr-tok-y", fmtNum(worst.alpha, 3))),
                 ") sebesar ",
-                m(fmtNum(worst.loss, 4)),
+                m(fmtNum(worst.loss, 3)),
                 "."
             ];
-        return createBulletExplainBox([
+        return createMonographNote([
             ["Log loss berfungsi untuk menghukum tebakan peluang yang meleset dari target aslinya, makin jauh keyakinannya makin besar angkanya."],
             sampleBullet,
             [
                 "Total penalti ",
-                m(cTok("lr-tok-err", fmtNum(totalLoss, 4))),
+                m(cTok("lr-tok-err", fmtNum(totalLoss, 3))),
                 " dibagi ",
                 m(cTok("lr-tok-y", String(n))),
                 " data memberi rata-rata ",
-                m(cTok("lr-tok-err", fmtNum(avgLoss, 4))),
+                m(cTok("lr-tok-err", fmtNum(avgLoss, 3))),
                 ", angka ini yang mau ditekan mendekati ",
                 m("0"),
                 "."
@@ -241,26 +241,26 @@ export function buildLogisticExplainCard(stepKey, res) {
             : sample.gw0 < -1e-11
                 ? "peluang terlalu rendah dari target"
                 : "peluang pas di target";
-        return createBulletExplainBox([
+        return createMonographNote([
             ["Regresi logistik tidak punya rumus langsung seperti regresi linear, karena itu gradien digunakan sebagai penunjuk arah perbaikan bobot."],
             [
                 "Pada data ",
                 m(String(sample.index)),
                 ", selisihnya memberi ",
-                m(`g_{w_0} = ${fmtNum(sample.gw0, 4)}`),
+                m(`g_{w_0} = ${fmtNum(sample.gw0, 3)}`),
                 ` (${errSense}), lalu dikali `,
                 m(`x = ${fmtNum(sample.x, 3)}`),
                 " menjadi ",
-                m(`g_{w_1} = ${fmtNum(sample.gw1, 4)}`),
+                m(`g_{w_1} = ${fmtNum(sample.gw1, 3)}`),
                 "."
             ],
             [
                 "Setelah semua baris digabung, total dorongan perubahannya adalah ",
-                m(cTok("lr-tok-w0", fmtNum(totalGw0, 4))),
+                m(cTok("lr-tok-w0", fmtNum(totalGw0, 3))),
                 " untuk ",
                 m("w_0"),
                 " dan ",
-                m(cTok("lr-tok-w1", fmtNum(totalGw1, 4))),
+                m(cTok("lr-tok-w1", fmtNum(totalGw1, 3))),
                 " untuk ",
                 m("w_1"),
                 "."
@@ -269,7 +269,7 @@ export function buildLogisticExplainCard(stepKey, res) {
     }
 
     if (stepKey === "avgGradients") {
-        return createBulletExplainBox([
+        return createMonographNote([
             [
                 "Total gradien dibagi dengan ",
                 m(cTok("lr-tok-y", String(n))),
@@ -277,14 +277,14 @@ export function buildLogisticExplainCard(stepKey, res) {
             ],
             [
                 "Rata-rata ",
-                m(`g_{w_0} = ${cTok("lr-tok-w0", fmtNum(avgGw0, 4))}`),
+                m(`g_{w_0} = ${cTok("lr-tok-w0", fmtNum(avgGw0, 3))}`),
                 " memberi sinyal bahwa ",
                 m("w_0"),
                 ` ${gradAction(avgGw0)}.`
             ],
             [
                 "Sementara rata-rata ",
-                m(`g_{w_1} = ${cTok("lr-tok-w1", fmtNum(avgGw1, 4))}`),
+                m(`g_{w_1} = ${cTok("lr-tok-w1", fmtNum(avgGw1, 3))}`),
                 " memberi sinyal bahwa ",
                 m("w_1"),
                 ` ${gradAction(avgGw1)}.`
@@ -293,12 +293,12 @@ export function buildLogisticExplainCard(stepKey, res) {
     }
 
     if (stepKey === "update") {
-        const w0Old = cTok("lr-tok-w0", fmtNum(initW0, 4));
-        const w0New = cTok("lr-tok-w0", fmtNum(newW0, 4));
-        const w1Old = cTok("lr-tok-w1", fmtNum(initW1, 4));
-        const w1New = cTok("lr-tok-w1", fmtNum(newW1, 4));
+        const w0Old = cTok("lr-tok-w0", fmtNum(initW0, 3));
+        const w0New = cTok("lr-tok-w0", fmtNum(newW0, 3));
+        const w1Old = cTok("lr-tok-w1", fmtNum(initW1, 3));
+        const w1New = cTok("lr-tok-w1", fmtNum(newW1, 3));
         if (Math.abs(lr) < 1e-11) {
-            return createBulletExplainBox([
+            return createMonographNote([
                 [
                     "Rumus ",
                     m("w - \\eta \\cdot g"),
@@ -317,7 +317,7 @@ export function buildLogisticExplainCard(stepKey, res) {
                 ]
             ]);
         }
-        return createBulletExplainBox([
+        return createMonographNote([
             [
                 "Tanda kurang pada ",
                 m("w - \\eta \\cdot g"),
@@ -325,7 +325,7 @@ export function buildLogisticExplainCard(stepKey, res) {
             ],
             [
                 "Dengan ",
-                m(`\\eta = ${fmtNum(lr, 4)}`),
+                m(`\\eta = ${fmtNum(lr, 3)}`),
                 ", bobot ",
                 m("w_0"),
                 ` ${moveWord(initW0, newW0)} dari `,
@@ -348,8 +348,8 @@ export function buildLogisticExplainCard(stepKey, res) {
 
     if (stepKey === "eval") {
         const lossDiff = afterLoss - avgLoss;
-        const beforeTok = cTok("lr-tok-err", fmtNum(avgLoss, 4));
-        const afterTok = cTok("lr-tok-err", fmtNum(afterLoss, 4));
+        const beforeTok = cTok("lr-tok-err", fmtNum(avgLoss, 3));
+        const afterTok = cTok("lr-tok-err", fmtNum(afterLoss, 3));
         const lossBullet = lossDiff < -1e-6
             ? ["Setelah bobot baru dipasang, rata-rata log loss turun dari ", m(beforeTok), " menjadi ", m(afterTok), " yang berarti model mulai membaik."]
             : lossDiff > 1e-6
@@ -358,7 +358,7 @@ export function buildLogisticExplainCard(stepKey, res) {
         const afterAccPct = fmtNum((afterCorrect / n) * 100, 1);
         const r0Before = rows[0];
         const r0After = afterRows[0];
-        return createBulletExplainBox([
+        return createMonographNote([
             lossBullet,
             [
                 "Pada batas ",
@@ -373,9 +373,9 @@ export function buildLogisticExplainCard(stepKey, res) {
                 "Sebagai contoh, peluang data ",
                 m(String(r0After.index)),
                 " bergeser dari ",
-                m(cTok("lr-tok-y", fmtNum(r0Before.alpha, 4))),
+                m(cTok("lr-tok-y", fmtNum(r0Before.alpha, 3))),
                 " menjadi ",
-                m(cTok("lr-tok-y", fmtNum(r0After.alpha, 4))),
+                m(cTok("lr-tok-y", fmtNum(r0After.alpha, 3))),
                 "."
             ]
         ]);
@@ -385,8 +385,8 @@ export function buildLogisticExplainCard(stepKey, res) {
         const first = trace[0];
         const last = trace[trace.length - 1];
         const lossDiff = last.avgLoss - first.avgLoss;
-        const firstTok = cTok("lr-tok-err", fmtNum(first.avgLoss, 4));
-        const lastTok = cTok("lr-tok-err", fmtNum(last.avgLoss, 4));
+        const firstTok = cTok("lr-tok-err", fmtNum(first.avgLoss, 3));
+        const lastTok = cTok("lr-tok-err", fmtNum(last.avgLoss, 3));
         const trendBullet = lossDiff < -1e-6
             ? ["Rata-rata log loss terus menyusut dari ", m(firstTok), " ke ", m(lastTok), "."]
             : lossDiff > 1e-6
@@ -399,33 +399,33 @@ export function buildLogisticExplainCard(stepKey, res) {
                 "Karena ",
                 m("\\eta = 0"),
                 ", bobot akhir tetap di ",
-                m(`w_0 = ${cTok("lr-tok-w0", fmtNum(last.w0, 4))}`),
+                m(`w_0 = ${cTok("lr-tok-w0", fmtNum(last.w0, 3))}`),
                 " dan ",
-                m(`w_1 = ${cTok("lr-tok-w1", fmtNum(last.w1, 4))}`),
+                m(`w_1 = ${cTok("lr-tok-w1", fmtNum(last.w1, 3))}`),
                 "."
             ]
             : endGradMag < startGradMag - 1e-6
                 ? [
                     "Bobot akhir berhenti di ",
-                    m(`w_0 = ${cTok("lr-tok-w0", fmtNum(last.w0, 4))}`),
+                    m(`w_0 = ${cTok("lr-tok-w0", fmtNum(last.w0, 3))}`),
                     " dan ",
-                    m(`w_1 = ${cTok("lr-tok-w1", fmtNum(last.w1, 4))}`),
+                    m(`w_1 = ${cTok("lr-tok-w1", fmtNum(last.w1, 3))}`),
                     ", sementara gradiennya makin mengecil mendekati ",
                     m("0"),
                     "."
                 ]
                 : [
                     "Bobot akhir mencapai ",
-                    m(`w_0 = ${cTok("lr-tok-w0", fmtNum(last.w0, 4))}`),
+                    m(`w_0 = ${cTok("lr-tok-w0", fmtNum(last.w0, 3))}`),
                     " dan ",
-                    m(`w_1 = ${cTok("lr-tok-w1", fmtNum(last.w1, 4))}`),
+                    m(`w_1 = ${cTok("lr-tok-w1", fmtNum(last.w1, 3))}`),
                     " dengan gradien akhir ",
-                    m(`g_{w_0} = ${cTok("lr-tok-w0", fmtNum(last.avgGw0, 4))}`),
+                    m(`g_{w_0} = ${cTok("lr-tok-w0", fmtNum(last.avgGw0, 3))}`),
                     " serta ",
-                    m(`g_{w_1} = ${cTok("lr-tok-w1", fmtNum(last.avgGw1, 4))}`),
+                    m(`g_{w_1} = ${cTok("lr-tok-w1", fmtNum(last.avgGw1, 3))}`),
                     "."
                 ];
-        return createBulletExplainBox([
+        return createMonographNote([
             [
                 "Satu langkah belum cukup membawa bobot ke titik error terendah, jadi pembaruan diulang dari iterasi ",
                 m(String(first.iter)),
@@ -439,4 +439,13 @@ export function buildLogisticExplainCard(stepKey, res) {
     }
 
     return null;
+}
+
+export function buildLogFigureCaption(res) {
+    if (!res || !res.valid) return null;
+    return createMonographNote([
+        ["Garis abu: peluang dengan bobot awal ", m(`w_0 = ${fmtNum(res.initW0, 3)},\\; w_1 = ${fmtNum(res.initW1, 3)}`)],
+        ["Garis biru: peluang dengan bobot baru ", m(`w_0 = ${fmtNum(res.newW0, 3)},\\; w_1 = ${fmtNum(res.newW1, 3)}`)],
+        ["Garis putus-putus: batas ", m(`\\theta = ${fmtNum(res.threshold, 3)}`), ", titik di atas batas ditebak kelas ", m("1")]
+    ]);
 }

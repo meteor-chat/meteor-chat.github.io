@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { pathToFileURL } from "node:url";
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { loadKatex } from "../scripts/lib/load-katex.mjs";
 import {
     DEFAULT_LOGREG_POINTS,
@@ -69,21 +69,21 @@ function assertStyleText(prose) {
 }
 
 function assertAllLogisticExplanationsUseKatex(form) {
-    const boxes = form.querySelectorAll(".lr-explain-box");
+    const boxes = form.querySelectorAll(".mono-sidenote");
     expect(boxes.length).toBeGreaterThan(0);
     const hasDigit = /\d/;
     const hasOp = new RegExp("[=+*\\/<>^]|\\B-|\\s-\\s");
     const hasMathVar = /\b(x|y|z|w0|w1|gw0|gw1|lr|eta|theta|ln|alpha)\b/;
     boxes.forEach((box) => {
         expect(box.querySelectorAll(".katex").length).toBeGreaterThan(0);
-        const list = box.querySelector("ul.lr-explain-list");
+        const list = box.querySelector("ul.mono-sidenote-list");
         expect(list).not.toBeNull();
-        const items = list.querySelectorAll(":scope > li.lr-explain-item");
+        const items = list.querySelectorAll(":scope > li.mono-sidenote-item");
         expect(items.length).toBeGreaterThanOrEqual(2);
         items.forEach((item) => {
             expect(proseOnlyText(item).length).toBeGreaterThan(0);
         });
-        const prose = proseOnlyText(box.querySelector(".lr-explain-text"));
+        const prose = proseOnlyText(list);
         expect(hasDigit.test(prose)).toBe(false);
         expect(hasOp.test(prose)).toBe(false);
         expect(hasMathVar.test(prose)).toBe(false);
@@ -178,7 +178,7 @@ describe("Formula 40: Logistic Regression", () => {
             const steps = document.getElementById("math40-steps-container");
 
             const nHtml = () => document.getElementById("math40-n-val").querySelector(".katex-html").textContent;
-            expect(form.querySelectorAll("button").length).toBe(1);
+            expect(form.querySelectorAll("button").length).toBe(3);
             expect(document.getElementById("math40-btn-explain-toggle")).toBeNull();
             expect(document.getElementById("math40-btn-basics-toggle")).toBeNull();
             expect(document.getElementById("math40-btn-practice-toggle")).toBeNull();
@@ -186,7 +186,7 @@ describe("Formula 40: Logistic Regression", () => {
             expect(document.getElementById("math40-basics-panel")).toBeNull();
             expect(document.getElementById("math40-practice-panel")).toBeNull();
             expect(form.classList.contains("lr-explain-open")).toBe(true);
-            expect(form.querySelectorAll(".lr-explain-box").length).toBe(9);
+            expect(form.querySelectorAll(".mono-sidenote").length).toBe(10);
             expect(form.querySelectorAll(".lr-explain-tag").length).toBe(0);
             expect(visibleText(form)).not.toContain("Intinya:");
             assertAllLogisticExplanationsUseKatex(form);
@@ -198,16 +198,16 @@ describe("Formula 40: Logistic Regression", () => {
             expect(tbody.querySelectorAll(".lr-tab-label .katex").length).toBe(6);
             expect(visibleText(steps)).toContain("linear score (z) and sigmoid probability");
             expect(visibleText(steps)).toContain("gradient descent iterations");
-            expect(visibleText(form.querySelectorAll(".lr-explain-box")[2])).toContain("melempar koin");
-            expect(visibleText(form.querySelectorAll(".lr-explain-box")[7])).toContain("turun dari");
-            expect(visibleText(form.querySelectorAll(".lr-explain-box")[8])).toContain("terus menyusut");
+            expect(visibleText(form.querySelectorAll(".mono-sidenote")[2])).toContain("melempar koin");
+            expect(visibleText(form.querySelectorAll(".mono-sidenote")[8])).toContain("turun dari");
+            expect(visibleText(form.querySelectorAll(".mono-sidenote")[9])).toContain("terus menyusut");
             expect(steps.querySelectorAll(".lr40-upd-grid").length).toBe(1);
             expect(steps.querySelectorAll(".lr-diagram-unit").length).toBe(5);
-            expect(steps.querySelectorAll("tfoot .lr-tok-err").length).toBe(2);
-            const iterTable = steps.querySelector("section:last-child table tbody");
-            expect(iterTable.querySelectorAll(".lr-tok-w0").length).toBe(10);
-            expect(iterTable.querySelectorAll(".lr-tok-w1").length).toBe(10);
-            expect(iterTable.querySelectorAll(".lr-tok-err").length).toBe(5);
+            expect(steps.querySelectorAll("tfoot .sf-err").length).toBe(2);
+            const iterTable = steps.querySelector(".mono-band-iter table tbody");
+            expect(iterTable.querySelectorAll(".sf-w0").length).toBe(5);
+            expect(iterTable.querySelectorAll(".sf-w1").length).toBe(5);
+            expect(iterTable.querySelectorAll(".sf-err").length).toBe(5);
 
             const lastInputs = tbody.lastElementChild.querySelectorAll("input");
             lastInputs[0].value = "3";
@@ -229,19 +229,19 @@ describe("Formula 40: Logistic Regression", () => {
             w0In.value = "-0.2";
             w0In.dispatchEvent(new window.Event("input"));
             expect(steps.textContent).toContain("-0.2");
-            expect(visibleText(form.querySelectorAll(".lr-explain-box")[2])).not.toContain("melempar koin");
+            expect(visibleText(form.querySelectorAll(".mono-sidenote")[2])).not.toContain("melempar koin");
             assertAllLogisticExplanationsUseKatex(form);
 
             const lrIn = document.getElementById("math40-in-lr");
             lrIn.value = "0";
             lrIn.dispatchEvent(new window.Event("input"));
-            expect(visibleText(form.querySelectorAll(".lr-explain-box")[1])).toContain("tidak akan berubah");
-            expect(visibleText(form.querySelectorAll(".lr-explain-box")[6])).toContain("bertahan di");
+            expect(visibleText(form.querySelectorAll(".mono-sidenote")[1])).toContain("tidak akan berubah");
+            expect(visibleText(form.querySelectorAll(".mono-sidenote")[6])).toContain("bertahan di");
             assertAllLogisticExplanationsUseKatex(form);
 
             lrIn.value = "50";
             lrIn.dispatchEvent(new window.Event("input"));
-            expect(visibleText(form.querySelectorAll(".lr-explain-box")[7])).toContain("kebablasan");
+            expect(visibleText(form.querySelectorAll(".mono-sidenote")[8])).toContain("kebablasan");
             assertAllLogisticExplanationsUseKatex(form);
 
             const rowInputs = tbody.firstElementChild.querySelectorAll("input");
@@ -253,6 +253,50 @@ describe("Formula 40: Logistic Regression", () => {
             assertAllLogisticExplanationsUseKatex(form);
             assertStyleText(proseOnlyText(warnTarget));
         });
+
+        it("traces every number with arrows from its source and pins on click", () => {
+            initMath40();
+            const form = document.getElementById("math-calc-form-40");
+            const rect = { left: 0, top: 0, right: 100, bottom: 20, width: 100, height: 20 };
+            const spy = vi.spyOn(window.Element.prototype, "getBoundingClientRect").mockReturnValue(rect);
+            const styleSpy = vi.spyOn(window, "getComputedStyle").mockReturnValue({ getPropertyValue: () => "" });
+            const over = (selector) => form.querySelector(selector).dispatchEvent(new window.MouseEvent("mouseover", { bubbles: true }));
+            const esc = () => form.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+            const arrows = () => form.querySelectorAll(".mono-link-layer path[marker-end]").length;
+            const lit = (selector) => ["is-hot", "is-feed", "is-fxt"].some((c) => form.querySelector(selector).classList.contains(c));
+
+            ["x0", "y0", "z0", "al0", "tl", "n", "J", "gz0", "tg0", "tg1", "ag0", "ag1", "lr", "th", "w0", "w1", "nw0", "nw1", "zn0", "an0", "ln0", "jn", "iw0k2", "ig0k1"].forEach((key) => {
+                over(`.src-${key}`);
+                expect(arrows(), key).toBeGreaterThan(0);
+                esc();
+            });
+            over(".src-ll0");
+            expect(lit(".src-tl")).toBe(true);
+            esc();
+            over(".an-it-w0-1 .mono-src");
+            expect(lit(".an-it-w0-0 .mono-src")).toBe(true);
+            expect(lit(".an-it-g0-0 .mono-src")).toBe(true);
+            expect(lit(".mono-src-cell.src-lr")).toBe(true);
+            esc();
+            over(".fx-zf-0");
+            expect(form.querySelectorAll(".is-fxt").length).toBe(3);
+            esc();
+            form.querySelector(".fx-up0-g").click();
+            expect(form.querySelectorAll(".is-fxt").length).toBe(1);
+            esc();
+            expect(arrows()).toBe(0);
+
+            const linksBtn = document.getElementById("math40-btn-links");
+            linksBtn.click();
+            expect(arrows()).toBeGreaterThan(60);
+            linksBtn.click();
+            expect(arrows()).toBe(0);
+            document.getElementById("math40-btn-theme").click();
+            expect(document.documentElement.dataset.monoTheme).toBe("light");
+            document.getElementById("math40-btn-theme").click();
+            styleSpy.mockRestore();
+            spy.mockRestore();
+        }, 90000);
 
         it("renders compliant bullet points and warnings for empty rows and invalid parameters", () => {
             initMath40();

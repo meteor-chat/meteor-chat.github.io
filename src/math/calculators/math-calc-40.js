@@ -3,8 +3,13 @@ import {
     DEFAULT_LOGREG_POINTS,
     computeLogisticRegression
 } from "./math-calc-40-engine.js";
-import { renderTopFormula40, renderLogRegSteps, drawLogRegArrows } from "./math-calc-40-cards.js?v=52";
-import { makeEl, renderTex } from "./math-calc-39-cards.js";
+import { renderLogRegSteps, drawLogRegArrows } from "./math-calc-40-cards.js?v=71";
+import { makeEl, renderTex } from "./math-calc-39-cards.js?v=71";
+import { applyMonographTheme, readStoredTheme, setupMonographHeader, markTableSources } from "./math-calc-39.js?v=71";
+import { bindSourceLinks, setShowAllLinks } from "./math-calc-39-links.js?v=71";
+
+const FORM_ID = "math-calc-form-40";
+const ROW_KEY = /^(x|y|z|al|yh|ll|gz|gx|zn|an|ln|yn)\d+$/;
 
 let rowEntries = [];
 let resizeAttached = false;
@@ -44,7 +49,7 @@ function buildRowElement(entry, idx, tbody) {
     inX.type = "number";
     inX.step = "any";
     inX.inputMode = "decimal";
-    inX.placeholder = "...";
+    inX.placeholder = "+";
     inX.value = entry.xStr;
     inX.setAttribute("aria-label", `x ${numLbl}`);
 
@@ -55,7 +60,7 @@ function buildRowElement(entry, idx, tbody) {
     inY.min = "0";
     inY.max = "1";
     inY.inputMode = "numeric";
-    inY.placeholder = "...";
+    inY.placeholder = "+";
     inY.value = entry.yStr;
     inY.setAttribute("aria-label", `y ${numLbl}`);
 
@@ -108,6 +113,7 @@ function readNumInput(id, fallback) {
 
 function readCurrentDataset() {
     const points = [];
+    const rowIdxs = [];
     for (let i = 0; i < rowEntries.length; i++) {
         const xStr = String(rowEntries[i].xStr ?? "").trim();
         const yStr = String(rowEntries[i].yStr ?? "").trim();
@@ -116,10 +122,12 @@ function readCurrentDataset() {
         const y = parseFloat(yStr);
         if (Number.isFinite(x) && Number.isFinite(y)) {
             points.push({ x, y });
+            rowIdxs.push(i);
         }
     }
     return {
         points,
+        rowIdxs,
         w0: readNumInput("math40-in-w0", 0),
         w1: readNumInput("math40-in-w1", 0),
         lr: readNumInput("math40-in-lr", 1),
@@ -127,13 +135,25 @@ function readCurrentDataset() {
     };
 }
 
+function markParamSources() {
+    ["w0", "w1", "lr", "th"].forEach((key) => {
+        const input = document.getElementById(`math40-in-${key}`);
+        if (input) input.parentNode.classList.add("mono-src-cell", `src-${key}`, `sf-${key === "w0" || key === "w1" ? key : "n"}`);
+    });
+}
+
 export function initMath40() {
-    const root = document.getElementById("math-calc-form-40");
+    const root = document.getElementById(FORM_ID);
+    applyMonographTheme(readStoredTheme(), "math40-btn-theme");
     if (root) {
         root.classList.add("lr-explain-open");
     }
     if (root && root.dataset.lrBound !== "1") {
         root.dataset.lrBound = "1";
+        bindSourceLinks(root, ROW_KEY);
+        setShowAllLinks(false, FORM_ID);
+        setupMonographHeader(FORM_ID, "math40-btn-theme", "math40-btn-links");
+        markParamSources();
         rowEntries = createInitialEntries();
         renderTabulateBody();
         ["math40-in-w0", "math40-in-w1", "math40-in-lr", "math40-in-th"].forEach((id) => {
@@ -147,12 +167,12 @@ export function initMath40() {
         }
     }
 
-    renderTopFormula40();
     calculateMath40();
 }
 
 export function calculateMath40() {
-    const { points: rawPoints, w0, w1, lr, threshold: th } = readCurrentDataset();
+    const { points: rawPoints, rowIdxs, w0, w1, lr, threshold: th } = readCurrentDataset();
+    markTableSources(refs.m40Rows || document.getElementById("math40-tabulate-body"), rowIdxs);
     const res = computeLogisticRegression(rawPoints, w0, w1, lr, th, 5);
     renderLogRegSteps(res, { w0, w1, lr, th });
 }
