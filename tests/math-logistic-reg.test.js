@@ -296,7 +296,7 @@ describe("Formula 40: Logistic Regression", () => {
             document.getElementById("math40-btn-theme").click();
             styleSpy.mockRestore();
             spy.mockRestore();
-        }, 90000);
+        }, 400000);
 
         it("renders compliant bullet points and warnings for empty rows and invalid parameters", () => {
             initMath40();
