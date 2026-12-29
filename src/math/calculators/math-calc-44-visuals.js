@@ -1,4 +1,4 @@
-import { fmtDist, fmtNum } from "./math-calc-44-engine.js";
+import { fmtNum } from "./math-calc-44-engine.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -37,8 +37,8 @@ function starPoints(cx, cy, outerR, innerR) {
 }
 
 export function renderKnnPlotSvg(res) {
-    const wrap = document.createElement("div");
-    wrap.className = "dt-svg-wrap knn-plot-wrap lr-table-scroll";
+    const wrap = document.createElement("figure");
+    wrap.className = "mono-figure knn-plot-wrap";
     if (!res || !res.valid) return wrap;
 
     const strip = document.createElement("div");
@@ -52,13 +52,13 @@ export function renderKnnPlotSvg(res) {
 
     const ringPill = document.createElement("span");
     ringPill.className = "dt-check-pill";
-    ringPill.textContent = `Radius cincin d(${res.kEff}) = ${fmtDist(res.activeBoundary.d, 4)}`;
+    ringPill.textContent = `Radius d(${res.kEff}) = ${fmtNum(res.activeBoundary.d, 3)}`;
     strip.appendChild(ringPill);
 
     if (res.boundaryTie) {
         const tiePill = document.createElement("span");
         tiePill.className = "dt-check-pill is-warn";
-        tiePill.textContent = `Seri batas di d^2 = ${fmtNum(res.activeBoundary.d2, 4)}`;
+        tiePill.textContent = `Seri batas di d^2 = ${fmtNum(res.activeBoundary.d2, 3)}`;
         strip.appendChild(tiePill);
     }
     wrap.appendChild(strip);
@@ -96,7 +96,7 @@ export function renderKnnPlotSvg(res) {
     const sy = (v) => padT + (y1 - v) * pxPerUnit;
 
     const svg = svgEl("svg", {
-        class: "dt-chart-svg knn-chart-svg",
+        class: "mono-plot-svg knn-chart-svg",
         viewBox: `0 0 ${W} ${H}`,
         role: "img",
         "aria-label": "Plot sebar 2D K-Nearest Neighbours dengan cincin jarak konsentris"
@@ -113,7 +113,7 @@ export function renderKnnPlotSvg(res) {
     for (let tx = startX; tx <= x1 + 1e-9; tx += stepX) {
         const px = sx(tx);
         svg.appendChild(svgEl("line", { x1: px, y1: padT, x2: px, y2: padT + plotH, class: "dt-grid-line" }));
-        svg.appendChild(svgEl("text", { x: px, y: padT + plotH + 16, "text-anchor": "middle", class: "dt-axis-text" }, fmtNum(tx, 2)));
+        svg.appendChild(svgEl("text", { x: px, y: padT + plotH + 16, "text-anchor": "middle", class: "dt-axis-text" }, fmtNum(tx, 3)));
     }
 
     const stepY = niceStep(viewSpanY);
@@ -121,7 +121,7 @@ export function renderKnnPlotSvg(res) {
     for (let ty = startY; ty <= y1 + 1e-9; ty += stepY) {
         const py = sy(ty);
         svg.appendChild(svgEl("line", { x1: padL, y1: py, x2: padL + plotW, y2: py, class: "dt-grid-line" }));
-        svg.appendChild(svgEl("text", { x: padL - 8, y: py + 4, "text-anchor": "end", class: "dt-axis-text" }, fmtNum(ty, 2)));
+        svg.appendChild(svgEl("text", { x: padL - 8, y: py + 4, "text-anchor": "end", class: "dt-axis-text" }, fmtNum(ty, 3)));
     }
 
     svg.appendChild(svgEl("rect", { x: padL, y: padT, width: plotW, height: plotH, fill: "none", class: "dt-axis-line" }));
@@ -151,9 +151,9 @@ export function renderKnnPlotSvg(res) {
                 "data-ring-k": String(kv)
             }));
             clipGroup.appendChild(svgEl("text", {
-                x: qpx,
-                y: Math.max(padT + 12, qpy - rPx - 4),
-                "text-anchor": "middle",
+                x: Math.min(padL + plotW - 18, qpx + rPx * 0.72 + 4),
+                y: Math.min(padT + plotH - 6, qpy + rPx * 0.72 + 4),
+                "text-anchor": "start",
                 class: "knn-ring-lbl"
             }, `k=${kv}`));
         }
@@ -170,10 +170,10 @@ export function renderKnnPlotSvg(res) {
         }));
         clipGroup.appendChild(svgEl("text", {
             x: qpx,
-            y: Math.max(padT + 14, qpy - activeRPx - 6),
+            y: Math.min(padT + plotH - 8, qpy + activeRPx + 15),
             "text-anchor": "middle",
             class: "knn-ring-lbl-active"
-        }, `k=${res.kEff} (d=${fmtDist(res.activeBoundary.d, 2)})`));
+        }, `k=${res.kEff} (d=${fmtNum(res.activeBoundary.d, 3)})`));
     }
 
     res.selected.forEach((r) => {
@@ -204,7 +204,7 @@ export function renderKnnPlotSvg(res) {
         } else {
             g.appendChild(svgEl("polygon", { points: diamondPoints(px, py, 6.8), class: "knn-shape-fail" }));
         }
-        const dyLbl = r.asg >= res.asgQ ? -13 : 17;
+        const dyLbl = r.asg >= res.asgQ ? -15 : 19;
         g.appendChild(svgEl("text", { x: px, y: py + dyLbl, "text-anchor": "middle", class: "knn-pt-label" }, r.id));
         clipGroup.appendChild(g);
     });
@@ -213,10 +213,10 @@ export function renderKnnPlotSvg(res) {
     qGroup.appendChild(svgEl("polygon", { points: starPoints(qpx, qpy, 9, 4), class: "knn-shape-query" }));
     qGroup.appendChild(svgEl("text", {
         x: qpx,
-        y: qpy + 19,
+        y: qpy - 14,
         "text-anchor": "middle",
         class: "knn-query-label"
-    }, `Query (${fmtNum(res.attQ, 2)}, ${fmtNum(res.asgQ, 2)})`));
+    }, `Query (${fmtNum(res.attQ, 3)}, ${fmtNum(res.asgQ, 3)})`));
     clipGroup.appendChild(qGroup);
 
     svg.appendChild(clipGroup);

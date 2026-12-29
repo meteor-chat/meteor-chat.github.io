@@ -1,232 +1,139 @@
 import { fmtDist, fmtNum } from "./math-calc-44-engine.js";
-import { createBulletExplainBox, m } from "./math-calc-39-explain.js?v=54";
+import { createMonographNote, m, srcTok } from "./math-calc-39-explain.js?v=74";
 
 function buildTieParts(tieGroups) {
     const parts = [];
     tieGroups.forEach((grp, idx) => {
         if (idx > 0) parts.push(" dan ");
         const idsTex = grp.rows.map((r) => `\\text{${r.id}}`).join(" = ");
-        parts.push(m(`${idsTex}\\; (d^2 = ${fmtNum(grp.d2, 2)})`));
+        parts.push(m(`${idsTex}\\; (d^2 = ${fmtNum(grp.d2, 3)})`));
     });
     return parts;
 }
 
 export function buildKnnWarnParts(res) {
     if (!res) {
-        return ["Isi minimal ", m("1"), " baris data lengkap agar perhitungan ", m("k"), "-tetangga bisa berjalan."];
+        return ["Isi minimal ", m("1"), " baris data lengkap agar perhitungan ", m("k"), " tetangga bisa dimulai."];
     }
     if (res.code === "query") {
-        return ["Nilai koordinat uji ", m("att_q"), " dan ", m("asg_q"), " harus berupa angka."];
+        return ["Nilai titik uji ", m("att_q"), " dan ", m("asg_q"), " harus berupa angka."];
     }
     if (res.code === "k") {
-        return ["Jumlah tetangga ", m("k"), " harus berupa bilangan bulat minimal ", m("1"), "."];
+        return ["Jumlah tetangga ", m("k"), " harus bilangan bulat minimal ", m("1"), "."];
     }
-    return ["Isi minimal ", m("1"), " baris data lengkap (", m("attendance"), ", ", m("assignment"), ", dan ", m("outcome"), ") agar perhitungan bisa dimulai."];
+    return ["Isi minimal ", m("1"), " baris data lengkap (", m("att"), ", ", m("asg"), ", dan ", m("outcome"), ")."];
 }
 
 export function buildKnnExplainCard(stepKey, res) {
     if (!res || !res.valid) return null;
+    const nTok = srcTok("knn", String(res.n), false);
+    const kTok = srcTok("knk", String(res.kEff), false);
+    const qaTok = srcTok("knqa", fmtNum(res.attQ, 3), false);
+    const qbTok = srcTok("knqb", fmtNum(res.asgQ, 3), false);
 
     if (stepKey === "tabulate") {
-        return createBulletExplainBox([
-            [
-                "Ada ",
-                m(String(res.n)),
-                " baris data latih (",
-                m(`${res.passTotal}\\text{ pass}`),
-                " dan ",
-                m(`${res.failTotal}\\text{ fail}`),
-                ") dengan fitur ",
-                m("att"),
-                " dan ",
-                m("asg"),
-                "."
-            ],
-            [
-                "Dua kolom angka tersebut menjadi koordinat ",
-                m("(att, asg)"),
-                " saat jarak tiap siswa ke titik uji dihitung pada langkah berikutnya."
-            ],
-            [
-                "Kalau ada baris ditambah, diedit, atau dikosongkan sebagian, seluruh jarak dan hasil suara langsung diperbarui otomatis."
-            ]
+        return createMonographNote([
+            ["Data latih disimpan utuh tanpa persamaan model: ", m(nTok), " baris (", m(`${res.passTotal}\\text{ pass}`), ", ", m(`${res.failTotal}\\text{ fail}`), ")"],
+            ["Kolom ", m("att"), " dan ", m("asg"), " sama-sama berskala sebanding, jadi jarak lurus bisa langsung dihitung"],
+            ["Sunting, tambah, atau kosongkan baris untuk menghitung ulang ", m("d"), " dan hasil suara"]
         ]);
     }
 
     if (stepKey === "query") {
-        const secondBullet = res.kClamped
-            ? [
-                "Karena ",
-                m(`k = ${res.kRequested}`),
-                " melebihi jumlah data ",
-                m(`n = ${res.n}`),
-                ", jumlah tetangga otomatis dibatasi ke ",
-                m(`k = ${res.kEff}`),
-                " supaya semua baris terisi ikut dihitung."
-            ]
-            : [
-                "Nilai ",
-                m("k"),
-                " menentukan jumlah tetangga terdekat yang ikut memberi suara, sementara angka ",
-                m("k"),
-                " ganjil mencegah suara berimbang untuk dua kelas."
-            ];
-        return createBulletExplainBox([
-            [
-                "Titik uji diletakkan pada koordinat ",
-                m(`(${fmtNum(res.attQ, 2)},\\; ${fmtNum(res.asgQ, 2)})`),
-                " dengan jumlah tetangga pilihan ",
-                m(`k = ${res.kEff}`),
-                "."
-            ],
-            secondBullet
+        const kLine = res.kClamped
+            ? ["Nilai ", m(`k = ${res.kRequested}`), " melebihi ", m(`n = ${nTok}`), ", otomatis dibatasi ke ", m(`k = ${kTok}`)]
+            : ["Nilai ", m("k"), " ganjil mencegah seri suara pada dua kelas, meski seri jarak tetap mungkin terjadi"];
+        return createMonographNote([
+            ["Titik uji baru berada di (", m(`att_q = ${qaTok}`), ", ", m(`asg_q = ${qbTok}`), ") dengan ", m(`k = ${kTok}`)],
+            kLine
         ]);
     }
 
     if (stepKey === "distances") {
-        const tieBullet = res.tieGroups.length > 0
-            ? [
-                "Ada jarak yang sama persis pada ",
-                ...buildTieParts(res.tieGroups),
-                ", jadi urutannya mengikuti posisi baris dari atas ke bawah pada tabel input."
-            ]
-            : [
-                "Semua nilai kuadrat jarak berbeda satu sama lain, jadi peringkat ",
-                m("1"),
-                " sampai ",
-                m(String(res.n)),
-                " terurut tanpa ada baris seri."
-            ];
-        return createBulletExplainBox([
+        const r0 = res.rows[0];
+        const dxTok = srcTok(`kndx${r0.rowIndex}`, fmtNum(r0.dx, 3), false);
+        const dyTok = srcTok(`kndy${r0.rowIndex}`, fmtNum(r0.dy, 3), false);
+        const x2Tok = srcTok(`knx2${r0.rowIndex}`, fmtNum(r0.dx2, 3), false);
+        const y2Tok = srcTok(`kny2${r0.rowIndex}`, fmtNum(r0.dy2, 3), false);
+        const d2Tok = srcTok(`knd2${r0.rowIndex}`, fmtNum(r0.d2, 3), false);
+        const dTok = srcTok(`knd${r0.rowIndex}`, fmtNum(r0.d, 3), false);
+        return createMonographNote([
+            ["Selisih ", m("dx = att - att_q"), " dan ", m("dy = asg - asg_q"), " dikuadratkan agar angka minus tidak saling menghapus"],
             [
-                "Selisih dihitung lewat ",
-                m("dx = att - att_q"),
-                " dan ",
-                m("dy = asg - asg_q"),
-                ", lalu dijumlahkan menjadi kuadrat jarak ",
-                m("d^2 = dx^2 + dy^2"),
-                " dan akarnya ",
-                m("d = \\sqrt{d^2}"),
-                "."
+                "Contoh ",
+                m(`\\text{${r0.id}}`),
+                ": ",
+                m(`${dxTok}\\text{ dan }${dyTok}`),
+                ", ",
+                m(`${x2Tok} + ${y2Tok} = ${d2Tok}`),
+                ", akar ",
+                m(`d = ${dTok}`)
             ],
-            [
-                "Titik paling dekat sekarang adalah ",
-                m(`\\text{${res.nearest.id}}`),
-                " dengan ",
-                m(`d^2 = ${fmtNum(res.nearest.d2, 2)}`),
-                " atau ",
-                m(`d = ${fmtDist(res.nearest.d, 4)}`),
-                "."
-            ],
-            tieBullet
+            ["Akar menjaga jarak diagonal tetap lurus, sedangkan urutan peringkat cukup mengikuti nilai ", m("d^2")]
+        ]);
+    }
+
+    if (stepKey === "sorting") {
+        const nearD2 = srcTok(`knd2${res.nearest.rowIndex}`, fmtNum(res.nearest.d2, 3), false);
+        const nearD = srcTok(`knd${res.nearest.rowIndex}`, fmtNum(res.nearest.d, 3), false);
+        const tieLine = res.tieGroups.length > 0
+            ? ["Seri jarak terjadi pada ", ...buildTieParts(res.tieGroups), ", urutan mengikuti baris teratas terlebih dahulu"]
+            : ["Semua nilai ", m("d^2"), " berbeda, tidak ada seri jarak pada peringkat ", m("1"), " sampai ", m(nTok)];
+        return createMonographNote([
+            ["Baris diurutkan dari jarak terkecil ke terbesar agar ", m(kTok), " tetangga paling mirip mudah dipilih"],
+            ["Peringkat pertama: ", m(`\\text{${res.nearest.id}}`), " dengan ", m(`d^2 = ${nearD2}`), " dan ", m(`d = ${nearD}`)],
+            tieLine
         ]);
     }
 
     if (stepKey === "plot") {
-        const thirdBullet = res.boundaryTie
-            ? [
-                "Karena ",
-                m(`d^2 = ${fmtNum(res.activeBoundary.d2, 2)}`),
-                " seri tepat di batas cincin ke-",
-                m(String(res.kEff)),
-                ", urutan baris tabel menentukan tetangga mana yang masuk ke dalam lingkaran."
-            ]
-            : [
-                "Semua titik berhalo di dalam cincin aktif ikut memberi suara, sedangkan titik di luar cincin hanya menjadi konteks sebaran data."
-            ];
-        return createBulletExplainBox([
-            [
-                "Lingkaran garis padat menandai batas tetangga ke-",
-                m(String(res.kEff)),
-                " berjari-jari ",
-                m(`d = ${fmtDist(res.activeBoundary.d, 4)}`),
-                " yang berpusat pada bintang titik uji."
-            ],
-            [
-                "Skala sumbu mendatar dan tegak dibuat sama besar supaya cincin jarak ",
-                m("k"),
-                "-tetangga tetap bulat dan tidak gepeng."
-            ],
-            thirdBullet
+        const bD = srcTok(`knd${res.activeBoundary.rowIndex}`, fmtNum(res.activeBoundary.d, 3), false);
+        const bD2 = srcTok(`knd2${res.activeBoundary.rowIndex}`, fmtNum(res.activeBoundary.d2, 3), false);
+        const ringLine = res.boundaryTie
+            ? ["Batas ", m(`k = ${kTok}`), " seri tepat di ", m(`d^2 = ${bD2}`), ", urutan baris menentukan titik yang masuk lingkaran"]
+            : ["Titik berhalo di dalam cincin ", m(`k = ${kTok}`), " ikut memberi suara, titik di luar cincin hanya jadi pembanding"];
+        return createMonographNote([
+            ["Bintang adalah titik uji (", m(`${qaTok},\\; ${qbTok}`), "), lingkaran solid berjari-jari ", m(`d = ${bD}`)],
+            ["Skala sumbu ", m("att"), " dan ", m("asg"), " dibuat sama besar agar cincin jarak tetap bulat"],
+            ringLine
         ]);
     }
 
     if (stepKey === "vote") {
         const sig1 = res.isVoteTie
-            ? ["suara berimbang ", m(`${res.passCount}\\text{ vs }${res.failCount}`), ", sehingga keputusan akhir sangat dipengaruhi pilihan ", m("k")]
+            ? ["suara berimbang ", m(`${res.passCount}\\text{ vs }${res.failCount}`), ", penentu jatuh ke bobot ", m("1/d^2")]
             : res.voteMarginPct >= 75
-                ? ["selisih suaranya lega (", m(`${fmtNum(res.voteMarginPct, 1)}\\%`), "), keputusan tergolong stabil di sekitar ", m(`k = ${res.kEff}`)]
-                : ["selisih suaranya tipis (", m(`${fmtNum(res.voteMarginPct, 1)}\\%`), "), menggeser nilai ", m("k"), " dapat membalik kelas tebakan"];
+                ? ["margin suara lega ", m(`${fmtNum(res.voteMarginPct, 1)}\\%`), ", cukup stabil di sekitar ", m(`k = ${kTok}`)]
+                : ["margin suara tipis ", m(`${fmtNum(res.voteMarginPct, 1)}\\%`), ", mengubah ", m("k"), " dapat membalik tebakan"];
 
+        const nearD = srcTok(`knd${res.nearest.rowIndex}`, fmtNum(res.nearest.d, 3), false);
         const sig2 = res.isFarQuery
-            ? [
-                "jarak terdekat ",
-                m(`d = ${fmtDist(res.nearest.d, 2)}`),
-                " jauh lebih besar daripada jarak khas antar data (",
-                m(`\\approx ${fmtDist(res.typicalNearestDist, 2)}`),
-                "), tanda titik uji berada jauh di luar gerombolan data latih"
-            ]
-            : [
-                "jarak terdekat ",
-                m(`d = ${fmtDist(res.nearest.d, 2)}`),
-                " masih berada di dalam rentang kerapatan data latih (",
-                m(`\\approx ${fmtDist(res.typicalNearestDist, 2)}`),
-                ")"
-            ];
+            ? ["jarak terdekat ", m(`d = ${nearD}`), " jauh melampaui jarak khas data (", m(`\\approx ${fmtNum(res.typicalNearestDist, 3)}`), ")"]
+            : ["jarak terdekat ", m(`d = ${nearD}`), " masih di rentang kerapatan data (", m(`\\approx ${fmtNum(res.typicalNearestDist, 3)}`), ")"];
 
-        return createBulletExplainBox([
-            [
-                "Dari ",
-                m(String(res.kEff)),
-                " tetangga terdekat terkumpul ",
-                m(`${res.passCount}\\text{ pass}`),
-                " melawan ",
-                m(`${res.failCount}\\text{ fail}`),
-                ", jadi kelas hasil jatuh ke ",
-                m(`\\text{${res.prediction.toUpperCase()}}`),
-                "."
-            ],
-            ["Sinyal ", m("1"), ": ", ...sig1, "."],
-            ["Sinyal ", m("2"), ": ", ...sig2, "."]
+        return createMonographNote([
+            ["Dari ", m(kTok), " tetangga: ", m(`${res.passCount}\\text{ pass}`), " melawan ", m(`${res.failCount}\\text{ fail}`), ", keputusan ", m(`\\text{${res.prediction.toUpperCase()}}`)],
+            ["Sinyal margin: ", ...sig1],
+            ["Sinyal jarak: ", ...sig2]
         ]);
     }
 
     if (stepKey === "weightedVote") {
-        const firstBullet = res.weighted.exactMatch
-            ? [
-                "Ada tetangga dengan jarak ",
-                m("d^2 = 0"),
-                " pada titik yang sama persis dengan titik uji, sehingga bobot penuh ",
-                m("1"),
-                " langsung diberikan ke kelas titik itu."
-            ]
-            : [
-                "Pembobotan ",
-                m("w_i = 1 / d_i^2"),
-                " menghasilkan total bobot ",
-                m(fmtDist(res.weighted.wPass, 4)),
-                " untuk ",
-                m("\\text{pass}"),
-                " melawan ",
-                m(fmtDist(res.weighted.wFail, 4)),
-                " untuk ",
-                m("\\text{fail}"),
-                "."
-            ];
-        const secondBullet = res.weightedFlipped
-            ? [
-                "Keputusan mayoritas biasa (",
-                m(`\\text{${res.prediction.toUpperCase()}}`),
-                ") berbalik menjadi ",
-                m(`\\text{${res.weighted.prediction.toUpperCase()}}`),
-                " karena tetangga terdekat memegang bobot jauh lebih besar dibandingkan tetangga lain."
-            ]
-            : [
-                "Keputusan berbobot tetap mengarah ke ",
-                m(`\\text{${res.weighted.prediction.toUpperCase()}}`),
-                ", sejalan dengan voting mayoritas pada langkah sebelumnya."
-            ];
-        return createBulletExplainBox([firstBullet, secondBullet]);
+        const wpTok = srcTok("knWp", fmtDist(res.weighted.wPass, 6), false);
+        const wfTok = srcTok("knWf", fmtDist(res.weighted.wFail, 6), false);
+        const firstLine = res.weighted.exactMatch
+            ? ["Jarak tepat ", m("d^2 = 0"), " terdeteksi, bobot penuh ", m("1"), " diberikan ke titik yang sama persis"]
+            : ["Bobot ", m("w_i = 1 / d_i^2"), " memberi suara lebih besar kepada tetangga yang lebih dekat"];
+        const sumLine = [
+            "Total bobot ",
+            m(`\\text{pass} = ${wpTok}`),
+            " melawan ",
+            m(`\\text{fail} = ${wfTok}`)
+        ];
+        const verdictLine = res.weightedFlipped
+            ? ["Keputusan berbalik dari ", m(`\\text{${res.prediction.toUpperCase()}}`), " ke ", m(`\\text{${res.weighted.prediction.toUpperCase()}}`), " karena tetangga terdekat jauh lebih dominan"]
+            : ["Keputusan berbobot searah dengan voting biasa: ", m(`\\text{${res.weighted.prediction.toUpperCase()}}`)];
+        return createMonographNote([firstLine, sumLine, verdictLine]);
     }
 
     return null;

@@ -2,7 +2,7 @@ import {
     fmtFixed,
     evaluateAllFeatures
 } from "./math-calc-43-engine.js";
-import { buildDtExplainCard } from "./math-calc-43-explain.js?v=72";
+import { buildDtExplainCard } from "./math-calc-43-explain.js?v=74";
 import {
     makeEl,
     renderTex,
@@ -11,9 +11,9 @@ import {
     makeMonoTable,
     makeMonoBand,
     makeMonoHeading
-} from "./math-calc-39-cards.js?v=72";
-import { m, appendMathParts, srcTok, fxCls, fxTok, fxGroupCls, fxGroupTok } from "./math-calc-39-explain.js?v=72";
-import { resetSourceLinks, redrawSourceLinks } from "./math-calc-39-links.js?v=72";
+} from "./math-calc-39-cards.js?v=74";
+import { m, appendMathParts, srcTok, fxCls, fxTok, fxGroupCls, fxGroupTok } from "./math-calc-39-explain.js?v=74";
+import { resetSourceLinks, redrawSourceLinks } from "./math-calc-39-links.js?v=74";
 
 const FORM_ID = "math-calc-form-43";
 

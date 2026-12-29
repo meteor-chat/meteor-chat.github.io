@@ -36,7 +36,14 @@ const FAMILIES = [
     [/^(dtn|dtbn\d+b\d+|dttN\d+|dtf\d+r\d+)$/, "n"],
     [/^(dtH|dtbh\d+b\d+|dtW\d+)$/, "p"],
     [/^dtG\d+$/, "yh"],
-    [/^(dtl[pf]|dtt[pf]|dtsp|dtbw\d+b\d+)$/, "x"]
+    [/^(dtl[pf]|dtt[pf]|dtsp|dtbw\d+b\d+)$/, "x"],
+    [/^(kna\d+|knqa|kndx\d+|knx2\d+)$/, "x"],
+    [/^(knb\d+|knqb|kndy\d+|kny2\d+)$/, "y"],
+    [/^(knn|knk)$/, "n"],
+    [/^(knd2\d+|knop\d+|knwp\d+|knWp|knpc\d+)$/, "p"],
+    [/^(knof\d+|knwf\d+|knWf|knfc\d+)$/, "q"],
+    [/^(knd\d+|knr\d+)$/, "yh"],
+    [/^(knpred|knwpred|knmrg)$/, "err"]
 ];
 
 export function familyOf(key) {

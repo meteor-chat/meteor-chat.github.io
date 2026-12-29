@@ -1,8 +1,14 @@
 import { DEFAULT_KNN_POINTS, DEFAULT_KNN_QUERY } from "./math-calc-44-engine.js";
-import { renderTopFormula44, renderKnnSteps } from "./math-calc-44-cards.js?v=54";
-import { makeEl } from "./math-calc-39-cards.js";
+import { renderKnnSteps, drawKnnArrows } from "./math-calc-44-cards.js?v=74";
+import { makeEl } from "./math-calc-39-cards.js?v=74";
+import { applyMonographTheme, readStoredTheme, setupMonographHeader } from "./math-calc-39.js?v=74";
+import { bindSourceLinks, setShowAllLinks } from "./math-calc-39-links.js?v=74";
+
+const FORM_ID = "math-calc-form-44";
+const ROW_KEY = /^(kna|knb|kndx|kndy|knx2|kny2|knd2|knd|knop|knof|knwp|knwf|knpc|knfc)\d+$/;
 
 let entries = [];
+let resizeAttached = false;
 
 function createDefaultEntries() {
     const out = DEFAULT_KNN_POINTS.map((r) => ({
@@ -38,7 +44,7 @@ function buildRowElement(entry, tbody) {
     const inId = makeEl("input", "lr-cell-input dt-id-input");
     inId.type = "text";
     inId.value = entry.id || "";
-    inId.placeholder = "...";
+    inId.placeholder = "+";
     inId.setAttribute("aria-label", `id ${entry.id}`);
     inId.addEventListener("input", () => {
         const idx = Array.prototype.indexOf.call(tbody.children, tr);
@@ -72,7 +78,7 @@ function buildRowElement(entry, tbody) {
         inp.step = "any";
         inp.inputMode = "decimal";
         inp.value = entry[key] ?? "";
-        inp.placeholder = "...";
+        inp.placeholder = "+";
         inp.setAttribute("aria-label", `${label} ${entry.id}`);
         inp.addEventListener("input", () => {
             const idx = Array.prototype.indexOf.call(tbody.children, tr);
@@ -90,7 +96,7 @@ function buildRowElement(entry, tbody) {
     const selOut = makeEl("select", "dt-cell-select dt-target-select");
     selOut.setAttribute("aria-label", `outcome ${entry.id}`);
     [
-        { v: "", l: "-" },
+        { v: "", l: "+" },
         { v: "pass", l: "pass" },
         { v: "fail", l: "fail" }
     ].forEach((opt) => {
@@ -130,21 +136,29 @@ function readQueryInputs() {
 }
 
 export function initMath44() {
-    const root = document.getElementById("math-calc-form-44");
+    const root = document.getElementById(FORM_ID);
+    applyMonographTheme(readStoredTheme(), "math44-btn-theme");
     if (root) {
         root.classList.add("lr-explain-open");
     }
     if (root && root.dataset.knnBound !== "1") {
         root.dataset.knnBound = "1";
+        bindSourceLinks(root, ROW_KEY);
+        setShowAllLinks(false, FORM_ID);
+        setupMonographHeader(FORM_ID, "math44-btn-theme", "math44-btn-links");
         entries = createDefaultEntries();
 
         ["math44-in-att", "math44-in-asg", "math44-in-k"].forEach((id) => {
             const el = document.getElementById(id);
             if (el) el.addEventListener("input", calculateMath44);
         });
+
+        if (!resizeAttached && typeof window !== "undefined") {
+            resizeAttached = true;
+            window.addEventListener("resize", drawKnnArrows);
+        }
     }
 
-    renderTopFormula44();
     renderTabulateTable();
     calculateMath44();
 }

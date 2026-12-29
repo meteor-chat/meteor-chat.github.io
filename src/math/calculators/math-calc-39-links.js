@@ -218,7 +218,7 @@ function drawKey(layer, root, rootRect, key, all) {
 
     const a = rectOf(origin, rootRect);
     let side = 0;
-    if (origin.classList.contains("mono-src-cell")) side = key.charAt(0) === "x" ? -1 : 1;
+    if (origin.classList.contains("mono-src-cell")) side = key.charAt(0) === "x" || /^kna\d+$/.test(key) ? -1 : 1;
     const inTable = (el) => Boolean(el.closest("table"));
     let arcs = 0;
     const routes = nodes.slice(1).map((node) => {

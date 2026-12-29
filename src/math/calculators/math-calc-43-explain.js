@@ -1,5 +1,5 @@
 import { fmtFixed } from "./math-calc-43-engine.js";
-import { createMonographNote, m } from "./math-calc-39-explain.js?v=72";
+import { createMonographNote, m } from "./math-calc-39-explain.js?v=74";
 
 export function buildDtExplainCard(stepKey, ctx = {}) {
     if (stepKey === "tabulate") {

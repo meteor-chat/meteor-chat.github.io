@@ -1,7 +1,8 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { loadKatex } from "../scripts/lib/load-katex.mjs";
 import { FORMULAS } from "../src/math/math-formulas.js";
 import { FORMULA_NAMES } from "../src/math/math-formula-names.js";
 import { FORM_COUNT } from "../src/math/math-refs.js";
@@ -13,14 +14,7 @@ import {
     computeKnn
 } from "../src/math/calculators/math-calc-44-engine.js";
 import { initMath44 } from "../src/math/calculators/math-calc-44.js";
-
-function loadKatex(fileUrl) {
-    const code = fs.readFileSync(fileUrl, "utf-8");
-    const mod = { exports: {} };
-    const fn = new Function("module", "exports", code);
-    fn(mod, mod.exports);
-    return mod.exports;
-}
+import { leaveMath39 } from "../src/math/calculators/math-calc-39.js";
 
 function visibleText(root) {
     if (!root) return "";
@@ -36,68 +30,67 @@ function proseOnlyText(root) {
     return (clone.textContent || "").replace(/\s+/g, " ").trim();
 }
 
-const BANNED_STEMS = [
-    "anda", "kamu", "kalian",
-    "pakai", "dipakai", "memakai", "nunjukin", "bikin",
-    "jendela", "antarmuka", "peramban", "daring", "pustaka", "penamaan",
-    "memungkinkan", "mendelegasikan", "komprehensif", "mendalam",
-    "harfiah", "harafiah", "keajaiban", "konseptual", "teoritis",
-    "mempersepsikan", "canggih", "mumpuni", "terdepan", "mutakhir",
-    "dinamika", "produktif", "membangkitkan", "diperluas", "eksplisit",
-    "sah", "justru", "bersifat", "menusuk", "andal", "handal",
-    "konservatif", "berorientasi", "kerap", "sempurna", "toleran",
-    "baku", "perspektif", "konservasi", "intra-segmen", "mutlak",
-    "pedagogis", "tersegmentasi", "interkoneksi", "konektivitas",
-    "hierarki", "hierarkis",
-    "distribusi", "validasi", "valid", "signifikan", "akurat",
-    "efektif", "efisiensi", "end-to-end", "terverifikasi",
-    "pembelajaran", "karakteristik", "mengindikasikan", "membuktikan",
-    "strategi", "mekanisme", "domain", "nyata", "sederhana",
-    "identik", "dinamis", "praktik", "serial"
-];
-
-const BANNED_PHRASES = [
-    "teknologi penting", "yang memungkinkan", "yang memudahkan",
-    "di layar", "secara luas", "menjadi bukti", "ke layar", "pada layar",
-    "ditampilkan ke layar", "dicetak pada layar", "menegaskan bahwa",
-    "menunjukkan bahwa", "menunjukkan penerapan", "tangkapan layar",
-    "tanpa ini", "bersifat tertutup", "secara visual",
-    "namun perlu diperhatikan", "berbeda dengan itu",
-    "memungkinkan algoritma untuk", "inti algoritma ada pada",
-    "pemecahan solusi dilakukan dengan", "program ini menyelesaikan masalah",
-    "perlu diperhatikan", "intinya:"
+const FORBIDDEN_STYLE_SYMBOLS = /[;\u2014\u2013\u2192]/;
+const FORBIDDEN_STYLE_WORDS = /\b(?:(?:anda|kamu|kalian|justru|kerap|sah|nunjukin|antarmuka|peramban|daring|pustaka|penamaan|memungkinkan|mendelegasikan|komprehensif|mendalam|harfiah|harafiah|keajaiban|konseptual|teoritis|mempersepsikan|canggih|mumpuni|terdepan|mutakhir|dinamika|produktif|membangkitkan|diperluas|eksplisit|bersifat|menusuk|andal|handal|konservatif|berorientasi|sempurna|toleran|baku|perspektif|konservasi|intra-segmen|pedagogis|tersegmentasi|interkoneksi|konektivitas|hierarki|hierarkis|end-to-end|terverifikasi|verifikasi|mengindikasikan|membuktikan|domain)|(?:mem|men|meng|meny|me|pem|pen|peng|peny|pe|di|ter|ber|per|ke)?(?:pakai|memakai|pemakai|bikin|jendela|mutlak|pemutlakan|distribusi|validasi|valid|signifikan|akurat|efektif|efisiensi|efisien|pembelajaran|karakteristik|strategi|mekanisme|nyata|sederhana|identik|dinamis|praktik|serial)(?:an|kan|i|nya|itas)?)\b/i;
+const FORBIDDEN_STYLE_PHRASES = [
+    "teknologi penting",
+    "yang memungkinkan",
+    "yang memudahkan",
+    "di layar",
+    "secara luas",
+    "menjadi bukti",
+    "ke layar",
+    "pada layar",
+    "ditampilkan ke layar",
+    "dicetak pada layar",
+    "menegaskan bahwa",
+    "menunjukkan bahwa",
+    "menunjukkan penerapan",
+    "tangkapan layar",
+    "tanpa ini",
+    "bersifat tertutup",
+    "secara visual",
+    "namun perlu diperhatikan",
+    "berbeda dengan itu",
+    "memungkinkan algoritma untuk",
+    "inti algoritma ada pada",
+    "pemecahan solusi dilakukan dengan",
+    "program ini menyelesaikan masalah",
+    "perlu diperhatikan",
+    "intinya:"
 ];
 
 function assertStyleText(text) {
+    expect(FORBIDDEN_STYLE_SYMBOLS.test(text), text).toBe(false);
+    expect(FORBIDDEN_STYLE_WORDS.test(text), text).toBe(false);
     const low = text.toLowerCase();
-    expect(text.includes(";")).toBe(false);
-    expect(text.includes("\u2014")).toBe(false);
-    expect(text.includes("\u2013")).toBe(false);
-    expect(text.includes("\u2192")).toBe(false);
-    for (const phrase of BANNED_PHRASES) {
+    for (const phrase of FORBIDDEN_STYLE_PHRASES) {
         expect(low.includes(phrase), `banned phrase "${phrase}" in "${text}"`).toBe(false);
-    }
-    for (const stem of BANNED_STEMS) {
-        const re = new RegExp(`(?<![a-z])${stem}(?![a-z])`, "i");
-        expect(re.test(low), `banned stem "${stem}" in "${text}"`).toBe(false);
     }
 }
 
 function assertAllKnnExplanationsUseKatex(root) {
-    const boxes = root.querySelectorAll(".lr-explain-box");
-    expect(boxes.length).toBeGreaterThan(0);
-    for (const box of boxes) {
-        const items = box.querySelectorAll(".lr-explain-item");
+    const notes = root.querySelectorAll(".mono-sidenote");
+    expect(notes.length).toBeGreaterThan(0);
+    for (const note of notes) {
+        const list = note.querySelector("ul.mono-sidenote-list");
+        expect(list).not.toBeNull();
+        const items = list.querySelectorAll("li.mono-sidenote-item");
         expect(items.length).toBeGreaterThanOrEqual(2);
-        const prose = proseOnlyText(box);
-        expect(prose).not.toMatch(/[0-9%=+*/<>]/);
-        expect(prose).not.toMatch(/(?<![a-zA-Z])[a-zA-Z](?![a-zA-Z])/);
-        assertStyleText(prose);
+        for (const li of items) {
+            expect(li.querySelectorAll(".katex").length).toBeGreaterThan(0);
+            const prose = proseOnlyText(li);
+            expect(prose.length).toBeGreaterThan(0);
+            expect(prose).not.toMatch(/[0-9%=+*/<>^]/);
+            expect(prose).not.toMatch(/(?<![a-zA-Z])[a-zA-Z](?![a-zA-Z])/);
+            assertStyleText(prose);
+        }
     }
 }
 
 describe("Formula 44: K-Nearest Neighbours (Kecerdasan Artifisial)", () => {
-    it("matches Week 13 Session 1 S1-S8 defaults, ties, sensitivity, and 1/d^2 weighted vote", () => {
+    it("matches Week 13 Session 1 S1-S8 defaults, dx2/dy2, ties, sensitivity, and 1/d^2 weighted vote", () => {
+        expect(DEFAULT_KNN_QUERY).toEqual({ att: 72, asg: 58, k: 3 });
         const res = computeKnn(
             DEFAULT_KNN_POINTS,
             DEFAULT_KNN_QUERY.att,
@@ -106,6 +99,8 @@ describe("Formula 44: K-Nearest Neighbours (Kecerdasan Artifisial)", () => {
         );
         expect(res.valid).toBe(true);
         expect(res.n).toBe(8);
+        expect(res.rows[0].dx2).toBe(64);
+        expect(res.rows[0].dy2).toBe(289);
         expect(res.sorted.map((r) => r.id)).toEqual(["S7", "S5", "S1", "S4", "S3", "S8", "S2", "S6"]);
         expect(res.sorted.map((r) => r.d2)).toEqual([58, 328, 353, 353, 733, 1033, 1053, 1418]);
         expect(res.boundaryTie).toBe(true);
@@ -121,6 +116,13 @@ describe("Formula 44: K-Nearest Neighbours (Kecerdasan Artifisial)", () => {
         ]);
         expect(res.weighted.prediction).toBe("fail");
         expect(res.weightedFlipped).toBe(true);
+        expect(res.weighted.wPass.toFixed(6)).toBe("0.005882");
+        expect(res.weighted.wFail.toFixed(6)).toBe("0.017241");
+
+        const k5 = computeKnn(DEFAULT_KNN_POINTS, 72, 58, 5);
+        expect(k5.weighted.wPass.toFixed(6)).toBe("0.007246");
+        expect(k5.weighted.wFail.toFixed(6)).toBe("0.020074");
+        expect(k5.weighted.prediction).toBe("fail");
     });
 
     it("handles zero-distance exact matches, vote ties on even k, clamping, and validation errors", () => {
@@ -157,17 +159,19 @@ describe("Formula 44: K-Nearest Neighbours (Kecerdasan Artifisial)", () => {
         expect(fs.existsSync(path.resolve(process.cwd(), "math/ai/14/index.html"))).toBe(true);
     });
 
-    describe("Single-back-button KNN flow, 2D concentric plot, and always-on bullet KaTeX explanations", () => {
+    describe("Monograph KNN flow, provenance arrows, and Tufte KaTeX sidenotes", () => {
         const katexLib = loadKatex(pathToFileURL(path.resolve(process.cwd(), "vendor/katex/katex.min.js")));
         const rawHtml = fs.readFileSync(path.resolve(process.cwd(), "math.html"), "utf-8");
         const start44 = rawHtml.indexOf("<div id=\"math-calc-form-44\"");
         const end44 = rawHtml.indexOf("</template>", start44);
         const form44Html = rawHtml.slice(start44, end44);
         const texCache = new Map();
+        const fragCache = new Map();
 
         beforeEach(() => {
+            if (typeof localStorage !== "undefined") localStorage.clear();
+            leaveMath39();
             document.body.innerHTML = form44Html;
-            const fragCache = new Map();
             globalThis.katex = {
                 render: (expr, el, opts) => {
                     const key = `${opts && opts.displayMode ? 1 : 0}:${expr}`;
@@ -190,21 +194,40 @@ describe("Formula 44: K-Nearest Neighbours (Kecerdasan Artifisial)", () => {
         });
 
         afterEach(() => {
+            leaveMath39();
             delete globalThis.katex;
         });
 
-        it("renders default S1-S8 KNN flow with 1 button, concentric rings SVG, and live query recalculation", () => {
+        it("renders monograph layout with 3 buttons, dark/light toggle, 3-dec distances, 6-dec weights, and live updates", () => {
             initMath44();
             const form = document.getElementById("math-calc-form-44");
             const tbody = document.getElementById("math44-tabulate-body");
             const steps = document.getElementById("math44-steps-container");
+            const themeBtn = document.getElementById("math44-btn-theme");
 
-            expect(form.querySelectorAll("button").length).toBe(1);
-            expect(form.classList.contains("lr-explain-open")).toBe(true);
-            expect(form.querySelectorAll(".lr-explain-box").length).toBe(6);
+            expect(form.classList.contains("mono-page")).toBe(true);
+            expect(form.querySelectorAll("button").length).toBe(3);
+            expect(document.documentElement.dataset.monoTheme).toBe("dark");
+            themeBtn.click();
+            expect(document.documentElement.dataset.monoTheme).toBe("light");
+            themeBtn.click();
+            expect(document.documentElement.dataset.monoTheme).toBe("dark");
+
+            expect(form.querySelectorAll(".lr-explain-box").length).toBe(0);
+            expect(form.querySelectorAll(".lr-step-arrow").length).toBe(0);
+            expect(form.querySelectorAll(".mono-sidenote").length).toBe(7);
             expect(visibleText(form)).not.toContain("Intinya:");
+            expect(visibleText(form)).not.toContain("Catatan");
             expect(tbody.children.length).toBe(9);
+            expect(tbody.lastElementChild.querySelector("input").placeholder).toBe("+");
+            expect(document.getElementById("knn44-th-att").querySelector(".lr-th-cap").textContent).toBe("fitur");
+            expect(document.getElementById("knn44-th-out").querySelector(".lr-th-cap").textContent).toBe("target");
             expect(document.getElementById("math44-n-val").querySelector(".katex-html").textContent).toBe("8");
+            expect(visibleText(steps)).toContain("18.788");
+            expect(visibleText(steps)).not.toContain("18.7883");
+            expect(visibleText(steps)).toContain("0.017241");
+            expect(visibleText(steps)).toContain("0.005882");
+            expect(steps.textContent).toContain("4. urutkan peringkat tetangga");
             expect(steps.querySelectorAll(".knn-chart-svg")).toHaveLength(1);
             expect(steps.querySelectorAll(".knn-pt").length).toBe(8);
             expect(document.getElementById("math44-vote-badge").textContent).toContain("PASS");
@@ -212,6 +235,12 @@ describe("Formula 44: K-Nearest Neighbours (Kecerdasan Artifisial)", () => {
             assertAllKnnExplanationsUseKatex(form);
 
             const inK = document.getElementById("math44-in-k");
+            inK.value = "5";
+            inK.dispatchEvent(new window.Event("input"));
+            expect(visibleText(steps)).toContain("0.007246");
+            expect(visibleText(steps)).toContain("0.020074");
+            assertAllKnnExplanationsUseKatex(form);
+
             inK.value = "1";
             inK.dispatchEvent(new window.Event("input"));
             expect(document.getElementById("math44-vote-badge").textContent).toContain("FAIL");
@@ -228,7 +257,57 @@ describe("Formula 44: K-Nearest Neighbours (Kecerdasan Artifisial)", () => {
             const warn = steps.querySelector(".lr-subnote-warn");
             expect(warn).not.toBeNull();
             assertStyleText(proseOnlyText(warn));
-        }, 25000);
+        }, 40000);
+
+        it("draws thin interactive provenance arrows for cells, derived values, denominators, and show-all toggle", () => {
+            initMath44();
+            const form = document.getElementById("math-calc-form-44");
+            const rect = { left: 0, top: 0, right: 100, bottom: 20, width: 100, height: 20 };
+            const spy = vi.spyOn(window.Element.prototype, "getBoundingClientRect").mockReturnValue(rect);
+            const thin = () => {
+                const paths = Array.from(form.querySelectorAll(".mono-link-layer path"));
+                expect(paths.length).toBeGreaterThan(0);
+                paths.forEach((p) => {
+                    expect(p.hasAttribute("marker-end")).toBe(true);
+                    expect(p.getAttribute("stroke-width")).toBe("1.1");
+                    expect(p.getAttribute("opacity")).toBe("0.5");
+                });
+            };
+            const esc = () => form.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+
+            form.querySelector(".mono-fx.fx-hero-d2-den").dispatchEvent(new window.MouseEvent("mouseover", { bubbles: true }));
+            expect(form.querySelectorAll(".is-fxt").length).toBe(8);
+            thin();
+            esc();
+
+            form.querySelector(".mono-fx.fx-wf-d2-den").click();
+            expect(form.querySelectorAll(".is-fxt").length).toBe(3);
+            thin();
+            esc();
+
+            const dx2 = form.querySelector(".mono-src.src-knx20");
+            dx2.dispatchEvent(new window.MouseEvent("mouseover", { bubbles: true }));
+            expect(form.querySelector(".mono-src.src-kndx0").classList.contains("is-feed")).toBe(true);
+            thin();
+            esc();
+
+            const wp = form.querySelector(".mono-src.src-knWp");
+            wp.dispatchEvent(new window.MouseEvent("mouseover", { bubbles: true }));
+            expect(form.querySelectorAll(".mono-src.src-knWp.is-hot").length).toBe(2);
+            thin();
+            esc();
+
+            expect(form.querySelector(".mono-src.src-knpred")).toBeNull();
+            expect(form.querySelector(".mono-src.src-knwpred")).toBeNull();
+
+            const allBtn = document.getElementById("math44-btn-links");
+            allBtn.click();
+            expect(allBtn.getAttribute("aria-pressed")).toBe("true");
+            thin();
+            allBtn.click();
+            expect(form.querySelectorAll(".mono-link-layer path").length).toBe(0);
+            spy.mockRestore();
+        }, 40000);
     });
 
     it("complies with zero-comment, zero-em-dash, line-limit, and TeX CSS rules", () => {
@@ -250,6 +329,7 @@ describe("Formula 44: K-Nearest Neighbours (Kecerdasan Artifisial)", () => {
             expect(lineComment.test(c), `${rel} has line comment`).toBe(false);
         }
         const css = fs.readFileSync(path.resolve(process.cwd(), "styles/math.css"), "utf-8");
+        expect(css.split(/\r?\n/).length).toBeLessThanOrEqual(1000);
         const lrCss = css.slice(css.indexOf(".lr-page"));
         expect(lrCss.includes("KaTeX_Main")).toBe(true);
         expect(lrCss.includes("Roboto Mono")).toBe(false);

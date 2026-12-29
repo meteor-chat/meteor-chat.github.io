@@ -3,10 +3,10 @@ import {
     DEFAULT_LOGREG_POINTS,
     computeLogisticRegression
 } from "./math-calc-40-engine.js";
-import { renderLogRegSteps, drawLogRegArrows } from "./math-calc-40-cards.js?v=72";
-import { makeEl, renderTex } from "./math-calc-39-cards.js?v=72";
-import { applyMonographTheme, readStoredTheme, setupMonographHeader, markTableSources } from "./math-calc-39.js?v=72";
-import { bindSourceLinks, setShowAllLinks } from "./math-calc-39-links.js?v=72";
+import { renderLogRegSteps, drawLogRegArrows } from "./math-calc-40-cards.js?v=74";
+import { makeEl, renderTex } from "./math-calc-39-cards.js?v=74";
+import { applyMonographTheme, readStoredTheme, setupMonographHeader, markTableSources } from "./math-calc-39.js?v=74";
+import { bindSourceLinks, setShowAllLinks } from "./math-calc-39-links.js?v=74";
 
 const FORM_ID = "math-calc-form-40";
 const ROW_KEY = /^(x|y|z|al|yh|ll|gz|gx|zn|an|ln|yn)\d+$/;

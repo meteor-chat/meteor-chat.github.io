@@ -144,9 +144,11 @@ export function computeKnn(rawRows, attQ = 72, asgQ = 58, kRaw = 3) {
     const computed = points.map((p) => {
         const dx = p.att - attQ;
         const dy = p.asg - asgQ;
-        const d2 = dx * dx + dy * dy;
+        const dx2 = dx * dx;
+        const dy2 = dy * dy;
+        const d2 = dx2 + dy2;
         const d = Math.sqrt(d2);
-        return { ...p, dx, dy, d2, d };
+        return { ...p, dx, dy, dx2, dy2, d2, d };
     });
 
     const sorted = computed.slice().sort((a, b) => {
