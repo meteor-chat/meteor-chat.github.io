@@ -231,24 +231,29 @@ describe("Formula 44: K-Nearest Neighbours (Kecerdasan Artifisial)", () => {
             expect(document.getElementById("math44-weighted-badge")).toBeNull();
             expect(steps.querySelectorAll(".knn-chart-svg")).toHaveLength(1);
             expect(steps.querySelectorAll(".knn-pt").length).toBe(8);
-            expect(document.getElementById("math44-vote-badge").textContent).toContain("PASS");
+            expect(form.querySelectorAll(".dt-check-strip").length).toBe(0);
+            expect(form.querySelectorAll(".dt-check-pill").length).toBe(0);
+            expect(document.getElementById("math44-query-note")).toBeNull();
+            expect(document.getElementById("math44-plot-pred-pill")).toBeNull();
+            expect(document.getElementById("math44-vote-badge")).toBeNull();
+            expect(visibleText(form.querySelectorAll(".mono-sidenote")[5])).toContain("keputusan PASS");
             assertAllKnnExplanationsUseKatex(form);
 
             const inK = document.getElementById("math44-in-k");
             inK.value = "5";
             inK.dispatchEvent(new window.Event("input"));
-            expect(document.getElementById("math44-vote-badge").textContent).toContain("PASS");
+            expect(visibleText(form.querySelectorAll(".mono-sidenote")[5])).toContain("keputusan PASS");
             assertAllKnnExplanationsUseKatex(form);
 
             inK.value = "1";
             inK.dispatchEvent(new window.Event("input"));
-            expect(document.getElementById("math44-vote-badge").textContent).toContain("FAIL");
+            expect(visibleText(form.querySelectorAll(".mono-sidenote")[5])).toContain("keputusan FAIL");
             assertAllKnnExplanationsUseKatex(form);
 
             const inAtt = document.getElementById("math44-in-att");
             inAtt.value = "250";
             inAtt.dispatchEvent(new window.Event("input"));
-            expect(steps.textContent).toContain("Sinyal jarak jauh");
+            expect(visibleText(form.querySelectorAll(".mono-sidenote")[5])).toContain("jauh melampaui");
             assertAllKnnExplanationsUseKatex(form);
 
             inK.value = "0";

@@ -41,28 +41,6 @@ export function renderKnnPlotSvg(res) {
     wrap.className = "mono-figure knn-plot-wrap";
     if (!res || !res.valid) return wrap;
 
-    const strip = document.createElement("div");
-    strip.className = "dt-check-strip knn-plot-readout";
-    const statusCls = res.prediction === "pass" ? "is-ok" : "is-fail";
-    const predPill = document.createElement("span");
-    predPill.className = `dt-check-pill ${statusCls}`;
-    predPill.id = "math44-plot-pred-pill";
-    predPill.textContent = `Prediksi (k = ${res.kEff}): ${res.prediction.toUpperCase()} (${res.passCount} pass / ${res.failCount} fail)`;
-    strip.appendChild(predPill);
-
-    const ringPill = document.createElement("span");
-    ringPill.className = "dt-check-pill";
-    ringPill.textContent = `Radius d(${res.kEff}) = ${fmtNum(res.activeBoundary.d, 3)}`;
-    strip.appendChild(ringPill);
-
-    if (res.boundaryTie) {
-        const tiePill = document.createElement("span");
-        tiePill.className = "dt-check-pill is-warn";
-        tiePill.textContent = `Seri batas di d^2 = ${fmtNum(res.activeBoundary.d2, 3)}`;
-        strip.appendChild(tiePill);
-    }
-    wrap.appendChild(strip);
-
     const W = 640;
     const H = 396;
     const padL = 56;

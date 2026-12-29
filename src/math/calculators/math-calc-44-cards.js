@@ -1,5 +1,5 @@
 import { computeKnn, fmtNum } from "./math-calc-44-engine.js";
-import { renderKnnPlotSvg } from "./math-calc-44-visuals.js?v=74";
+import { renderKnnPlotSvg } from "./math-calc-44-visuals.js?v=76";
 import { buildKnnExplainCard, buildKnnWarnParts } from "./math-calc-44-explain.js?v=74";
 import {
     makeEl,
@@ -105,7 +105,6 @@ function markInputSources(rows) {
 function updateTopReadouts(res) {
     const tabExplain = document.getElementById("math44-tabulate-explain");
     const queryExplain = document.getElementById("math44-query-explain");
-    const queryNote = document.getElementById("math44-query-note");
     const nTag = document.getElementById("math44-n-tag");
 
     if (tabExplain) {
@@ -116,20 +115,6 @@ function updateTopReadouts(res) {
         } else {
             const box = buildKnnExplainCard("tabulate", { valid: true, n: res.n || 0, passTotal: 0, failTotal: 0, attQ: 0, asgQ: 0, kEff: 1 });
             if (res.n === 0 && box) tabExplain.appendChild(box);
-        }
-    }
-
-    if (queryNote) {
-        queryNote.textContent = "";
-        if (res.valid) {
-            const pill = makeEl("span", "dt-check-pill is-ok");
-            appendMathParts(pill, [
-                "Query ",
-                m(`(${fmtNum(res.attQ, 3)},\\; ${fmtNum(res.asgQ, 3)})`),
-                " · ",
-                m(`k = ${res.kEff}${res.kClamped ? `\\; (\\text{dibatasi dari }${res.kRequested})` : ""}`)
-            ]);
-            queryNote.appendChild(pill);
         }
     }
 
@@ -237,17 +222,6 @@ export function renderKnnSteps(state) {
     );
     band([m("3."), " hitung jarak ", m("\\text{Euclidean}")], [distEq, distTable], "distances");
 
-    const sortStrip = makeEl("div", "dt-check-strip");
-    sortStrip.appendChild(
-        makeEl("span", "dt-check-pill is-ok", `Terdekat #1: ${res.nearest.id} (d = ${fmtNum(res.nearest.d, 3)})`)
-    );
-    sortStrip.appendChild(
-        makeEl("span", "dt-check-pill", "Aturan seri: urutan baris / ID lebih kecil")
-    );
-    if (res.tieGroups.length > 0) {
-        const tieIds = res.tieGroups.map((g) => g.rows.map((r) => r.id).join(" = ")).join(", ");
-        sortStrip.appendChild(makeEl("span", "dt-check-pill is-warn", `Seri jarak: ${tieIds}`));
-    }
     const sortTable = makeMonoTable(
         [
             { label: "peringkat" },
@@ -272,36 +246,9 @@ export function renderKnnSteps(state) {
             ];
         })
     );
-    band([m("4."), " urutkan peringkat tetangga"], [sortStrip, sortTable], "sorting");
+    band([m("4."), " urutkan peringkat tetangga"], [sortTable], "sorting");
 
     band([m("5."), " plot sebar ", m("2\\text{D}"), " & cincin konsentris"], [renderKnnPlotSvg(res)], "plot");
-
-    const voteStrip = makeEl("div", "dt-check-strip");
-    const predCls = res.prediction === "pass" ? "is-ok" : "is-fail";
-    const voteBadge = makeEl(
-        "span",
-        `dt-check-pill ${predCls}`,
-        `Hasil (k = ${res.kEff}): ${res.prediction.toUpperCase()} (${res.passCount} pass / ${res.failCount} fail)`
-    );
-    voteBadge.id = "math44-vote-badge";
-    voteStrip.appendChild(voteBadge);
-    voteStrip.appendChild(
-        makeEl(
-            "span",
-            `dt-check-pill ${res.voteMarginPct >= 75 ? "is-ok" : "is-warn"}`,
-            `Margin: ${fmtNum(res.voteMarginPct, 1)}%${res.isVoteTie ? " (seri suara, ikuti bobot)" : ""}`
-        )
-    );
-    if (res.isFarQuery) {
-        voteStrip.appendChild(
-            makeEl("span", "dt-check-pill is-warn", `Sinyal jarak jauh: d min = ${fmtNum(res.nearest.d, 3)}`)
-        );
-    }
-    if (res.boundaryTie) {
-        voteStrip.appendChild(
-            makeEl("span", "dt-check-pill is-warn", `Batas k=${res.kEff} seri di d^2 = ${fmtNum(res.activeBoundary.d2, 3)}`)
-        );
-    }
 
     const kRows = buildSensitivityList(res);
     const voteTable = makeMonoTable(
@@ -326,7 +273,7 @@ export function renderKnnSteps(state) {
             ];
         })
     );
-    band([m("6."), " voting mayoritas & sensitivitas ", m("k")], [voteStrip, voteTable], "vote");
+    band([m("6."), " voting mayoritas & sensitivitas ", m("k")], [voteTable], "vote");
 
     container.appendChild(frag);
     resetSourceLinks(FORM_ID);
