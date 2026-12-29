@@ -198,7 +198,7 @@ describe("Formula 44: K-Nearest Neighbours (Kecerdasan Artifisial)", () => {
             delete globalThis.katex;
         });
 
-        it("renders monograph layout with 3 buttons, dark/light toggle, 3-dec distances, 6-dec weights, and live updates", () => {
+        it("renders monograph layout with 3 buttons, dark/light toggle, 3-dec distances, steps 1-6 only, and live updates", () => {
             initMath44();
             const form = document.getElementById("math-calc-form-44");
             const tbody = document.getElementById("math44-tabulate-body");
@@ -215,7 +215,7 @@ describe("Formula 44: K-Nearest Neighbours (Kecerdasan Artifisial)", () => {
 
             expect(form.querySelectorAll(".lr-explain-box").length).toBe(0);
             expect(form.querySelectorAll(".lr-step-arrow").length).toBe(0);
-            expect(form.querySelectorAll(".mono-sidenote").length).toBe(7);
+            expect(form.querySelectorAll(".mono-sidenote").length).toBe(6);
             expect(visibleText(form)).not.toContain("Intinya:");
             expect(visibleText(form)).not.toContain("Catatan");
             expect(tbody.children.length).toBe(9);
@@ -225,20 +225,19 @@ describe("Formula 44: K-Nearest Neighbours (Kecerdasan Artifisial)", () => {
             expect(document.getElementById("math44-n-val").querySelector(".katex-html").textContent).toBe("8");
             expect(visibleText(steps)).toContain("18.788");
             expect(visibleText(steps)).not.toContain("18.7883");
-            expect(visibleText(steps)).toContain("0.017241");
-            expect(visibleText(steps)).toContain("0.005882");
             expect(steps.textContent).toContain("4. urutkan peringkat tetangga");
+            expect(steps.textContent).toContain("6. voting mayoritas");
+            expect(steps.textContent).not.toContain("voting berbobot");
+            expect(document.getElementById("math44-weighted-badge")).toBeNull();
             expect(steps.querySelectorAll(".knn-chart-svg")).toHaveLength(1);
             expect(steps.querySelectorAll(".knn-pt").length).toBe(8);
             expect(document.getElementById("math44-vote-badge").textContent).toContain("PASS");
-            expect(document.getElementById("math44-weighted-badge").textContent).toContain("FAIL");
             assertAllKnnExplanationsUseKatex(form);
 
             const inK = document.getElementById("math44-in-k");
             inK.value = "5";
             inK.dispatchEvent(new window.Event("input"));
-            expect(visibleText(steps)).toContain("0.007246");
-            expect(visibleText(steps)).toContain("0.020074");
+            expect(document.getElementById("math44-vote-badge").textContent).toContain("PASS");
             assertAllKnnExplanationsUseKatex(form);
 
             inK.value = "1";
@@ -259,7 +258,7 @@ describe("Formula 44: K-Nearest Neighbours (Kecerdasan Artifisial)", () => {
             assertStyleText(proseOnlyText(warn));
         }, 40000);
 
-        it("draws thin interactive provenance arrows for cells, derived values, denominators, and show-all toggle", () => {
+        it("draws thin interactive provenance arrows for cells, derived values, hero formula, and show-all toggle", () => {
             initMath44();
             const form = document.getElementById("math-calc-form-44");
             const rect = { left: 0, top: 0, right: 100, bottom: 20, width: 100, height: 20 };
@@ -275,13 +274,16 @@ describe("Formula 44: K-Nearest Neighbours (Kecerdasan Artifisial)", () => {
             };
             const esc = () => form.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
 
-            form.querySelector(".mono-fx.fx-hero-d2-den").dispatchEvent(new window.MouseEvent("mouseover", { bubbles: true }));
+            expect(form.querySelector(".mono-fx.fx-hero-d2-den")).toBeNull();
+            expect(form.querySelector(".mono-fx.fx-wf-d2-den")).toBeNull();
+
+            form.querySelector(".mono-fx.fx-hero-d").dispatchEvent(new window.MouseEvent("mouseover", { bubbles: true }));
             expect(form.querySelectorAll(".is-fxt").length).toBe(8);
             thin();
             esc();
 
-            form.querySelector(".mono-fx.fx-wf-d2-den").click();
-            expect(form.querySelectorAll(".is-fxt").length).toBe(3);
+            form.querySelector(".mono-fx.fx-hero-att").click();
+            expect(form.querySelectorAll(".is-fxt").length).toBe(8);
             thin();
             esc();
 
@@ -291,14 +293,14 @@ describe("Formula 44: K-Nearest Neighbours (Kecerdasan Artifisial)", () => {
             thin();
             esc();
 
-            const wp = form.querySelector(".mono-src.src-knWp");
-            wp.dispatchEvent(new window.MouseEvent("mouseover", { bubbles: true }));
-            expect(form.querySelectorAll(".mono-src.src-knWp.is-hot").length).toBe(2);
+            const d2 = form.querySelector(".mono-src.src-knd26");
+            d2.dispatchEvent(new window.MouseEvent("mouseover", { bubbles: true }));
+            expect(form.querySelectorAll(".mono-src.src-knd26.is-hot").length).toBe(2);
             thin();
             esc();
 
             expect(form.querySelector(".mono-src.src-knpred")).toBeNull();
-            expect(form.querySelector(".mono-src.src-knwpred")).toBeNull();
+            expect(form.querySelector(".mono-src.src-knWp")).toBeNull();
 
             const allBtn = document.getElementById("math44-btn-links");
             allBtn.click();

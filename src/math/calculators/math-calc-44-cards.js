@@ -1,4 +1,4 @@
-import { computeKnn, fmtDist, fmtNum } from "./math-calc-44-engine.js";
+import { computeKnn, fmtNum } from "./math-calc-44-engine.js";
 import { renderKnnPlotSvg } from "./math-calc-44-visuals.js?v=74";
 import { buildKnnExplainCard, buildKnnWarnParts } from "./math-calc-44-explain.js?v=74";
 import {
@@ -14,7 +14,6 @@ import { resetSourceLinks, redrawSourceLinks } from "./math-calc-39-links.js?v=7
 const FORM_ID = "math-calc-form-44";
 
 const outKey = (r) => (r.outcome === "pass" ? `knop${r.rowIndex}` : `knof${r.rowIndex}`);
-const wKey = (r) => (r.outcome === "pass" ? `knwp${r.rowIndex}` : `knwf${r.rowIndex}`);
 const cell = (tex, extra = "") => ({ tex, cls: extra ? `lr-calc-cell ${extra}` : "lr-calc-cell" });
 const lite = (key, tex) => srcTok(key, tex, "lite");
 
@@ -27,17 +26,14 @@ export function renderTopFormula44(res = null) {
     if (el) {
         el.textContent = "";
         const rows = res && res.valid ? res.rows : [];
-        const active = res && res.valid ? res.weighted.rows : [];
         const part = (id, operands, tex) => fxTok(`hero-${id}`, operands, tex, true, "hero");
         const dTok = part("d", rows.map((r) => `knd${r.rowIndex}`), "d");
         const attTok = part("att", rows.map((r) => `kna${r.rowIndex}`), hueTok("x", "att"));
         const qaTok = part("qa", ["knqa"], hueTok("x", "att_q"));
         const asgTok = part("asg", rows.map((r) => `knb${r.rowIndex}`), hueTok("y", "asg"));
         const qbTok = part("qb", ["knqb"], hueTok("y", "asg_q"));
-        const wTok = part("w", active.map((r) => wKey(r)), "w");
-        const d2Den = part("d2-den", rows.map((r) => `knd2${r.rowIndex}`), "d^2");
         renderTex(
-            fxGroupTok("hero", `${dTok} = \\sqrt{(${attTok} - ${qaTok})^2 + (${asgTok} - ${qbTok})^2}, \\quad ${wTok} = \\frac{1}{${d2Den}}`),
+            fxGroupTok("hero", `${dTok} = \\sqrt{(${attTok} - ${qaTok})^2 + (${asgTok} - ${qbTok})^2}`),
             el,
             false
         );
@@ -331,72 +327,6 @@ export function renderKnnSteps(state) {
         })
     );
     band([m("6."), " voting mayoritas & sensitivitas ", m("k")], [voteStrip, voteTable], "vote");
-
-    const wStrip = makeEl("div", "dt-check-strip");
-    const wCls = res.weighted.prediction === "pass" ? "is-ok" : "is-fail";
-    const wBadge = makeEl(
-        "span",
-        `dt-check-pill ${wCls}`,
-        `Hasil Berbobot: ${res.weighted.prediction.toUpperCase()}${res.weightedFlipped ? " (berbalik dari mayoritas)" : ""}`
-    );
-    wBadge.id = "math44-weighted-badge";
-    wStrip.appendChild(wBadge);
-
-    const activeWKeys = res.weighted.rows.map((rw) => wKey(rw));
-    const activeD2Keys = res.weighted.rows.map((rw) => `knd2${rw.rowIndex}`);
-    const wEq = makeEl("div", "mono-eq-line");
-    renderTex(
-        fxGroupTok(
-            "wf",
-            `${fxTok("wf-w", activeWKeys, "w_i", true, "wf")} = \\frac{1}{${fxTok("wf-d2-den", activeD2Keys, "d_i^2", true, "wf")}}`
-        ),
-        wEq,
-        true
-    );
-
-    const passWArgs = res.weighted.rows.filter((rw) => rw.outcome === "pass").map((rw) => `src-${wKey(rw)}`);
-    const failWArgs = res.weighted.rows.filter((rw) => rw.outcome === "fail").map((rw) => `src-${wKey(rw)}`);
-    const wTable = makeMonoTable(
-        [
-            { label: "id" },
-            { label: "kelas" },
-            { tex: fxTok("wd2", activeD2Keys, "d^2") },
-            { tex: fxTok("ww", activeWKeys, "w_i = 1 / d_i^2") }
-        ],
-        res.weighted.rows.map((rw) => [
-            { rawText: rw.id },
-            { tex: lite(outKey(rw), `\\text{${rw.outcome}}`), cls: rw.outcome === "pass" ? "sf-p" : "sf-q" },
-            cell(srcTok(`knd2${rw.rowIndex}`, fmtNum(rw.d2, 3), true)),
-            cell(
-                rw.d2 <= 1e-12
-                    ? srcTok(wKey(rw), "1\\;(\\text{jarak }0)", true, [], null, [`src-knd2${rw.rowIndex}`])
-                    : srcTok(wKey(rw), fmtDist(rw.weight, 6), true, [], null, [`src-knd2${rw.rowIndex}`])
-            )
-        ]),
-        [
-            [
-                { rawText: "total pass" },
-                { tex: "\\text{pass}", cls: "sf-p" },
-                { rawText: "" },
-                cell(srcTok("knWp", fmtDist(res.weighted.wPass, 6), true, [], null, passWArgs))
-            ],
-            [
-                { rawText: "total fail" },
-                { tex: "\\text{fail}", cls: "sf-q" },
-                { rawText: "" },
-                cell(srcTok("knWf", fmtDist(res.weighted.wFail, 6), true, [], null, failWArgs))
-            ]
-        ]
-    );
-
-    const compareEq = makeEl("div", "mono-eq-line");
-    const cmpSign = res.weighted.wPass >= res.weighted.wFail ? "\\ge" : "<";
-    renderTex(
-        `W_{\\text{pass}} = ${srcTok("knWp", fmtDist(res.weighted.wPass, 6))} \\;${cmpSign}\\; W_{\\text{fail}} = ${srcTok("knWf", fmtDist(res.weighted.wFail, 6))} \\;\\Rightarrow\\; ${srcTok("knwpred", `\\text{${res.weighted.prediction.toUpperCase()}}`, false)}`,
-        compareEq,
-        true
-    );
-    band([m("7."), " voting berbobot ", m("1 / d^2")], [wStrip, wEq, wTable, compareEq], "weightedVote");
 
     container.appendChild(frag);
     resetSourceLinks(FORM_ID);

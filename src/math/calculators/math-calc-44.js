@@ -1,5 +1,5 @@
 import { DEFAULT_KNN_POINTS, DEFAULT_KNN_QUERY } from "./math-calc-44-engine.js";
-import { renderKnnSteps, drawKnnArrows } from "./math-calc-44-cards.js?v=74";
+import { renderKnnSteps, drawKnnArrows } from "./math-calc-44-cards.js?v=75";
 import { makeEl } from "./math-calc-39-cards.js?v=74";
 import { applyMonographTheme, readStoredTheme, setupMonographHeader } from "./math-calc-39.js?v=74";
 import { bindSourceLinks, setShowAllLinks } from "./math-calc-39-links.js?v=74";

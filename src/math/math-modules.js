@@ -55,7 +55,7 @@ const FORMS = {
 const pending = new Map();
 
 function importModule(file) {
-    const ver = /^math-calc-(39|40|43|44)$/.test(file) ? 74 : 72;
+    const ver = file === "math-calc-44" ? 75 : /^math-calc-(39|40|43)$/.test(file) ? 74 : 72;
     return import(`./calculators/${file}.js?v=${ver}`);
 }
 
