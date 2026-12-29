@@ -1,10 +1,7 @@
 import {
     fmtFixed,
-    fmtTrim,
-    evaluateAllFeatures,
-    buildDecisionTree
+    evaluateAllFeatures
 } from "./math-calc-43-engine.js";
-import { renderDecisionTreeSvg } from "./math-calc-43-visuals.js?v=72";
 import { buildDtExplainCard } from "./math-calc-43-explain.js?v=72";
 import {
     makeEl,
@@ -184,20 +181,8 @@ function featureTable(ev, fi, rows, feeds) {
     );
 }
 
-function treeTokens(tree, evalRes) {
-    return (node) => {
-        if (node.id === tree.root.id) return { pass: "dtP", fail: "dtF", n: "dtn", h: "dtH" };
-        if (node.parentId !== tree.root.id) return null;
-        const fi = evalRes.features.findIndex((ev) => ev.featureKey === tree.root.splitFeature);
-        const b = fi < 0 ? -1 : evalRes.features[fi].branches.findIndex((br) => br.value === node.branchLabel);
-        if (b < 0) return null;
-        const at = `${fi}b${b}`;
-        return { pass: `dtbp${at}`, fail: `dtbf${at}`, n: `dtbn${at}`, h: `dtbh${at}` };
-    };
-}
-
 function renderClassificationSteps(frag, state, evalRes, feeds) {
-    const { catRows, catFeatureDefs } = state;
+    const { catRows } = state;
     if (!evalRes.valid) {
         const warn = makeEl("div", "lr-card-subnote lr-subnote-warn");
         appendMathParts(warn, ["Isi minimal ", m("2"), " baris data lengkap terlebih dahulu agar pohon keputusan bisa dihitung."]);
@@ -280,21 +265,6 @@ function renderClassificationSteps(frag, state, evalRes, feeds) {
         rankChildren.push(xorNote);
     }
     band([m("5."), " bandingkan gain & pilih pemenang"], rankChildren, buildDtExplainCard("ranking", { evalRes }));
-
-    const tree = buildDecisionTree(catRows, catFeatureDefs, { criterion: "entropy" });
-    const treeChildren = [];
-    if (tree.valid) {
-        treeChildren.push(
-            checkStrip([
-                `Total node: ${tree.nodeCount}`,
-                `H > 0: ${tree.nonZeroEntropyCount} node`,
-                `Daun: ${tree.leafCount} (depth ${tree.maxDepthReached})`,
-                `Tebakan benar: ${fmtTrim(tree.trainAccuracy, 1)}%`
-            ]),
-            renderDecisionTreeSvg(tree, { selectedNodeId: "__none__", tokens: treeTokens(tree, evalRes) })
-        );
-    }
-    band([m("6."), " rekursi penuh menjadi pohon keputusan"], treeChildren, buildDtExplainCard("tree", { tree }));
 }
 
 export function renderDtSteps(state) {

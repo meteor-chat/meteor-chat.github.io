@@ -283,25 +283,25 @@ describe("Formula 43: Decision Tree (Kecerdasan Artifisial)", () => {
             expect(document.getElementById("math43-basics-panel")).toBeNull();
             expect(document.getElementById("math43-practice-panel")).toBeNull();
             expect(form.classList.contains("lr-explain-open")).toBe(true);
-            expect(form.querySelectorAll(".mono-sidenote").length).toBe(8);
+            expect(form.querySelectorAll(".mono-sidenote").length).toBe(7);
             expect(form.querySelectorAll(".lr-explain-tag").length).toBe(0);
             expect(visibleText(form)).not.toContain("Intinya:");
 
             expect(tbody.children.length).toBe(15);
             expect(document.getElementById("math43-n-val").querySelector(".katex-html").textContent).toBe("14");
-            expect(steps.querySelectorAll(".dt-tree-node").length).toBe(13);
+            expect(steps.querySelectorAll(".dt-tree-node").length).toBe(0);
             const firstFeatureHeaders = Array.from(steps.querySelectorAll(".dt-feature-eval-card thead th")).map((th) => visibleText(th));
             expect(firstFeatureHeaders).toContain("pass");
             expect(firstFeatureHeaders).toContain("fail");
             expect(steps.querySelector(".dt-predictor-bar")).toBeNull();
             expect(steps.querySelector(".dt-chart-svg")).toBeNull();
-            expect(steps.querySelectorAll(".dt-tree-svg")).toHaveLength(1);
+            expect(steps.querySelectorAll(".dt-tree-svg")).toHaveLength(0);
             expect(steps.textContent).not.toContain("Prediktor Live");
             expect(steps.textContent).not.toContain("Gini(root)");
+            expect(steps.textContent).not.toContain("rekursi penuh");
             expect(document.getElementById("math43-node-inspector")).toBeNull();
             expect(steps.querySelector(".dt-rules-box")).toBeNull();
-            expect(steps.lastElementChild.querySelector(".mono-main").lastElementChild.classList.contains("dt-svg-wrap")).toBe(true);
-            expect(steps.lastElementChild.querySelector("table")).toBeNull();
+            expect(steps.lastElementChild.querySelector("table")).not.toBeNull();
             assertAllDtExplanationsUseKatex(form);
 
             const firstOutcome = tbody.firstElementChild.querySelector(".dt-target-select");
@@ -342,8 +342,8 @@ describe("Formula 43: Decision Tree (Kecerdasan Artifisial)", () => {
             esc();
             over("dtH");
             expect(lit("dttp") && lit("dttf")).toBe(true);
-            expect(form.querySelector("tspan.src-dtH").textContent).toBe("0.985");
-            expect(form.querySelector("tspan.src-dtH").classList.contains("is-hot")).toBe(true);
+            expect(form.querySelector(".src-dtH").textContent).toContain("0.985");
+            expect(form.querySelector(".src-dtH").classList.contains("is-hot")).toBe(true);
             esc();
             over("dtG1");
             expect(form.querySelector(".src-dtG1").textContent).toContain("0.258");

@@ -1,5 +1,5 @@
 import { DT_PRESETS } from "./math-calc-43-engine.js";
-import { renderDtSteps, drawDtArrows } from "./math-calc-43-cards.js?v=72";
+import { renderDtSteps, drawDtArrows } from "./math-calc-43-cards.js?v=73";
 import { makeEl } from "./math-calc-39-cards.js?v=72";
 import { applyMonographTheme, readStoredTheme, setupMonographHeader } from "./math-calc-39.js?v=72";
 import { bindSourceLinks, setShowAllLinks } from "./math-calc-39-links.js?v=72";
