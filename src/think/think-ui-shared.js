@@ -15,7 +15,8 @@ export function thinkSubLinks(activeId) {
         { label: "Literacy L5", href: "/literacy", active: activeId === "literacy" },
         { label: "Radar Konsensus", href: "/radar", active: activeId === "radar" },
         { label: "Exoskeleton", href: "/exoskeleton", active: activeId === "exoskeleton" },
-        { label: "Sudoku", href: "/sudoku", active: activeId === "sudoku" }
+        { label: "Sudoku", href: "/sudoku", active: activeId === "sudoku" },
+        { label: "Ladder", href: "/ladder", active: activeId === "ladder" }
     ];
 }
 

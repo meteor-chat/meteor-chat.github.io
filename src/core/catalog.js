@@ -315,6 +315,16 @@ export const CATALOG = Object.freeze([
         badge: "Daily • Coach",
         summary: "Daily Sudoku with 7 difficulty tiers, an 11-technique logical coach, and unique-solution custom board import.",
         keywords: ["sudoku", "puzzle", "logika", "daily", "coach", "angka", "asah otak", "teka-teki"]
+    },
+    {
+        id: "ladder",
+        title: "7 Anak Tangga Keyakinan",
+        href: "/ladder",
+        hub: "think",
+        section: "Metacognition & Logic",
+        badge: "Logic • Framework",
+        summary: "Explore the seven rungs of mathematical certainty from definitions and axioms through lemmas, theorems, and corollaries.",
+        keywords: ["ladder", "tangga", "keyakinan", "definisi", "aksioma", "proposisi", "konjektur", "lema", "teorema", "korolari", "principia"]
     }
 ]);
 

@@ -20,7 +20,7 @@ GitHub Pages is turned off for this repo, so `https://meteor-chat.github.io` ret
 | Path | Purpose |
 | --- | --- |
 | `index.html`, `*.html` | Feature pages. Most features also ship `<name>/index.html` so `/name/` works. Each pair must keep the same content |
-| `src/<feature>/` | Browser modules per feature: `agent`, `ai`, `chat`, `control`, `core`, `dl`, `doc`, `drop`, `lab`, `math`, `meet`, `plot`, `record`, `scan`, `studio`, `sudoku`, `tablesync`, `think` |
+| `src/<feature>/` | Browser modules per feature: `agent`, `ai`, `chat`, `control`, `core`, `dl`, `doc`, `drop`, `lab`, `ladder`, `math`, `meet`, `plot`, `record`, `scan`, `studio`, `sudoku`, `tablesync`, `think` |
 | `src/core/catalog.js` | Single source for the Tools, Learn, Explore, and Think hubs and the All Features page |
 | `styles/` | One stylesheet per feature |
 | `worker/` | Cloudflare Worker code. Never served as an asset |

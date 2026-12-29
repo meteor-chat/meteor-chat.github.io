@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<base href="/">
+<meta name="theme-color" content="#000000">
+<meta name="description" content="7 Anak Tangga Keyakinan Matematika: Definisi, Aksioma, Proposisi, Konjektur, Lema, Teorema, dan Korolari yang saling terhubung lintas tangga.">
+<title>7 Anak Tangga - Meteor</title>
+<link rel="icon" href="./assets/icons/icon-48.png" type="image/png" sizes="48x48">
+<link rel="stylesheet" href="./vendor/katex/katex.min.css">
+<link rel="stylesheet" href="./styles/meteor-ui.css">
+<link rel="stylesheet" href="./styles/ladder.css">
+</head>
+<body>
+<a href="#ladder-main" class="hub-skip">Skip to content</a>
+<main id="ladder-main" class="ladder-page" data-open="false">
+    <div class="ladder-stairs-col">
+        <ol id="ladder-list" class="ladder-list" reversed start="7" aria-label="7 anak tangga keyakinan matematika"></ol>
+        <a href="/think" class="ladder-back-link" aria-label="Kembali ke Think">
+            <img src="./assets/svg/back.svg" alt="" width="36" height="36">
+        </a>
+    </div>
+    <section id="ladder-panel" class="ladder-panel hidden" role="region" aria-labelledby="ladder-panel-title"></section>
+</main>
+<script src="./vendor/katex/katex.min.js" defer></script>
+<script type="module" src="./src/ladder/ladder-app.js"></script>
+</body>
+</html>

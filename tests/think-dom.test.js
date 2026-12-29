@@ -229,9 +229,9 @@ describe("Think hub and standalone arena controllers", () => {
         expect(doc.getElementById("think-profile-mount").textContent).toContain("Butuh 3+ Sesi");
 
         const cards = doc.querySelectorAll("#hub-grid .hub-card");
-        expect(cards.length).toBe(4);
+        expect(cards.length).toBe(5);
         const hrefs = Array.from(cards).map((c) => c.getAttribute("href"));
-        expect(hrefs).toEqual(["/literacy", "/radar", "/exoskeleton", "/sudoku"]);
+        expect(hrefs).toEqual(["/literacy", "/radar", "/exoskeleton", "/sudoku", "/ladder"]);
 
         const litTab = doc.querySelector("[data-daily-tab='literacy']");
         litTab.click();
