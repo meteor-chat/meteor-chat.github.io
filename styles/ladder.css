@@ -14,123 +14,137 @@
     left: 8px;
 }
 
-.ladder-page {
+body {
+    background: #000000;
+    color: var(--ui-text);
+    overflow-x: hidden;
+}
+
+.ladder-stars {
+    position: fixed;
+    inset: 0;
     width: 100%;
-    max-width: 1120px;
+    height: 100%;
+    pointer-events: none;
+    z-index: 0;
+}
+
+.ladder-page {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 1240px;
     min-height: 100dvh;
     margin: 0 auto;
-    padding: 40px 20px 48px;
+    padding: 28px 28px 28px;
     display: flex;
     flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 28px;
+    justify-content: flex-end;
+    gap: 20px;
 }
 
 .ladder-stairs-col {
     width: 100%;
-    max-width: 560px;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 28px;
+    gap: 22px;
+}
+
+.ladder-stairs-scroll {
+    width: 100%;
+    overflow-x: auto;
+    scrollbar-width: thin;
 }
 
 .ladder-list {
     list-style: none;
     width: 100%;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    align-items: end;
+    gap: 0;
+    margin: 0;
+    padding: 0;
 }
 
 .ladder-step-item {
     min-width: 0;
-    margin-inline-start: calc(var(--rung-pos, 0) * 18px);
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
 }
 
 .ladder-step-btn {
     width: 100%;
-    min-height: 54px;
-    padding: 12px 18px;
-    border-radius: 12px;
-    border: 1px solid var(--ui-border);
-    background: var(--ui-surface);
-    color: var(--ui-text);
+    background: transparent;
+    border: none;
+    padding: 0;
+    margin: 0;
+    color: #f5f5f5;
     font-family: var(--ui-font-sans);
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 14px;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-end;
     cursor: pointer;
-    text-align: start;
-    transition: border-color 0.16s ease, background-color 0.16s ease, transform 0.16s ease;
-}
-
-.ladder-step-item[data-tier="fondasi"] .ladder-step-btn {
-    border-inline-start: 3px solid var(--ui-accent-blue);
-}
-
-.ladder-step-item[data-tier="penalaran"] .ladder-step-btn {
-    border-inline-start: 3px solid var(--ui-accent-purple);
-}
-
-.ladder-step-item[data-tier="pembuktian"] .ladder-step-btn {
-    border-inline-start: 3px solid var(--ui-accent-green);
-}
-
-.ladder-step-item[data-tier="turunan"] .ladder-step-btn {
-    border-inline-start: 3px solid var(--ui-text-emphasis);
-}
-
-.ladder-step-btn:hover {
-    background: var(--ui-surface-2);
-    border-color: var(--ui-border-strong);
-    color: var(--ui-text-emphasis);
+    text-align: center;
 }
 
 .ladder-step-btn:focus-visible {
-    outline: 2px solid var(--ui-accent-blue);
+    outline: 2px solid #ffffff;
     outline-offset: 2px;
 }
 
-.ladder-step-btn.active {
-    background: var(--ui-surface-3);
-    border-color: var(--ui-text-emphasis);
-    color: var(--ui-text-emphasis);
-}
-
-.ladder-step-lead {
-    display: inline-flex;
-    align-items: center;
-    gap: 14px;
-    min-width: 0;
-}
-
-.ladder-step-num {
-    font-family: var(--ui-font-mono);
-    font-size: 13px;
-    font-weight: 500;
-    color: var(--ui-text-muted);
-    font-variant-numeric: tabular-nums;
-    flex-shrink: 0;
-    width: 18px;
-}
-
 .ladder-step-label {
-    font-size: 16px;
-    font-weight: 500;
-    letter-spacing: -0.01em;
-    min-width: 0;
+    display: block;
+    padding: 0 4px 10px;
+    font-size: clamp(13px, 1.4vw, 19px);
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    line-height: 1.2;
+    text-transform: lowercase;
+    color: #e8e8e8;
+    white-space: nowrap;
+    transition: color 0.16s ease, transform 0.16s ease;
 }
 
-.ladder-step-meta {
-    font-family: var(--ui-font-mono);
-    font-size: 12px;
-    font-weight: 400;
-    color: var(--ui-text-dim);
-    flex-shrink: 0;
-    font-variant-numeric: tabular-nums;
+.ladder-step-col {
+    display: block;
+    width: 100%;
+    height: calc(clamp(48px, 7vh, 76px) + (var(--step-num, 1) - 1) * clamp(44px, 7.2vh, 78px));
+    border-top: 2px solid #dcdcdc;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.04) 52%, rgba(0, 0, 0, 0) 100%);
+    transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.ladder-step-item:not(:first-child) .ladder-step-col {
+    border-left: 2px solid #dcdcdc;
+}
+
+.ladder-step-btn:hover .ladder-step-label,
+.ladder-step-btn:focus-visible .ladder-step-label {
+    color: #ffffff;
+    transform: translateY(-2px);
+}
+
+.ladder-step-btn:hover .ladder-step-col,
+.ladder-step-btn:focus-visible .ladder-step-col {
+    border-top-color: #ffffff;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.25) 0%, rgba(255, 255, 255, 0.07) 52%, rgba(0, 0, 0, 0) 100%);
+}
+
+.ladder-step-btn.active .ladder-step-label {
+    color: #ffffff;
+    text-decoration: underline;
+    text-underline-offset: 6px;
+    text-decoration-thickness: 2px;
+}
+
+.ladder-step-btn.active .ladder-step-col {
+    border-top-color: #ffffff;
+    border-top-width: 2.5px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.32) 0%, rgba(255, 255, 255, 0.1) 52%, rgba(0, 0, 0, 0) 100%);
 }
 
 .ladder-back-link {
@@ -148,7 +162,7 @@
 }
 
 .ladder-back-link:focus-visible {
-    outline: 2px solid var(--ui-accent-blue);
+    outline: 2px solid #ffffff;
     outline-offset: 2px;
 }
 
@@ -159,16 +173,39 @@
     border-radius: 50%;
 }
 
+.ladder-page[data-open="true"] {
+    justify-content: space-between;
+    padding-top: 20px;
+    padding-bottom: 16px;
+}
+
+.ladder-page[data-open="true"] .ladder-step-col {
+    height: calc(18px + (var(--step-num, 1) - 1) * 14px);
+}
+
+.ladder-page[data-open="true"] .ladder-step-label {
+    font-size: clamp(12px, 1.15vw, 15px);
+    padding-bottom: 6px;
+}
+
+.ladder-page[data-open="true"] .ladder-stairs-col {
+    gap: 10px;
+}
+
 .ladder-panel {
     width: 100%;
+    max-width: 860px;
     min-width: 0;
-    background: var(--ui-surface);
-    border: 1px solid var(--ui-border);
-    border-radius: 16px;
-    padding: 20px 24px 28px;
+    margin: 0 auto;
+    background: #0a0a0a;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 14px;
+    padding: 18px 24px 24px;
     display: flex;
     flex-direction: column;
-    gap: 18px;
+    gap: 16px;
+    max-height: calc(100dvh - 220px);
+    overflow-y: auto;
 }
 
 .ladder-panel-topbar {
@@ -178,7 +215,7 @@
     gap: 10px;
     flex-wrap: wrap;
     padding-bottom: 12px;
-    border-bottom: 1px solid var(--ui-border-subtle);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .ladder-panel-back {
@@ -186,8 +223,8 @@
     min-height: 44px;
     padding: 8px 14px;
     border-radius: 999px;
-    border: 1px solid var(--ui-border);
-    background: var(--ui-surface-2);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: #141414;
     color: var(--ui-text);
     font-family: inherit;
     font-size: 13px;
@@ -221,8 +258,8 @@
 .ladder-close-btn {
     min-height: 44px;
     border-radius: 10px;
-    border: 1px solid var(--ui-border);
-    background: var(--ui-surface-2);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: #141414;
     color: var(--ui-text);
     font-family: inherit;
     font-size: 13px;
@@ -244,9 +281,9 @@
 .ladder-icon-btn:hover:not(:disabled),
 .ladder-close-btn:hover,
 .ladder-panel-back:hover {
-    border-color: var(--ui-border-strong);
-    color: var(--ui-text-emphasis);
-    background: var(--ui-surface-3);
+    border-color: #ffffff;
+    color: #ffffff;
+    background: #1f1f1f;
 }
 
 .ladder-icon-btn:disabled {
@@ -259,7 +296,7 @@
 .ladder-panel-back:focus-visible,
 .ladder-chip:focus-visible,
 .ladder-ext-link:focus-visible {
-    outline: 2px solid var(--ui-accent-blue);
+    outline: 2px solid #ffffff;
     outline-offset: 2px;
 }
 
@@ -273,7 +310,8 @@
     font-size: 26px;
     font-weight: 600;
     letter-spacing: -0.02em;
-    color: var(--ui-text-emphasis);
+    color: #ffffff;
+    text-transform: lowercase;
 }
 
 .ladder-panel-title:focus {
@@ -290,8 +328,8 @@
 .ladder-analogy {
     padding: 14px 16px;
     border-radius: 12px;
-    background: var(--ui-surface-2);
-    border: 1px solid var(--ui-border-subtle);
+    background: #121212;
+    border: 1px solid rgba(255, 255, 255, 0.08);
     display: flex;
     flex-direction: column;
     gap: 6px;
@@ -322,8 +360,8 @@
 .ladder-item-card {
     padding: 16px 18px;
     border-radius: 12px;
-    background: var(--ui-surface-2);
-    border: 1px solid var(--ui-border-subtle);
+    background: #121212;
+    border: 1px solid rgba(255, 255, 255, 0.08);
     display: flex;
     flex-direction: column;
     gap: 10px;
@@ -333,30 +371,30 @@
 }
 
 .ladder-item-card.is-target {
-    border-color: var(--ui-accent-blue);
-    background: var(--ui-surface-3);
+    border-color: #ffffff;
+    background: #1a1a1a;
 }
 
 .ladder-item-card:focus {
-    outline: 2px solid var(--ui-accent-blue);
+    outline: 2px solid #ffffff;
     outline-offset: 2px;
 }
 
 .ladder-item-title {
     font-size: 15.5px;
     font-weight: 600;
-    color: var(--ui-text-emphasis);
+    color: #ffffff;
     line-height: 1.35;
 }
 
 .ladder-formula {
     padding: 8px 12px;
     border-radius: 8px;
-    background: var(--ui-bg);
-    border: 1px solid var(--ui-border-subtle);
+    background: #050505;
+    border: 1px solid rgba(255, 255, 255, 0.08);
     font-family: var(--ui-font-mono);
     font-size: 13.5px;
-    color: var(--ui-text-emphasis);
+    color: #f5f5f5;
     overflow-x: auto;
     max-width: 100%;
 }
@@ -380,7 +418,7 @@
     flex-direction: column;
     gap: 8px;
     padding-top: 8px;
-    border-top: 1px solid var(--ui-border-subtle);
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .ladder-link-row {
@@ -411,8 +449,8 @@
     min-height: 36px;
     padding: 6px 11px;
     border-radius: 999px;
-    border: 1px solid var(--ui-border);
-    background: var(--ui-surface);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: #0b0b0b;
     color: var(--ui-text);
     font-family: inherit;
     font-size: 12.5px;
@@ -423,9 +461,9 @@
 }
 
 .ladder-chip:hover {
-    border-color: var(--ui-accent-blue);
-    color: var(--ui-text-emphasis);
-    background: var(--ui-surface-3);
+    border-color: #ffffff;
+    color: #ffffff;
+    background: #1c1c1c;
 }
 
 .ladder-ext-link {
@@ -440,44 +478,26 @@
     text-decoration: underline;
 }
 
-@media (min-width: 860px) {
-    .ladder-page[data-open="true"] {
-        display: grid;
-        grid-template-columns: minmax(290px, 380px) minmax(0, 1fr);
-        align-items: start;
-        justify-content: stretch;
-        gap: 32px;
-        padding-top: 32px;
-    }
-
-    .ladder-page[data-open="true"] .ladder-stairs-col {
-        position: sticky;
-        top: 28px;
-        max-width: none;
-        align-items: flex-start;
-    }
-
-    .ladder-page[data-open="true"] .ladder-step-item {
-        margin-inline-start: calc(var(--rung-pos, 0) * 10px);
-    }
-
-    .ladder-page[data-open="true"] .ladder-back-link {
-        margin-inline-start: 4px;
-    }
-}
-
 @media (max-width: 859px) {
     .ladder-page {
-        padding: 28px 16px 40px;
+        padding: 20px 12px 24px;
+    }
+
+    .ladder-list {
+        min-width: 700px;
+    }
+
+    .ladder-stairs-scroll {
+        scroll-snap-type: x proximity;
     }
 
     .ladder-step-item {
-        margin-inline-start: 0;
+        scroll-snap-align: start;
     }
 
     .ladder-page[data-open="true"] {
         justify-content: flex-start;
-        padding: 16px 14px 36px;
+        padding: 12px 12px 32px;
     }
 
     .ladder-page[data-open="true"] .ladder-stairs-col {
@@ -485,13 +505,14 @@
     }
 
     .ladder-panel {
-        padding: 16px 16px 24px;
+        max-height: none;
+        padding: 14px 14px 22px;
     }
 
     .ladder-panel-topbar {
         position: sticky;
         top: 0;
-        background: var(--ui-surface);
+        background: #0a0a0a;
         z-index: 10;
         padding-top: 4px;
     }

@@ -64,7 +64,7 @@ export function createLadderApp(
     const panelEl = doc.getElementById("ladder-panel");
     if (!mainEl || !listEl || !panelEl) return null;
 
-    const orderedRungs = [...LADDER_RUNGS].reverse();
+    const orderedRungs = [...LADDER_RUNGS];
     const buttonMap = new Map();
     let activeRungId = null;
     let activeItemId = null;
@@ -103,9 +103,7 @@ export function createLadderApp(
         buttonMap.clear();
         orderedRungs.forEach((rung, idx) => {
             const li = el(doc, "li", "ladder-step-item");
-            const visualOffset = orderedRungs.length - 1 - idx;
-            li.style.setProperty("--rung-pos", String(visualOffset));
-            li.dataset.tier = rung.tier.toLowerCase();
+            li.style.setProperty("--step-num", String(rung.step));
 
             const btn = el(doc, "button", "ladder-step-btn");
             btn.type = "button";
@@ -114,14 +112,11 @@ export function createLadderApp(
             btn.setAttribute("aria-expanded", "false");
             btn.setAttribute("aria-controls", "ladder-panel");
 
-            const lead = el(doc, "span", "ladder-step-lead");
-            const num = el(doc, "span", "ladder-step-num", String(rung.step));
-            const label = el(doc, "span", "ladder-step-label", rung.label);
-            lead.append(num, label);
+            const label = el(doc, "span", "ladder-step-label", rung.label.toLowerCase());
+            const col = el(doc, "span", "ladder-step-col");
+            col.setAttribute("aria-hidden", "true");
 
-            const meta = el(doc, "span", "ladder-step-meta", rung.tier === "Fondasi" ? "Fondasi" : `${rung.items.length}`);
-
-            btn.append(lead, meta);
+            btn.append(label, col);
             btn.addEventListener("click", () => {
                 if (activeRungId === rung.id) {
                     closePanel(true);
@@ -140,8 +135,8 @@ export function createLadderApp(
     function handleRungKeydown(event, idx) {
         const key = event.key;
         let nextIdx = -1;
-        if (key === "ArrowUp") nextIdx = idx - 1;
-        else if (key === "ArrowDown") nextIdx = idx + 1;
+        if (key === "ArrowRight" || key === "ArrowUp") nextIdx = idx + 1;
+        else if (key === "ArrowLeft" || key === "ArrowDown") nextIdx = idx - 1;
         else if (key === "Home") nextIdx = 0;
         else if (key === "End") nextIdx = orderedRungs.length - 1;
         if (nextIdx < 0 || nextIdx >= orderedRungs.length) return;

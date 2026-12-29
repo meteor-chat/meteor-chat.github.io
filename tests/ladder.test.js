@@ -43,11 +43,12 @@ describe("7 Anak Tangga plain page and interactions", () => {
         doc = dom.window.document;
     });
 
-    it("starts plain with only 7 rungs in reversed 7->1 DOM order and no Meteor header", () => {
+    it("starts plain with 7 ascending left-to-right rungs, static stars, and no Meteor header", () => {
         createLadderApp(doc, { historyApi: dom.window.history, locationObj: dom.window.location });
 
         expect(doc.querySelector(".mui-header")).toBeNull();
         expect(doc.querySelector(".mui-subnav")).toBeNull();
+        expect(doc.querySelector("svg.ladder-stars")?.getAttribute("aria-hidden")).toBe("true");
         expect(doc.querySelector("a.ladder-back-link")?.getAttribute("href")).toBe("/think");
 
         const main = doc.getElementById("ladder-main");
@@ -56,18 +57,20 @@ describe("7 Anak Tangga plain page and interactions", () => {
         expect(panel.classList.contains("hidden")).toBe(true);
 
         const list = doc.getElementById("ladder-list");
-        expect(list.hasAttribute("reversed")).toBe(true);
+        expect(list.hasAttribute("reversed")).toBe(false);
         const buttons = Array.from(list.querySelectorAll(".ladder-step-btn"));
         expect(buttons.length).toBe(7);
         expect(buttons.map((b) => b.dataset.rungId)).toEqual([
-            "korolari",
-            "teorema",
-            "lema",
-            "konjektur",
-            "proposisi",
+            "definisi",
             "aksioma",
-            "definisi"
+            "proposisi",
+            "konjektur",
+            "lema",
+            "teorema",
+            "korolari"
         ]);
+        expect(buttons[0].textContent).toBe("definisi");
+        expect(buttons[6].textContent).toBe("korolari");
         expect(dom.window.localStorage.length).toBe(0);
     });
 
@@ -119,14 +122,18 @@ describe("7 Anak Tangga plain page and interactions", () => {
             deepDoc.querySelector("[data-step-nav='prev']").click();
             expect(deepDoc.getElementById("ladder-panel-title").textContent).toBe("Konjektur");
 
-            const topBtn = deepDoc.getElementById("ladder-btn-korolari");
-            topBtn.focus();
-            topBtn.dispatchEvent(new deepDom.window.KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
-            expect(deepDoc.activeElement?.id).toBe("ladder-btn-teorema");
+            const startBtn = deepDoc.getElementById("ladder-btn-definisi");
+            startBtn.focus();
+            startBtn.dispatchEvent(new deepDom.window.KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+            expect(deepDoc.activeElement?.id).toBe("ladder-btn-aksioma");
+            deepDoc.activeElement.dispatchEvent(new deepDom.window.KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true }));
+            expect(deepDoc.activeElement?.id).toBe("ladder-btn-proposisi");
+            deepDoc.activeElement.dispatchEvent(new deepDom.window.KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }));
+            expect(deepDoc.activeElement?.id).toBe("ladder-btn-aksioma");
             deepDoc.activeElement.dispatchEvent(new deepDom.window.KeyboardEvent("keydown", { key: "End", bubbles: true }));
-            expect(deepDoc.activeElement?.id).toBe("ladder-btn-definisi");
-            deepDoc.activeElement.dispatchEvent(new deepDom.window.KeyboardEvent("keydown", { key: "Home", bubbles: true }));
             expect(deepDoc.activeElement?.id).toBe("ladder-btn-korolari");
+            deepDoc.activeElement.dispatchEvent(new deepDom.window.KeyboardEvent("keydown", { key: "Home", bubbles: true }));
+            expect(deepDoc.activeElement?.id).toBe("ladder-btn-definisi");
         } finally {
             globalThis.katex = origKatex;
         }
