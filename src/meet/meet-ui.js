@@ -1,5 +1,6 @@
 import { getInitials, formatTimeClock, appendSafeLinkedText, paginateParticipants } from "./meet-utils.js";
 import { formatTransportLabel } from "./meet-stage.js";
+import { filterVisibleParticipants, resolveEffectiveLayout, pickSpotlightPeerId, DEFAULT_LAYOUT } from "./meet-layout.js";
 
 export function formatDeviceLabel(raw, fallback) {
     const text = String(raw || "")
@@ -46,6 +47,7 @@ export class MeetUI {
             netBadge: doc.getElementById("meet-net-badge"),
             timer: doc.getElementById("meet-timer"),
             countBadge: doc.getElementById("meet-count-badge"),
+            mainArea: doc.getElementById("meet-main-area"),
             spotlight: doc.getElementById("meet-spotlight"),
             grid: doc.getElementById("meet-grid"),
             gridPager: doc.getElementById("meet-grid-pager"),
@@ -324,7 +326,7 @@ export class MeetUI {
         }
     }
 
-    renderParticipants({ participants, streams, peerStates, turnConfigured, selfId, pinnedId, maxParticipants, stageMode, page = 0, pageSize, speakingIds, onTogglePin, onReconnect }) {
+    renderParticipants({ participants, streams, peerStates, turnConfigured, selfId, pinnedId, maxParticipants, stageMode, page = 0, pageSize, speakingIds, layout = DEFAULT_LAYOUT, onTogglePin, onReconnect }) {
         this.el.countBadge.textContent = `${participants.length}/${maxParticipants}`;
 
         const activeIds = new Set(participants.map((p) => p.id));
@@ -337,34 +339,43 @@ export class MeetUI {
             }
         }
 
+        const displayParticipants = filterVisibleParticipants({
+            participants,
+            hideNoVideo: Boolean(layout?.hideNoVideo),
+            pinnedId
+        });
+        const displayIds = new Set(displayParticipants.map((p) => p.id));
         const screenSharerId = participants.find((p) => p.screen)?.id || null;
-        let spotlightTargetId = null;
-        let useSpotlight = false;
-        let useStrip = false;
+        const resolvedLayout = resolveEffectiveLayout({
+            mode: layout?.mode || "auto",
+            stageMode,
+            participantCount: displayParticipants.length,
+            hasScreenSharer: Boolean(screenSharerId),
+            hasPinned: Boolean(pinnedId && activeIds.has(pinnedId))
+        });
 
-        if (stageMode === "board") {
-            useSpotlight = false;
-            useStrip = true;
-        } else if (stageMode === "screen") {
-            spotlightTargetId = screenSharerId || (pinnedId && activeIds.has(pinnedId) ? pinnedId : null);
-            useSpotlight = Boolean(spotlightTargetId);
-            useStrip = useSpotlight;
-        } else if (stageMode === "camera") {
-            spotlightTargetId = pinnedId && activeIds.has(pinnedId) ? pinnedId : null;
-            useSpotlight = Boolean(spotlightTargetId) && participants.length > 1;
-            useStrip = useSpotlight;
-        } else {
-            spotlightTargetId = pinnedId && activeIds.has(pinnedId) ? pinnedId : screenSharerId;
-            useSpotlight = Boolean(spotlightTargetId) && participants.length > 1;
-            useStrip = useSpotlight;
-        }
+        const spotlightTargetId = resolvedLayout.useSpotlight
+            ? pickSpotlightPeerId({
+                participants: displayParticipants,
+                pinnedId,
+                screenSharerId,
+                speakingIds,
+                selfId
+            })
+            : null;
+        const useSpotlight = Boolean(resolvedLayout.useSpotlight && spotlightTargetId);
+        const useStrip = resolvedLayout.useStrip;
+        const hideStrip = resolvedLayout.hideStrip;
 
+        this.el.mainArea?.classList.toggle("layout-sidebar", resolvedLayout.sidebarMode);
         this.el.spotlight.classList.toggle("hidden", !useSpotlight);
         this.el.grid.classList.toggle("strip-mode", useStrip);
+        this.el.grid.classList.toggle("hidden", hideStrip);
 
-        const defaultSize = typeof window !== "undefined" && window.innerWidth <= 820 ? 4 : 9;
-        const effectiveSize = useStrip ? Math.max(12, participants.length) : (pageSize || defaultSize);
-        const gridPeers = participants.filter((p) => !(useSpotlight && p.id === spotlightTargetId));
+        const defaultSize = typeof window !== "undefined" && window.innerWidth <= 820 ? 4 : 8;
+        const layoutMax = Number(layout?.maxTiles) || defaultSize;
+        const effectiveSize = useStrip ? Math.max(8, displayParticipants.length) : (pageSize || Math.min(defaultSize, layoutMax));
+        const gridPeers = displayParticipants.filter((p) => !(useSpotlight && p.id === spotlightTargetId));
         const paged = paginateParticipants({
             participants: gridPeers,
             selfId,
@@ -466,11 +477,11 @@ export class MeetUI {
             if (tile.root.parentElement !== targetContainer) {
                 targetContainer.appendChild(tile.root);
             }
-            tile.root.classList.toggle("hidden", !isSpotlightTile && !paged.visibleIds.has(peer.id));
+            tile.root.classList.toggle("hidden", !displayIds.has(peer.id) || (!isSpotlightTile && (hideStrip || !paged.visibleIds.has(peer.id))));
         }
 
         if (this.el.gridPager) {
-            this.el.gridPager.classList.toggle("hidden", useStrip || paged.totalPages <= 1);
+            this.el.gridPager.classList.toggle("hidden", useStrip || hideStrip || paged.totalPages <= 1);
             if (this.el.gridPageLabel) {
                 this.el.gridPageLabel.textContent = `Page ${paged.page + 1} / ${paged.totalPages}`;
             }

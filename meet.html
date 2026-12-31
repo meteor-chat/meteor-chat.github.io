@@ -261,12 +261,68 @@
                 <button type="button" id="ctrl-saver-btn" class="meet-ctrl-btn" aria-pressed="false" aria-label="Data saver mode" title="Data saver">
                     <span class="ctrl-icon" aria-hidden="true"><i class="ri-signal-tower-line"></i></span>
                 </button>
+                <button type="button" id="ctrl-layout-btn" class="meet-ctrl-btn" aria-expanded="false" aria-label="Adjust view" title="Adjust view">
+                    <span class="ctrl-icon" aria-hidden="true"><i class="ri-layout-grid-line"></i></span>
+                </button>
                 <button type="button" id="ctrl-leave-btn" class="meet-ctrl-btn danger" aria-label="Leave meeting" title="Leave meeting">
                     <span class="ctrl-icon ctrl-leave-icon" aria-hidden="true"><i class="ri-phone-line"></i></span>
                 </button>
             </div>
         </footer>
 
+        <div id="meet-layout-modal" class="meet-layout-modal hidden" role="dialog" aria-modal="true" aria-labelledby="meet-layout-title">
+            <div class="meet-layout-card">
+                <div class="meet-layout-head">
+                    <div>
+                        <h2 id="meet-layout-title">Adjust view</h2>
+                        <p class="meet-layout-sub">Selection is saved for future meetings</p>
+                    </div>
+                    <button type="button" id="meet-layout-close" class="meet-drawer-close" aria-label="Close layout options">&times;</button>
+                </div>
+                <div class="meet-layout-options" role="radiogroup" aria-label="Choose layout">
+                    <button type="button" class="meet-layout-option active" role="radio" aria-checked="true" data-layout-mode="auto">
+                        <span class="meet-layout-radio" aria-hidden="true"></span>
+                        <span class="meet-layout-label">Auto (dynamic) <i class="ri-sparkling-line" aria-hidden="true"></i></span>
+                        <span class="meet-layout-thumb thumb-auto" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+                    </button>
+                    <button type="button" class="meet-layout-option" role="radio" aria-checked="false" data-layout-mode="tiled">
+                        <span class="meet-layout-radio" aria-hidden="true"></span>
+                        <span class="meet-layout-label">Tiled</span>
+                        <span class="meet-layout-thumb thumb-tiled" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+                    </button>
+                    <button type="button" class="meet-layout-option" role="radio" aria-checked="false" data-layout-mode="spotlight">
+                        <span class="meet-layout-radio" aria-hidden="true"></span>
+                        <span class="meet-layout-label">Spotlight</span>
+                        <span class="meet-layout-thumb thumb-spotlight" aria-hidden="true"><i></i></span>
+                    </button>
+                    <button type="button" class="meet-layout-option" role="radio" aria-checked="false" data-layout-mode="sidebar">
+                        <span class="meet-layout-radio" aria-hidden="true"></span>
+                        <span class="meet-layout-label">Sidebar</span>
+                        <span class="meet-layout-thumb thumb-sidebar" aria-hidden="true"><i></i><span><b></b><b></b><b></b></span></span>
+                    </button>
+                </div>
+                <div class="meet-layout-divider"></div>
+                <div class="meet-layout-tiles-section">
+                    <div class="meet-layout-tiles-head">
+                        <strong>Tiles</strong>
+                        <span id="meet-layout-tiles-value" class="meet-layout-tiles-value">8</span>
+                    </div>
+                    <p class="meet-layout-sub">Maximum tiles to display, depending on window size.</p>
+                    <div class="meet-layout-slider-row">
+                        <i class="ri-grid-line" aria-hidden="true"></i>
+                        <input id="meet-layout-tiles" class="meet-layout-slider" type="range" min="2" max="8" step="2" value="8" aria-label="Maximum tiles">
+                        <i class="ri-layout-grid-2-line" aria-hidden="true"></i>
+                    </div>
+                </div>
+                <label class="meet-layout-toggle-row" for="meet-layout-hide-novideo">
+                    <span>Hide tiles without video</span>
+                    <span class="meet-switch">
+                        <input id="meet-layout-hide-novideo" type="checkbox">
+                        <span class="meet-switch-track" aria-hidden="true"></span>
+                    </span>
+                </label>
+            </div>
+        </div>
         <div id="meet-gate" class="meet-gate hidden" role="dialog" aria-modal="true" aria-labelledby="meet-gate-title">
             <div class="meet-gate-card">
                 <span id="meet-gate-icon" class="meet-gate-icon" aria-hidden="true"></span>

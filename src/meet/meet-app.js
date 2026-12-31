@@ -15,6 +15,7 @@ import { probeRelay } from "./meet-netcheck.js";
 import { MeetAccessUI } from "./meet-access-ui.js";
 import { MeetBoardController } from "./meet-board.js";
 import { MeetRecordController } from "./meet-record.js";
+import { MeetLayoutUI } from "./meet-layout.js";
 import {
     canEnableCamera,
     disableLocalCamTrack,
@@ -29,6 +30,7 @@ const ACCESS_ERROR_CODES = new Set(["NOT_HOST", "BAD_PIN_FORMAT", "BAD_MODE"]);
 export function createMeetApp(doc = document) {
     const ui = new MeetUI(doc);
     const access = new MeetAccessUI(doc);
+    const layoutUi = new MeetLayoutUI(doc, { onChange: (prefs) => { state.layout = prefs; state.gridPage = 0; if (state.inCall) refreshGrid(); } });
     const media = new MeetMediaManager();
     const recorder = new MeetRecordController({ btnEl: ui.el.ctrlRecBtn, getRoomCode: () => state.roomCode, getMicStream: () => media.cameraStream, onToast: (m) => ui.showToast(m), doc });
 
@@ -42,6 +44,7 @@ export function createMeetApp(doc = document) {
         maxCameras: 8,
         pinnedId: null,
         gridPage: 0,
+        layout: layoutUi.getPrefs(),
         sfuEnabled: false,
         speakingIds: new Set(),
         handRaised: false,
@@ -260,6 +263,7 @@ export function createMeetApp(doc = document) {
             maxParticipants: state.maxParticipants,
             stageMode: board.getStageMode(),
             page: state.gridPage,
+            layout: state.layout,
             speakingIds: state.speakingIds,
             onTogglePin: (peerId) => {
                 state.pinnedId = state.pinnedId === peerId ? null : peerId;
@@ -781,6 +785,7 @@ export function createMeetApp(doc = document) {
 
     function bindEvents() {
         bindAccessEvents();
+        layoutUi.bind();
         ui.el.nameInput.addEventListener("input", () => {
             ui.updatePreview({
                 stream: media.cameraStream,
