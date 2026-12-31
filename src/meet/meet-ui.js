@@ -258,14 +258,13 @@ export class MeetUI {
     }
 
     setTransportMode({ sfuEnabled, stageMode, maxParticipants, maxCameras } = {}) {
-        const cap = Number(maxParticipants) || (sfuEnabled ? 50 : (stageMode ? 25 : 8));
+        const cap = Math.min(8, Number(maxParticipants) || 8);
         if (this.el.lobbyCapChip) {
             this.el.lobbyCapChip.textContent = `Max ${cap} participants`;
         }
         if (this.el.modeBadge) {
-            this.el.modeBadge.classList.remove("hidden");
             this.el.modeBadge.textContent = formatTransportLabel({ sfuEnabled, stageMode, maxParticipants: cap, maxCameras });
-            this.el.modeBadge.className = sfuEnabled ? "meet-net-pill good" : "meet-net-pill";
+            this.el.modeBadge.className = "meet-net-pill hidden";
         }
     }
 

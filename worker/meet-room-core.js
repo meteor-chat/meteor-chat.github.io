@@ -15,21 +15,22 @@ import {
 import { SFU_API_BASE, isSfuConfigured } from "./meet-sfu-route.js";
 
 export const MAX_PARTICIPANTS = 8;
-export const MAX_STAGE_PARTICIPANTS = 25;
-export const MAX_STAGE_CAMERAS = 6;
-export const MAX_SFU_PARTICIPANTS = 50;
+export const MAX_STAGE_PARTICIPANTS = MAX_PARTICIPANTS;
+export const MAX_STAGE_CAMERAS = MAX_PARTICIPANTS;
+export const MAX_SFU_PARTICIPANTS = MAX_PARTICIPANTS;
 export { isSfuConfigured };
 export const ALLOWED_REACTIONS = new Set(["👍", "👏", "❤️", "😂", "🎉", "🔥"]);
 
 const CONNECT_WINDOW_MS = 10000;
 const MAX_CONNECTS_PER_WINDOW = 12;
 const MIN_JOIN_CODE_LEN = 6;
+const MIN_SID_LEN = 8;
 
 const MAX_NAME_LEN = 40;
 const MAX_CHAT_LEN = 1000;
 const MAX_MESSAGE_BYTES = 65536;
 const STALE_PEER_MS = 45000;
-const ROOM_CODE_PATTERN = /^[A-Z0-9]{3,16}(?:-[A-Z0-9]{2,16}){0,2}$/;
+const ROOM_CODE_PATTERN = /^[a-z0-9]{3,32}$/;
 
 export const DEFAULT_ICE_SERVERS = Object.freeze([
     { urls: "stun:stun.cloudflare.com:3478" },
@@ -119,7 +120,7 @@ export function toPublicPeer(meta) {
 
 export function normalizeRoomCode(raw) {
     if (typeof raw !== "string") return null;
-    const clean = raw.trim().toUpperCase().replace(/[^A-Z0-9-]/g, "").replace(/-+/g, "-").replace(/^-|-$/g, "");
+    const clean = raw.trim().toLowerCase().replace(/[^a-z0-9]/g, "");
     if (!clean || clean.length < 3 || clean.length > 32) return null;
     if (!ROOM_CODE_PATTERN.test(clean)) return null;
     return clean;
@@ -236,16 +237,9 @@ export async function handleIceRequest(request, env, fetchImpl = fetch) {
     }
     const iceServers = await getIceServers(env, fetchImpl);
     const sfuEnabled = isSfuConfigured(env);
-    let stageMode = false;
-    try {
-        stageMode = !sfuEnabled && new URL(request.url).searchParams.get("mode") === "stage";
-    } catch {
-        stageMode = false;
-    }
-    const maxParticipants = sfuEnabled
-        ? MAX_SFU_PARTICIPANTS
-        : (stageMode ? MAX_STAGE_PARTICIPANTS : MAX_PARTICIPANTS);
-    const maxCameras = stageMode ? MAX_STAGE_CAMERAS : maxParticipants;
+    const stageMode = false;
+    const maxParticipants = MAX_PARTICIPANTS;
+    const maxCameras = MAX_PARTICIPANTS;
     return new Response(
         JSON.stringify({
             iceServers,
@@ -290,11 +284,22 @@ export class MeetRoomCore {
         this.roomState = null;
         this.sfuEnabled = false;
         this.stageMode = false;
+        this.maxCap = MAX_PARTICIPANTS;
+        this._admissionQueue = Promise.resolve();
         this.createSocketPair = createSocketPair || (() => new WebSocketPair());
         this.createUpgradeResponse = createUpgradeResponse || ((client) => new Response(null, { status: 101, webSocket: client }));
         if (typeof this.ctx?.setWebSocketAutoResponse === "function" && typeof WebSocketRequestResponsePair !== "undefined") {
             this.ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
         }
+    }
+
+    withAdmissionLock(fn) {
+        if (typeof this.ctx?.blockConcurrencyWhile === "function") {
+            return this.ctx.blockConcurrencyWhile(fn);
+        }
+        const run = this._admissionQueue.then(fn, fn);
+        this._admissionQueue = run.catch(() => {});
+        return run;
     }
 
     async ensureRoom() {
@@ -402,18 +407,17 @@ export class MeetRoomCore {
     }
 
     sendWelcome(ws, meta, peers, roomCode) {
-        const cap = this.maxCap || MAX_PARTICIPANTS;
+        const cap = MAX_PARTICIPANTS;
         const sfuEnabled = Boolean(this.sfuEnabled);
-        const stageMode = Boolean(this.stageMode && !sfuEnabled);
         safeSend(ws, {
             type: "welcome",
             selfId: meta.id,
             self: toPublicPeer(meta),
             roomCode,
             sfuEnabled,
-            stageMode,
+            stageMode: false,
             maxParticipants: cap,
-            maxCameras: stageMode ? MAX_STAGE_CAMERAS : cap,
+            maxCameras: cap,
             peers,
             room: this.roomSnapshot()
         });
@@ -529,195 +533,185 @@ export class MeetRoomCore {
     }
 
     async fetch(request) {
-        await this.ensureRoom();
-        this.pruneStalePeers(Date.now());
-        const url = new URL(request.url);
-        const isMeetRoute = url.pathname.startsWith("/api/meet/");
-        const sfuEnabled = isMeetRoute && isSfuConfigured(this.env);
-        const stageMode = isMeetRoute && !sfuEnabled && url.searchParams.get("mode") === "stage";
-        const cap = sfuEnabled ? MAX_SFU_PARTICIPANTS : (stageMode ? MAX_STAGE_PARTICIPANTS : MAX_PARTICIPANTS);
-        this.sfuEnabled = sfuEnabled;
-        this.stageMode = stageMode;
-        this.maxCap = cap;
-        const upgrade = request.headers.get("Upgrade");
-        if (!upgrade || upgrade.toLowerCase() !== "websocket") {
-            return new Response(
-                JSON.stringify({
-                    participants: this.getPeers().length,
-                    sfuEnabled,
-                    stageMode,
-                    maxParticipants: cap,
-                    maxCameras: stageMode ? MAX_STAGE_CAMERAS : cap
-                }),
-                { status: 200, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } }
-            );
-        }
-
-        const rawCode = normalizeRoomCode(url.searchParams.get("room") || url.pathname.split("/").pop() || "");
-        const roomCode = rawCode || "METEOR";
-        const sessionId = (url.searchParams.get("sid") || "").trim().slice(0, 64);
-
-        const nowTs = Date.now();
-        this.connectTimes = this.connectTimes.filter((t) => nowTs - t < CONNECT_WINDOW_MS);
-        const maxConnects = sfuEnabled ? 60 : (stageMode ? 35 : MAX_CONNECTS_PER_WINDOW);
-        if (this.connectTimes.length >= maxConnects) {
-            const rl = this.createSocketPair();
-            const rlClient = rl[0] || rl.client;
-            const rlServer = rl[1] || rl.server;
-            this.ctx.acceptWebSocket(rlServer);
-            safeSend(rlServer, {
-                type: "error",
-                code: "RATE_LIMITED",
-                message: "Terlalu banyak percobaan masuk. Coba lagi beberapa saat."
-            });
-            try {
-                rlServer.close(4003, "Rate limited");
-            } catch {}
-            return this.createUpgradeResponse(rlClient);
-        }
-        this.connectTimes.push(nowTs);
-
-        const codeLen = rawCode ? rawCode.replace(/-/g, "").length : 0;
-        if (rawCode && codeLen < MIN_JOIN_CODE_LEN) {
-            const sc = this.createSocketPair();
-            const scClient = sc[0] || sc.client;
-            const scServer = sc[1] || sc.server;
-            this.ctx.acceptWebSocket(scServer);
-            safeSend(scServer, {
-                type: "error",
-                code: "WEAK_CODE",
-                message: `Kode ruang terlalu pendek. Gunakan minimal ${MIN_JOIN_CODE_LEN} karakter.`
-            });
-            try {
-                scServer.close(4005, "Weak room code");
-            } catch {}
-            return this.createUpgradeResponse(scClient);
-        }
-
-        if (sessionId) {
-            for (const ws of this.ctx.getWebSockets()) {
-                const meta = ws.deserializeAttachment?.();
-                if (meta && !meta.evicted && meta.sid && meta.sid === sessionId) {
-                    this.evictSocket(ws, 1000, "Replaced by reconnect");
-                }
+        return this.withAdmissionLock(async () => {
+            await this.ensureRoom();
+            this.pruneStalePeers(Date.now());
+            const url = new URL(request.url);
+            const isMeetRoute = url.pathname.startsWith("/api/meet/");
+            const sfuEnabled = isMeetRoute && isSfuConfigured(this.env);
+            const stageMode = false;
+            const cap = MAX_PARTICIPANTS;
+            this.sfuEnabled = sfuEnabled;
+            this.stageMode = stageMode;
+            this.maxCap = cap;
+            const upgrade = request.headers.get("Upgrade");
+            if (!upgrade || upgrade.toLowerCase() !== "websocket") {
+                return new Response(
+                    JSON.stringify({
+                        participants: this.getPeers().length,
+                        sfuEnabled,
+                        stageMode,
+                        maxParticipants: cap,
+                        maxCameras: cap
+                    }),
+                    { status: 200, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } }
+                );
             }
-        }
 
-        const pair = this.createSocketPair();
-        const client = pair[0] || pair.client;
-        const server = pair[1] || pair.server;
+            const rawCode = normalizeRoomCode(url.searchParams.get("room") || url.pathname.split("/").pop() || "");
+            const roomCode = rawCode || "meteor";
+            const sessionId = (url.searchParams.get("sid") || "").trim().slice(0, 64);
 
-        const existingPeers = this.getPeers();
-        if (existingPeers.length >= cap) {
-            this.ctx.acceptWebSocket(server);
-            safeSend(server, {
-                type: "error",
-                code: "ROOM_FULL",
-                message: `Ruang rapat penuh (maksimal ${cap} peserta).`
-            });
-            try {
-                server.close(4001, "Room full");
-            } catch {
-                return this.createUpgradeResponse(client);
-            }
-            return this.createUpgradeResponse(client);
-        }
-
-        const now = Date.now();
-        const peerId = generateId();
-        const publicMeta = {
-            id: peerId,
-            name: sanitizeDisplayName(url.searchParams.get("name"), `Peserta ${existingPeers.length + 1}`),
-            device: sanitizeDeviceType(url.searchParams.get("device")),
-            mic: url.searchParams.get("mic") !== "0",
-            cam: url.searchParams.get("cam") !== "0",
-            screen: false,
-            hand: false,
-            joinedAt: now
-        };
-        const hostKey = sessionId || peerId;
-        const storedMeta = { ...publicMeta, sid: sessionId, hk: hostKey, roomCode, lastSeen: now, evicted: false, pending: false };
-
-        const room = this.roomState;
-        const isEmpty = existingPeers.length === 0;
-        if (isEmpty && room.hostKey !== hostKey) {
-            resetRoomAccess(room, hostKey);
-            await this.persistRoom();
-        }
-        const gated = room.access !== "open" && !isEmpty && room.hostKey !== hostKey && !isAdmitted(room, sessionId);
-
-        if (gated) {
-            if (this.countPending() >= MAX_PENDING_SOCKETS) {
-                this.ctx.acceptWebSocket(server);
-                safeSend(server, {
+            const nowTs = Date.now();
+            this.connectTimes = this.connectTimes.filter((t) => nowTs - t < CONNECT_WINDOW_MS);
+            if (this.connectTimes.length >= MAX_CONNECTS_PER_WINDOW) {
+                const rl = this.createSocketPair();
+                const rlClient = rl[0] || rl.client;
+                const rlServer = rl[1] || rl.server;
+                this.ctx.acceptWebSocket(rlServer);
+                safeSend(rlServer, {
                     type: "error",
                     code: "RATE_LIMITED",
                     message: "Terlalu banyak percobaan masuk. Coba lagi beberapa saat."
                 });
                 try {
-                    server.close(4003, "Rate limited");
+                    rlServer.close(4003, "Rate limited");
+                } catch {}
+                return this.createUpgradeResponse(rlClient);
+            }
+            this.connectTimes.push(nowTs);
+
+            if (rawCode && rawCode.length < MIN_JOIN_CODE_LEN) {
+                const sc = this.createSocketPair();
+                const scClient = sc[0] || sc.client;
+                const scServer = sc[1] || sc.server;
+                this.ctx.acceptWebSocket(scServer);
+                safeSend(scServer, {
+                    type: "error",
+                    code: "WEAK_CODE",
+                    message: `Kode ruang terlalu pendek. Gunakan minimal ${MIN_JOIN_CODE_LEN} karakter.`
+                });
+                try {
+                    scServer.close(4005, "Weak room code");
+                } catch {}
+                return this.createUpgradeResponse(scClient);
+            }
+
+            if (sessionId.length >= MIN_SID_LEN) {
+                for (const ws of this.ctx.getWebSockets()) {
+                    const meta = ws.deserializeAttachment?.();
+                    if (meta && !meta.evicted && meta.sid && meta.sid === sessionId) {
+                        this.evictSocket(ws, 1000, "Replaced by reconnect");
+                    }
+                }
+            }
+
+            const pair = this.createSocketPair();
+            const client = pair[0] || pair.client;
+            const server = pair[1] || pair.server;
+
+            let existingPeers = this.getPeers();
+            if (existingPeers.length >= cap) {
+                this.ctx.acceptWebSocket(server);
+                safeSend(server, {
+                    type: "error",
+                    code: "ROOM_FULL",
+                    message: `Ruang rapat penuh (maksimal ${cap} peserta).`
+                });
+                try {
+                    server.close(4001, "Room full");
+                } catch {
+                    return this.createUpgradeResponse(client);
+                }
+                return this.createUpgradeResponse(client);
+            }
+
+            const now = Date.now();
+            const peerId = generateId();
+            const publicMeta = {
+                id: peerId,
+                name: sanitizeDisplayName(url.searchParams.get("name"), `Peserta ${existingPeers.length + 1}`),
+                device: sanitizeDeviceType(url.searchParams.get("device")),
+                mic: url.searchParams.get("mic") !== "0",
+                cam: url.searchParams.get("cam") !== "0",
+                screen: false,
+                hand: false,
+                joinedAt: now
+            };
+            const hostKey = sessionId.length >= MIN_SID_LEN ? sessionId : peerId;
+            const storedMeta = { ...publicMeta, sid: sessionId, hk: hostKey, roomCode, lastSeen: now, evicted: false, pending: false };
+
+            const room = this.roomState;
+            const isEmpty = existingPeers.length === 0;
+            if (isEmpty && room.hostKey !== hostKey) {
+                resetRoomAccess(room, hostKey);
+                await this.persistRoom();
+            }
+
+            existingPeers = this.getPeers();
+            if (existingPeers.length >= cap) {
+                this.ctx.acceptWebSocket(server);
+                safeSend(server, {
+                    type: "error",
+                    code: "ROOM_FULL",
+                    message: `Ruang rapat penuh (maksimal ${cap} peserta).`
+                });
+                try {
+                    server.close(4001, "Room full");
                 } catch {}
                 return this.createUpgradeResponse(client);
             }
+
+            const gated = room.access !== "open" && existingPeers.length > 0 && room.hostKey !== hostKey && !isAdmitted(room, sessionId);
+
+            if (gated) {
+                if (this.countPending() >= MAX_PENDING_SOCKETS) {
+                    this.ctx.acceptWebSocket(server);
+                    safeSend(server, {
+                        type: "error",
+                        code: "RATE_LIMITED",
+                        message: "Terlalu banyak percobaan masuk. Coba lagi beberapa saat."
+                    });
+                    try {
+                        server.close(4003, "Rate limited");
+                    } catch {}
+                    return this.createUpgradeResponse(client);
+                }
+                this.ctx.acceptWebSocket(server, [peerId]);
+                server.serializeAttachment({ ...storedMeta, pending: true, attempts: 0 });
+                this.sendGate(server);
+                if (room.access === "approval") this.notifyHostOfKnocks(peerId);
+                return this.createUpgradeResponse(client);
+            }
+
             this.ctx.acceptWebSocket(server, [peerId]);
-            server.serializeAttachment({ ...storedMeta, pending: true, attempts: 0 });
-            this.sendGate(server);
-            if (room.access === "approval") this.notifyHostOfKnocks(peerId);
+            server.serializeAttachment(storedMeta);
+            this.sendWelcome(server, storedMeta, existingPeers, roomCode);
+            this.broadcast({ type: "peer-joined", peer: publicMeta }, server);
+            if (room.access === "approval" && room.hostKey === hostKey) this.notifyHostOfKnocks();
             return this.createUpgradeResponse(client);
-        }
-
-        let camClamped = false;
-        if (stageMode && publicMeta.cam && this.countActiveCameras() >= MAX_STAGE_CAMERAS) {
-            publicMeta.cam = false;
-            storedMeta.cam = false;
-            camClamped = true;
-        }
-
-        this.ctx.acceptWebSocket(server, [peerId]);
-        server.serializeAttachment(storedMeta);
-        this.sendWelcome(server, storedMeta, existingPeers, roomCode);
-        if (camClamped) {
-            safeSend(server, {
-                type: "stage-cam-limit",
-                maxCameras: MAX_STAGE_CAMERAS,
-                activeCameras: this.countActiveCameras()
-            });
-        }
-        this.broadcast({ type: "peer-joined", peer: publicMeta }, server);
-        if (room.access === "approval" && room.hostKey === hostKey) this.notifyHostOfKnocks();
-        return this.createUpgradeResponse(client);
+        });
     }
 
     async admitPending(ws, sender) {
-        const cap = this.maxCap || MAX_PARTICIPANTS;
-        const peers = this.getPeers(ws);
-        if (peers.length >= cap) {
-            safeSend(ws, {
-                type: "error",
-                code: "ROOM_FULL",
-                message: `Ruang rapat penuh (maksimal ${cap} peserta).`
-            });
-            this.evictSocket(ws, 4001, "Room full");
-            return;
-        }
-        let camClamped = false;
-        let nextCam = sender.cam;
-        if (this.stageMode && !this.sfuEnabled && nextCam && this.countActiveCameras(ws) >= MAX_STAGE_CAMERAS) {
-            nextCam = false;
-            camClamped = true;
-        }
-        const meta = { ...sender, cam: nextCam, pending: false, attempts: 0, joinedAt: Date.now() };
-        ws.serializeAttachment(meta);
-        if (rememberAdmitted(this.roomState, meta.sid)) await this.persistRoom();
-        this.sendWelcome(ws, meta, peers, meta.roomCode);
-        if (camClamped) {
-            safeSend(ws, {
-                type: "stage-cam-limit",
-                maxCameras: MAX_STAGE_CAMERAS,
-                activeCameras: this.countActiveCameras(ws)
-            });
-        }
-        this.broadcast({ type: "peer-joined", peer: toPublicPeer(meta) }, ws);
+        return this.withAdmissionLock(async () => {
+            const cap = MAX_PARTICIPANTS;
+            const peers = this.getPeers(ws);
+            if (peers.length >= cap) {
+                safeSend(ws, {
+                    type: "error",
+                    code: "ROOM_FULL",
+                    message: `Ruang rapat penuh (maksimal ${cap} peserta).`
+                });
+                this.evictSocket(ws, 4001, "Room full");
+                return;
+            }
+            const meta = { ...sender, pending: false, attempts: 0, joinedAt: Date.now() };
+            ws.serializeAttachment(meta);
+            if (rememberAdmitted(this.roomState, meta.sid)) await this.persistRoom();
+            this.sendWelcome(ws, meta, peers, meta.roomCode);
+            this.broadcast({ type: "peer-joined", peer: toPublicPeer(meta) }, ws);
+        });
     }
 
     async handleAuth(ws, sender, msg, now) {

@@ -13,7 +13,7 @@ html, body { height: 100%; background: var(--meet-bg); color: var(--meet-text); 
 .meet-room-pill { display: inline-flex; align-items: center; justify-content: center; min-width: 128px; height: 40px; border-radius: 32px; background: var(--meet-surface); padding: 0 20px; transition: background-color 0.15s ease, box-shadow 0.15s ease; }
 @media (hover: hover) { .meet-room-pill:hover { background: var(--meet-surface-2); } }
 .meet-room-pill:focus-within { box-shadow: 0 0 0 1.5px rgba(195, 197, 199, 0.45); }
-.meet-room-code-input { width: 88px; min-width: 72px; max-width: 240px; background: transparent; border: none; outline: none; text-align: center; font-family: inherit; font-size: 18px; font-weight: 400; line-height: 23px; letter-spacing: 0.03em; color: var(--meet-muted); text-transform: uppercase; }
+.meet-room-code-input { width: 88px; min-width: 72px; max-width: 240px; background: transparent; border: none; outline: none; text-align: center; font-family: inherit; font-size: 18px; font-weight: 400; line-height: 23px; letter-spacing: 0.03em; color: var(--meet-muted); text-transform: lowercase; }
 .meet-room-code-input::placeholder { color: rgba(195, 197, 199, 0.45); }
 .meet-lobby-grid { flex: 1; display: flex; align-items: center; justify-content: center; gap: clamp(48px, 8vw, 152px); width: 100%; padding: 32px 0; }
 .meet-preview-col { width: 926px; max-width: 100%; display: flex; flex-direction: column; gap: 20px; flex-shrink: 1; min-width: 0; }
@@ -106,7 +106,7 @@ html, body { height: 100%; background: var(--meet-bg); color: var(--meet-text); 
 .meet-conn-dot.online { background: var(--meet-green); }
 .meet-conn-dot.error { background: var(--meet-danger); }
 .meet-conn-text { font-size: 13px; color: var(--meet-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.meet-room-code { font-family: var(--font-sans); font-size: 15px; font-weight: 400; letter-spacing: 0.03em; color: var(--meet-muted); text-transform: uppercase; white-space: nowrap; }
+.meet-room-code { font-family: var(--font-sans); font-size: 15px; font-weight: 400; letter-spacing: 0.03em; color: var(--meet-muted); text-transform: lowercase; white-space: nowrap; }
 .meet-pill-action { width: 30px; height: 30px; border-radius: 50%; border: none; background: var(--meet-surface-2); color: var(--meet-muted); display: inline-flex; align-items: center; justify-content: center; font-size: 15px; cursor: pointer; flex-shrink: 0; -webkit-tap-highlight-color: transparent; transition: background-color 0.15s ease, color 0.15s ease, transform 0.12s ease; }
 @media (hover: hover) { .meet-pill-action:hover { background: var(--meet-surface-hover); color: var(--meet-text); } }
 .meet-pill-action:active { transform: scale(0.96); }

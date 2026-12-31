@@ -68,8 +68,8 @@ describe("MeetRoomCore signaling Durable Object", () => {
     });
 
     it("normalizes valid room codes and rejects invalid ones", () => {
-        expect(normalizeRoomCode("k7m-4px")).toBe("K7M-4PX");
-        expect(normalizeRoomCode("  room-2026 ")).toBe("ROOM-2026");
+        expect(normalizeRoomCode("k7m-4px")).toBe("k7m4px");
+        expect(normalizeRoomCode("  room-2026 ")).toBe("room2026");
         expect(normalizeRoomCode("ab")).toBeNull();
         expect(normalizeRoomCode("@@@")).toBeNull();
     });
@@ -228,16 +228,16 @@ describe("MeetRoomCore signaling Durable Object", () => {
             return p;
         }, fakeUpgrade);
 
-        await room.fetch(new Request("https://meteor.fqh.workers.dev/api/meet/room/K7M-4PX?name=Faqiih&sid=tab1", { headers: { Upgrade: "websocket" } }));
+        await room.fetch(new Request("https://meteor.fqh.workers.dev/api/meet/room/K7M-4PX?name=Faqiih&sid=tab-session-1", { headers: { Upgrade: "websocket" } }));
         const ws1 = pairs[0][1];
         const id1 = ws1.sent[0].selfId;
 
-        await room.fetch(new Request("https://meteor.fqh.workers.dev/api/meet/room/K7M-4PX?name=Faqiih&sid=tab1", { headers: { Upgrade: "websocket" } }));
+        await room.fetch(new Request("https://meteor.fqh.workers.dev/api/meet/room/K7M-4PX?name=Faqiih&sid=tab-session-1", { headers: { Upgrade: "websocket" } }));
         const ws2 = pairs[1][1];
         expect(ws1.closed).toBe(true);
         expect(ws2.sent[0].peers).toHaveLength(0);
 
-        await room.fetch(new Request("https://meteor.fqh.workers.dev/api/meet/room/K7M-4PX?name=Ghost&sid=tab2", { headers: { Upgrade: "websocket" } }));
+        await room.fetch(new Request("https://meteor.fqh.workers.dev/api/meet/room/K7M-4PX?name=Ghost&sid=tab-session-2", { headers: { Upgrade: "websocket" } }));
         const wsGhost = pairs[2][1];
         const ghostId = wsGhost.sent[0].selfId;
         wsGhost.serializeAttachment({ ...wsGhost.deserializeAttachment(), lastSeen: Date.now() - 60000 });

@@ -20,13 +20,13 @@ const { Response, ReadableStream, TextEncoder } = globalThis;
 const encoder = new TextEncoder();
 
 describe("Meteor Meet utilities", () => {
-    it("generates readable XXX-XXX room codes and extracts codes from URLs or raw input", () => {
+    it("generates readable lowercase alphanumeric room codes and extracts codes from URLs or raw input", () => {
         const code = generateRoomCode();
-        expect(code).toMatch(/^[2-9A-HJ-NP-Z]{3}-[2-9A-HJ-NP-Z]{3}$/);
-        expect(extractRoomCode("k7m4px")).toBe("K7M-4PX");
-        expect(extractRoomCode("https://meteor.fqh.workers.dev/meet?room=k7m-4px")).toBe("K7M-4PX");
-        expect(extractRoomCode("https://meteor.fqh.workers.dev/meet/ABC-DEF")).toBe("ABC-DEF");
-        expect(buildInviteUrl("K7M-4PX", "https://meteor.fqh.workers.dev")).toBe("https://meteor.fqh.workers.dev/meet?room=K7M-4PX");
+        expect(code).toMatch(/^[2-9a-hj-np-z]{6}$/);
+        expect(extractRoomCode("k7m4px")).toBe("k7m4px");
+        expect(extractRoomCode("https://meteor.fqh.workers.dev/meet?room=k7m-4px")).toBe("k7m4px");
+        expect(extractRoomCode("https://meteor.fqh.workers.dev/meet/ABC-DEF")).toBe("abcdef");
+        expect(buildInviteUrl("K7M-4PX", "https://meteor.fqh.workers.dev")).toBe("https://meteor.fqh.workers.dev/meet?room=k7m4px");
     });
 
     it("formats initials, duration, and adaptive video presets", () => {

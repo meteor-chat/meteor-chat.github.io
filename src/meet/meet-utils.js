@@ -1,5 +1,5 @@
-const CODE_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
-const VALID_CODE_RE = /^[A-Z0-9]{3,16}(?:-[A-Z0-9]{2,16}){0,2}$/;
+const CODE_ALPHABET = "23456789abcdefghjkmnpqrstuvwxyz";
+const VALID_CODE_RE = /^[a-z0-9]{3,32}$/;
 const URL_SPLIT_RE = /(https?:\/\/[^\s<>"']+)/g;
 
 export function generateRoomCode() {
@@ -15,17 +15,15 @@ export function generateRoomCode() {
     for (let i = 0; i < 6; i++) {
         raw += CODE_ALPHABET[bytes[i] % CODE_ALPHABET.length];
     }
-    return `${raw.slice(0, 3)}-${raw.slice(3, 6)}`;
+    return raw;
 }
 
 export function normalizeCode(raw) {
     if (typeof raw !== "string") return "";
     const cleaned = raw
         .trim()
-        .toUpperCase()
-        .replace(/[^A-Z0-9-]/g, "")
-        .replace(/-+/g, "-")
-        .replace(/^-|-$/g, "");
+        .toLowerCase()
+        .replace(/[^a-z0-9]/g, "");
     if (!cleaned || cleaned.length < 3 || cleaned.length > 32) return "";
     if (!VALID_CODE_RE.test(cleaned)) return "";
     return cleaned;
@@ -51,11 +49,7 @@ export function extractRoomCode(input) {
         }
     }
 
-    const stripped = trimmed.toUpperCase().replace(/[^A-Z0-9-]/g, "");
-    if (/^[A-Z0-9]{6}$/.test(stripped)) {
-        return `${stripped.slice(0, 3)}-${stripped.slice(3, 6)}`;
-    }
-    return normalizeCode(stripped);
+    return normalizeCode(trimmed);
 }
 
 export function getRoomCodeFromLocation(loc = window.location) {

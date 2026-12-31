@@ -1,4 +1,4 @@
-export const DEFAULT_STAGE_CAMERAS = 6;
+export const DEFAULT_STAGE_CAMERAS = 8;
 
 export function countActiveCameras(participants = [], excludeId = "") {
     if (!Array.isArray(participants)) return 0;
@@ -20,14 +20,9 @@ export function formatStageLimitToast(maxCameras = DEFAULT_STAGE_CAMERAS) {
     return `Up to ${cap} active cameras in P2P mode. Audio, chat, and board remain active.`;
 }
 
-export function formatTransportLabel({ sfuEnabled, stageMode, maxParticipants, maxCameras } = {}) {
+export function formatTransportLabel({ sfuEnabled, maxParticipants } = {}) {
     if (sfuEnabled) {
-        return `SFU • ${Number(maxParticipants) || 50}`;
-    }
-    if (stageMode) {
-        const cap = Number(maxParticipants) || 25;
-        const camCap = Number(maxCameras) || DEFAULT_STAGE_CAMERAS;
-        return `P2P • ${cap} (${camCap} Cam)`;
+        return `SFU • ${Number(maxParticipants) || 8}`;
     }
     return `P2P • ${Number(maxParticipants) || 8}`;
 }
@@ -44,9 +39,9 @@ export function disableLocalCamTrack(media) {
 export function syncTransportState({ state, ui, info = {} } = {}) {
     if (!state) return;
     state.sfuEnabled = Boolean(info.sfuEnabled ?? state.sfuEnabled);
-    state.stageMode = state.sfuEnabled ? false : Boolean(info.stageMode ?? state.stageMode);
-    state.maxParticipants = Number(info.maxParticipants) || (state.sfuEnabled ? 50 : (state.stageMode ? 25 : 8));
-    state.maxCameras = Number(info.maxCameras) || (state.sfuEnabled ? 50 : (state.stageMode ? DEFAULT_STAGE_CAMERAS : state.maxParticipants));
+    state.stageMode = false;
+    state.maxParticipants = 8;
+    state.maxCameras = 8;
     ui?.setTransportMode?.({
         sfuEnabled: state.sfuEnabled,
         stageMode: state.stageMode,

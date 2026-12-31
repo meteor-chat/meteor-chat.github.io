@@ -54,9 +54,9 @@ export class MeetSfuClient {
         this.iceServers = FALLBACK_ICE_SERVERS;
         this.turnConfigured = false;
         this.sfuEnabled = false;
-        this.stageMode = true;
-        this.maxParticipants = 50;
-        this.maxCameras = 6;
+        this.stageMode = false;
+        this.maxParticipants = 8;
+        this.maxCameras = 8;
         this.dataSaver = false;
         this.screenShareActive = false;
 
@@ -76,7 +76,7 @@ export class MeetSfuClient {
 
     async loadIceConfig() {
         try {
-            const res = await this.fetchImpl("/api/meet/ice?mode=stage", { cache: "no-store" });
+            const res = await this.fetchImpl("/api/meet/ice", { cache: "no-store" });
             if (res.ok) {
                 const data = await res.json();
                 if (Array.isArray(data.iceServers) && data.iceServers.length > 0) {
@@ -97,7 +97,7 @@ export class MeetSfuClient {
             this.iceServers = FALLBACK_ICE_SERVERS;
             this.turnConfigured = false;
         }
-        return { iceServers: this.iceServers, turnConfigured: this.turnConfigured, sfuEnabled: false, stageMode: true, maxParticipants: 25, maxCameras: 6 };
+        return { iceServers: this.iceServers, turnConfigured: this.turnConfigured, sfuEnabled: false, stageMode: false, maxParticipants: 8, maxCameras: 8 };
     }
 
     setSelfId(id) {

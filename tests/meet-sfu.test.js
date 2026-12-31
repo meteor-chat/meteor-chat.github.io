@@ -115,19 +115,19 @@ describe("Cloudflare Realtime SFU Worker route & DO capacity", () => {
         expect(await okRes.text()).not.toContain("secret_tok_999");
     });
 
-    it("unlocks 50-participant capacity, sfu-publish, and board-relay when SFU secrets are set", async () => {
+    it("keeps hard cap 8 while enabling sfu-publish and board-relay when SFU secrets are set", async () => {
         const sfuEnv = { CF_SFU_APP_ID: "app_12345678", CF_SFU_APP_TOKEN: "secret_tok_999" };
         const iceRes = await handleIceRequest(new Request("https://meteor.fqh.workers.dev/api/meet/ice"), sfuEnv);
         const iceJson = await iceRes.json();
         expect(iceJson.sfuEnabled).toBe(true);
         expect(iceJson.maxParticipants).toBe(MAX_SFU_PARTICIPANTS);
-        expect(iceJson.maxParticipants).toBe(50);
+        expect(iceJson.maxParticipants).toBe(8);
 
         const state = createMockDurableState();
         const core = new MeetRoomCore(state, sfuEnv, createFakeSocketPair, (c) => ({ status: 101, webSocket: c }));
 
         const joined = [];
-        for (let i = 0; i < 10; i++) {
+        for (let i = 0; i < 8; i++) {
             const req = new Request(`https://meteor.fqh.workers.dev/api/meet/room/BIG-500?name=User${i}`, {
                 headers: { Upgrade: "websocket" }
             });
@@ -135,11 +135,17 @@ describe("Cloudflare Realtime SFU Worker route & DO capacity", () => {
             joined.push(res.webSocket.peer);
         }
 
-        const ninthWelcome = joined[8].sent.find((m) => m.type === "welcome");
-        expect(ninthWelcome).toBeDefined();
-        expect(ninthWelcome.sfuEnabled).toBe(true);
-        expect(ninthWelcome.maxParticipants).toBe(50);
-        expect(joined[9].closed).toBe(false);
+        const eighthWelcome = joined[7].sent.find((m) => m.type === "welcome");
+        expect(eighthWelcome).toBeDefined();
+        expect(eighthWelcome.sfuEnabled).toBe(true);
+        expect(eighthWelcome.maxParticipants).toBe(8);
+        expect(joined[7].closed).toBe(false);
+
+        const ninthRes = await core.fetch(new Request("https://meteor.fqh.workers.dev/api/meet/room/BIG-500?name=User8", {
+            headers: { Upgrade: "websocket" }
+        }));
+        expect(ninthRes.webSocket.peer.closed).toBe(true);
+        expect(ninthRes.webSocket.peer.sent[0].code).toBe("ROOM_FULL");
 
         await core.webSocketMessage(joined[0], JSON.stringify({
             type: "sfu-publish",

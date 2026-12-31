@@ -37,9 +37,9 @@ export function createMeetApp(doc = document) {
         roomCode: "",
         selfId: "local",
         displayName: "",
-        maxParticipants: 25,
-        stageMode: true,
-        maxCameras: 6,
+        maxParticipants: 8,
+        stageMode: false,
+        maxCameras: 8,
         pinnedId: null,
         gridPage: 0,
         sfuEnabled: false,
@@ -353,6 +353,7 @@ export function createMeetApp(doc = document) {
         }
 
         if (msg.type === "peer-joined" && msg.peer) {
+            if (state.peers.size >= state.maxParticipants - 1) return;
             state.peers.set(msg.peer.id, msg.peer);
             state.peerStates.set(msg.peer.id, "checking");
             ui.showToast(`${msg.peer.name} joined the room.`);
