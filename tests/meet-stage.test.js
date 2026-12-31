@@ -166,7 +166,7 @@ describe("Zero-Card P2P Smart Stage (25 participants, max 6 active cameras)", ()
         expect(formatTransportLabel({ sfuEnabled: false, stageMode: true, maxParticipants: 25, maxCameras: 6 })).toBe("P2P • 25 (6 Cam)");
         expect(formatTransportLabel({ sfuEnabled: true, maxParticipants: 50 })).toBe("SFU • 50");
         expect(formatTransportLabel({ sfuEnabled: false, stageMode: false, maxParticipants: 8 })).toBe("P2P • 8");
-        expect(formatStageLimitToast(6)).toContain("Maksimal 6 kamera aktif");
+        expect(formatStageLimitToast(6)).toContain("Up to 6 active cameras");
 
         const track = { enabled: true };
         const media = {

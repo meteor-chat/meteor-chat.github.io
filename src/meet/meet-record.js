@@ -23,9 +23,10 @@ export class MeetRecordController {
         if (!this.btnEl) return;
         this.btnEl.classList.toggle("recording", active);
         this.btnEl.setAttribute("aria-pressed", String(active));
-        const label = this.btnEl.querySelector(".ctrl-text");
-        if (label) {
-            label.textContent = active ? formatRecordTime(elapsedMs) : "Rekam";
+        const timeEl = this.btnEl.querySelector(".ctrl-rec-time");
+        if (timeEl) {
+            timeEl.classList.toggle("hidden", !active);
+            timeEl.textContent = active ? formatRecordTime(elapsedMs) : "00:00";
         }
     }
 
@@ -42,7 +43,7 @@ export class MeetRecordController {
         const mediaDevices = navigator?.mediaDevices;
         const Recorder = globalThis.MediaRecorder;
         if (!mediaDevices?.getDisplayMedia || !Recorder) {
-            this.onToast?.("Browser ini belum mendukung rekaman layar lokal.");
+            this.onToast?.("This browser does not support local screen recording.");
             return;
         }
 
@@ -56,7 +57,7 @@ export class MeetRecordController {
             });
         } catch (err) {
             if (err?.name !== "NotAllowedError") {
-                this.onToast?.(err?.message || "Gagal memulai rekaman rapat.");
+                this.onToast?.(err?.message || "Failed to start recording.");
             }
             return;
         }
@@ -71,7 +72,7 @@ export class MeetRecordController {
         if (!videoTrack) {
             for (const t of displayStream.getTracks()) t.stop();
             mixer.dispose();
-            this.onToast?.("Tidak ada video layar yang dipilih.");
+            this.onToast?.("No screen video source was selected.");
             return;
         }
 
@@ -111,7 +112,7 @@ export class MeetRecordController {
         this.timer = setInterval(() => {
             if (this.recording) this.updateButton(true, Date.now() - this.startedAt);
         }, 500);
-        this.onToast?.("Rekaman rapat dimulai (100% lokal di perangkat).");
+        this.onToast?.("Local recording started.");
     }
 
     async stop() {
@@ -154,7 +155,7 @@ export class MeetRecordController {
         const ext = String(fixed.type || "").includes("mp4") ? "mp4" : this.format.ext;
         const code = String(this.getRoomCode?.() || "room").toLowerCase().replace(/[^a-z0-9-]/g, "");
         triggerDownload(fixed, buildExportFilename(ext, `meteor-meet-${code}`), this.doc);
-        this.onToast?.("Rekaman rapat selesai dan diunduh ke perangkat.");
+        this.onToast?.("Recording saved to your device.");
         return fixed;
     }
 }

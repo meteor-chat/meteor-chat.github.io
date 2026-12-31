@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { readFileSync } from "fs";
 import { MeetUI } from "../src/meet/meet-ui.js";
+import { MeetRecordController } from "../src/meet/meet-record.js";
 
 const MEET_HTML = readFileSync("meet.html", "utf8");
 
@@ -33,12 +34,12 @@ describe("meet tile label for a blocked peer", () => {
 
     it("tells the user what to do when no TURN relay is available", () => {
         expect(renderFailedPeer(ui, false)).toBe(
-            "Jaringan memblokir koneksi ke peserta ini. Coba Sambung Ulang atau pindah jaringan (misalnya hotspot HP)."
+            "Network blocked connection to this participant. Try Reconnect or switch networks."
         );
     });
 
     it("keeps the retry hint when TURN is configured", () => {
-        expect(renderFailedPeer(ui, true)).toBe("Koneksi gagal. Coba Sambung Ulang.");
+        expect(renderFailedPeer(ui, true)).toBe("Connection failed. Try Reconnect.");
     });
 });
 
@@ -140,5 +141,32 @@ describe("ultra minimalist lobby controls, audio meter, and speaker output", () 
         };
         ui.applyAudioOutput("spk-usb");
         expect(calls).toEqual(["spk-usb"]);
+    });
+
+    it("swaps dock mic/cam icons and active/off classes and toggles compact recording timer", () => {
+        ui.updateControlButtons({ mic: false, cam: false, screen: true, hand: false, saver: false, board: true });
+        expect(document.getElementById("ctrl-mic-btn").classList.contains("off")).toBe(true);
+        expect(document.getElementById("ctrl-mic-btn").classList.contains("active")).toBe(false);
+        expect(document.querySelector("#ctrl-mic-btn i").className).toBe("ri-mic-off-line");
+        expect(document.getElementById("ctrl-cam-btn").classList.contains("off")).toBe(true);
+        expect(document.querySelector("#ctrl-cam-btn i").className).toBe("ri-camera-off-line");
+
+        ui.updateControlButtons({ mic: true, cam: true, screen: false, hand: false, saver: false, board: false });
+        expect(document.getElementById("ctrl-mic-btn").classList.contains("active")).toBe(true);
+        expect(document.querySelector("#ctrl-mic-btn i").className).toBe("ri-mic-line");
+        expect(document.getElementById("ctrl-cam-btn").classList.contains("active")).toBe(true);
+        expect(document.querySelector("#ctrl-cam-btn i").className).toBe("ri-camera-line");
+
+        const recBtn = document.getElementById("ctrl-rec-btn");
+        const rec = new MeetRecordController({ btnEl: recBtn, doc: document });
+        const timeEl = recBtn.querySelector(".ctrl-rec-time");
+        expect(timeEl.classList.contains("hidden")).toBe(true);
+        rec.updateButton(true, 65000);
+        expect(recBtn.classList.contains("recording")).toBe(true);
+        expect(timeEl.classList.contains("hidden")).toBe(false);
+        expect(timeEl.textContent).toBe("01:05");
+        rec.updateButton(false, 0);
+        expect(recBtn.classList.contains("recording")).toBe(false);
+        expect(timeEl.classList.contains("hidden")).toBe(true);
     });
 });

@@ -244,13 +244,13 @@ export class MeetUI {
 
     setConnectionStatus(status) {
         const map = {
-            ready: { text: "Ruang Siap (Menunggu peserta)", cls: "online" },
-            connecting: { text: "Menyambungkan P2P...", cls: "connecting" },
-            online: { text: "Terhubung P2P", cls: "online" },
-            reconnecting: { text: "Menyambung ulang...", cls: "connecting" },
-            stalled: { text: "Jaringan Terblokir NAT", cls: "error" },
-            error: { text: "Terputus", cls: "error" },
-            closed: { text: "Keluar", cls: "" }
+            ready: { text: "Ready (waiting for others)", cls: "online" },
+            connecting: { text: "Connecting P2P...", cls: "connecting" },
+            online: { text: "Connected P2P", cls: "online" },
+            reconnecting: { text: "Reconnecting...", cls: "connecting" },
+            stalled: { text: "Network blocked (NAT)", cls: "error" },
+            error: { text: "Disconnected", cls: "error" },
+            closed: { text: "Left", cls: "" }
         };
         const info = map[status] || map.connecting;
         this.el.connStatus.textContent = info.text;
@@ -260,7 +260,7 @@ export class MeetUI {
     setTransportMode({ sfuEnabled, stageMode, maxParticipants, maxCameras } = {}) {
         const cap = Number(maxParticipants) || (sfuEnabled ? 50 : (stageMode ? 25 : 8));
         if (this.el.lobbyCapChip) {
-            this.el.lobbyCapChip.textContent = `Maks. ${cap} Peserta`;
+            this.el.lobbyCapChip.textContent = `Max ${cap} participants`;
         }
         if (this.el.modeBadge) {
             this.el.modeBadge.classList.remove("hidden");
@@ -274,7 +274,7 @@ export class MeetUI {
         if (!badge) return;
         if (!tier || tier === "idle") {
             if (dataSaver) {
-                badge.textContent = "Hemat Sinyal";
+                badge.textContent = "Data saver";
                 badge.className = "meet-net-pill saver";
                 return;
             }
@@ -284,25 +284,33 @@ export class MeetUI {
         const rttPart = typeof rttMs === "number" && rttMs > 0 ? ` ${rttMs}ms` : "";
         const lossPart = typeof lossPct === "number" && lossPct >= 3 ? ` (${Math.round(lossPct)}%)` : "";
         if (dataSaver) {
-            badge.textContent = `Hemat${rttPart}`;
+            badge.textContent = `Saver${rttPart}`;
             badge.className = "meet-net-pill saver";
         } else if (tier === "high") {
-            badge.textContent = `Baik${rttPart}`;
+            badge.textContent = `Good${rttPart}`;
             badge.className = "meet-net-pill good";
         } else if (tier === "medium") {
-            badge.textContent = `Sedang${rttPart}${lossPart}`;
+            badge.textContent = `Fair${rttPart}${lossPart}`;
             badge.className = "meet-net-pill fair";
         } else {
-            badge.textContent = `Lemah${rttPart}${lossPart}`;
+            badge.textContent = `Poor${rttPart}${lossPart}`;
             badge.className = "meet-net-pill poor";
         }
     }
 
     updateControlButtons({ mic, cam, screen, hand, saver, board }) {
         this.el.ctrlMicBtn.classList.toggle("off", !mic);
+        this.el.ctrlMicBtn.classList.toggle("active", Boolean(mic));
         this.el.ctrlMicBtn.setAttribute("aria-pressed", String(mic));
+        const micIcon = this.el.ctrlMicBtn.querySelector("i");
+        if (micIcon) micIcon.className = mic ? "ri-mic-line" : "ri-mic-off-line";
+
         this.el.ctrlCamBtn.classList.toggle("off", !cam);
+        this.el.ctrlCamBtn.classList.toggle("active", Boolean(cam));
         this.el.ctrlCamBtn.setAttribute("aria-pressed", String(cam));
+        const camIcon = this.el.ctrlCamBtn.querySelector("i");
+        if (camIcon) camIcon.className = cam ? "ri-camera-line" : "ri-camera-off-line";
+
         this.el.ctrlScreenBtn.classList.toggle("highlight", screen);
         this.el.ctrlScreenBtn.setAttribute("aria-pressed", String(screen));
         if (this.el.ctrlBoardBtn && typeof board === "boolean") {
@@ -425,20 +433,20 @@ export class MeetUI {
                 tile.retryBtn.classList.toggle("hidden", !blocked);
                 if (blocked) {
                     tile.camLabel.textContent = turnConfigured
-                        ? "Koneksi gagal. Coba Sambung Ulang."
-                        : "Jaringan memblokir koneksi ke peserta ini. Coba Sambung Ulang atau pindah jaringan (misalnya hotspot HP).";
+                        ? "Connection failed. Try Reconnect."
+                        : "Network blocked connection to this participant. Try Reconnect or switch networks.";
                 } else if (!isSelf && (pState === "connected" || pState === "completed")) {
                     tile.camLabel.textContent = peer.cam || peer.screen
-                        ? "Tersambung, menunggu frame video..."
-                        : (peer.mic ? "Audio aktif" : "Mikrofon & kamera mati");
+                        ? "Connected, waiting for video..."
+                        : (peer.mic ? "Audio active" : "Mic & camera off");
                 } else if (!isSelf) {
-                    tile.camLabel.textContent = "Menyambungkan...";
+                    tile.camLabel.textContent = "Connecting...";
                 } else {
-                    tile.camLabel.textContent = peer.mic ? "Audio aktif" : "Mikrofon & kamera mati";
+                    tile.camLabel.textContent = peer.mic ? "Audio active" : "Mic & camera off";
                 }
             }
 
-            const suffix = isSelf ? " (Anda)" : "";
+            const suffix = isSelf ? " (You)" : "";
             const micCls = peer.mic ? "ri-mic-line" : "ri-mic-off-line";
             tile.nameEl.textContent = "";
             const micEl = this.doc.createElement("i");
@@ -449,10 +457,10 @@ export class MeetUI {
                 const scrEl = this.doc.createElement("i");
                 scrEl.className = "ri-computer-line";
                 scrEl.setAttribute("aria-hidden", "true");
-                tile.nameEl.append(" • ", scrEl, " Layar");
+                tile.nameEl.append(" • ", scrEl, " Screen");
             }
             tile.handBadge.classList.toggle("hidden", !peer.hand);
-            tile.pinBtn.textContent = pinnedId === peer.id ? "Lepas Pin" : "Pin";
+            tile.pinBtn.textContent = pinnedId === peer.id ? "Unpin" : "Pin";
 
             const isSpotlightTile = useSpotlight && peer.id === spotlightTargetId;
             const targetContainer = isSpotlightTile ? this.el.spotlight : this.el.grid;
@@ -465,7 +473,7 @@ export class MeetUI {
         if (this.el.gridPager) {
             this.el.gridPager.classList.toggle("hidden", useStrip || paged.totalPages <= 1);
             if (this.el.gridPageLabel) {
-                this.el.gridPageLabel.textContent = `Hal ${paged.page + 1} / ${paged.totalPages}`;
+                this.el.gridPageLabel.textContent = `Page ${paged.page + 1} / ${paged.totalPages}`;
             }
             if (this.el.gridPrev) this.el.gridPrev.disabled = paged.page <= 0;
             if (this.el.gridNext) this.el.gridNext.disabled = paged.page >= paged.totalPages - 1;
@@ -506,7 +514,7 @@ export class MeetUI {
         const retryBtn = this.doc.createElement("button");
         retryBtn.type = "button";
         retryBtn.className = "meet-retry-btn hidden";
-        retryBtn.textContent = "Sambung Ulang";
+        retryBtn.textContent = "Reconnect";
         retryBtn.addEventListener("click", () => onReconnect?.(peer.id));
         avatar.append(initials, camLabel, retryBtn);
 
@@ -517,7 +525,7 @@ export class MeetUI {
         const handIcon = this.doc.createElement("i");
         handIcon.className = "ri-hand";
         handIcon.setAttribute("aria-hidden", "true");
-        handBadge.append(handIcon, " Angkat Tangan");
+        handBadge.append(handIcon, " Hand raised");
         const pinBtn = this.doc.createElement("button");
         pinBtn.type = "button";
         pinBtn.className = "meet-tile-pin";
@@ -558,7 +566,7 @@ export class MeetUI {
         const volIcon = this.doc.createElement("i");
         volIcon.className = "ri-volume-up-line";
         volIcon.setAttribute("aria-hidden", "true");
-        btn.append(volIcon, " Ketuk untuk Aktifkan Suara Peserta");
+        btn.append(volIcon, " Tap to enable participant audio");
         btn.addEventListener("click", () => {
             this.unlockAllMedia();
             btn.remove();
@@ -600,7 +608,7 @@ export class MeetUI {
             nm.className = "meet-person-name";
             const isHost = Boolean(this.hostId) && p.id === this.hostId;
             const tags = [];
-            if (p.id === selfId) tags.push("Anda");
+            if (p.id === selfId) tags.push("You");
             if (isHost) tags.push("Host");
             nm.textContent = tags.length > 0 ? `${p.name} (${tags.join(", ")})` : p.name;
             left.append(av, nm);
@@ -617,7 +625,7 @@ export class MeetUI {
             if (p.hand) addRi("ri-hand");
             if (p.screen) addRi("ri-computer-line");
             addRi(p.mic ? "ri-mic-line" : "ri-mic-off-line");
-            addRi(p.cam ? "ri-vidicon-line" : "ri-video-off-line");
+            addRi(p.cam ? "ri-camera-line" : "ri-camera-off-line");
 
             li.append(left, icons);
             this.el.peopleList.appendChild(li);
@@ -632,7 +640,7 @@ export class MeetUI {
         const meta = this.doc.createElement("div");
         meta.className = "meet-chat-meta";
         const sender = this.doc.createElement("strong");
-        sender.textContent = isSelf ? `${msg.name} (Anda)` : msg.name;
+        sender.textContent = isSelf ? `${msg.name} (You)` : msg.name;
         const time = this.doc.createElement("span");
         time.textContent = formatTimeClock(msg.ts);
         meta.append(sender, time);
@@ -650,7 +658,7 @@ export class MeetUI {
         this.el.chatList.textContent = "";
         const empty = this.doc.createElement("p");
         empty.className = "meet-chat-empty";
-        empty.textContent = "Belum ada pesan. Kirim catatan atau tautan rapat di sini.";
+        empty.textContent = "No messages yet. Share notes or links here.";
         this.el.chatList.appendChild(empty);
         this.el.aiSummaryBox.classList.add("hidden");
         this.el.aiSummaryContent.textContent = "";

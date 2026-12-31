@@ -208,7 +208,7 @@ describe("Meteor Meet quick record controller & ecosystem registration", () => {
             expect(ctrl.recording).toBe(true);
             expect(createdRec).toBeTruthy();
             expect(btn.classList.contains("recording")).toBe(true);
-            expect(toasts[0]).toContain("100% lokal");
+            expect(toasts[0]).toContain("Local recording");
 
             const out = await ctrl.stop();
             expect(ctrl.recording).toBe(false);

@@ -150,7 +150,7 @@ describe("MeetRtcMesh board DataChannels & MeetBoardController permissions", () 
 
         controller.handleFooterBoardClick();
         expect(controller.boardOpen).toBe(false);
-        expect(toasts[toasts.length - 1]).toContain("Hanya host");
+        expect(toasts[toasts.length - 1]).toContain("Only the host");
 
         controller.handleSyncMessage("guest-2", { type: "BOARD_OPEN", ownerId: "guest-2" });
         expect(controller.boardOpen).toBe(false);

@@ -51,10 +51,10 @@ describe("MeetAccessUI host controls", () => {
     });
 
     it("describes each access mode in plain language", () => {
-        expect(describeAccess("open", true)).toContain("langsung masuk");
+        expect(describeAccess("open", true)).toContain("join directly");
         expect(describeAccess("pin", false)).toContain("PIN");
-        expect(describeAccess("approval", true)).toContain("Anda izinkan");
-        expect(describeAccess("approval", false)).toContain("host mengizinkan");
+        expect(describeAccess("approval", true)).toContain("you admit them");
+        expect(describeAccess("approval", false)).toContain("host admits them");
     });
 
     it("enables mode buttons only for the host and marks the active mode", () => {
@@ -62,12 +62,12 @@ describe("MeetAccessUI host controls", () => {
         expect(modeBtn("open").disabled).toBe(false);
         expect(modeBtn("approval").getAttribute("aria-pressed")).toBe("true");
         expect(modeBtn("open").getAttribute("aria-pressed")).toBe("false");
-        expect($("meet-access-hint").textContent).toBe("Anda host ruang ini.");
+        expect($("meet-access-hint").textContent).toBe("You are the host.");
 
         ctx.accessUi.setAccess({ access: "pin", isHost: false, hostName: "Budi" });
         expect(modeBtn("open").disabled).toBe(true);
         expect(modeBtn("pin").disabled).toBe(true);
-        expect($("meet-access-hint").textContent).toBe("Diatur oleh host: Budi");
+        expect($("meet-access-hint").textContent).toBe("Managed by host: Budi");
     });
 
     it("shows a header badge only when the room is locked", () => {
@@ -77,7 +77,7 @@ describe("MeetAccessUI host controls", () => {
         expect($("meet-access-badge").classList.contains("hidden")).toBe(false);
         expect($("meet-access-badge").textContent.trim()).toBe("PIN");
         ctx.accessUi.setAccess({ access: "approval", isHost: false });
-        expect($("meet-access-badge").textContent.trim()).toBe("Persetujuan");
+        expect($("meet-access-badge").textContent.trim()).toBe("Approval");
     });
 
     it("sends open and approval immediately but asks for a PIN first", () => {
@@ -165,8 +165,8 @@ describe("MeetAccessUI join gate", () => {
         expect(handlers.onSubmitPin).toHaveBeenCalledWith("4321");
         expect($("meet-gate-pin-btn").disabled).toBe(true);
 
-        accessUi.showGateError("PIN salah. Coba lagi.");
-        expect($("meet-gate-error").textContent).toBe("PIN salah. Coba lagi.");
+        accessUi.showGateError("Wrong PIN. Try again.");
+        expect($("meet-gate-error").textContent).toBe("Wrong PIN. Try again.");
         expect($("meet-gate-pin-btn").disabled).toBe(false);
         expect($("meet-gate-pin-input").value).toBe("");
     });
@@ -175,7 +175,7 @@ describe("MeetAccessUI join gate", () => {
         const { accessUi, handlers } = mount();
         accessUi.showGate("approval", "K7M-4PX");
         expect($("meet-gate-pin-form").classList.contains("hidden")).toBe(true);
-        expect($("meet-gate-title").textContent).toBe("Menunggu izin host");
+        expect($("meet-gate-title").textContent).toBe("Waiting for host");
         $("meet-gate-cancel-btn").click();
         expect(handlers.onCancel).toHaveBeenCalledTimes(1);
         accessUi.hideGate();
@@ -194,7 +194,7 @@ describe("MeetUI people list host marker", () => {
             { id: "h1", name: "Budi", mic: false, cam: false }
         ], "me");
         const names = [...document.querySelectorAll(".meet-person-name")].map((n) => n.textContent);
-        expect(names).toEqual(["Aarif (Anda)", "Budi (Host)"]);
+        expect(names).toEqual(["Aarif (You)", "Budi (Host)"]);
         expect(document.querySelectorAll(".ri-vip-crown-line")).toHaveLength(1);
     });
 });

@@ -266,7 +266,7 @@ export function createMeetApp(doc = document) {
                 refreshGrid();
             },
             onReconnect: (peerId) => {
-                ui.showToast("Menyambung ulang koneksi P2P...");
+                ui.showToast("Reconnecting P2P...");
                 rtc.reconnectPeer(peerId);
             }
         });
@@ -334,7 +334,7 @@ export function createMeetApp(doc = document) {
             access.hideGate();
             if (wasGated) {
                 state.startedAt = Date.now();
-                ui.showToast("Anda diizinkan masuk ke ruang rapat.");
+                ui.showToast("You were admitted to the meeting.");
             }
             state.knocks.clear();
             setRoomState(msg.room);
@@ -355,7 +355,7 @@ export function createMeetApp(doc = document) {
         if (msg.type === "peer-joined" && msg.peer) {
             state.peers.set(msg.peer.id, msg.peer);
             state.peerStates.set(msg.peer.id, "checking");
-            ui.showToast(`${msg.peer.name} bergabung ke ruang rapat.`);
+            ui.showToast(`${msg.peer.name} joined the room.`);
             updateHeaderStatus();
             refreshGrid();
             if (state.sfuEnabled) {
@@ -379,7 +379,7 @@ export function createMeetApp(doc = document) {
                 const prev = state.peers.get(msg.peer.id);
                 state.peers.set(msg.peer.id, msg.peer);
                 if (msg.peer.hand && !prev?.hand) {
-                    ui.showToast(`${msg.peer.name} mengangkat tangan.`);
+                    ui.showToast(`${msg.peer.name} raised their hand.`);
                 }
             }
             refreshGrid();
@@ -395,7 +395,7 @@ export function createMeetApp(doc = document) {
             rtc.removePeer(msg.peerId);
             board.handlePeerLeft(msg.peerId);
             if (state.pinnedId === msg.peerId) state.pinnedId = null;
-            if (left) ui.showToast(`${left.name} meninggalkan ruang rapat.`);
+            if (left) ui.showToast(`${left.name} left the room.`);
             updateHeaderStatus();
             refreshGrid();
             return;
@@ -417,7 +417,7 @@ export function createMeetApp(doc = document) {
         }
 
         if (msg.type === "reaction") {
-            ui.spawnReaction(msg.emoji, msg.name || "Peserta");
+            ui.spawnReaction(msg.emoji, msg.name || "Guest");
             return;
         }
 
@@ -450,7 +450,7 @@ export function createMeetApp(doc = document) {
             setRoomState(msg);
             syncAccessUi();
             refreshGrid();
-            if (!wasHost && isSelfHost()) ui.showToast("Anda sekarang host ruang ini.");
+            if (!wasHost && isSelfHost()) ui.showToast("You are now the host.");
             return;
         }
 
@@ -460,7 +460,7 @@ export function createMeetApp(doc = document) {
             state.knocks.set(msg.peer.id, { id: msg.peer.id, name: msg.peer.name, device: msg.peer.device });
             syncAccessUi();
             if (isNew && state.drawerTab !== "people") {
-                ui.showToast(`${msg.peer.name || "Tamu"} menunggu di ruang tunggu. Buka Peserta untuk mengizinkan.`);
+                ui.showToast(`${msg.peer.name || "Guest"} is waiting to join. Open People to admit.`);
             }
             return;
         }
@@ -471,9 +471,9 @@ export function createMeetApp(doc = document) {
         }
 
         if (msg.type === "error") {
-            const text = msg.message || "Permintaan ditolak server.";
+            const text = msg.message || "Request rejected by server.";
             if (msg.code === "BAD_PIN" && access.isGateOpen()) {
-                access.showGateError(`${text} Coba lagi.`);
+                access.showGateError(`${text} Try again.`);
             } else if (ACCESS_ERROR_CODES.has(msg.code)) {
                 access.setAccessStatus(text, true);
                 ui.showToast(text);
@@ -500,8 +500,8 @@ export function createMeetApp(doc = document) {
             if (state.inCall) ui.showToast(label);
             else ui.setLobbyStatus(label, false);
         } catch {
-            if (state.inCall) ui.showToast("Gagal menyalin ke clipboard.");
-            else ui.setLobbyStatus("Gagal menyalin ke clipboard.", true);
+            if (state.inCall) ui.showToast("Failed to copy to clipboard.");
+            else ui.setLobbyStatus("Failed to copy to clipboard.", true);
         }
     }
 
@@ -668,7 +668,7 @@ export function createMeetApp(doc = document) {
             syncLocalMediaState();
         } catch (err) {
             if (err?.name !== "NotAllowedError") {
-                ui.showToast(err?.message || "Gagal memulai berbagi layar.");
+                ui.showToast(err?.message || "Failed to start screen share.");
             }
         }
     }
@@ -686,8 +686,8 @@ export function createMeetApp(doc = document) {
         });
         ui.showToast(
             state.dataSaver
-                ? "Mode Hemat Sinyal aktif: suara diprioritaskan, video disesuaikan agar tetap lancar."
-                : "Mode Hemat Sinyal dimatikan: kualitas video otomatis mengikuti jaringan."
+                ? "Data saver on: audio prioritized, video adjusted for stability."
+                : "Data saver off: video adapts automatically."
         );
     }
 
@@ -732,7 +732,7 @@ export function createMeetApp(doc = document) {
     async function handleAiSummary() {
         ui.el.aiSummaryBtn.disabled = true;
         ui.el.aiSummaryBox.classList.remove("hidden");
-        ui.el.aiSummaryContent.textContent = "Sedang merangkum diskusi rapat dalam Bahasa Indonesia...";
+        ui.el.aiSummaryContent.textContent = "Summarizing meeting discussion...";
         try {
             const elapsed = state.startedAt ? Math.floor((Date.now() - state.startedAt) / 1000) : 0;
             const summary = await summarizeMeetingChat({
@@ -746,7 +746,7 @@ export function createMeetApp(doc = document) {
             });
             ui.el.aiSummaryContent.textContent = summary;
         } catch (err) {
-            ui.el.aiSummaryContent.textContent = err?.message || "Gagal membuat rangkuman AI.";
+            ui.el.aiSummaryContent.textContent = err?.message || "Failed to generate AI summary.";
         } finally {
             ui.el.aiSummaryBtn.disabled = false;
         }
@@ -755,7 +755,7 @@ export function createMeetApp(doc = document) {
     function bindAccessEvents() {
         access.bind({
             onSubmitPin: (pin) => {
-                if (!signal.send({ type: "auth", pin })) access.showGateError("Koneksi belum siap. Coba lagi.");
+                if (!signal.send({ type: "auth", pin })) access.showGateError("Connection not ready. Try again.");
             },
             onCancel: () => {
                 leaveCall();
@@ -763,7 +763,7 @@ export function createMeetApp(doc = document) {
             },
             onSetMode: (mode, pin) => {
                 const payload = mode === "pin" ? { type: "set-access", mode, pin } : { type: "set-access", mode };
-                if (!signal.send(payload)) ui.showToast("Koneksi belum siap. Coba lagi.");
+                if (!signal.send(payload)) ui.showToast("Connection not ready. Try again.");
             },
             onAdmit: (id) => {
                 if (!signal.send({ type: "admit", id })) return;
@@ -829,10 +829,10 @@ export function createMeetApp(doc = document) {
         });
 
         ui.el.copyLinkBtn.addEventListener("click", () => {
-            copyText(buildInviteUrl(state.roomCode), `Link ruang ${state.roomCode} disalin!`);
+            copyText(buildInviteUrl(state.roomCode), `Invite link copied for ${state.roomCode}!`);
         });
         ui.el.peopleCopyBtn.addEventListener("click", () => {
-            copyText(buildInviteUrl(state.roomCode), `Link ruang ${state.roomCode} disalin!`);
+            copyText(buildInviteUrl(state.roomCode), `Invite link copied for ${state.roomCode}!`);
         });
 
         ui.el.ctrlMicBtn.addEventListener("click", handleToggleMic);
@@ -899,7 +899,7 @@ export function createMeetApp(doc = document) {
         ui.el.aiSummaryBtn.addEventListener("click", handleAiSummary);
         ui.el.aiCopyBtn.addEventListener("click", () => {
             const text = ui.el.aiSummaryContent.textContent.trim();
-            if (text) copyText(text, "Rangkuman rapat disalin!");
+            if (text) copyText(text, "Meeting summary copied!");
         });
         ui.el.aiCloseBtn.addEventListener("click", () => {
             ui.el.aiSummaryBox.classList.add("hidden");
@@ -923,14 +923,14 @@ export function createMeetApp(doc = document) {
         };
         window.addEventListener("online", () => {
             if (state.inCall) {
-                ui.showToast("Jaringan kembali tersambung, memulihkan panggilan...");
+                ui.showToast("Back online, restoring call...");
                 scheduleNetworkRecovery(false);
             }
         });
         window.addEventListener("offline", () => {
             if (state.inCall) {
                 ui.setConnectionStatus("reconnecting");
-                ui.showToast("Sinyal terputus sementara, menunggu koneksi kembali...");
+                ui.showToast("Connection lost, waiting to reconnect...");
             }
         });
         if (navigator?.connection && typeof navigator.connection.addEventListener === "function") {

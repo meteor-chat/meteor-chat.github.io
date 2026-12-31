@@ -17,7 +17,7 @@ export function canEnableCamera({ participants = [], selfId = "", maxCameras = D
 
 export function formatStageLimitToast(maxCameras = DEFAULT_STAGE_CAMERAS) {
     const cap = Math.max(1, Number(maxCameras) || DEFAULT_STAGE_CAMERAS);
-    return `Maksimal ${cap} kamera aktif bersamaan di mode P2P. Suara, chat, dan papan tetap aktif.`;
+    return `Up to ${cap} active cameras in P2P mode. Audio, chat, and board remain active.`;
 }
 
 export function formatTransportLabel({ sfuEnabled, stageMode, maxParticipants, maxCameras } = {}) {

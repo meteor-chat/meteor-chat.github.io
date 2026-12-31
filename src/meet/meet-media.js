@@ -203,7 +203,7 @@ export class MeetMediaManager {
             return { enabled: this.micEnabled, newTrack: track };
         } catch {
             this.micEnabled = false;
-            return { enabled: false, newTrack: null, error: "Mikrofon tidak tersedia atau izin ditolak." };
+            return { enabled: false, newTrack: null, error: "Microphone unavailable or permission denied." };
         }
     }
 
@@ -221,13 +221,13 @@ export class MeetMediaManager {
             return { enabled: this.camEnabled, newTrack: track };
         } catch {
             this.camEnabled = false;
-            return { enabled: false, newTrack: null, error: "Kamera tidak tersedia atau izin ditolak." };
+            return { enabled: false, newTrack: null, error: "Camera unavailable or permission denied." };
         }
     }
 
     async startScreenShare(onEnded) {
         if (!navigator?.mediaDevices?.getDisplayMedia) {
-            throw new Error("Browser ini tidak mendukung berbagi layar.");
+            throw new Error("This browser does not support screen sharing.");
         }
         const stream = await navigator.mediaDevices.getDisplayMedia({
             video: { cursor: "always" },

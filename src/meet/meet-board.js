@@ -157,7 +157,7 @@ export class MeetBoardController {
                     const page = this.docEngine.currentPage;
                     const list = this.strokesByPage.get(page) || [];
                     const ctx = this.getContext();
-                    const full = { ...stroke, author: ctx.selfName || "Peserta" };
+                    const full = { ...stroke, author: ctx.selfName || "Guest" };
                     list.push(full);
                     this.strokesByPage.set(page, list);
                     this.boardOverlay.setStrokes(list);
@@ -197,7 +197,7 @@ export class MeetBoardController {
                 onStrokeCommit: (stroke) => {
                     if (!this.canDrawNow()) return;
                     const ctx = this.getContext();
-                    const full = { ...stroke, author: ctx.selfName || "Peserta" };
+                    const full = { ...stroke, author: ctx.selfName || "Guest" };
                     this.screenStrokes.push(full);
                     this.screenOverlay.setStrokes(this.screenStrokes);
                     this.rtc.broadcastBoardSync({ type: "SCREEN_STROKE_COMMIT", stroke: full });
@@ -247,14 +247,14 @@ export class MeetBoardController {
             if (!this.getContext().isHost) return;
             const target = this.activeTab === "screen" || this.activeTab === "board" ? this.activeTab : "camera";
             this.rtc.broadcastBoardSync({ type: "STAGE_SPOTLIGHT", tab: target });
-            this.onToast?.("Semua peserta diarahkan ke tampilan ini.");
+            this.onToast?.("Everyone is now spotlighted on this view.");
         });
 
         this.el.boardCloseBtn?.addEventListener("click", () => this.closeBoard());
 
         this.el.boardFileInput?.addEventListener("change", async (e) => {
             if (!this.canManageBoard()) {
-                this.onToast?.("Hanya host yang diizinkan mengunggah file ke papan.");
+                this.onToast?.("Only the host can upload files to the board.");
                 return;
             }
             const file = e.target.files?.[0];
@@ -283,7 +283,7 @@ export class MeetBoardController {
                     encodeFileChunk({ fileRev: rev, chunkIndex, totalChunks: total, payload })
                 );
             }
-            this.onToast?.(`Membagikan ${file.name} ke papan.`);
+            this.onToast?.(`Shared ${file.name} to the board.`);
             e.target.value = "";
         });
 
@@ -326,7 +326,7 @@ export class MeetBoardController {
         this.el.boardExportBtn?.addEventListener("click", async () => {
             if (!this.docEngine) return;
             const { bytes, mime, ext } = await this.docEngine.exportAnnotatedBytes(this.strokesByPage);
-            this.triggerDownload(bytes, mime, `meteor-meet-papan.${ext}`);
+            this.triggerDownload(bytes, mime, `meteor-meet-board.${ext}`);
         });
 
         this.el.screenAnnotateBtn?.addEventListener("click", () => {
@@ -379,7 +379,7 @@ export class MeetBoardController {
     handleFooterBoardClick() {
         if (!this.boardOpen) {
             if (!this.canManageBoard()) {
-                this.onToast?.("Hanya host yang dapat membuka papan tulis saat ini.");
+                this.onToast?.("Only the host can open the whiteboard right now.");
                 return;
             }
             this.boardOpen = true;
@@ -418,7 +418,7 @@ export class MeetBoardController {
             allowGuestBoard: this.allowGuestBoard,
             guestCanDraw: this.guestCanDraw
         });
-        this.onToast?.(this.guestCanDraw ? "Semua peserta dapat mencoret papan." : "Coretan peserta dikunci (Spectator).");
+        this.onToast?.(this.guestCanDraw ? "Everyone can draw on the board." : "Guest drawing locked (spectator mode).");
     }
 
     toggleGuestBoardOpen() {
@@ -430,7 +430,7 @@ export class MeetBoardController {
             allowGuestBoard: this.allowGuestBoard,
             guestCanDraw: this.guestCanDraw
         });
-        this.onToast?.(this.allowGuestBoard ? "Peserta diizinkan membuka papan tulis." : "Hanya host yang dapat membuka papan tulis.");
+        this.onToast?.(this.allowGuestBoard ? "Guests can now open the whiteboard." : "Only the host can open the whiteboard.");
     }
 
     stepPage(delta) {
@@ -477,7 +477,7 @@ export class MeetBoardController {
     async saveScreenSnapshot() {
         const video = this.el.spotlight?.querySelector("video.meet-video");
         if (!video || !video.videoWidth || !video.videoHeight) {
-            this.onToast?.("Video layar belum siap untuk disimpan.");
+            this.onToast?.("Screen video is not ready to save.");
             return;
         }
         const out = this.doc.createElement("canvas");
@@ -541,18 +541,18 @@ export class MeetBoardController {
         if (this.el.boardLockBtn) {
             this.el.boardLockBtn.classList.toggle("hidden", !isHost);
             this.el.boardLockBtn.classList.toggle("active", !this.guestCanDraw);
-            this.el.boardLockBtn.textContent = this.guestCanDraw ? "Kunci Coretan" : "Buka Coretan";
+            this.el.boardLockBtn.textContent = this.guestCanDraw ? "Lock Drawing" : "Unlock Drawing";
         }
         if (this.el.boardGuestOpenBtn) {
             this.el.boardGuestOpenBtn.classList.toggle("hidden", !isHost);
             this.el.boardGuestOpenBtn.classList.toggle("active", this.allowGuestBoard);
-            this.el.boardGuestOpenBtn.textContent = this.allowGuestBoard ? "Tamu Boleh Buka: ON" : "Tamu Boleh Buka: OFF";
+            this.el.boardGuestOpenBtn.textContent = this.allowGuestBoard ? "Guests Open: ON" : "Guests Open: OFF";
         }
         if (this.el.accessBoardToggle) {
             this.el.accessBoardToggle.classList.toggle("hidden", !isHost);
             this.el.accessBoardToggle.textContent = this.allowGuestBoard
-                ? "Izinkan Peserta Buka Papan: Aktif"
-                : "Izinkan Peserta Buka Papan: Nonaktif";
+                ? "Allow Guests to Open Board: ON"
+                : "Allow Guests to Open Board: OFF";
         }
     }
 
@@ -593,7 +593,7 @@ export class MeetBoardController {
         if (this.el.tabScreen) {
             this.el.tabScreen.classList.toggle("hidden", !screenPeer);
             this.el.tabScreen.classList.toggle("active", this.activeTab === "screen");
-            if (screenPeer) this.el.tabScreen.textContent = `Layar: ${screenPeer.name}`;
+            if (screenPeer) this.el.tabScreen.textContent = `Screen: ${screenPeer.name}`;
         }
         if (this.el.tabBoard) {
             this.el.tabBoard.classList.toggle("hidden", !this.boardOpen);
@@ -724,7 +724,7 @@ export class MeetBoardController {
                 received: 0
             };
             this.boardOwnerId = msg.ownerId || peerId;
-            this.onToast?.(`Menerima ${msg.name} di papan...`);
+            this.onToast?.(`Receiving ${msg.name} on the board...`);
             return;
         }
 
@@ -801,7 +801,7 @@ export class MeetBoardController {
         const pkt = decodeEphemeralPacket(buf);
         if (!pkt) return;
         const ctx = this.getContext();
-        const name = ctx.peers?.get(peerId)?.name || "Peserta";
+        const name = ctx.peers?.get(peerId)?.name || "Guest";
         const color = peerColorFor(this.peerColors, peerId);
         const target = pkt.flags === FLAG_SCREEN ? this.screenOverlay : this.boardOverlay;
         if (!target) return;
@@ -831,7 +831,7 @@ export class MeetBoardController {
             this.strokesByPage.clear();
             await this.docEngine.loadBytes(full, { name: inc.name, mime: inc.mime });
             await this.renderBoardPage();
-            this.onToast?.(`${inc.name} siap di papan.`);
+            this.onToast?.(`${inc.name} is ready on the board.`);
         }
     }
 

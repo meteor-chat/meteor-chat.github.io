@@ -2,7 +2,7 @@ const PIN_RE = /^\d{4,8}$/;
 
 const BADGE = Object.freeze({
     pin: { icon: "ri-lock-line", label: "PIN" },
-    approval: { icon: "ri-door-open-line", label: "Persetujuan" }
+    approval: { icon: "ri-door-open-line", label: "Approval" }
 });
 
 const DEVICE_ICON = Object.freeze({
@@ -12,11 +12,11 @@ const DEVICE_ICON = Object.freeze({
 });
 
 export function describeAccess(access, isHost) {
-    if (access === "pin") return "Peserta baru wajib memasukkan PIN sebelum masuk.";
+    if (access === "pin") return "New participants must enter the PIN to join.";
     if (access === "approval") {
-        return isHost ? "Peserta baru menunggu sampai Anda izinkan." : "Peserta baru menunggu sampai host mengizinkan.";
+        return isHost ? "New participants wait until you admit them." : "New participants wait until the host admits them.";
     }
-    return "Siapa pun yang punya link dapat langsung masuk.";
+    return "Anyone with the link can join directly.";
 }
 
 export class MeetAccessUI {
@@ -54,12 +54,12 @@ export class MeetAccessUI {
             e.preventDefault();
             const pin = this.el.gatePinInput.value.trim();
             if (!PIN_RE.test(pin)) {
-                this.showGateError("PIN berisi 4 sampai 8 digit angka.");
+                this.showGateError("PIN must be 4 to 8 digits.");
                 return;
             }
             this.el.gateError.classList.add("hidden");
             this.el.gatePinBtn.disabled = true;
-            this.el.gatePinBtn.textContent = "Memeriksa...";
+            this.el.gatePinBtn.textContent = "Checking...";
             onSubmitPin?.(pin);
         });
         this.el.gateCancel.addEventListener("click", () => onCancel?.());
@@ -83,7 +83,7 @@ export class MeetAccessUI {
             if (!this.isHost) return;
             const pin = this.el.pinInput.value.trim();
             if (!PIN_RE.test(pin)) {
-                this.setAccessStatus("PIN berisi 4 sampai 8 digit angka.", true);
+                this.setAccessStatus("PIN must be 4 to 8 digits.", true);
                 this.el.pinInput.focus();
                 return;
             }
@@ -109,10 +109,10 @@ export class MeetAccessUI {
         const icon = this.doc.createElement("i");
         icon.className = isPin ? "ri-lock-line" : "ri-loader-4-line";
         this.el.gateIcon.appendChild(icon);
-        this.el.gateTitle.textContent = isPin ? "Ruang ini dikunci PIN" : "Menunggu izin host";
+        this.el.gateTitle.textContent = isPin ? "This room requires a PIN" : "Waiting for host";
         this.el.gateText.textContent = isPin
-            ? "Masukkan PIN yang diberikan host untuk bergabung."
-            : "Host sudah diberi tahu. Anda otomatis masuk begitu diizinkan.";
+            ? "Enter the PIN shared by the host to join."
+            : "The host has been notified. You will join automatically once admitted.";
         this.el.gateRoom.textContent = roomCode || "---";
         this.el.gatePinForm.classList.toggle("hidden", !isPin);
         this.el.gateError.classList.add("hidden");
@@ -137,7 +137,7 @@ export class MeetAccessUI {
 
     resetGateButton() {
         this.el.gatePinBtn.disabled = false;
-        this.el.gatePinBtn.textContent = "Masuk";
+        this.el.gatePinBtn.textContent = "Enter";
     }
 
     hideGate() {
@@ -181,8 +181,8 @@ export class MeetAccessUI {
             this.el.pinInput.value = "";
         }
         this.el.accessHint.textContent = isHost
-            ? "Anda host ruang ini."
-            : hostName ? `Diatur oleh host: ${hostName}` : "Diatur oleh host.";
+            ? "You are the host."
+            : hostName ? `Managed by host: ${hostName}` : "Managed by host.";
         this.setAccessStatus(describeAccess(access, isHost), false);
     }
 
@@ -203,7 +203,7 @@ export class MeetAccessUI {
             icon.className = DEVICE_ICON[k.device] || DEVICE_ICON.desktop;
             icon.setAttribute("aria-hidden", "true");
             const label = this.doc.createElement("span");
-            label.textContent = k.name || "Tamu";
+            label.textContent = k.name || "Guest";
             name.append(icon, label);
 
             const actions = this.doc.createElement("div");
@@ -213,15 +213,15 @@ export class MeetAccessUI {
             admit.className = "meet-knock-btn admit";
             admit.dataset.action = "admit";
             admit.dataset.id = k.id;
-            admit.textContent = "Izinkan";
-            admit.setAttribute("aria-label", `Izinkan ${k.name || "Tamu"} masuk`);
+            admit.textContent = "Admit";
+            admit.setAttribute("aria-label", `Admit ${k.name || "Guest"}`);
             const deny = this.doc.createElement("button");
             deny.type = "button";
             deny.className = "meet-knock-btn deny";
             deny.dataset.action = "deny";
             deny.dataset.id = k.id;
-            deny.textContent = "Tolak";
-            deny.setAttribute("aria-label", `Tolak ${k.name || "Tamu"}`);
+            deny.textContent = "Deny";
+            deny.setAttribute("aria-label", `Deny ${k.name || "Guest"}`);
             actions.append(admit, deny);
 
             li.append(name, actions);

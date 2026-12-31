@@ -73,19 +73,23 @@
         </div>
     </section>
 
-    <section id="meet-stage" class="meet-stage hidden" aria-label="Ruang Rapat Aktif">
+    <section id="meet-stage" class="meet-stage hidden" aria-label="Active Meeting Room">
         <header class="meet-stage-header">
             <div class="meet-stage-left">
-                <span id="meet-conn-dot" class="meet-conn-dot connecting" aria-hidden="true"></span>
-                <span id="meet-conn-status" class="meet-conn-text">Menghubungkan...</span>
-                <span class="meet-divider" aria-hidden="true"></span>
-                <code id="meet-room-badge" class="meet-room-code">---</code>
-                <button type="button" id="meet-copy-link-btn" class="meet-btn-chip">Salin Link</button>
+                <a href="/tools" class="meet-logo meet-stage-logo" aria-label="Back to Meteor">Meteor</a>
+                <div class="meet-stage-room-pill">
+                    <span id="meet-conn-dot" class="meet-conn-dot connecting" aria-hidden="true"></span>
+                    <code id="meet-room-badge" class="meet-room-code">---</code>
+                    <button type="button" id="meet-copy-link-btn" class="meet-pill-action" aria-label="Copy invite link" title="Copy invite link">
+                        <i class="ri-file-copy-line" aria-hidden="true"></i>
+                    </button>
+                </div>
+                <span id="meet-conn-status" class="meet-conn-text">Connecting...</span>
             </div>
             <div class="meet-stage-right">
                 <span id="meet-mode-badge" class="meet-net-pill hidden">P2P</span>
                 <span id="meet-access-badge" class="meet-access-pill hidden"></span>
-                <span id="meet-net-badge" class="meet-net-pill hidden" aria-live="polite">Sinyal Baik</span>
+                <span id="meet-net-badge" class="meet-net-pill hidden" aria-live="polite">Good</span>
                 <span id="meet-timer" class="meet-timer">00:00</span>
                 <span id="meet-count-badge" class="meet-count-pill">1/8</span>
             </div>
@@ -93,44 +97,44 @@
 
         <div class="meet-workspace">
             <div id="meet-main-area" class="meet-main-area">
-                <div id="meet-stage-tabs" class="meet-stage-tabs hidden" role="tablist" aria-label="Panggung rapat">
-                    <button type="button" id="meet-stage-tab-camera" class="meet-stage-tab active" role="tab">Kamera</button>
-                    <button type="button" id="meet-stage-tab-screen" class="meet-stage-tab hidden" role="tab">Layar</button>
-                    <button type="button" id="meet-stage-tab-board" class="meet-stage-tab hidden" role="tab">Papan / PDF</button>
-                    <button type="button" id="meet-stage-spotlight-btn" class="meet-stage-tab meet-stage-spotlight hidden">Spotlight Semua</button>
+                <div id="meet-stage-tabs" class="meet-stage-tabs hidden" role="tablist" aria-label="Meeting stage">
+                    <button type="button" id="meet-stage-tab-camera" class="meet-stage-tab active" role="tab">Camera</button>
+                    <button type="button" id="meet-stage-tab-screen" class="meet-stage-tab hidden" role="tab">Screen</button>
+                    <button type="button" id="meet-stage-tab-board" class="meet-stage-tab hidden" role="tab">Board / PDF</button>
+                    <button type="button" id="meet-stage-spotlight-btn" class="meet-stage-tab meet-stage-spotlight hidden">Spotlight All</button>
                 </div>
                 <div id="meet-spotlight" class="meet-spotlight hidden">
                     <div id="meet-screen-annotate-layer" class="meet-screen-annotate-layer hidden">
                         <canvas id="meet-screen-overlay-canvas" class="meet-screen-overlay-canvas"></canvas>
-                        <button type="button" id="meet-screen-annotate-btn" class="meet-screen-annotate-btn" aria-label="Coret di atas layar">
-                            <i class="ri-pencil-line" aria-hidden="true"></i> Coret Layar
+                        <button type="button" id="meet-screen-annotate-btn" class="meet-screen-annotate-btn" aria-label="Annotate screen">
+                            <i class="ri-pencil-line" aria-hidden="true"></i> Annotate
                         </button>
                         <div id="meet-screen-annotate-bar" class="meet-screen-annotate-bar hidden">
                             <button type="button" class="meet-board-btn active" data-screen-tool="laser">Laser</button>
-                            <button type="button" class="meet-board-btn" data-screen-tool="pen">Pena</button>
-                            <button type="button" class="meet-board-btn" data-screen-tool="highlight">Stabilo</button>
-                            <button type="button" id="meet-screen-clear-btn" class="meet-board-btn">Bersihkan</button>
-                            <button type="button" id="meet-screen-save-btn" class="meet-board-btn">Simpan PNG</button>
+                            <button type="button" class="meet-board-btn" data-screen-tool="pen">Pen</button>
+                            <button type="button" class="meet-board-btn" data-screen-tool="highlight">Highlight</button>
+                            <button type="button" id="meet-screen-clear-btn" class="meet-board-btn">Clear</button>
+                            <button type="button" id="meet-screen-save-btn" class="meet-board-btn">Save PNG</button>
                         </div>
                     </div>
                 </div>
-                <section id="meet-board-stage" class="meet-board-stage hidden" aria-label="Papan Tulis Bersama">
+                <section id="meet-board-stage" class="meet-board-stage hidden" aria-label="Shared Whiteboard">
                     <div class="meet-board-bar">
-                        <label id="meet-board-file-label" class="meet-board-btn" for="meet-board-file">PDF / Gambar</label>
+                        <label id="meet-board-file-label" class="meet-board-btn" for="meet-board-file">PDF / Image</label>
                         <input id="meet-board-file" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp" hidden>
-                        <button type="button" id="meet-board-prev" class="meet-board-btn" aria-label="Halaman sebelumnya">&lt;</button>
+                        <button type="button" id="meet-board-prev" class="meet-board-btn" aria-label="Previous page">&lt;</button>
                         <span id="meet-board-page" class="meet-board-page">1 / 1</span>
-                        <button type="button" id="meet-board-next" class="meet-board-btn" aria-label="Halaman berikutnya">&gt;</button>
+                        <button type="button" id="meet-board-next" class="meet-board-btn" aria-label="Next page">&gt;</button>
                         <button type="button" class="meet-board-btn active" data-board-tool="laser">Laser</button>
-                        <button type="button" class="meet-board-btn" data-board-tool="pen">Pena</button>
-                        <button type="button" class="meet-board-btn" data-board-tool="highlight">Stabilo</button>
-                        <button type="button" class="meet-board-btn" data-board-tool="pan">Geser</button>
+                        <button type="button" class="meet-board-btn" data-board-tool="pen">Pen</button>
+                        <button type="button" class="meet-board-btn" data-board-tool="highlight">Highlight</button>
+                        <button type="button" class="meet-board-btn" data-board-tool="pan">Pan</button>
                         <button type="button" id="meet-board-undo" class="meet-board-btn">Undo</button>
-                        <button type="button" id="meet-board-clear" class="meet-board-btn">Bersihkan</button>
-                        <button type="button" id="meet-board-lock-btn" class="meet-board-btn hidden">Kunci Coretan</button>
-                        <button type="button" id="meet-board-guest-open-btn" class="meet-board-btn hidden">Tamu Boleh Buka: OFF</button>
-                        <button type="button" id="meet-board-export" class="meet-board-btn">Simpan PDF</button>
-                        <button type="button" id="meet-board-close" class="meet-board-btn">Tutup</button>
+                        <button type="button" id="meet-board-clear" class="meet-board-btn">Clear</button>
+                        <button type="button" id="meet-board-lock-btn" class="meet-board-btn hidden">Lock Drawing</button>
+                        <button type="button" id="meet-board-guest-open-btn" class="meet-board-btn hidden">Guests Open: OFF</button>
+                        <button type="button" id="meet-board-export" class="meet-board-btn">Save PDF</button>
+                        <button type="button" id="meet-board-close" class="meet-board-btn">Close</button>
                     </div>
                     <div id="meet-board-canvas-area" class="meet-board-canvas-area">
                         <div id="meet-board-stage-wrap" class="meet-board-canvas-wrap">
@@ -140,72 +144,74 @@
                     </div>
                 </section>
                 <div id="meet-grid" class="meet-grid" data-count="1"></div>
-                <div id="meet-grid-pager" class="meet-grid-pager hidden" aria-label="Halaman peserta">
-                    <button type="button" id="meet-grid-prev" class="meet-btn-chip meet-pager-btn" aria-label="Halaman sebelumnya">&lt;</button>
-                    <span id="meet-grid-page-label" class="meet-pager-label">Hal 1 / 1</span>
-                    <button type="button" id="meet-grid-next" class="meet-btn-chip meet-pager-btn" aria-label="Halaman berikutnya">&gt;</button>
+                <div id="meet-grid-pager" class="meet-grid-pager hidden" aria-label="Participant pages">
+                    <button type="button" id="meet-grid-prev" class="meet-btn-chip meet-pager-btn" aria-label="Previous page">&lt;</button>
+                    <span id="meet-grid-page-label" class="meet-pager-label">Page 1 / 1</span>
+                    <button type="button" id="meet-grid-next" class="meet-btn-chip meet-pager-btn" aria-label="Next page">&gt;</button>
                 </div>
                 <div id="meet-reactions-layer" class="meet-reactions-layer" aria-hidden="true"></div>
                 <div id="meet-toast-layer" class="meet-toast-layer" role="status" aria-live="polite"></div>
             </div>
 
-            <aside id="meet-drawer" class="meet-drawer hidden" aria-label="Panel Samping Rapat">
+            <aside id="meet-drawer" class="meet-drawer hidden" aria-label="Meeting Side Panel">
                 <div class="meet-drawer-tabs" role="tablist">
-                    <button type="button" id="meet-tab-chat" class="meet-drawer-tab active" role="tab" aria-selected="true">Chat</button>
-                    <button type="button" id="meet-tab-people" class="meet-drawer-tab" role="tab" aria-selected="false">Peserta</button>
-                    <button type="button" id="meet-drawer-close" class="meet-drawer-close" aria-label="Tutup panel">&times;</button>
+                    <div class="meet-drawer-tab-track">
+                        <button type="button" id="meet-tab-chat" class="meet-drawer-tab active" role="tab" aria-selected="true">Chat</button>
+                        <button type="button" id="meet-tab-people" class="meet-drawer-tab" role="tab" aria-selected="false">People</button>
+                    </div>
+                    <button type="button" id="meet-drawer-close" class="meet-drawer-close" aria-label="Close panel">&times;</button>
                 </div>
 
                 <div id="meet-panel-chat" class="meet-drawer-body">
                     <div class="meet-ai-bar">
-                        <button type="button" id="meet-ai-summary-btn" class="meet-ai-btn"><i class="ri-sparkling-line" aria-hidden="true"></i> Rangkum Rapat (AI)</button>
+                        <button type="button" id="meet-ai-summary-btn" class="meet-ai-btn"><i class="ri-sparkling-line" aria-hidden="true"></i> AI Summary</button>
                     </div>
                     <div id="meet-ai-summary-box" class="meet-ai-summary hidden">
                         <div class="meet-ai-summary-head">
-                            <strong>Rangkuman Meteor AI</strong>
+                            <strong>Meteor AI Summary</strong>
                             <div class="meet-ai-summary-actions">
-                                <button type="button" id="meet-ai-copy-btn" class="meet-btn-mini">Salin</button>
+                                <button type="button" id="meet-ai-copy-btn" class="meet-btn-mini">Copy</button>
                                 <button type="button" id="meet-ai-close-btn" class="meet-btn-mini">&times;</button>
                             </div>
                         </div>
                         <div id="meet-ai-summary-content" class="meet-ai-summary-content"></div>
                     </div>
                     <div id="meet-chat-list" class="meet-chat-list" aria-live="polite">
-                        <p class="meet-chat-empty">Belum ada pesan. Kirim catatan atau tautan rapat di sini.</p>
+                        <p class="meet-chat-empty">No messages yet. Share notes or links here.</p>
                     </div>
                     <form id="meet-chat-form" class="meet-chat-form">
-                        <input type="text" id="meet-chat-input" maxlength="1000" placeholder="Tulis pesan rapat..." autocomplete="off">
-                        <button type="submit" class="meet-chat-send">Kirim</button>
+                        <input type="text" id="meet-chat-input" maxlength="1000" placeholder="Message everyone..." autocomplete="off">
+                        <button type="submit" class="meet-chat-send">Send</button>
                     </form>
                 </div>
 
                 <div id="meet-panel-people" class="meet-drawer-body hidden">
                     <div class="meet-people-invite">
-                        <button type="button" id="meet-people-copy-btn" class="meet-btn-secondary meet-full-btn">Salin Link Undangan</button>
+                        <button type="button" id="meet-people-copy-btn" class="meet-btn-cta meet-full-btn">Copy Invite Link</button>
                     </div>
-                    <section id="meet-knock-panel" class="meet-knock-panel hidden" aria-label="Ruang tunggu">
+                    <section id="meet-knock-panel" class="meet-knock-panel hidden" aria-label="Waiting room">
                         <div class="meet-section-head">
-                            <strong>Ruang Tunggu</strong>
+                            <strong>Waiting Room</strong>
                             <span id="meet-knock-count" class="meet-count-pill">0</span>
                         </div>
                         <ul id="meet-knock-list" class="meet-knock-list" aria-live="polite"></ul>
                     </section>
-                    <section id="meet-access-panel" class="meet-access-panel" aria-label="Akses ruang">
+                    <section id="meet-access-panel" class="meet-access-panel" aria-label="Room access">
                         <div class="meet-section-head">
-                            <strong>Akses Ruang</strong>
-                            <span id="meet-access-hint" class="meet-access-hint">Diatur oleh host.</span>
+                            <strong>Room Access</strong>
+                            <span id="meet-access-hint" class="meet-access-hint">Managed by host.</span>
                         </div>
-                        <div class="meet-access-modes" role="group" aria-label="Pilih mode akses ruang">
-                            <button type="button" class="meet-access-mode active" data-mode="open" aria-pressed="true" disabled>Terbuka</button>
-                            <button type="button" class="meet-access-mode" data-mode="approval" aria-pressed="false" disabled>Persetujuan</button>
+                        <div class="meet-access-modes" role="group" aria-label="Choose room access mode">
+                            <button type="button" class="meet-access-mode active" data-mode="open" aria-pressed="true" disabled>Open</button>
+                            <button type="button" class="meet-access-mode" data-mode="approval" aria-pressed="false" disabled>Approval</button>
                             <button type="button" class="meet-access-mode" data-mode="pin" aria-pressed="false" disabled>PIN</button>
                         </div>
                         <form id="meet-access-pin-form" class="meet-access-pin-form hidden" novalidate>
-                            <input type="password" id="meet-access-pin-input" inputmode="numeric" maxlength="8" placeholder="PIN 4 sampai 8 digit" autocomplete="new-password" aria-label="PIN ruang baru">
-                            <button type="submit" class="meet-btn-chip">Kunci</button>
+                            <input type="password" id="meet-access-pin-input" inputmode="numeric" maxlength="8" placeholder="4 to 8 digits" autocomplete="new-password" aria-label="New room PIN">
+                            <button type="submit" class="meet-btn-cta meet-pin-save-btn">Lock</button>
                         </form>
-                        <p id="meet-access-status" class="meet-access-status" aria-live="polite">Siapa pun yang punya link dapat langsung masuk.</p>
-                        <button type="button" id="meet-access-board-toggle" class="meet-btn-secondary meet-full-btn hidden">Izinkan Peserta Buka Papan: Nonaktif</button>
+                        <p id="meet-access-status" class="meet-access-status" aria-live="polite">Anyone with the link can join directly.</p>
+                        <button type="button" id="meet-access-board-toggle" class="meet-btn-ghost-pill meet-full-btn hidden">Allow Guests to Open Board: OFF</button>
                     </section>
                     <ul id="meet-people-list" class="meet-people-list"></ul>
                 </div>
@@ -213,60 +219,50 @@
         </div>
 
         <footer class="meet-controls-wrap">
-            <div id="meet-react-popover" class="meet-react-popover hidden" role="menu" aria-label="Pilih reaksi emoji">
-                <button type="button" class="meet-react-item" data-emoji="👍" aria-label="Jempol">👍</button>
-                <button type="button" class="meet-react-item" data-emoji="👏" aria-label="Tepuk tangan">👏</button>
-                <button type="button" class="meet-react-item" data-emoji="❤️" aria-label="Hati">❤️</button>
-                <button type="button" class="meet-react-item" data-emoji="😂" aria-label="Tertawa">😂</button>
-                <button type="button" class="meet-react-item" data-emoji="🎉" aria-label="Selebrasi">🎉</button>
-                <button type="button" class="meet-react-item" data-emoji="🔥" aria-label="Api">🔥</button>
+            <div id="meet-react-popover" class="meet-react-popover hidden" role="menu" aria-label="Choose emoji reaction">
+                <button type="button" class="meet-react-item" data-emoji="👍" aria-label="Thumbs up">👍</button>
+                <button type="button" class="meet-react-item" data-emoji="👏" aria-label="Clap">👏</button>
+                <button type="button" class="meet-react-item" data-emoji="❤️" aria-label="Heart">❤️</button>
+                <button type="button" class="meet-react-item" data-emoji="😂" aria-label="Laugh">😂</button>
+                <button type="button" class="meet-react-item" data-emoji="🎉" aria-label="Celebrate">🎉</button>
+                <button type="button" class="meet-react-item" data-emoji="🔥" aria-label="Fire">🔥</button>
             </div>
             <div class="meet-controls">
-                <button type="button" id="ctrl-mic-btn" class="meet-ctrl-btn active" aria-pressed="true" title="Mikrofon (M)">
+                <button type="button" id="ctrl-mic-btn" class="meet-ctrl-btn active" aria-pressed="true" aria-label="Toggle microphone (M)" title="Microphone (M)">
                     <span class="ctrl-icon" aria-hidden="true"><i class="ri-mic-line"></i></span>
-                    <span class="ctrl-text">Mic</span>
                 </button>
-                <button type="button" id="ctrl-cam-btn" class="meet-ctrl-btn active" aria-pressed="true" title="Kamera (V)">
-                    <span class="ctrl-icon" aria-hidden="true"><i class="ri-vidicon-line"></i></span>
-                    <span class="ctrl-text">Kamera</span>
+                <button type="button" id="ctrl-cam-btn" class="meet-ctrl-btn active" aria-pressed="true" aria-label="Toggle camera (V)" title="Camera (V)">
+                    <span class="ctrl-icon" aria-hidden="true"><i class="ri-camera-line"></i></span>
                 </button>
-                <button type="button" id="ctrl-screen-btn" class="meet-ctrl-btn" aria-pressed="false" title="Berbagi Layar">
+                <button type="button" id="ctrl-screen-btn" class="meet-ctrl-btn" aria-pressed="false" aria-label="Share screen" title="Share screen">
                     <span class="ctrl-icon" aria-hidden="true"><i class="ri-computer-line"></i></span>
-                    <span class="ctrl-text">Layar</span>
                 </button>
-                <button type="button" id="ctrl-board-btn" class="meet-ctrl-btn" aria-pressed="false" title="Papan Tulis Bersama (B)">
+                <button type="button" id="ctrl-board-btn" class="meet-ctrl-btn" aria-pressed="false" aria-label="Shared whiteboard (B)" title="Whiteboard (B)">
                     <span class="ctrl-icon" aria-hidden="true"><i class="ri-artboard-line"></i></span>
-                    <span class="ctrl-text">Papan</span>
                 </button>
-                <button type="button" id="ctrl-rec-btn" class="meet-ctrl-btn" aria-pressed="false" title="Rekam Rapat Lokal">
+                <button type="button" id="ctrl-rec-btn" class="meet-ctrl-btn" aria-pressed="false" aria-label="Record meeting locally" title="Record meeting">
                     <span class="ctrl-icon" aria-hidden="true"><i class="ri-record-circle-line"></i></span>
-                    <span class="ctrl-text">Rekam</span>
+                    <span class="ctrl-rec-time hidden">00:00</span>
                 </button>
-                <button type="button" id="ctrl-hand-btn" class="meet-ctrl-btn" aria-pressed="false" title="Angkat Tangan (H)">
+                <button type="button" id="ctrl-hand-btn" class="meet-ctrl-btn" aria-pressed="false" aria-label="Raise hand (H)" title="Raise hand (H)">
                     <span class="ctrl-icon" aria-hidden="true"><i class="ri-hand"></i></span>
-                    <span class="ctrl-text">Tangan</span>
                 </button>
-                <button type="button" id="ctrl-react-btn" class="meet-ctrl-btn" aria-expanded="false" title="Reaksi Emoji">
+                <button type="button" id="ctrl-react-btn" class="meet-ctrl-btn" aria-expanded="false" aria-label="Send reaction" title="Reactions">
                     <span class="ctrl-icon" aria-hidden="true"><i class="ri-emotion-line"></i></span>
-                    <span class="ctrl-text">Reaksi</span>
                 </button>
-                <button type="button" id="ctrl-chat-btn" class="meet-ctrl-btn" aria-pressed="false" title="Chat Rapat">
+                <button type="button" id="ctrl-chat-btn" class="meet-ctrl-btn" aria-pressed="false" aria-label="Toggle chat" title="Chat">
                     <span class="ctrl-icon" aria-hidden="true"><i class="ri-chat-3-line"></i></span>
-                    <span class="ctrl-text">Chat</span>
                     <span id="ctrl-chat-badge" class="meet-badge-dot hidden">0</span>
                 </button>
-                <button type="button" id="ctrl-people-btn" class="meet-ctrl-btn" aria-pressed="false" title="Daftar Peserta">
+                <button type="button" id="ctrl-people-btn" class="meet-ctrl-btn" aria-pressed="false" aria-label="Toggle participants" title="People">
                     <span class="ctrl-icon" aria-hidden="true"><i class="ri-group-line"></i></span>
-                    <span class="ctrl-text">Peserta</span>
                     <span id="ctrl-people-badge" class="meet-badge-dot hidden">0</span>
                 </button>
-                <button type="button" id="ctrl-saver-btn" class="meet-ctrl-btn" aria-pressed="false" title="Mode Hemat Sinyal (Prioritas Suara)">
+                <button type="button" id="ctrl-saver-btn" class="meet-ctrl-btn" aria-pressed="false" aria-label="Data saver mode" title="Data saver">
                     <span class="ctrl-icon" aria-hidden="true"><i class="ri-signal-tower-line"></i></span>
-                    <span class="ctrl-text">Hemat</span>
                 </button>
-                <button type="button" id="ctrl-leave-btn" class="meet-ctrl-btn danger" title="Keluar Rapat">
-                    <span class="ctrl-icon" aria-hidden="true"><i class="ri-phone-line"></i></span>
-                    <span class="ctrl-text">Keluar</span>
+                <button type="button" id="ctrl-leave-btn" class="meet-ctrl-btn danger" aria-label="Leave meeting" title="Leave meeting">
+                    <span class="ctrl-icon ctrl-leave-icon" aria-hidden="true"><i class="ri-phone-line"></i></span>
                 </button>
             </div>
         </footer>
@@ -274,15 +270,15 @@
         <div id="meet-gate" class="meet-gate hidden" role="dialog" aria-modal="true" aria-labelledby="meet-gate-title">
             <div class="meet-gate-card">
                 <span id="meet-gate-icon" class="meet-gate-icon" aria-hidden="true"></span>
-                <h2 id="meet-gate-title">Menunggu izin host</h2>
+                <h2 id="meet-gate-title">Waiting for host</h2>
                 <p id="meet-gate-text" class="meet-gate-text"></p>
                 <code id="meet-gate-room" class="meet-room-code">---</code>
                 <form id="meet-gate-pin-form" class="meet-gate-pin-form hidden" novalidate>
-                    <input type="password" id="meet-gate-pin-input" inputmode="numeric" maxlength="8" placeholder="PIN ruang" autocomplete="off" aria-label="PIN ruang">
-                    <button type="submit" id="meet-gate-pin-btn" class="meet-btn-primary">Masuk</button>
+                    <input type="password" id="meet-gate-pin-input" inputmode="numeric" maxlength="8" placeholder="Room PIN" autocomplete="off" aria-label="Room PIN">
+                    <button type="submit" id="meet-gate-pin-btn" class="meet-btn-cta">Enter</button>
                 </form>
-                <p id="meet-gate-error" class="meet-status-banner error hidden" role="alert"></p>
-                <button type="button" id="meet-gate-cancel-btn" class="meet-btn-secondary">Batal</button>
+                <p id="meet-gate-error" class="meet-lobby-notice error hidden" role="alert"></p>
+                <button type="button" id="meet-gate-cancel-btn" class="meet-btn-ghost-pill">Cancel</button>
             </div>
         </div>
     </section>
